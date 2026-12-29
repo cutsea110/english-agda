@@ -19,3 +19,18 @@ jobs:
       - uses: actions/checkout@v4
       - name: Typecheck grammar and regression tests
         run: bash scripts/test.sh
+
+  typecheck-2-9:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Agda 2.9.0
+        run: |
+          mkdir -p _build/agda-2.9.0
+          cd _build/agda-2.9.0
+          curl -fLsS --retry 3 https://github.com/agda/agda/releases/download/v2.9.0/Agda-v2.9.0-linux.tar.xz -o agda.tar.xz
+          echo 'a9f9b19dc911b363e97f7f7938ae642d02e814f71d2e1eec5428825f1aede786  agda.tar.xz' | sha256sum --check -
+          tar -xJf agda.tar.xz agda
+          echo "$PWD" >> "$GITHUB_PATH"
+      - name: Typecheck grammar and regression tests
+        run: bash scripts/test.sh

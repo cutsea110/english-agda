@@ -5,32 +5,49 @@ agda --version
 check=(agda --no-libraries --safe -i src -i test)
 "${check[@]}" test/Positive.agda
 
-# Check every fixture in isolation. A parser, scope or infrastructure failure
-# must never be mistaken for the type error under test.
+# Match the message immediately after the fixture's source location.
+# Agda 2.6.4.3 has no error tag. Agda 2.9.0 tags errors and wraps terms.
+matches_diagnostic() {
+  local output=$1 name=$2 tag=$3 legacy=$4 current=${5:-$4}
+  local header=${output%%$'\n'*} body
+  local range='[0-9]+[,.][0-9]+(-[0-9]+)?'
+  body=$(printf '%s\n' "${output#*$'\n'}" | tr -s '[:space:]' ' ')
+  [[ ${header##*/} =~ ^"$name.agda:"$range$ && $body == "$legacy "* ]] ||
+    [[ ${header##*/} =~ ^"$name.agda:"$range": error: [$tag]"$ && $body == "$current "* ]]
+}
+
 reject() {
-  local name=$1 diagnostic=$2 source="test/negative/$1.agda" output status
-  if output=$("${check[@]}" -i test/negative "$source" 2>&1); then
+  local name=$1 source="test/negative/$1.agda" output status
+  # Suppress progress lines so the first line identifies the failing file.
+  if output=$("${check[@]}" -v0 -i test/negative "$source" 2>&1); then
     echo "Unexpectedly accepted: $source" >&2
     exit 1
   else
     status=$?
   fi
-  if [[ $status -ne 42 || $output != *"$name.agda:"* || $output != *"$diagnostic"* ]]; then
+  if [[ $status -ne 42 ]] || ! matches_diagnostic "$output" "$@"; then
     printf 'Unexpected diagnostic for %s (exit %d):\n%s\n' "$source" "$status" "$output" >&2
     exit 1
   fi
   printf 'Expected rejection: %s\n' "$name"
 }
 
+reject_unequal() {
+  local name=$1 left=$2 right=$3 type=$4
+  reject "$name" UnequalTerms "$left != $right of type $type" \
+    "The terms $left and $right are not equal at type $type"
+}
+
 for source in test/negative/*.agda; do
   name=$(basename "$source" .agda)
   case "$name" in
-    ToughPassive|ToughIntransitive|ToughSaturated) reject "$name" 'No instance of type NonSubject closed' ;;
-    SubjectControlExpletive|RaisingMismatch) reject "$name" 'weather != referential' ;;
-    ObjectControlExpletive) reject "$name" 'existential != referential' ;;
-    ObjectRaisingMismatch) reject "$name" 'weather != existential' ;;
-    UnfilledGap) reject "$name" 'direct-object != closed' ;;
-    SelectionViolation) reject "$name" 'false != true' ;;
+    ToughPassive|ToughIntransitive|ToughSaturated)
+      reject "$name" InstanceNoCandidate 'No instance of type NonSubject closed was found in scope.' ;;
+    SubjectControlExpletive|RaisingMismatch) reject_unequal "$name" weather referential SubjectKind ;;
+    ObjectControlExpletive) reject_unequal "$name" existential referential SubjectKind ;;
+    ObjectRaisingMismatch) reject_unequal "$name" weather existential SubjectKind ;;
+    UnfilledGap) reject_unequal "$name" direct-object closed Gap ;;
+    SelectionViolation) reject_unequal "$name" false true Bool ;;
     *) echo "Missing expected diagnostic for $source" >&2; exit 1 ;;
   esac
 done
