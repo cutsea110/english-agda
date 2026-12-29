@@ -23,16 +23,23 @@ tough-active   = this-problem is-difficult-to mention-gap in-this-class
 
 ## 実行方法
 
-Debian 13 では Agda 本体と Bash だけで検査できます。Agda 標準ライブラリは不要です。
+リポジトリのルートで実行します。ビルドは Agda の型検査です。
+
+| コマンド | 内容 |
+|---|---|
+| `make` または `make build` | `test/Positive.agda` と依存するモジュールを `--safe` で型検査 |
+| `make test` | ビルドと9件の失敗例の検査をまとめて実行 |
+| `make clean` | `_build/` を削除し、全バージョンの Agda のビルドキャッシュを消去 |
+
+Debian 13 では次のコマンドで準備できます。Agda 標準ライブラリは不要です。
 
 ```bash
 sudo apt-get update
-sudo apt-get install -y agda-bin
-bash scripts/test.sh
+sudo apt-get install -y agda-bin make
 ```
 
-GitHub Actions では Debian trixie の Agda 2.6.4.3 と公式バイナリの 2.9.0 で同じスクリプトを実行します。
-まず `--safe` で正文と証明を検査し、次に9件の失敗例を個別に検査します。
+`make test` は `bash scripts/test.sh` を実行します。
+GitHub Actions でも Debian trixie の Agda 2.6.4.3 と公式バイナリの 2.9.0 で同じスクリプトを実行します。
 各失敗例で終了コード 42、診断の発生元ファイル、失敗理由を照合します。
 不一致の場合は両辺の順序と型を、インスタンス探索の失敗では要求された型を確認します。
 Agda 2.9.0 ではエラー名も照合します。
@@ -68,6 +75,41 @@ acceptable = refl , tt
 `expects` を `persuades` に置き換えると、天候の *it* は説得の相手になれず、`Sentence` の構築に失敗します。
 一方 `the-color-red tries-to be-his-favorite-color` は構築可能です。通常の読みでは「赤」に意識がないため、
 `Literal` の証拠を作れません。この区別を統語上の * と意味上の # のモデルとして使います。
+
+## 一つの構文木から英文と意味を得る
+
+[Positive.agda](test/Positive.agda) では、同じ `reading-example` を使って英文、意味役割、文字どおりの読みを検査します。
+
+```agda
+open import English.DSL
+open import English.Linearize
+
+reading-example : Sentence
+reading-example = john does (read-book this-book)
+
+reading-text : linearize reading-example present-affirmative ≡ "John reads this book."
+reading-text = refl
+
+reading-roles : meaning reading-example ≡ two readV johnE bookE
+reading-roles = refl
+
+reading-literal : Literal reading-example
+reading-literal = refl , refl
+```
+
+`does` は主語と述語を結ぶ `simple` の略記です。`present-affirmative` で現在・肯定の平叙文を指定すると、
+動詞に三人称単数の語形 *reads* を使います。時制は今の意味表示には含めていません。
+
+| 構文木 | 生成結果 | 確認できること |
+|---|---|---|
+| `mary does (examine pat)` | Mary examines Pat. | 他動詞の後に目的語を置く |
+| `john does sleep` | John sleeps. | 目的語を取らず、`Literal` も成立する |
+| `this-book does sleep` | This book sleeps. | 生成できるが、*sleep* が有生の主語を要求するため `Literal` は成立しない |
+| `john seems-to leave` | 未対応 | `Sentence` と意味表示は作れるが、生成に必要な `DeclarativeForm` の証拠がない |
+
+生成の対象は、指示対象を持つ主語に `unary` または `transitive` を直接結合した文です。
+この範囲では各名詞句に単数の表記を一つずつ与え、*this book* の限定詞も固定しています。
+`unary` に含まれる *is careful* と *is his favorite color* は固定の述語として扱います。
 
 ## 主語要求と空所
 
@@ -109,11 +151,13 @@ acceptable = refl , tt
 | [Lexicon](src/English/Lexicon.agda) | 語彙クラス、項ごとの役割と選択制限 |
 | [Syntax](src/English/Syntax.agda) | VP の結合、空所の伝播、文の形成 |
 | [Semantics](src/English/Semantics.agda) | 引数の対応、態の正規化、選択制限の検査 |
+| [Morphology](src/English/Morphology.agda) | 名詞句の表記、述語の三人称単数現在形 |
+| [Linearize](src/English/Linearize.agda) | 生成可能な構文の証拠、語順、文頭の大文字化と句点 |
 | [DSL](src/English/DSL.agda) | 前置・中置・後置と mixfix 記法による例文の組み立て |
 
 ## 実装の範囲
 
-- HPSG の素性構造の一部を型で近似しています。完全な単一化器、格、時制、一致、島の制約は未実装です。1つの VP が保持する非主語の空所は最大1個です。
+- HPSG の素性構造の一部を型で近似しています。完全な単一化器、格、時制の切り替え、人称・数に応じた一致、島の制約は未実装です。1つの VP が保持する非主語の空所は最大1個です。
 - 意味表現は例文間の項の対応を比較するためのものです。暗黙の一般人と省略された動作主を暫定的に `personE` で代表させています。量化、モダリティの真理条件、程度の閾値は計算しません。
 - 有生性などは小さな固定の語彙表で与えています。擬人化、比喩、語義や文脈による違いは今後の課題です。
 - 証明の対象はこの断片に明記した仮定から導かれる性質です。自然言語としての容認度は例文と照らし合わせて改善していきます。

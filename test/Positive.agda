@@ -2,12 +2,57 @@
 module Positive where
 
 open import English.DSL
+open import English.Linearize
+
+-- One tree determines both the word order and the semantic arguments.
+reading-example : Sentence
+reading-example = john does (read-book this-book)
+
+reading-text : linearize reading-example present-affirmative ≡ "John reads this book."
+reading-text = refl
+
+reading-roles : meaning reading-example ≡ two readV johnE bookE
+reading-roles = refl
+
+reading-literal : Literal reading-example
+reading-literal = refl , refl
+
+examining-text : linearize (mary does (examine pat)) present-affirmative ≡ "Mary examines Pat."
+examining-text = refl
+
+fixing-text : linearize (dentist does (fix computer)) present-affirmative ≡
+              "The dentist fixes the computer."
+fixing-text = refl
+
+copular-text : linearize (the-color-red does be-his-favorite-color) present-affirmative ≡
+               "The color red is his favorite color."
+copular-text = refl
+
+sleeping-text : linearize (john does sleep) present-affirmative ≡ "John sleeps."
+sleeping-text = refl
+
+sleeping-literal : Literal (john does sleep)
+sleeping-literal = refl
+
+-- Changing only the subject keeps the word order but can violate selection.
+sleeping-book : Sentence
+sleeping-book = this-book does sleep
+
+sleeping-book-text : linearize sleeping-book present-affirmative ≡ "This book sleeps."
+sleeping-book-text = refl
+
+no-literal-sleeping-book : Literal sleeping-book → ⊥
+no-literal-sleeping-book ()
 
 subject-control-example : Sentence
 subject-control-example = john tries-to leave
 
 subject-raising-example : Sentence
 subject-raising-example = john seems-to leave
+
+-- Raising is grammatical but outside the current generator.
+no-raising-form : DeclarativeForm subject-raising-example → ⊥
+no-raising-form (present-affirmative {{()}})
 
 weather-example : Sentence
 weather-example = it seems-to rain

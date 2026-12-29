@@ -6,7 +6,7 @@
 ある英文にどんな構造と読みがあり、語順や語形を一つ変えるとどの規則に触れるのかを、例と証明で説明できるようにする。
 当面の対象は一文とその中の埋め込み節。方言差、談話全体の照応、比喩や世界知識に基づく容認判断は範囲外とする。
 
-**現行の実装を残し、次は単文から進める。** Raising、Control、Tough、Degree の対比は、
+**現行の実装を残し、単文から広げる。** Raising、Control、Tough、Degree の対比は、
 基本文法を広げたときに区別が失われていないかを検査する回帰例として使う。
 最初の到達点は、既存の語彙で *John reads this book.* を組み立て、英文を生成し、誰が何を読むかを証明すること。
 Tough を一般化するのは、別の述語の下に埋め込む段階とする。
@@ -38,20 +38,21 @@ Agda の `data VP` は別モジュールからコンストラクタを追加で�
 - [scripts/test.sh](scripts/test.sh) は旧版の `existential != referential` と新版の複数行の診断を受け付け、不一致の両辺と型を照合する。
 - 両版で正文と証明が通り、失敗例 9 件が意図した理由で拒否されることを確認した。構文エラーや import 失敗に置き換えるとテストは失敗する。
 
-### 2. 一つの構文木から英文と意味の両方を得る
+### 2. 一つの構文木から英文と意味の両方を得る（完了）
 
-現行の DSL で書ける `john does (read-book this-book)` を最初の例にする。
+[Positive.agda](test/Positive.agda) で `reading-example` を `john does (read-book this-book)` と定義し、この例を起点に次を検査した。
 
-| 観点 | 期待する結果 |
+| 観点 | 確認した結果 |
 |---|---|
-| 統語（現行） | `transitive readV this-book` は `VP referential closed` になり、`john` と結合できる。 |
-| 意味（現行） | `meaning` は `two readV johnE bookE` に簡約され、`Literal` も成立する。両方を回帰テストに追加する。 |
-| 語形と語順（追加） | 現在・肯定・平叙を指定すると `John reads this book.` を得る。 |
-| 一般性（追加） | `Mary examines Pat.` と `John sleeps.` も同じ主語・述語の結合規則で生成する。 |
+| 統語 | `transitive readV this-book` は `VP referential closed` になり、`john` と結合できる。 |
+| 意味 | `meaning reading-example` は `two readV johnE bookE` に簡約され、`Literal reading-example` も成立する。 |
+| 語形と語順 | `linearize reading-example present-affirmative` は `"John reads this book."` に簡約される。 |
+| 一般性 | `Mary examines Pat.` と `John sleeps.` も同じ主語・述語の結合規則で生成できる。 |
 
-語形を選ぶ `English.Morphology` と、語を並べる `English.Linearize` を必要な分だけ追加する。
-まず生成できる構文の範囲を小さな型か証拠で明示する。未対応の木を空文字列に落とす処理は入れない。
-この段階で検査するのは生成結果の等式。誤った英文を入力して拒否できるかは解析器の検査で扱う。
+[Morphology](src/English/Morphology.agda) で語形を選び、[Linearize](src/English/Linearize.agda) で語を並べる。
+`SimpleVP` で対象を `unary` と `transitive` に限った。*This book sleeps.* は生成できても `Literal` が成立しない。
+*John seems to leave.* は文を構築できても、現在の生成器が要求する `DeclarativeForm` を作れない。
+誤った英文を入力して拒否できるかは次の解析器で検査する。
 
 ### 3. 一致と格を導入し、短い英文を往復させる
 
