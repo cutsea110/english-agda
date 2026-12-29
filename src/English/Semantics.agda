@@ -11,6 +11,11 @@ open _×_
 data Proposition : Set where
   queried : WhPhrase → Proposition → Proposition
   restricted : Entity → Inflection → Proposition → Proposition → Proposition
+  instrument : Entity → Proposition → Proposition
+  possession : Entity → Entity → Proposition → Proposition
+  manner-of : Adverb → Proposition → Proposition
+  comparison : Comparison → Adjective → Entity → Entity → Proposition
+  connection : Connector → Proposition → Inflection → Proposition → Proposition
   one : Unary → Entity → Proposition
   property : Adjective → Entity → Proposition
   two : Binary → Entity → Entity → Proposition
@@ -45,6 +50,12 @@ record ClauseMeaning : Set where
 Appropriate : Proposition → Set
 Appropriate (queried w p) = Appropriate p
 Appropriate (restricted x i condition p) = Appropriate condition × Appropriate p
+Appropriate (instrument y p) = Meets y instrumentFrame × Appropriate p
+Appropriate (possession x y p) =
+  Meets x (fst possessionFrame) × Meets y (snd possessionFrame) × Appropriate p
+Appropriate (manner-of _ p) = Appropriate p
+Appropriate (comparison _ a x y) = Meets x (adjectiveFrame a) × Meets y (adjectiveFrame a)
+Appropriate (connection _ p _ q) = Appropriate p × Appropriate q
 Appropriate (one v x) = Meets x (unaryFrame v)
 Appropriate (property a x) = Meets x (adjectiveFrame a)
 Appropriate (two v x y) = Meets x (fst (binaryFrame v)) × Meets y (snd (binaryFrame v))
@@ -81,28 +92,33 @@ noun-entity chairN = chairE
 noun-entity hospitalN = hospitalE
 noun-entity dentistN = dentistE
 noun-entity personN = personE
+noun-entity manN = manE
+noun-entity telescopeN = telescopeE
 noun-entity riverN = riverE
 noun-entity deerN = deerE
 noun-entity throneN = throneE
 noun-entity castleN = castleE
 noun-entity waterN = waterE
 
--- Interpret each NP once. A relative contributes its restriction at
+-- Interpret each NP once. A modifier contributes its restriction at
 -- the predicate that assigns the argument its role. Voice and dative
 -- alternation use the same canonical ordering of these restrictions.
 data NPMeaning : SubjectKind → Set where
   ordinary : Entity → NPMeaning referential
   qualified : Entity → Inflection → Proposition → NPMeaning referential
+  possessing : Entity → NPMeaning referential → NPMeaning referential
   weather-it : NPMeaning weather
   existential-there : NPMeaning existential
 
 referent : NPMeaning referential → Entity
 referent (ordinary x) = x
 referent (qualified x _ _) = x
+referent (possessing x _) = x
 
-add-relative : NPMeaning referential → Proposition → Proposition
-add-relative (ordinary _) p = p
-add-relative (qualified x i condition) p = restricted x i condition p
+add-modifiers : NPMeaning referential → Proposition → Proposition
+add-modifiers (ordinary _) p = p
+add-modifiers (qualified x i condition) p = restricted x i condition p
+add-modifiers (possessing x y) p = add-modifiers y (possession x (referent y) p)
 
 representative : WhPhrase → Entity
 representative who = personE
@@ -133,6 +149,7 @@ module _ (ρ : Context) where
   denote (fixed patName) = ordinary patE
   denote (fixed colorRed) = ordinary redE
   denote (common _ _ noun) = ordinary (noun-entity noun)
+  denote (with-noun _ _ n y) = possessing (noun-entity n) (denote y)
   denote (pro p) = ordinary (ρ p)
   denote it = weather-it
   denote there = existential-there
@@ -144,29 +161,31 @@ module _ (ρ : Context) where
 
   private
     binary : Binary → NPMeaning referential → NPMeaning referential → Proposition
-    binary v x y = add-relative x (add-relative y (two v (referent x) (referent y)))
+    binary v x y = add-modifiers x (add-modifiers y (two v (referent x) (referent y)))
 
     dative : ∀ {f} → Transfer f → NPMeaning referential → NPMeaning referential →
              NPMeaning referential → Proposition
     dative v x y z =
-      add-relative x (add-relative y (add-relative z
+      add-modifiers x (add-modifiers y (add-modifiers z
         (three v (referent x) (referent y) (referent z))))
 
     prepositional : PrepVerb → NPMeaning referential → NPMeaning referential → Proposition
-    prepositional v x y = add-relative x (add-relative y (pp v (referent x) (referent y)))
+    prepositional v x y = add-modifiers x (add-modifiers y (pp v (referent x) (referent y)))
 
     admitted : NPMeaning referential → NPMeaning referential → Proposition
-    admitted x y = add-relative x (add-relative y (admission (referent x) (referent y)))
+    admitted x y = add-modifiers x (add-modifiers y (admission (referent x) (referent y)))
 
-  read-vp x (unary v) _ = add-relative x (one v (referent x))
-  read-vp x (copular a) _ = add-relative x (property a (referent x))
+  read-vp x (unary v) _ = add-modifiers x (one v (referent x))
+  read-vp x (copular a) _ = add-modifiers x (property a (referent x))
+  read-vp x (compare-to c a y) _ =
+    add-modifiers x (add-modifiers (denote y) (comparison c a (referent x) (referent (denote y))))
   read-vp weather-it rain _ = raining
   read-vp existential-there be-a-problem _ = existing-problem
   read-vp x (transitive v y) _ = binary v x (denote y)
   read-vp x (double-object v y z) _ = dative v x (denote y) (denote z)
   read-vp x (to-dative v z y) _ = dative v x (denote y) (denote z)
   read-vp x (object-predicate v y a) _ =
-    add-relative x (add-relative (denote y) (object-property v (referent x) (referent (denote y)) a))
+    add-modifiers x (add-modifiers (denote y) (object-property v (referent x) (referent (denote y)) a))
   read-vp x (passive v) _ = binary v (ordinary personE) x
   read-vp x (passive-by v y) _ = binary v (denote y) x
   read-vp x (with-prep v y) _ = prepositional v x (denote y)
@@ -175,14 +194,17 @@ module _ (ρ : Context) where
   read-vp x (prep-gap v) y = prepositional v x y
   read-vp x admitted-to-gap y = admitted x y
   read-vp x (that-clause c y i v) z =
-    add-relative x (reported c (referent x) i (read-vp (denote y) v z))
+    add-modifiers x (reported c (referent x) i (read-vp (denote y) v z))
   read-vp x (gerund-clause c a v) z = activity c (referent x) a (read-vp x v z)
   read-vp x (raise-s-with r a v) z = sr r (infinitive-meaning a (read-vp x v z))
   read-vp x (control-s-with c a v) z = sc c (referent x) (infinitive-meaning a (read-vp x v z))
   read-vp x (raise-o-with r y a v) z =
-    add-relative x (orise r (referent x) (infinitive-meaning a (read-vp (denote y) v z)))
+    add-modifiers x (orise r (referent x) (infinitive-meaning a (read-vp (denote y) v z)))
   read-vp x (control-o-with c y a v) z =
-    add-relative x (oc c (referent x) (referent (denote y)) (infinitive-meaning a (read-vp (denote y) v z)))
+    add-modifiers x (oc c (referent x) (referent (denote y)) (infinitive-meaning a (read-vp (denote y) v z)))
+  read-vp x (manner v a) z = manner-of a (read-vp x v z)
+  read-vp x (with-instrument v y) z =
+    add-modifiers (denote y) (instrument (referent (denote y)) (read-vp x v z))
   read-vp x (in-class v) z = classroom (read-vp x v z)
   read-vp x (be-tough a e v) _ = difficulty a (read-vp (ordinary personE) v (supply e x))
   read-vp x (be-degree {closed} a v) _ = excessive a (referent x) (read-vp x v tt)
@@ -207,6 +229,8 @@ module _ (ρ : Context) where
   fill-meaning s e x (control-s-with c a v) rewrite fill-meaning s e x v = refl
   fill-meaning s e x (raise-o-with r y a v) rewrite fill-meaning y e x v = refl
   fill-meaning s e x (control-o-with c y a v) rewrite fill-meaning y e x v = refl
+  fill-meaning s e x (manner v a) rewrite fill-meaning s e x v = refl
+  fill-meaning s e x (with-instrument v y) rewrite fill-meaning s e x v = refl
   fill-meaning s e x (in-class v) rewrite fill-meaning s e x v = refl
 
   generic-reading : ∀ {g} → NonSubject g → NP referential →
@@ -221,10 +245,15 @@ module _ (ρ : Context) where
   meaning : Sentence → Proposition
   meaning (simple x v) = vp-meaning x v
   meaning (wh w d) = queried w (body (ordinary (representative w)) d)
+  meaning (linked x v c y i w) = connection c (vp-meaning x v) i (vp-meaning y w)
 
   interpret : (s : Sentence) → ClauseForm s → ClauseMeaning
   interpret (simple x v) (utter m (clause i)) = clause-meaning m i (vp-meaning x v)
   interpret (wh w d) (ask i) = clause-meaning interrogative i (meaning (wh w d))
+  interpret s (connect i) = clause-meaning declarative i (meaning s)
+  interpret s (fronted i) = clause-meaning declarative i (meaning s)
+  interpret s (share-subject t) = clause-meaning declarative (infl t positive no-modal simple-aspect) (meaning s)
+  interpret s (elide-vp t m a) = clause-meaning declarative (infl t positive m a) (meaning s)
 
   Literal : Sentence → Set
   Literal s = Appropriate (meaning s)

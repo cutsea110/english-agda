@@ -19,11 +19,27 @@ data Transfer : DativeFrame → Set where
   explainV : Transfer to-only
 
 data Binary : Set where
-  mentionV readV examineV fixV thankV eatV : Binary
+  mentionV readV examineV fixV thankV eatV seeV : Binary
   transfer : ∀ {f} → Transfer f → Binary
 
 data ObjectPredicator : Set where
   makeV keepV : ObjectPredicator
+
+data Adverb : Set where
+  carefullyAdv quicklyAdv slowlyAdv : Adverb
+
+data Comparison : Set where
+  greater equal-degree : Comparison
+
+data Coordinator : Set where
+  andC orC butC : Coordinator
+
+data Subordinator : Set where
+  becauseC whenC ifC : Subordinator
+
+data Connector : Set where
+  coordinate : Coordinator → Connector
+  subordinate : Subordinator → Connector
 
 -- Finite inventories for generation and parsing.
 atomic-nominals : ∀ {R} → List (NounPhrase R referential)
@@ -33,18 +49,30 @@ atomic-nominals =
 
 nouns : (c : Countability) → List (Noun c)
 nouns count = bookN ∷ problemN ∷ appleN ∷ computerN ∷ chairN ∷ hospitalN ∷ dentistN ∷
-              personN ∷ riverN ∷ deerN ∷ throneN ∷ castleN ∷ []
+              personN ∷ riverN ∷ deerN ∷ throneN ∷ castleN ∷ manN ∷ telescopeN ∷ []
 nouns mass = waterN ∷ []
 
 adjectives : List Adjective
 adjectives = redA ∷ oldA ∷ carefulA ∷ happyA ∷ []
+
+adverbs : List Adverb
+adverbs = carefullyAdv ∷ quicklyAdv ∷ slowlyAdv ∷ []
+
+comparisons : List Comparison
+comparisons = greater ∷ equal-degree ∷ []
+
+coordinators : List Coordinator
+coordinators = andC ∷ orC ∷ butC ∷ []
+
+subordinators : List Subordinator
+subordinators = becauseC ∷ whenC ∷ ifC ∷ []
 
 intransitives fixed-complements : List Unary
 intransitives = leaveV ∷ arriveV ∷ sleepV ∷ []
 fixed-complements = favoriteColorV ∷ []
 
 binary-lexicon : List Binary
-binary-lexicon = mentionV ∷ readV ∷ examineV ∷ fixV ∷ thankV ∷ eatV ∷ []
+binary-lexicon = mentionV ∷ readV ∷ examineV ∷ fixV ∷ thankV ∷ eatV ∷ seeV ∷ []
 
 transfers : (f : DativeFrame) → List (Transfer f)
 transfers alternating = showV ∷ giveV ∷ []
@@ -132,6 +160,7 @@ binaryFrame examineV = arg agent sentient , arg patient any
 binaryFrame fixV = arg agent sentient , arg patient physical
 binaryFrame thankV = arg experiencer human , arg recipient animate
 binaryFrame eatV = arg agent animate , arg theme edible
+binaryFrame seeV = arg experiencer sentient , arg stimulus physical
 binaryFrame (transfer showV) = arg agent sentient , arg theme any
 binaryFrame (transfer giveV) = arg agent sentient , arg theme any
 binaryFrame (transfer explainV) = arg agent sentient , arg content any
@@ -147,6 +176,13 @@ prepFrame : PrepVerb → Argument × Argument
 prepFrame talkToV = arg agent sentient , arg recipient animate
 prepFrame sitOnV = arg agent animate , arg location physical
 prepFrame swimInV = arg agent animate , arg location physical
+
+-- The two readings of adjunct "with" have different semantic arguments.
+instrumentFrame : Argument
+instrumentFrame = arg tool physical
+
+possessionFrame : Argument × Argument
+possessionFrame = arg possessor animate , arg theme physical
 
 complementFrame : ∀ {f} → ComplementPredicate f → Argument
 complementFrame thinkV = arg experiencer sentient

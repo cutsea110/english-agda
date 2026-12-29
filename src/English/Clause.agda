@@ -14,6 +14,16 @@ data Clause : Sentence → Set where
 data ClauseForm : Sentence → Set where
   utter : ∀ {s} → Mood → Clause s → ClauseForm s
   ask : ∀ {w d} → Inflection → ClauseForm (wh w d)
+  connect : ∀ {k l} {x : NP k} {y : NP l} {v c j w} →
+            Inflection → ClauseForm (linked x v c y j w)
+  fronted : ∀ {k l} {x : NP k} {y : NP l} {v c j w} →
+            Inflection → ClauseForm (linked x v (subordinate c) y j w)
+  -- The omitted material is shared in the tree. No equality test on
+  -- words or denotations can license a different second subject or VP.
+  share-subject : ∀ {k} {x : NP k} {v c w} (t : Tense) →
+    ClauseForm (linked x v (coordinate c) x (infl t positive no-modal simple-aspect) w)
+  elide-vp : ∀ {k} {x y : NP k} {v} (t : Tense) (m : Modality) (a : Aspect) →
+    ClauseForm (linked x v (coordinate andC) y (infl t positive m a) v)
 
 pattern statement c = utter declarative c
 pattern question c = utter interrogative c

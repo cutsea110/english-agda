@@ -8,7 +8,7 @@ data Fixed : Set where
 
 data Noun : Countability → Set where
   bookN problemN appleN computerN chairN hospitalN dentistN personN : Noun count
-  riverN deerN throneN castleN : Noun count
+  riverN deerN throneN castleN manN telescopeN : Noun count
   waterN : Noun mass
 
 data Determiner : Countability → Number → Set where
@@ -29,6 +29,8 @@ data Modifier : Set where
 data NounPhrase (R : Set) : SubjectKind → Set where
   fixed : Fixed → NounPhrase R referential
   common : ∀ {c n} → Determiner c n → Modifier → Noun c → NounPhrase R referential
+  with-noun : ∀ {c n} → Determiner c n → Modifier → Noun c →
+              NounPhrase R referential → NounPhrase R referential
   relative : ∀ {c n} → Determiner c n → Modifier → Noun c → Inflection → R →
              NounPhrase R referential
   pro : Pronoun → NounPhrase R referential
@@ -45,6 +47,8 @@ ref redE = fixed colorRed
 ref bookE = common thisD plain bookN
 ref problemE = common thisD plain problemN
 ref personE = common aD plain personN
+ref manE = common aD plain manN
+ref telescopeE = common aD plain telescopeN
 ref appleE = common theD plain appleN
 ref computerE = common theD plain computerN
 ref chairE = common theD plain chairN

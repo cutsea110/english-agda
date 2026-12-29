@@ -37,6 +37,7 @@ private
   split : List Char → List (List Char)
   split [] = []
   split (' ' ∷ cs) = [] ∷ split cs
+  split (',' ∷ ' ' ∷ cs) = [] ∷ (',' ∷ []) ∷ split cs
   split ('.' ∷ cs) = [] ∷ ('.' ∷ []) ∷ split cs
   split ('?' ∷ cs) = [] ∷ ('?' ∷ []) ∷ split cs
   split (c ∷ cs) with split cs
@@ -78,6 +79,9 @@ private
 
   aspects : List Aspect
   aspects = simple-aspect ∷ progressive ∷ perfect ∷ perfect-progressive ∷ []
+
+  connectors : List Connector
+  connectors = map coordinate coordinators ++ map subordinate subordinators
 
   inflections : List Inflection
   inflections = concatMap (λ t →
@@ -129,12 +133,19 @@ module Search (Result : Set) where
   open-only next {direct-object} v = next direct v
   open-only next {prep-object} v = next prep v
 
-  -- Allow both high and low attachments. Each further modifier consumes
-  -- three tokens, independently of the depth of clause embedding.
-  attach : ∀ {k} → FinishVP k → FinishVP k
-  attach next v ("in" ∷ "this" ∷ "class" ∷ rest) =
-    next v ("in" ∷ "this" ∷ "class" ∷ rest) ++ attach next (in-class v) rest
-  attach next v rest = next v rest
+  -- Offer the unmodified VP first. Each further modifier consumes at
+  -- least one word. Its NP is parsed by the smaller grammar.
+  modifiers : ∀ {k} → Grammar → Nat → FinishVP k → FinishVP k
+  modifiers read zero next v rest = next v rest
+  modifiers read (suc n) next v rest =
+    next v rest ++
+    choose adverbs adverb-form rest (λ a → more (manner v a)) ++
+    consume ("in" ∷ "this" ∷ "class" ∷ []) rest (more (in-class v)) ++
+    consume ("with" ∷ []) rest (λ tail → object read tail (λ y → more (with-instrument v y)))
+    where more = modifiers read n next
+
+  attach : ∀ {k} → Grammar → FinishVP k → FinishVP k
+  attach read next v rest = modifiers read (length rest) next v rest
 
   -- Expletives can occupy subject and raised-object positions.
   argument : Grammar → (∀ {k} → NP k → String) → List String → (∀ {k} → NP k → Next) → List Result
@@ -147,17 +158,21 @@ module Search (Result : Set) where
   heads = lexical ∷ linking ∷ passive-head ∷ []
 
   -- Separate the finite predicate from the decision to pronounce a subject.
-  finite-vp : ∀ {k} → Grammar → (Inflection → Head → Agreement → Layout) → Agreement →
-              List String → List String → (Inflection → FinishVP k) → List Result
-  finite-vp {k} read order a front rest next =
-    concatMap (λ i → concatMap (match i) heads) inflections
+  finite-at : ∀ {k} → Grammar → (Inflection → Head → Agreement → Layout) → Agreement →
+              List String → List String → Inflection → FinishVP k → List Result
+  finite-at {k} read order a front rest i next = concatMap match heads
     where
-    match : Inflection → Head → List Result
-    match i h with order i h a
+    match : Head → List Result
+    match h with order i h a
     ... | layout before after f = consume before front λ where
       [] → consume after rest λ tail →
-        vp read k (Inflection.tense i) a h f tail (next i)
+        vp read k (Inflection.tense i) a h f tail next
       (_ ∷ _) → []
+
+  finite-vp : ∀ {k} → Grammar → (Inflection → Head → Agreement → Layout) → Agreement →
+              List String → List String → (Inflection → FinishVP k) → List Result
+  finite-vp read order a front rest next =
+    concatMap (λ i → finite-at read order a front rest i (next i)) inflections
 
   finite-clause : Grammar → Mood → List String → (∀ {k} → NP k → String) →
                   List String → FinishClause → List Result
@@ -183,7 +198,8 @@ module Search (Result : Set) where
     with-subject interrogative [] = []
     with-subject interrogative (aux ∷ rest) = overt (aux ∷ []) rest
 
-  -- Keep the unmodified reading as well, in case "that" belongs higher up.
+  -- Pass on the unmodified NP as well. In particular, a following
+  -- with-phrase may belong to the VP instead.
   read-np : Grammar → (NP referential → String) → List String → FinishNP → List Result
   read-np read spell [] next = []
   read-np read spell input next = choose nominals spell input extend
@@ -192,6 +208,8 @@ module Search (Result : Set) where
     extend x@(common d m n) ("that" ∷ rest) =
       next x ("that" ∷ rest) ++ dependency read declarative (agreement x) rest
         (λ i dep → next (relative d m n i dep))
+    extend x@(common d m n) ("with" ∷ rest) =
+      next x ("with" ∷ rest) ++ object read rest (λ y → next (with-noun d m n y))
     extend x rest = next x rest
 
   nonfinite : Grammar → Nonfinite → (k : SubjectKind) → List String → FinishVP k → List Result
@@ -257,6 +275,8 @@ module Search (Result : Set) where
       complements input
     predicate linking input =
       choose adjectives adjective-form input (λ c → next (copular c)) ++
+      concatMap (λ c → choose adjectives (comparison-form c) input
+        (λ adj rest → object read rest (λ y → next (compare-to c adj y)))) comparisons ++
       choose fixed-complements (unary-form t a f) input (λ v → next (unary v)) ++
       control control-adjectives input ++
       choose tough-adjectives tough-form input (λ c rest → simple-to read rest (open-only (λ e v → next (be-tough c e v)))) ++
@@ -287,8 +307,8 @@ module Search (Result : Set) where
 
   read-vp : Grammar → ReadVP
   read-vp read k t a h f input next =
-    local-vp read k t a h f input (attach next) ++
-    raising read k t a h f input (attach next)
+    local-vp read k t a h f input (attach read next) ++
+    raising read k t a h f input (attach read next)
 
   -- A recursive call follows at least one word of the containing predicate
   -- or nominal. Siblings each receive the same remaining depth.
@@ -309,10 +329,49 @@ parse-np s = Search.Grammar.np (Search.readers (NP referential) (length input)) 
 private
   open Search Analysis
 
-  complete : Mood → FinishClause
-  complete m x i = closed-only λ where
-    v [] → analysis (simple x v) (utter m (clause i)) ∷ []
-    v (_ ∷ _) → []
+  finish : (s : Sentence) → ClauseForm s → Next
+  finish s form [] = analysis s form ∷ []
+  finish _ _ (_ ∷ _) = []
+
+  -- VP ellipsis supplies a new subject of the antecedent's required kind.
+  subject-of-kind : Grammar → (k : SubjectKind) → List String → (NP k → Next) → List Analysis
+  subject-of-kind read referential = Grammar.np read (np-form nominative)
+  subject-of-kind read weather = choose (it ∷ []) (np-form nominative)
+  subject-of-kind read existential = choose (there ∷ []) (np-form nominative)
+
+  module _ (read : Grammar) {k : SubjectKind} (x : NP k) (v : VP k closed) where
+    shared : Inflection → Connector → Next
+    shared i@(infl t positive no-modal simple-aspect) (coordinate c) rest =
+      finite-at read (body-layout declarative) (agreement x) [] rest i
+        (closed-only (λ w → finish (linked x v (coordinate c) x i w) (share-subject t)))
+    shared _ _ _ = []
+
+    elided : Inflection → Connector → Next
+    elided i@(infl t positive m a) (coordinate andC) rest =
+      subject-of-kind read k rest λ y tail →
+        consume (tokens (ellipsis-text (agreement y) i v)) tail
+          (finish (linked x v (coordinate andC) y i v) (elide-vp t m a))
+    elided _ _ _ = []
+
+    following : Inflection → Connector → Next
+    following i c rest =
+      finite-clause read declarative [] (np-form nominative) rest
+        (λ y j → closed-only (λ w → finish (linked x v c y j w) (connect i))) ++
+      shared i c rest ++ elided i c rest
+
+  complete : Grammar → Mood → FinishClause
+  complete read interrogative x i = closed-only (λ v → finish (simple x v) (question (clause i)))
+  complete read declarative x i = closed-only λ v rest →
+    finish (simple x v) (statement (clause i)) rest ++
+    choose connectors connector-form rest (following read x v i)
+
+  preposed : Grammar → Next
+  preposed read input =
+    choose subordinators (λ c → capitalize (connector-form (subordinate c))) input λ c rest →
+      finite-clause read declarative [] (np-form nominative) rest λ y j →
+        closed-only λ w tail → consume ("," ∷ []) tail λ main-words →
+          finite-clause read declarative [] (np-form nominative) main-words λ x i →
+            closed-only λ v → finish (linked x v (subordinate c) y j w) (fronted i)
 
   wh-phrases : List WhPhrase
   wh-phrases = who ∷ concatMap (λ n → concatMap (λ m → map (which n m) (nouns count))
@@ -326,12 +385,14 @@ private
 
   candidates : Mood → List String → List Analysis
   candidates declarative input =
-    finite-clause (readers (length input)) declarative [] (subject-form declarative)
-      input (complete declarative)
+    finite-clause read declarative [] (subject-form declarative)
+      input (complete read declarative) ++ preposed read input
+    where read = readers (length input)
   candidates interrogative [] = []
   candidates interrogative (aux ∷ input) =
-    finite-clause (readers (length input)) interrogative (aux ∷ []) (subject-form interrogative)
-      input (complete interrogative) ++ wh-candidates (readers (length input)) (aux ∷ input)
+    finite-clause read interrogative (aux ∷ []) (subject-form interrogative)
+      input (complete read interrogative) ++ wh-candidates read (aux ∷ input)
+    where read = readers (length input)
 
   reverse : List String → List String → List String
   reverse [] acc = acc
@@ -368,7 +429,9 @@ private
   vocabulary : List String
   vocabulary = map lower (concatMap tokens
     ("who" ∷ "which" ∷ "to" ∷ "by" ∷ "not" ∷ "cannot" ∷ "that" ∷ "too" ∷ "there" ∷ "admitted" ∷ "in this class" ∷
-      (map tough-form tough-adjectives ++ map gradable-form gradables ++
+      "with" ∷ (map adverb-form adverbs ++ map connector-form connectors ++
+       concatMap (λ c → map (comparison-form c) adjectives) comparisons ++
+       map tough-form tough-adjectives ++ map gradable-form gradables ++
        map (np-form nominative) nominals ++ map (np-form accusative) atomic-nominals ++
        finite-forms present ++ finite-forms past ++
        concatMap (verb-forms present (agr third singular)) (bare ∷ ing ∷ participle ∷ []))))
@@ -383,6 +446,7 @@ private
   diagnose [] = analyses []
   diagnose ("?" ∷ ws) = diagnose ws
   diagnose ("." ∷ ws) = diagnose ws
+  diagnose ("," ∷ ws) = diagnose ws
   diagnose ("" ∷ ws) = diagnose ws
   diagnose (w ∷ ws) with member (lower w) vocabulary
   ... | true = diagnose ws

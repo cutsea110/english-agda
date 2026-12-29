@@ -995,3 +995,266 @@ odd-relative-text = refl , refl
 
 no-literal-relative : ∀ ρ → Literal ρ odd-relative → ⊥
 no-literal-relative ρ (() , _)
+
+-- The same PP may describe the seeing event or modify its object.
+a-man a-telescope man-with-telescope : NP referential
+a-man = common aD plain manN
+a-telescope = common aD plain telescopeN
+man-with-telescope = with-noun aD plain manN a-telescope
+
+tool-reading owner-reading : Sentence
+tool-reading = pro iP does (with-instrument (transitive seeV a-man) a-telescope)
+owner-reading = pro iP does (transitive seeV man-with-telescope)
+
+tool-text : linearize tool-reading past-affirmative ≡ "I saw a man with a telescope."
+tool-text = refl
+
+owner-text : linearize owner-reading past-affirmative ≡ linearize tool-reading past-affirmative
+owner-text = refl
+
+pp-ambiguity : parse "I saw a man with a telescope." ≡ analyses
+  (analysis tool-reading past-affirmative ∷ analysis owner-reading past-affirmative ∷ [])
+pp-ambiguity = refl
+
+tool-roles : ∀ ρ → meaning ρ tool-reading ≡ instrument telescopeE (two seeV (ρ iP) manE)
+tool-roles ρ = refl
+
+owner-roles : ∀ ρ → meaning ρ owner-reading ≡ possession manE telescopeE (two seeV (ρ iP) manE)
+owner-roles ρ = refl
+
+distinct-attachments : ∀ ρ → meaning ρ tool-reading ≡ meaning ρ owner-reading → ⊥
+distinct-attachments ρ ()
+
+tool-literal : Literal (λ _ → johnE) tool-reading
+tool-literal = refl , (refl , refl)
+
+owner-literal : Literal (λ _ → johnE) owner-reading
+owner-literal = refl , (refl , (refl , refl))
+
+-- Neither attachment depends on those individual lexemes.
+another-attachment : parse "Mary examined the man with the computer." ≡ analyses
+  (analysis (mary does (with-instrument (examine (common theD plain manN)) computer))
+            past-affirmative ∷
+   analysis (mary does (examine (with-noun theD plain manN computer))) past-affirmative ∷ [])
+another-attachment = refl
+
+with-phrase : parse-np "a man with a telescope" ≡ man-with-telescope ∷ []
+with-phrase = refl
+
+modifier-agreement : RoundTrip
+  (with-noun aD plain manN these-books does sleep) present-affirmative
+  "A man with these books sleeps."
+modifier-agreement = refl , refl
+
+no-modifier-agreement : parse "A man with these books sleep." ≡ analyses []
+no-modifier-agreement = refl
+
+prepositional-case : parse-np "the men with her" ≡ with-noun thePluralD plain manN (pro sheP) ∷ []
+prepositional-case = refl
+
+bad-prepositional-case : parse-np "the men with she" ≡ []
+bad-prepositional-case = refl
+
+-- A syntactically available tool need not be a physical object.
+odd-instrument : Sentence
+odd-instrument = john does (with-instrument (examine mary) this-problem)
+
+odd-instrument-text : RoundTrip odd-instrument present-affirmative
+  "John examines Mary with this problem."
+odd-instrument-text = refl , refl
+
+no-abstract-tool : ∀ ρ → Literal ρ odd-instrument → ⊥
+no-abstract-tool ρ (() , _)
+
+-- VP modifiers go after complements. They preserve gaps and auxiliary selection.
+careful-reading : RoundTrip (john does (manner (read-book this-book) carefullyAdv))
+  present-affirmative "John reads this book carefully."
+careful-reading = refl , refl
+
+no-split-object : parse "John reads carefully this book." ≡ analyses []
+no-split-object = refl
+
+no-adjective-for-adverb : parse "John reads this book careful." ≡ analyses []
+no-adjective-for-adverb = refl
+
+modified-passive : RoundTrip (this-book does (manner (passive readV) slowlyAdv))
+  (question (clause (infl present positive no-modal progressive)))
+  "Is this book being read slowly?"
+modified-passive = refl , refl
+
+modified-gap : Sentence
+modified-gap = wh (which singular plain manN) (object-site direct mary
+  (with-instrument (manner (object-gap examineV) carefullyAdv) a-telescope))
+
+modified-gap-text : RoundTrip modified-gap (ask past-simple)
+  "Which man did Mary examine carefully with a telescope?"
+modified-gap-text = refl , refl
+
+modified-gap-roles : ∀ ρ → meaning ρ modified-gap ≡
+  queried (which singular plain manN) (instrument telescopeE (manner-of carefullyAdv (two examineV maryE manE)))
+modified-gap-roles ρ = refl
+
+-- The adjective determines the comparative form. Both arguments
+-- must satisfy its selectional restriction for a literal reading.
+older : RoundTrip (john does (compare-to greater oldA mary))
+  present-affirmative "John is older than Mary."
+older = refl , refl
+
+happier : RoundTrip (mary does (compare-to greater happyA (pro heP)))
+  (question (clause present-simple)) "Is Mary happier than him?"
+happier = refl , refl
+
+more-careful : RoundTrip (pro theyP does (compare-to greater carefulA (pro sheP)))
+  past-affirmative "They were more careful than her."
+more-careful = refl , refl
+
+as-old : RoundTrip (john does (compare-to equal-degree oldA mary))
+  present-affirmative "John is as old as Mary."
+as-old = refl , refl
+
+comparison-roles : ∀ ρ → meaning ρ (john does (compare-to greater oldA mary)) ≡
+  comparison greater oldA johnE maryE
+comparison-roles ρ = refl
+
+wrong-marker : parse "John is older as Mary." ≡ analyses []
+wrong-marker = refl
+
+wrong-equative : parse "John is as old than Mary." ≡ analyses []
+wrong-equative = refl
+
+double-comparative : parse "John is more older than Mary." ≡ analyses []
+double-comparative = refl
+
+odd-comparison : RoundTrip (mary does (compare-to greater happyA this-book))
+  present-affirmative "Mary is happier than this book."
+odd-comparison = refl , refl
+
+no-happy-standard : ∀ ρ → Literal ρ (mary does (compare-to greater happyA this-book)) → ⊥
+no-happy-standard ρ (_ , ())
+
+-- A subordinate clause has its own finite chain and may precede the main clause.
+will-present : Inflection
+will-present = infl present positive (with-modal willM) simple-aspect
+
+rain-condition : Sentence
+rain-condition = linked mary leave (subordinate ifC) it present-simple rain
+
+final-condition : RoundTrip rain-condition (connect will-present)
+  "Mary will leave if it rains."
+final-condition = refl , refl
+
+initial-condition : RoundTrip rain-condition (fronted will-present)
+  "If it rains, Mary will leave."
+initial-condition = refl , refl
+
+conditional-roles : ∀ ρ → interpret ρ rain-condition (fronted will-present) ≡
+  clause-meaning declarative will-present
+    (connection (subordinate ifC) (one leaveV maryE) present-simple raining)
+conditional-roles ρ = refl
+
+same-subordination : ∀ ρ {k l} (x : NP k) v c (y : NP l) j w i →
+  let s = linked x v (subordinate c) y j w in
+  interpret ρ s (fronted i) ≡ interpret ρ s (connect i)
+same-subordination ρ x v c y j w i = refl
+
+reason-text : RoundTrip (linked (pro heP) leave (subordinate becauseC) (pro sheP)
+  (infl past negative no-modal simple-aspect) arrive)
+  (connect past-simple) "He left because she did not arrive."
+reason-text = refl , refl
+
+temporal-text : RoundTrip (linked (pro theyP) (manner leave quicklyAdv)
+  (subordinate whenC) john past-simple arrive)
+  (fronted past-simple) "When John arrived, they left quickly."
+temporal-text = refl , refl
+
+bad-condition-agreement : parse "If it rain, Mary will leave." ≡ analyses []
+bad-condition-agreement = refl
+
+no-conditional-inversion : parse "If does it rain, Mary will leave." ≡ analyses []
+no-conditional-inversion = refl
+
+no-dangling-because : parse "He left because." ≡ analyses []
+no-dangling-because = refl
+
+-- Full clauses have independent subjects. Under subject sharing, both
+-- simple finite verbs must agree with the same overt NP.
+two-clauses : RoundTrip (linked john leave (coordinate butC) (pro theyP)
+  (infl past negative no-modal simple-aspect) leave)
+  (connect past-simple) "John left but they did not leave."
+two-clauses = refl , refl
+
+shared-example : Sentence
+shared-example = linked john (read-book this-book) (coordinate andC) john present-simple sleep
+
+shared-text : RoundTrip shared-example (share-subject present)
+  "John reads this book and sleeps."
+shared-text = refl , refl
+
+repeated-subject : RoundTrip shared-example (connect present-simple)
+  "John reads this book and John sleeps."
+repeated-subject = refl , refl
+
+disjunctive-text : RoundTrip
+  (linked (pro theyP) arrive (coordinate orC) (pro theyP) present-simple leave)
+  (share-subject present) "They arrive or leave."
+disjunctive-text = refl , refl
+
+no-second-agreement : parse "John reads this book and sleep." ≡ analyses []
+no-second-agreement = refl
+
+no-second-case : parse "John sleeps and her sleeps." ≡ analyses []
+no-second-case = refl
+
+-- In parallel VP ellipsis, the second subject supplies agreement and
+-- the first predicate supplies the missing material.
+parallel-reading : Sentence
+parallel-reading = linked john (read-book this-book) (coordinate andC)
+  (pro theyP) present-simple (read-book this-book)
+
+parallel-text : RoundTrip parallel-reading (elide-vp present no-modal simple-aspect)
+  "John reads this book and they do too."
+parallel-text = refl , refl
+
+parallel-roles : ∀ ρ → meaning ρ parallel-reading ≡ connection (coordinate andC)
+  (two readV johnE bookE) present-simple (two readV (ρ theyP) bookE)
+parallel-roles ρ = refl
+
+ellipsis-preserves-meaning : ∀ ρ {k} (x y : NP k) v t m a →
+  let i = infl t positive m a
+      s = linked x v (coordinate andC) y i v
+  in interpret ρ s (elide-vp t m a) ≡ interpret ρ s (connect i)
+ellipsis-preserves-meaning ρ x y v t m a = refl
+
+ellipsis-copula : RoundTrip
+  (linked (pro iP) (copular happyA) (coordinate andC) mary present-simple (copular happyA))
+  (elide-vp present no-modal simple-aspect) "I am happy and Mary is too."
+ellipsis-copula = refl , refl
+
+ellipsis-perfect : RoundTrip
+  (linked (pro theyP) leave (coordinate andC) mary (infl present positive no-modal perfect) leave)
+  (elide-vp present no-modal perfect) "They have left and Mary has too."
+ellipsis-perfect = refl , refl
+
+ellipsis-modal : RoundTrip
+  (linked john (manner leave quicklyAdv) (coordinate andC) mary will-present (manner leave quicklyAdv))
+  (elide-vp present (with-modal willM) simple-aspect) "John will leave quickly and Mary will too."
+ellipsis-modal = refl , refl
+
+bad-ellipsis-agreement : parse "John reads this book and they does too." ≡ analyses []
+bad-ellipsis-agreement = refl
+
+wrong-auxiliary : parse "I am happy and Mary does too." ≡ analyses []
+wrong-auxiliary = refl
+
+no-antecedent : parse "Mary does too." ≡ analyses []
+no-antecedent = refl
+
+odd-ellipsis : Sentence
+odd-ellipsis = linked john sleep (coordinate andC) this-book present-simple sleep
+
+odd-ellipsis-text : RoundTrip odd-ellipsis (elide-vp present no-modal simple-aspect)
+  "John sleeps and this book does too."
+odd-ellipsis-text = refl , refl
+
+no-ellipsis-sleeper : ∀ ρ → Literal ρ odd-ellipsis → ⊥
+no-ellipsis-sleeper ρ (_ , ())

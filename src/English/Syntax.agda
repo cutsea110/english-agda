@@ -15,6 +15,7 @@ NP = NounPhrase Dependency
 data VP : SubjectKind → Gap → Set where
   unary       : Unary → VP referential closed
   copular     : Adjective → VP referential closed
+  compare-to  : Comparison → Adjective → NP referential → VP referential closed
   rain        : VP weather closed
   be-a-problem : VP existential closed
   transitive  : Binary → NP referential → VP referential closed
@@ -46,6 +47,9 @@ data VP : SubjectKind → Gap → Set where
                    VP referential g → VP referential g
   be-tough : ∀ {g} → ToughAdjective → NonSubject g → VP referential g → VP referential closed
   be-degree : ∀ {g} → Gradable → VP referential g → VP referential closed
+  -- Adjuncts preserve the verb's valence, including an outstanding gap.
+  manner : ∀ {k g} → VP k g → Adverb → VP k g
+  with-instrument : ∀ {k g} → VP k g → NP referential → VP k g
   in-class : ∀ {k g} → VP k g → VP k g
 
 data Dependency where
@@ -80,11 +84,17 @@ fill-gap e x (raise-s-with r a v) = raise-s-with r a (fill-gap e x v)
 fill-gap e x (control-s-with c a v) = control-s-with c a (fill-gap e x v)
 fill-gap e x (raise-o-with r y a v) = raise-o-with r y a (fill-gap e x v)
 fill-gap e x (control-o-with c y a v) = control-o-with c y a (fill-gap e x v)
+fill-gap e x (manner v a) = manner (fill-gap e x v) a
+fill-gap e x (with-instrument v y) = with-instrument (fill-gap e x v) y
 fill-gap e x (in-class v) = in-class (fill-gap e x v)
 
 data Sentence : Set where
   simple : ∀ {k} → NP k → VP k closed → Sentence
   wh : WhPhrase → Dependency → Sentence
+  -- The main/first clause receives its inflection from ClauseForm.
+  -- A second finite clause has its own subject, inflection and closed VP.
+  linked : ∀ {k l} → NP k → VP k closed → Connector →
+           NP l → Inflection → VP l closed → Sentence
 
 tough : ∀ {g} → ToughAdjective → NonSubject g → NP referential → VP referential g → Sentence
 tough a e x v = simple x (be-tough a e v)

@@ -27,6 +27,7 @@ agreement it = agr third singular
 agreement there = agr third singular
 agreement (fixed _) = agr third singular
 agreement (common {n = n} _ _ _) = agr third n
+agreement (with-noun {n = n} _ _ _ _) = agr third n
 agreement (relative {n = n} _ _ _ _ _) = agr third n
 agreement (pro p) = Paradigm.features (paradigm p)
 
@@ -35,6 +36,26 @@ adjective-form redA = "red"
 adjective-form oldA = "old"
 adjective-form carefulA = "careful"
 adjective-form happyA = "happy"
+
+adverb-form : Adverb → String
+adverb-form carefullyAdv = "carefully"
+adverb-form quicklyAdv = "quickly"
+adverb-form slowlyAdv = "slowly"
+
+comparison-form : Comparison → Adjective → String
+comparison-form greater oldA = "older than"
+comparison-form greater happyA = "happier than"
+comparison-form greater redA = "redder than"
+comparison-form greater carefulA = "more careful than"
+comparison-form equal-degree a = "as " ++ adjective-form a ++ " as"
+
+connector-form : Connector → String
+connector-form (coordinate andC) = "and"
+connector-form (coordinate orC) = "or"
+connector-form (coordinate butC) = "but"
+connector-form (subordinate becauseC) = "because"
+connector-form (subordinate whenC) = "when"
+connector-form (subordinate ifC) = "if"
 
 private
   stem : ∀ {c} → Noun c → String
@@ -46,6 +67,8 @@ private
   stem hospitalN = "hospital"
   stem dentistN = "dentist"
   stem personN = "person"
+  stem manN = "man"
+  stem telescopeN = "telescope"
   stem riverN = "river"
   stem deerN = "deer"
   stem throneN = "throne"
@@ -54,6 +77,7 @@ private
 
   plural-form : Noun count → String
   plural-form personN = "people"
+  plural-form manN = "men"
   plural-form deerN = "deer"
   plural-form noun = stem noun ++ "s"
 
@@ -87,6 +111,7 @@ np-head _ (fixed benName) = "Ben"
 np-head _ (fixed patName) = "Pat"
 np-head _ (fixed colorRed) = "the color red"
 np-head _ (common d m x) = nominal d m x
+np-head _ (with-noun d m x _) = nominal d m x
 np-head _ (relative d m x _ _) = nominal d m x
 
 wh-agreement : WhPhrase → Agreement
@@ -145,6 +170,7 @@ module _ (t : Tense) (a : Agreement) (f : VerbForm) where
   binary-form fixV = word "fix" "fixes" "fixed" "fixing" "fixed"
   binary-form thankV = word "thank" "thanks" "thanked" "thanking" "thanked"
   binary-form eatV = word "eat" "eats" "ate" "eating" "eaten"
+  binary-form seeV = word "see" "sees" "saw" "seeing" "seen"
   binary-form (transfer v) = transfer-form v
 
   predicator-form : ObjectPredicator → String

@@ -29,7 +29,7 @@ tough-active   = this-problem is-difficult-to mention-gap in-this-class
 | コマンド | 内容 |
 |---|---|
 | `make` または `make build` | `test/Positive.agda` と依存するモジュールを `--safe` で型検査 |
-| `make test` | ビルドと19件の失敗例の検査をまとめて実行 |
+| `make test` | ビルドと23件の失敗例の検査をまとめて実行 |
 | `make clean` | `_build/` を削除し、全バージョンの Agda のビルドキャッシュを消去 |
 
 Debian 13 では次のコマンドで準備できます。Agda 標準ライブラリは不要です。
@@ -451,6 +451,95 @@ recovered = refl
 関係節からの取り出しで話者・文脈によって容認度が揺れる場合は区別しません。
 島一般の理論や、英語で可能な全分析を証明したわけではありません。
 
+## 修飾と比較
+
+### 同じ with 句の二つの読み
+
+*I saw a man with a telescope.* を解析すると、次の2件が返ります。
+
+| 係り先 | 読み | 意味表示の一部 |
+|---|---|---|
+| VP *saw a man* | 私が望遠鏡を使って男性を見た | `instrument telescopeE …` |
+| NP *a man* | 私が望遠鏡を持っている男性を見た | `possession manE telescopeE …` |
+
+```agda
+open import Agda.Builtin.List using ([]; _∷_)
+open import English.DSL
+open import English.Linearize
+open import English.Parse
+
+tool-reading owner-reading : Sentence
+tool-reading = pro iP does (with-instrument (transitive seeV (ref manE)) (ref telescopeE))
+owner-reading = pro iP does (transitive seeV (with-noun aD plain manN (ref telescopeE)))
+
+both : parse "I saw a man with a telescope." ≡ analyses
+  (analysis tool-reading past-affirmative ∷ analysis owner-reading past-affirmative ∷ [])
+both = refl
+```
+
+解析器は *a man* までで名詞句を閉じる候補と、*with* の後の目的格名詞句まで含める候補を残します。
+*Mary examined the man with the computer.* でも同じ2通りを返します。
+[Positive.agda](test/Positive.agda) の `distinct-attachments` は任意の文脈で二つの意味表示が異なることを示します。
+
+この断片での *with* は動詞句に付くと道具、普通名詞に付くと所持を表すと仮定しました。
+`Literal` は道具と所持品に物理的な対象、所持者に有生の対象を要求します。
+同伴などの別の語義や、その道具が実際に役に立つかは判定しません。
+
+### 副詞と形容詞の比較
+
+| 構造 | 例 | 検査する制約 |
+|---|---|---|
+| `manner` | John reads this book carefully. | 様態の副詞を目的語の後に置く |
+| `with-instrument` と `manner` | Which man did Mary examine carefully with a telescope? | 修飾語を重ねても *examine* の目的語の空所が残る |
+| `compare-to greater` | John is older than Mary. / They were more careful than her. | 形容詞に応じて比較級を選び、*than* の後に目的格の名詞句を置く |
+| `compare-to equal-degree` | John is as old as Mary. | *as* の間には原級を置く |
+
+`*John is older as Mary.` は解析候補がありません。*Mary is happier than this book.* は解析できますが、
+比較対象の両方に *happy* の選択制限を課すため `Literal` は成立しません。
+副詞の位置は VP 末に限っています。比較節・最上級や、実際の年齢などの大小関係の計算は未実装です。
+
+## 節の接続と省略
+
+`linked` は二つの節を結びます。第1節を主節として、`connect` は第2節を後ろに置き、
+`fronted` は従属節を前に置きます。どちらの語順でも、条件を表すのは *it rains* です。
+
+```agda
+open import English.DSL
+open import English.Linearize
+
+main-form : Inflection
+main-form = infl present positive (with-modal willM) simple-aspect
+
+condition : Sentence
+condition = linked mary leave (subordinate ifC) it
+  (infl present positive no-modal simple-aspect) rain
+
+final-text : linearize condition (connect main-form) ≡ "Mary will leave if it rains."
+final-text = refl
+
+initial-text : linearize condition (fronted main-form) ≡ "If it rains, Mary will leave."
+initial-text = refl
+```
+
+前置した従属節の後にはコンマと空白1個を置きます。従属接続詞は *if*, *because*, *when*、
+等位接続詞は *and*, *or*, *but* を扱います。二つの定形節はそれぞれ主語と時制・極性・法助動詞・相を持ちます。
+[等位節を前置する項](test/negative/FrontedCoordinate.agda)や
+[従属節に未充足の目的語を残す項](test/negative/UnfilledAdjunct.agda)は型検査で失敗します。
+
+| 形式 | 生成例 | 共有する情報 |
+|---|---|---|
+| `share-subject present` | John reads this book and sleeps. | どちらの動詞も John と一致する |
+| `elide-vp present no-modal simple-aspect` | John reads this book and they do too. | *they* の後に *read this book* を復元する |
+| `elide-vp present no-modal perfect` | They have left and Mary has too. | 完了の *have* を Mary に合わせて *has* にする |
+
+省略した形とすべて発音する形は同じ構文木を使います。`elide-vp` の型は両節に同じ VP を要求するため、
+[異なる VP を省略する項](test/negative/EllipsisMismatch.agda)を作れません。
+*John sleeps and this book does too.* は構文を復元できますが、省略部分でも *sleep* は有生の主語を要求します。
+
+対象は、平叙文の最上位での2節の接続です。主語共有は同じ単純現在・過去の肯定形、
+VP 省略は時制・法助動詞・相を共有する肯定の *and … too* に限ります。
+条件文では節の語順と独立した活用を検査します。反実仮想の読みや時制の組み合わせに関する制約は未実装です。
+
 ## 何を証明しているか
 
 `meaning` が構文木を記号的な命題に変換し、`Literal` がその語彙の選択制限を満たすかを表します。
@@ -462,11 +551,11 @@ recovered = refl
 | ファイル | 担当 |
 |---|---|
 | [Features](src/English/Features.agda) | 主語の種類、空所、人称・数・格、時制・極性・法助動詞・相、可算性、個体、意味素性 |
-| [Nominal](src/English/Nominal.agda) | 名詞句の構造、限定詞と名詞の組み合わせ、形容詞・関係節による修飾 |
+| [Nominal](src/English/Nominal.agda) | 名詞句の構造、限定詞と名詞の組み合わせ、形容詞・前置詞句・関係節による修飾 |
 | [Lexicon](src/English/Lexicon.agda) | 語彙クラス、項ごとの役割と選択制限 |
 | [Syntax](src/English/Syntax.agda) | VP の結合、空所の伝播、wh 疑問文・関係節に共通する依存、文の形成 |
 | [Semantics](src/English/Semantics.agda) | 代名詞の解釈、引数の対応、態の正規化、選択制限の検査 |
-| [Clause](src/English/Clause.agda) | 定形節、文の種類、定形・非定形で共有する助動詞の順序と語形の要求 |
+| [Clause](src/English/Clause.agda) | 定形節、文の種類、節の前置と省略の条件、定形・非定形で共有する助動詞の順序と語形の要求 |
 | [Morphology](src/English/Morphology.agda) | 名詞の単複、冠詞、代名詞の格変化、定形・原形・分詞 |
 | [Linearize](src/English/Linearize.agda) | 助動詞の配置、語順、文頭の大文字化と句読点 |
 | [Parse](src/English/Parse.agda) | 語形と語順に合う構文木の列挙、未知語の報告 |

@@ -77,6 +77,7 @@ private
   head : ∀ {k g} → VP k g → Head
   head (unary favoriteColorV) = linking
   head (copular _) = linking
+  head (compare-to _ _ _) = linking
   head be-a-problem = linking
   head (raise-s-with likelyA _ _) = linking
   head (control-s-with eagerA _ _) = linking
@@ -87,6 +88,8 @@ private
   head (passive-by _ _) = passive-head
   head (admitted-to _) = passive-head
   head admitted-to-gap = passive-head
+  head (manner v _) = head v
+  head (with-instrument v _) = head v
   head (in-class v) = head v
   head _ = lexical
 
@@ -100,10 +103,17 @@ private
   dependency-text : Mood → Agreement → Inflection → Dependency → String
   predicate : ∀ {k g} → Tense → Agreement → VP k g → VerbForm → String
 
+  -- An uninverted predicate may follow an overt, extracted or shared subject.
+  vp-text : ∀ {k g} → Agreement → Inflection → VP k g → String
+  vp-text a i v with body-layout declarative i (head v) a
+  ... | layout _ after f = prefix after (predicate (Inflection.tense i) a v f)
+
+  clause-text : ∀ {k g} → NP k → Inflection → VP k g → String
+  clause-text x i v = np-form nominative x ++ " " ++ vp-text (agreement x) i v
+
   -- Subject questions and both relatives have declarative order.
   -- Only a non-subject question calls for inversion and possible do.
-  dependency-text m a i (subject-site v) with body-layout declarative i (head v) a
-  ... | layout _ after f = prefix after (predicate (Inflection.tense i) a v f)
+  dependency-text m a i (subject-site v) = vp-text a i v
   dependency-text m _ i (object-site e x v) =
     finite-text (np-form nominative x) (body-layout m i (head v) (agreement x))
       (predicate (Inflection.tense i) (agreement x) v)
@@ -114,6 +124,7 @@ private
 
   predicate t a (unary v) f = unary-form t a f v
   predicate t a (copular c) f = adjective-form c
+  predicate t a (compare-to c adj y) f = comparison-form c adj ++ " " ++ np-form accusative y
   predicate t a rain f = rain-form t a f
   predicate t a be-a-problem f = "a problem"
   predicate t a (transitive v y) f = binary-form t a f v ++ " " ++ np-form accusative y
@@ -131,9 +142,7 @@ private
   predicate t a (admitted-to y) f = "admitted to " ++ np-form accusative y
   predicate t a admitted-to-gap f = "admitted to"
   predicate t a (that-clause c y i v) f =
-    complement-form t a f c ++ " that " ++ finite-text (np-form nominative y)
-      (verb-layout declarative i (head v) (agreement y))
-      (predicate (Inflection.tense i) (agreement y) v)
+    complement-form t a f c ++ " that " ++ clause-text y i v
   predicate t a (gerund-clause c b v) f =
     complement-form t a f c ++ " " ++ nonfinite-text (gerundive b) v
   predicate t a (raise-s-with r b v) f =
@@ -148,8 +157,11 @@ private
     tough-form c ++ " to " ++ nonfinite-text (infinitive simple-aspect) v
   predicate t a (be-degree c v) f =
     "too " ++ gradable-form c ++ " to " ++ nonfinite-text (infinitive simple-aspect) v
+  predicate t a (manner v adv) f = predicate t a v f ++ " " ++ adverb-form adv
+  predicate t a (with-instrument v y) f = predicate t a v f ++ " with " ++ np-form accusative y
   predicate t a (in-class v) f = predicate t a v f ++ " in this class"
 
+np-form c x@(with-noun _ _ _ y) = np-head c x ++ " with " ++ np-form accusative y
 np-form c x@(relative _ _ _ i d) =
   np-head c x ++ " that " ++ dependency-text declarative (agreement x) i d
 np-form c x = np-head c x
@@ -158,9 +170,23 @@ subject-form : ∀ {k} → Mood → NP k → String
 subject-form declarative x = capitalize (np-form nominative x)
 subject-form interrogative x = np-form nominative x
 
+-- The surviving auxiliary is the one eligible for inversion, with the
+-- agreement of the new subject. This also handles lexical do-support.
+ellipsis-text : ∀ {k} → Agreement → Inflection → VP k closed → String
+ellipsis-text a i v = prefix (Layout.before (body-layout interrogative i (head v) a)) "too"
+
 linearize : (s : Sentence) → ClauseForm s → String
 linearize (simple x v) (utter m (clause i)) =
   finite-text (subject-form m x) (verb-layout m i (head v) (agreement x))
     (predicate (Inflection.tense i) (agreement x) v) ++ punctuation m
 linearize (wh w d) (ask i) =
   capitalize (wh-form w) ++ " " ++ dependency-text interrogative (wh-agreement w) i d ++ "?"
+linearize (linked x v c y j w) (connect i) =
+  capitalize (clause-text x i v) ++ " " ++ connector-form c ++ " " ++ clause-text y j w ++ "."
+linearize (linked x v c y j w) (fronted i) =
+  capitalize (connector-form c) ++ " " ++ clause-text y j w ++ ", " ++ clause-text x i v ++ "."
+linearize (linked x v c _ i w) (share-subject _) =
+  capitalize (clause-text x i v) ++ " " ++ connector-form c ++ " " ++ vp-text (agreement x) i w ++ "."
+linearize (linked x v c y i _) (elide-vp _ _ _) =
+  capitalize (clause-text x i v) ++ " " ++ connector-form c ++ " " ++
+  np-form nominative y ++ " " ++ ellipsis-text (agreement y) i v ++ "."
