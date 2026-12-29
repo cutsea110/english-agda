@@ -2,6 +2,7 @@
 module Positive where
 
 open import Agda.Builtin.List using ([]; _∷_)
+open import Agda.Builtin.String using (String)
 open import English.DSL
 open import English.Linearize
 open import English.Parse
@@ -149,6 +150,139 @@ extra-object = refl
 missing-period : parse "She examines him" ≡ analyses []
 missing-period = refl
 
+-- Check spelling as well as the complete tree recovered by the parser.
+RoundTrip : (s : Sentence) → DeclarativeForm s → String → Set
+RoundTrip s f text = (linearize s f ≡ text) × UniqueRoundTrip s f
+
+singular-book : RoundTrip (this-book does (copular oldA)) present-affirmative
+                "This book is old."
+singular-book = refl , refl
+
+plural-books : RoundTrip (these-books does (copular oldA)) present-affirmative
+               "These books are old."
+plural-books = refl , refl
+
+plural-verb : RoundTrip (common theseD (modified oldA) personN does sleep)
+              present-affirmative "These old people sleep."
+plural-verb = refl , refl
+
+wrong-determiner : parse "These book is old." ≡ analyses []
+wrong-determiner = refl
+
+wrong-agreement : parse "These books is old." ≡ analyses []
+wrong-agreement = refl
+
+past-plural : RoundTrip (these-books does (copular oldA)) past-affirmative
+              "These books were old."
+past-plural = refl , refl
+
+-- With the same noun spelling, only agreement reveals the number here.
+past-singular : RoundTrip (deer does (copular oldA)) past-affirmative "The deer was old."
+past-singular = refl , refl
+
+past-deer : RoundTrip (common thePluralD plain deerN does (copular oldA)) past-affirmative
+            "The deer were old."
+past-deer = refl , refl
+
+indefinite-book : RoundTrip (john does (read-book (common aD (modified oldA) bookN)))
+                  present-affirmative "John reads an old book."
+indefinite-book = refl , refl
+
+indefinite-apple : RoundTrip (mary does (eat (common aD (modified redA) appleN)))
+                   present-affirmative "Mary eats a red apple."
+indefinite-apple = refl , refl
+
+wrong-article : parse "Mary eats an red apple." ≡ analyses []
+wrong-article = refl
+
+mass-subject : RoundTrip (common thisD plain waterN does (copular redA))
+               present-affirmative "This water is red."
+mass-subject = refl , refl
+
+no-mass-plural : Determiner mass plural → ⊥
+no-mass-plural ()
+
+no-indefinite-water : parse "A water is red." ≡ analyses []
+no-indefinite-water = refl
+
+-- SVOO and the to-dative have different word orders and the same roles.
+show-example explain-example : Sentence
+show-example = john does (double-object showV mary the-problem)
+explain-example = john does (to-dative explainV the-problem mary)
+
+show-text : RoundTrip show-example past-affirmative "John showed Mary the problem."
+show-text = refl , refl
+
+show-to-text : RoundTrip (john does (to-dative showV the-problem mary))
+               past-affirmative "John showed the problem to Mary."
+show-to-text = refl , refl
+
+explain-text : RoundTrip explain-example past-affirmative "John explained the problem to Mary."
+explain-text = refl , refl
+
+no-double-explain : parse "John explained Mary the problem." ≡ analyses []
+no-double-explain = refl
+
+give-text : RoundTrip (pro sheP does (double-object giveV (pro heP) these-books))
+            past-affirmative "She gave him these books."
+give-text = refl , refl
+
+no-nominative-recipient : parse "She gave he these books." ≡ analyses []
+no-nominative-recipient = refl
+
+show-roles : ∀ ρ → meaning ρ show-example ≡ three showV johnE maryE problemE
+show-roles ρ = refl
+
+same-dative-roles : ∀ ρ (v : Transfer alternating) x y z →
+  meaning ρ (x does (double-object v y z)) ≡ meaning ρ (x does (to-dative v z y))
+same-dative-roles ρ v x y z = refl
+
+show-literal : ∀ ρ → Literal ρ show-example
+show-literal ρ = (refl , refl) , refl
+
+raised-show : ∀ ρ → meaning ρ (john seems-to (double-object showV mary the-problem)) ≡
+              sr seemV (meaning ρ show-example)
+raised-show ρ = refl
+
+no-book-recipient : ∀ ρ → Literal ρ (john does (double-object showV this-book the-problem)) → ⊥
+no-book-recipient ρ (_ , ())
+
+-- A subject complement predicates of the subject, an object complement of the object.
+happy-mary : ∀ ρ → meaning ρ (mary does (copular happyA)) ≡ property happyA maryE
+happy-mary ρ = refl
+
+make-example : Sentence
+make-example = john does (object-predicate makeV mary happyA)
+
+make-text : RoundTrip make-example past-affirmative "John made Mary happy."
+make-text = refl , refl
+
+make-roles : ∀ ρ → meaning ρ make-example ≡ object-property makeV johnE maryE happyA
+make-roles ρ = refl
+
+make-literal : ∀ ρ → Literal ρ make-example
+make-literal ρ = refl , (refl , refl)
+
+keep-text : RoundTrip (mary does (object-predicate keepV (pro heP) happyA))
+            past-affirmative "Mary kept him happy."
+keep-text = refl , refl
+
+no-object-complement : parse "John made Mary." ≡ analyses []
+no-object-complement = refl
+
+odd-object : RoundTrip (john does (object-predicate makeV this-book happyA))
+             past-affirmative "John made this book happy."
+odd-object = refl , refl
+
+no-happy-book : ∀ ρ → Literal ρ (john does (object-predicate makeV this-book happyA)) → ⊥
+no-happy-book ρ (_ , (_ , ()))
+
+-- A past form can introduce ambiguity even with an unambiguous subject.
+read-ambiguity : parse "I read these books." ≡ analyses
+  (analysis (pro iP does (read-book these-books)) present-affirmative ∷
+   analysis (pro iP does (read-book these-books)) past-affirmative ∷ [])
+read-ambiguity = refl
+
 subject-control-example : Sentence
 subject-control-example = john tries-to leave
 
@@ -157,7 +291,7 @@ subject-raising-example = john seems-to leave
 
 -- Raising is grammatical but outside the current generator.
 no-raising-form : DeclarativeForm subject-raising-example → ⊥
-no-raising-form (present-affirmative {{()}})
+no-raising-form (affirmative _ {{()}})
 
 weather-example : Sentence
 weather-example = it seems-to rain

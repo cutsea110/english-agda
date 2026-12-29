@@ -61,26 +61,68 @@ private
   finish a ("." ∷ []) = a ∷ []
   finish a _ = []
 
-  predicate : NP referential → List String → List Analysis
-  predicate x input =
-    choose unary-lexicon (unary-present (agreement x)) input
-      (λ v → finish (analysis (simple x (unary v)) present-affirmative)) ++
-    choose binary-lexicon (binary-present (agreement x)) input
-      (λ v rest → choose nominals (np-form accusative) rest
-        (λ y → finish (analysis (simple x (transitive v y)) present-affirmative)))
+  determined : ∀ {c n} → Determiner c n → List (NP referential)
+  determined {c} d = concatMap (λ m → map (common d m) (nouns c))
+                               (plain ∷ map modified adjectives)
+
+  nominals : List (NP referential)
+  nominals = atomic-nominals ++
+    determined (thisD {count}) ++ determined (theD {count}) ++ determined aD ++
+    determined theseD ++ determined thePluralD ++ determined barePlural ++
+    determined (thisD {mass}) ++ determined (theD {mass}) ++ determined bareMass
+
+  binaries : List Binary
+  binaries = binary-lexicon ++ map transfer (transfers alternating) ++
+             map transfer (transfers to-only)
+
+  object : List String → (NP referential → List String → List Analysis) → List Analysis
+  object = choose nominals (np-form accusative)
+
+  module _ (x : NP referential) (t : Tense) where
+    complete : (v : VP referential closed) → {{_ : SimpleVP v}} → List String → List Analysis
+    complete v = finish (analysis (simple x v) (affirmative t))
+
+    -- The lexical frame determines whether a second NP can follow the first.
+    second-object : ∀ {f} → Transfer f → NP referential → List String → List Analysis
+    second-object {alternating} v y rest = object rest (λ z → complete (double-object v y z))
+    second-object {to-only} _ _ _ = []
+
+    recipient-phrase : Binary → NP referential → List String → List Analysis
+    recipient-phrase (transfer v) y rest =
+      consume ("to" ∷ []) rest (λ tail → object tail (λ z → complete (to-dative v y z))) ++
+      second-object v y rest
+    recipient-phrase _ _ _ = []
+
+    predicate : List String → List Analysis
+    predicate input =
+      choose unary-lexicon (unary-form t (agreement x)) input
+        (λ v → complete (unary v)) ++
+      consume (tokens (be-form t (agreement x))) input
+        (λ rest → choose adjectives adjective-form rest (λ c → complete (copular c))) ++
+      choose binaries (binary-form t (agreement x)) input
+        (λ v rest → object rest (λ y tail →
+          complete (transitive v y) tail ++ recipient-phrase v y tail)) ++
+      choose object-predicators (predicator-form t (agreement x)) input
+        (λ v rest → object rest (λ y tail → choose adjectives adjective-form tail
+          (λ c → complete (object-predicate v y c))))
+
+  clause : NP referential → List String → List Analysis
+  clause x rest = predicate x present rest ++ predicate x past rest
 
   -- Diagnose unknown words independently of case, position and agreement.
   lower : String → String
   lower w = primStringFromList (map primToLower (primStringToList w))
 
-  predicates : NP referential → List String
-  predicates x = map (unary-present (agreement x)) unary-lexicon ++
-                 map (binary-present (agreement x)) binary-lexicon
+  predicates : Tense → Agreement → List String
+  predicates t a = be-form t a ∷
+    (map (unary-form t a) unary-lexicon ++ map (binary-form t a) binaries ++
+     map (predicator-form t a) object-predicators)
 
   vocabulary : List String
   vocabulary = map lower (concatMap tokens
-    (map (np-form nominative) nominals ++ map (np-form accusative) nominals ++
-     concatMap predicates nominals))
+    ("to" ∷ (map (np-form nominative) nominals ++ map (np-form accusative) atomic-nominals ++
+             concatMap (λ x → predicates present (agreement x) ++ predicates past (agreement x))
+                       atomic-nominals)))
 
   member : String → List String → Bool
   member w [] = false
@@ -96,10 +138,10 @@ private
   ... | true = diagnose ws
   ... | false = unknown-word w
 
-  parse-tokens : List String → ParseResult
-  parse-tokens input with choose nominals subject-form input predicate
-  ... | [] = diagnose input
-  ... | a ∷ as = analyses (a ∷ as)
+  result : List String → List Analysis → ParseResult
+  result input [] = diagnose input
+  result _ (a ∷ as) = analyses (a ∷ as)
 
 parse : String → ParseResult
-parse s = parse-tokens (tokens s)
+parse s = result input (choose nominals subject-form input clause)
+  where input = tokens s

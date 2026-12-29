@@ -39,13 +39,19 @@ instance
 data Entity : Set where
   johnE maryE benE dentistE patE personE : Entity
   problemE bookE computerE hospitalE chairE riverE redE appleE : Entity
-  deerE throneE castleE : Entity
+  deerE throneE castleE waterE : Entity
 
 data Person : Set where
   first second third : Person
 
 data Number : Set where
   singular plural : Number
+
+data Tense : Set where
+  present past : Tense
+
+data Countability : Set where
+  count mass : Countability
 
 record Agreement : Set where
   constructor agr
@@ -59,12 +65,6 @@ data Case : Set where
 -- A pronoun lexeme has no case or fixed referent in the tree.
 data Pronoun : Set where
   iP youSgP heP sheP itP weP youPlP theyP : Pronoun
-
-data NP : SubjectKind → Set where
-  ref : Entity → NP referential
-  pro : Pronoun → NP referential
-  it : NP weather
-  there : NP existential
 
 data Role : Set where
   agent patient theme experiencer stimulus recipient goal location content : Role
@@ -109,6 +109,7 @@ properties chairE = object-profile
 properties riverE = object-profile
 properties throneE = object-profile
 properties castleE = object-profile
+properties waterE = object-profile
 properties problemE = abstract-profile
 properties redE = abstract-profile
 

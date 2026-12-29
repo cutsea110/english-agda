@@ -9,7 +9,11 @@ open _×_
 -- placeholder, NOT a complete account of existential/passive semantics.
 data Proposition : Set where
   one : Unary → Entity → Proposition
+  property : Adjective → Entity → Proposition
   two : Binary → Entity → Entity → Proposition
+  -- Order is agent, recipient, theme in either dative construction.
+  three : ∀ {f} → Transfer f → Entity → Entity → Entity → Proposition
+  object-property : ObjectPredicator → Entity → Entity → Adjective → Proposition
   pp : PrepVerb → Entity → Entity → Proposition
   admission : Entity → Entity → Proposition
   raining existing-problem : Proposition
@@ -25,7 +29,12 @@ data Proposition : Set where
 -- It represents the default literal reading in this finite ontology.
 Appropriate : Proposition → Set
 Appropriate (one v x) = Meets x (unaryFrame v)
+Appropriate (property a x) = Meets x (adjectiveFrame a)
 Appropriate (two v x y) = Meets x (fst (binaryFrame v)) × Meets y (snd (binaryFrame v))
+Appropriate (three v x y z) = Appropriate (two (transfer v) x z) × Meets y (recipientFrame v)
+Appropriate (object-property v x y a) =
+  Meets x (fst (objectPredicateFrame v)) × Meets y (snd (objectPredicateFrame v)) ×
+  Appropriate (property a y)
 Appropriate (pp v x y) = Meets x (fst (prepFrame v)) × Meets y (snd (prepFrame v))
 Appropriate (admission x y) = Meets x (arg patient animate) × Meets y (arg goal physical)
 Appropriate raining = ⊤
@@ -42,16 +51,41 @@ Appropriate (excessive a x p) = Appropriate p
 Context : Set
 Context = Pronoun → Entity
 
+-- One representative per head noun until we model quantification.
+noun-entity : ∀ {c} → Noun c → Entity
+noun-entity bookN = bookE
+noun-entity problemN = problemE
+noun-entity appleN = appleE
+noun-entity computerN = computerE
+noun-entity chairN = chairE
+noun-entity hospitalN = hospitalE
+noun-entity dentistN = dentistE
+noun-entity personN = personE
+noun-entity riverN = riverE
+noun-entity deerN = deerE
+noun-entity throneN = throneE
+noun-entity castleN = castleE
+noun-entity waterN = waterE
+
 module _ (ρ : Context) where
   entity : NP referential → Entity
-  entity (ref x) = x
+  entity (fixed johnName) = johnE
+  entity (fixed maryName) = maryE
+  entity (fixed benName) = benE
+  entity (fixed patName) = patE
+  entity (fixed colorRed) = redE
+  entity (common _ _ noun) = noun-entity noun
   entity (pro p) = ρ p
 
   vp-meaning : ∀ {k} → NP k → VP k closed → Proposition
   vp-meaning x (unary v) = one v (entity x)
+  vp-meaning x (copular a) = property a (entity x)
   vp-meaning it rain = raining
   vp-meaning there be-a-problem = existing-problem
   vp-meaning x (transitive v y) = two v (entity x) (entity y)
+  vp-meaning x (double-object v y z) = three v (entity x) (entity y) (entity z)
+  vp-meaning x (to-dative v z y) = three v (entity x) (entity y) (entity z)
+  vp-meaning x (object-predicate v y a) = object-property v (entity x) (entity y) a
   vp-meaning x (passive v) = two v personE (entity x)
   vp-meaning x (passive-by v y) = two v (entity y) (entity x)
   vp-meaning x (with-prep v y) = pp v (entity x) (entity y)

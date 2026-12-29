@@ -20,7 +20,7 @@ Tough を一般化するのは、別の述語の下に埋め込む段階とす�
 | [Syntax](src/English/Syntax.agda) の `VP k g` | 主語要求 `k` と非主語の空所 `g` を独立に保つ。`closed` の VP にも主語は必要。疑問文や関係節でもこの区別を使う。 |
 | [Lexicon](src/English/Lexicon.agda) の語彙クラスと意味役割 | 既存のクラスとフレームを優先する。語義ごとに取れる補語を記述し、同じ型の語を差し替えても規則が働くようにする。 |
 | [Semantics](src/English/Semantics.agda) の `meaning` と `Literal` | 構文木の成立、意味表示、文字どおりの読みの成立を別々に検査する。意味的に奇妙な文も構築可能に保つ。 |
-| [Features](src/English/Features.agda) の `NP` と `Entity` | 代名詞は語形と指示対象を分離した。次は普通名詞句の構造を導入し、限定詞と名詞の形を選べるようにする。 |
+| [Nominal](src/English/Nominal.agda) の `NP` と [Features](src/English/Features.agda) の `Entity` | 名詞句の構造と指示対象を分離した。代名詞は文脈、普通名詞句は主要部で代表個体を決める。 |
 | [DSL](src/English/DSL.agda) の `_does_` や `_seems-to_` | 構文木を作る略記に保つ。`_does_` は現在 `simple` の別名なので、英文に助動詞 *does* を出すかどうかは別に決める。 |
 | `Sentence` の `tough` と `degree` | 直接文を作るため、上から別の述語を重ねにくい。埋め込みが必要になった順に VP を作る形へ移し、旧表現と意味を比較する。 |
 
@@ -30,7 +30,7 @@ Agda の `data VP` は別モジュールからコンストラクタを追加で�
 基本文を作るために Tough 固有の引数を渡す必要が生じたら、その境界を作り直す。
 その際は、既存の対比例と証明した性質を移行の基準にする。新旧の表現を比較できたら、重複した実装を整理する。
 
-## 最初の三つの変更
+## 完了した変更
 
 ### 1. 既存の対比を両方の Agda で検査する（完了）
 
@@ -50,7 +50,7 @@ Agda の `data VP` は別モジュールからコンストラクタを追加で�
 | 一般性 | `Mary examines Pat.` と `John sleeps.` も同じ主語・述語の結合規則で生成できる。 |
 
 [Morphology](src/English/Morphology.agda) で語形を選び、[Linearize](src/English/Linearize.agda) で語を並べる。
-`SimpleVP` で対象を `unary` と `transitive` に限った。*This book sleeps.* は生成できても `Literal` が成立しない。
+第2段階では `SimpleVP` で対象を `unary` と `transitive` に限った。*This book sleeps.* は生成できても `Literal` が成立しない。
 *John seems to leave.* は文を構築できても、現在の生成器が要求する `DeclarativeForm` を作れない。
 
 ### 3. 一致と格を導入し、短い英文を往復させる（完了）
@@ -67,6 +67,17 @@ Agda の `data VP` は別モジュールからコンストラクタを追加で�
 生成後の解析候補が *you* の単複を含めて期待通りになることを両版で確認した。
 通常の `make test` では [Positive.agda](test/Positive.agda) の代表例を検査する。
 
+### 4. 名詞句と基本五文型を組み立てる（完了）
+
+- [Nominal](src/English/Nominal.agda) で同じ `bookN` から *this book* と *these books* を作り、限定詞の型で可算性と数を制約した。名詞の前には形容詞を一つ置ける。
+- SV・SVO に、形容詞を補語とする SVC・SVOC と二重目的語の SVOO を加えた。五文型の代表例で生成と解析の往復を検査した。
+- *John showed Mary the problem.* と *John showed the problem to Mary.* の意味役割の一致を、交替可能な動詞と任意の項について証明した。
+- *John explained the problem to Mary.* は往復できる。`*John explained Mary the problem.` は解析候補がなく、[二重目的語の構築](test/negative/ExplainDoubleObject.agda)も型検査で失敗する。
+- 例文に必要な単純過去を肯定平叙文の語形として追加した。*I read these books.* は現在・過去の各候補を残す。時制の意味解釈や助動詞との合成は未実装。
+
+完了時に、普通名詞句375通りを主語とする現在形の SVC で綴り・一致・解析結果を両版で確認した。
+通常の回帰テストは代表例と、既存の9件に可算性・二重目的語を加えた11件のコンパイル失敗例を検査する。
+
 ## そこから広げる順序
 
 各段階で扱う例を先に決め、構文木・意味・生成・解析のどこまで確認できたかを記録する。
@@ -74,7 +85,6 @@ Agda の `data VP` は別モジュールからコンストラクタを追加で�
 
 | 順序 | 拡張するもの | 代表例と完了条件 |
 |---|---|---|
-| 4 | 名詞句と基本文型 | *this book / these books* を同じ名詞から作る。可算性・限定詞・形容詞を扱う。SV、SVO に SVC、SVOO、SVOC を加え、*John showed Mary the problem.* と `*John explained Mary the problem.` の違いを補語の取り方で説明する。 |
 | 5 | 定形節・助動詞・態 | *John reads this book.* から *Does John read this book?* と *John does not read this book.* を作る。`*Does John reads this book?` は排除する。時制、進行、完了、受動、法助動詞を重ね、各助動詞が直後に要求する語形を検査する。 |
 | 6 | 補文と既存構文の合成 | that 節、不定詞、動名詞の取り方を語彙に持たせる。Raising と Control の対比を保ち、下記の Tough と Degree の埋め込みを扱う。 |
 | 7 | 疑問文・関係節 | *Which book did Mary read?* と *the book that Mary read* で目的語の空所を共有する。主語疑問、前置詞の残留、長距離依存を順に加える。島の制約は、採用する分析と判断が揺れる例を [README](README.md) に明記する。 |

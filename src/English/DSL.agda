@@ -22,11 +22,15 @@ deer = ref deerE
 throne = ref throneE
 castle = ref castleE
 
+these-books the-problem : NP referential
+these-books = common theseD plain bookN
+the-problem = common theD plain problemN
+
 leave arrive sleep be-careful be-his-favorite-color : VP referential closed
 leave = unary leaveV
 arrive = unary arriveV
 sleep = unary sleepV
-be-careful = unary carefulV
+be-careful = copular carefulA
 be-his-favorite-color = unary favoriteColorV
 
 mention examine read-book fix thank eat : NP referential → VP referential closed

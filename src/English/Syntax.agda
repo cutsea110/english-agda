@@ -7,9 +7,13 @@ open import English.Lexicon public
 -- non-subject complement. The indices are a small HPSG-inspired VAL model.
 data VP : SubjectKind → Gap → Set where
   unary       : Unary → VP referential closed
+  copular     : Adjective → VP referential closed
   rain        : VP weather closed
   be-a-problem : VP existential closed
   transitive  : Binary → NP referential → VP referential closed
+  double-object : Transfer alternating → NP referential → NP referential → VP referential closed
+  to-dative : ∀ {f} → Transfer f → NP referential → NP referential → VP referential closed
+  object-predicate : ObjectPredicator → NP referential → Adjective → VP referential closed
   object-gap  : Binary → VP referential direct-object
   passive     : Binary → VP referential closed
   passive-by  : Binary → NP referential → VP referential closed

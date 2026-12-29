@@ -47,6 +47,8 @@ for source in test/negative/*.agda; do
     ObjectControlExpletive) reject_unequal "$name" existential referential SubjectKind ;;
     ObjectRaisingMismatch) reject_unequal "$name" weather existential SubjectKind ;;
     UnfilledGap) reject_unequal "$name" direct-object closed Gap ;;
+    ExplainDoubleObject) reject_unequal "$name" to-only alternating DativeFrame ;;
+    IndefiniteMass) reject_unequal "$name" mass count Countability ;;
     SelectionViolation) reject_unequal "$name" false true Bool ;;
     *) echo "Missing expected diagnostic for $source" >&2; exit 1 ;;
   esac
