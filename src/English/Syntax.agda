@@ -23,28 +23,53 @@ data VP : SubjectKind → Gap → Set where
   admitted-to : NP referential → VP referential closed
   admitted-to-gap : VP referential prep-object
 
-  -- Embedding preserves outstanding dependencies. A raiser shares the
+  -- A finite complement has its own subject and inflection. This fragment
+  -- takes closed that-clauses and subject-controlled gerunds.
+  that-clause : ∀ {k} → ComplementPredicate finite-that → NP k → Inflection →
+                VP k closed → VP referential closed
+  gerund-clause : ComplementPredicate gerund → GerundAspect →
+                  VP referential closed → VP referential closed
+
+  -- Infinitives preserve outstanding dependencies. A raiser shares the
   -- subject requirement k. A controller supplies a referential argument.
-  raise-s : ∀ {k g} → SubjectRaiser → VP k g → VP k g
-  control-s : ∀ {g} → SubjectController → VP referential g → VP referential g
-  raise-o : ∀ {k g} → ObjectRaiser → NP k → VP k g → VP referential g
-  control-o : ∀ {g} → ObjectController → NP referential →
-              VP referential g → VP referential g
+  raise-s-with : ∀ {k g} → SubjectRaiser → Aspect → VP k g → VP k g
+  control-s-with : ∀ {g} → SubjectController → Aspect → VP referential g → VP referential g
+  raise-o-with : ∀ {k g} → ObjectRaiser → NP k → Aspect → VP k g → VP referential g
+  control-o-with : ∀ {g} → ObjectController → NP referential → Aspect →
+                   VP referential g → VP referential g
+  be-tough : ∀ {g} → ToughAdjective → NonSubject g → VP referential g → VP referential closed
+  be-degree : ∀ {g} → Gradable → VP referential g → VP referential closed
   in-class : ∀ {k g} → VP k g → VP k g
+
+-- Short forms for simple infinitives.
+raise-s : ∀ {k g} → SubjectRaiser → VP k g → VP k g
+raise-s r = raise-s-with r simple-aspect
+
+control-s : ∀ {g} → SubjectController → VP referential g → VP referential g
+control-s c = control-s-with c simple-aspect
+
+raise-o : ∀ {k g} → ObjectRaiser → NP k → VP k g → VP referential g
+raise-o r y = raise-o-with r y simple-aspect
+
+control-o : ∀ {g} → ObjectController → NP referential → VP referential g → VP referential g
+control-o c y = control-o-with c y simple-aspect
 
 -- Saturation for interpretation only. No syntactic movement is simulated.
 fill-gap : ∀ {k g} → NonSubject g → NP referential → VP k g → VP k closed
-fill-gap direct x (object-gap v) = transitive v x
-fill-gap prep x (prep-gap v) = with-prep v x
-fill-gap prep x admitted-to-gap = admitted-to x
-fill-gap e x (raise-s r v) = raise-s r (fill-gap e x v)
-fill-gap e x (control-s c v) = control-s c (fill-gap e x v)
-fill-gap e x (raise-o r y v) = raise-o r y (fill-gap e x v)
-fill-gap e x (control-o c y v) = control-o c y (fill-gap e x v)
+fill-gap _ x (object-gap v) = transitive v x
+fill-gap _ x (prep-gap v) = with-prep v x
+fill-gap _ x admitted-to-gap = admitted-to x
+fill-gap e x (raise-s-with r a v) = raise-s-with r a (fill-gap e x v)
+fill-gap e x (control-s-with c a v) = control-s-with c a (fill-gap e x v)
+fill-gap e x (raise-o-with r y a v) = raise-o-with r y a (fill-gap e x v)
+fill-gap e x (control-o-with c y a v) = control-o-with c y a (fill-gap e x v)
 fill-gap e x (in-class v) = in-class (fill-gap e x v)
 
 data Sentence : Set where
   simple : ∀ {k} → NP k → VP k closed → Sentence
-  tough : ∀ {g} → ToughAdjective → NonSubject g → NP referential →
-          VP referential g → Sentence
-  degree : ∀ {g} → Gradable → NP referential → VP referential g → Sentence
+
+tough : ∀ {g} → ToughAdjective → NonSubject g → NP referential → VP referential g → Sentence
+tough a e x v = simple x (be-tough a e v)
+
+degree : ∀ {g} → Gradable → NP referential → VP referential g → Sentence
+degree a x v = simple x (be-degree a v)

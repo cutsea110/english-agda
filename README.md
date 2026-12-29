@@ -19,8 +19,8 @@ tough-active   = this-problem is-difficult-to mention-gap in-this-class
 2. *difficult* の Tough 用法では、問題に対応する非主語の空所が必要です。受動形の *be mentioned* にその空所がなく、Agda は `NonSubject closed` の証拠を見つけられません。
 3. *mention* の目的語が空いているため、そこに問題を対応させられます。後置の `in-this-class` は空所の有無を変えません。
 
-ここでの `-gap` は分析者が明示する空所です。Tough や Degree の例は構文木を直接書きます。
-基本五文型や受動文の平叙文・疑問文は、[英文から構文木を探す](#英文から構文木を探す)こともできます。
+ここでの `-gap` は構文木に明示した空所です。[英文から構文木を探す](#英文から構文木を探す)ときは、
+解析器が *mention* の後に目的語がないことを検出し、上位の述語がその空所を許すか調べます。
 
 ## 実行方法
 
@@ -29,7 +29,7 @@ tough-active   = this-problem is-difficult-to mention-gap in-this-class
 | コマンド | 内容 |
 |---|---|
 | `make` または `make build` | `test/Positive.agda` と依存するモジュールを `--safe` で型検査 |
-| `make test` | ビルドと13件の失敗例の検査をまとめて実行 |
+| `make test` | ビルドと16件の失敗例の検査をまとめて実行 |
 | `make clean` | `_build/` を削除し、全バージョンの Agda のビルドキャッシュを消去 |
 
 Debian 13 では次のコマンドで準備できます。Agda 標準ライブラリは不要です。
@@ -109,7 +109,7 @@ reading-literal ρ = refl , refl
 | `mary does (examine pat)` | Mary examines Pat. | 他動詞の後に目的語を置く |
 | `john does sleep` | John sleeps. | 目的語を取らず、`Literal` も成立する |
 | `this-book does sleep` | This book sleeps. | 生成できるが、*sleep* が有生の主語を要求するため `Literal` は成立しない |
-| `john seems-to leave` | 未対応 | `Sentence` と意味表示は作れるが、生成に必要な `Clause` の証拠がない |
+| `john seems-to leave` | John seems to leave. | 主語と一致するのは *seems*。去る者は John |
 
 ## 名詞句と基本五文型
 
@@ -226,6 +226,53 @@ negative-text = refl
 完了・進行・受動を重ねた *might have been being read* のような形は語形の連鎖を検査する例です。
 個々の述語が進行形で自然かどうかや、使用頻度は判定しません。
 
+## 補文を選ぶ語彙
+
+同じ「この本を読む」という内容でも、上位の語義に応じて補文の形が変わります。
+[Lexicon](src/English/Lexicon.agda) の `ComplementPredicate` は、取れる補文の形を型に持ちます。
+
+| 形 | この断片での語義 | 例 |
+|---|---|---|
+| `finite-that` | *think*, *say* | Mary thinks that John reads this book. |
+| `to-infinitive` | *want*, *try*（試みる）, *eager*, *ready* | John wants to read this book. |
+| `gerund` | *enjoy*, *try*（試しに行う） | John enjoys reading this book. |
+
+*John tried to read this book.* と *John tried reading this book.* は別々の語義で解析できます。
+*enjoy* には動名詞を取る語義を登録しました。`*John enjoys to read this book.` は解析候補が0件で、
+[この語義に不定詞を与える項](test/negative/EnjoyInfinitive.agda)も型検査に失敗します。
+
+`embed-that` はすでに作った `Clause` の主語・述語・時制などを使って、新しい VP を作ります。
+主節を疑問文にしたときも、*that* 以下は平叙文の語順を保ちます。
+
+```agda
+open import English.DSL
+open import English.Linearize
+
+lower : Clause (pro heP does (read-book this-book))
+lower = clause (infl past negative no-modal simple-aspect)
+
+thought : Sentence
+thought = pro sheP does (embed-that thinkV lower)
+
+text : linearize thought (question (clause (infl present positive no-modal simple-aspect)))
+       ≡ "Does she think that he did not read this book?"
+text = refl
+```
+
+Raising と Control の不定詞は単純形・進行形・完了形・完了進行形を選べます。
+動名詞は直上の述語と主語を共有する単純形・完了形を扱います。どちらでも下位に受動の VP を置けます。
+例えば *Mary thinks that John enjoys reading this book.* で読むのは John です。
+
+| VP | 生成例 |
+|---|---|
+| `raise-s-with seemV perfect leave` | John seems to have left. |
+| `raise-s-with seemV perfect-progressive (read-book this-book)` | John seems to have been reading this book. |
+| `gerund-clause enjoyV simple-ing (passive-by examineV mary)` | He enjoys being examined by Mary. |
+| `gerund-clause enjoyV perfect-ing (passive thankV)` | Mary enjoyed having been thanked. |
+
+ここでの *being examined* は受動の動名詞です。進行形の動名詞、独立した主語を伴う動名詞、
+分詞による名詞修飾、*that* の省略は未実装です。*that* 節と動名詞の内部には未充足の空所を残せません。
+
 ## 英文から構文木を探す
 
 Agda で [Positive.agda](test/Positive.agda) を開き、`parse "She examines him."` を正規化すると、
@@ -264,6 +311,8 @@ roles ρ = refl
 否定は短縮せず、平叙文で *can* と *not* が隣接するときは *cannot* と綴ります。
 候補がない場合だけ、大文字・小文字を区別せずに未知語を調べます。
 `analyses []` はこの語彙と構文の範囲で候補がないことを表します。
+例えば *John enjoys reading.* は自然な英文ですが、ここでは *read* の自動詞用法が未登録なので候補がありません。
+各埋め込みで上位の述語が少なくとも1語を消費するため、探索の深さは入力の語数で制限できます。
 
 指示対象は解釈時に `ρ : Pronoun → Entity` で与えます。例えば `ρ sheP = maryE`、`ρ heP = johnE` なら、
 上の文の意味は `two examineV maryE johnE` です。*It sleeps.* の `pro itP` は天候の `it` と区別します。
@@ -296,7 +345,40 @@ roles ρ = refl
 `raise-s` は `VP k g → VP k g` の形で主語要求を引き継ぎます。
 `raise-o` では目的語 `NP k` と下位の `VP k g` が同じ `k` を持ちます。
 制御の場合は指示対象を持つ項を要求し、意味解釈で同じ個体を上位と下位の述語に渡します。
-`fill-gap` は埋め込みを再帰的にたどり、残った空所を意味解釈のために埋めます。
+
+### Raising の下の Tough と Degree
+
+`be-tough` と `be-degree` は VP を作ります。例えば次の木では、数の一致は主節の *Do* に現れ、
+*these books* は下位の *read* の目的語として解釈されます。
+
+```agda
+open import English.DSL
+open import English.Linearize
+
+books : Sentence
+books = these-books seems-to (be-tough easyA direct read-gap)
+
+text : linearize books (question (clause (infl present positive no-modal simple-aspect)))
+       ≡ "Do these books seem to be easy to read?"
+text = refl
+
+roles : ∀ ρ → meaning ρ books ≡ sr seemV (difficulty easyA (two readV personE bookE))
+roles ρ = refl
+```
+
+| 入力 | この断片での結果 |
+|---|---|
+| *This book seems to be easy to read.* | 目的語の空所を *this book* に対応させる |
+| `*This book seems to be easy to read it.` | *it* が目的語を満たすので Tough に必要な空所がない |
+| *This problem seems to be too difficult to be mentioned.* | Degree では *this problem* が受動の下位主語になる |
+| `*This problem seems to be difficult to be mentioned.` | Tough では受動の主語以外に空所が必要 |
+| *The hospital is difficult to be admitted to.* | 受動でも前置詞 *to* の目的語が空いている |
+
+意味解釈では、下位の主語と空所を埋める名詞句を別々に渡します。
+[fill-meaning](src/English/Semantics.agda) は、先に `fill-gap` で空所を埋めてから解釈しても同じ結果になることを示します。
+[tough-preserved と degree-preserved](test/Positive.agda) で、元の読みとの一致を任意の適格な引数について証明しました。
+冒頭の *This problem is too difficult to be mentioned in this class.* では、
+*in this class* が *be mentioned* に掛かる木と、*be too difficult …* 全体に掛かる木の両方が返ります。
 
 ## 何を証明しているか
 
@@ -308,12 +390,12 @@ roles ρ = refl
 
 | ファイル | 担当 |
 |---|---|
-| [Features](src/English/Features.agda) | 主語の種類、空所、人称・数・格、時制、可算性、個体、意味素性 |
+| [Features](src/English/Features.agda) | 主語の種類、空所、人称・数・格、時制・極性・法助動詞・相、可算性、個体、意味素性 |
 | [Nominal](src/English/Nominal.agda) | 名詞句、限定詞と名詞の組み合わせ、形容詞修飾 |
 | [Lexicon](src/English/Lexicon.agda) | 語彙クラス、項ごとの役割と選択制限 |
 | [Syntax](src/English/Syntax.agda) | VP の結合、空所の伝播、文の形成 |
 | [Semantics](src/English/Semantics.agda) | 代名詞の解釈、引数の対応、態の正規化、選択制限の検査 |
-| [Clause](src/English/Clause.agda) | 定形節、文の種類、極性、助動詞の順序と語形の要求 |
+| [Clause](src/English/Clause.agda) | 定形節、文の種類、定形・非定形で共有する助動詞の順序と語形の要求 |
 | [Morphology](src/English/Morphology.agda) | 名詞の単複、冠詞、代名詞の格変化、定形・原形・分詞 |
 | [Linearize](src/English/Linearize.agda) | 助動詞の配置、語順、文頭の大文字化と句読点 |
 | [Parse](src/English/Parse.agda) | 語形と語順に合う構文木の列挙、未知語の報告 |
@@ -321,7 +403,7 @@ roles ρ = refl
 
 ## 実装の範囲
 
-- HPSG の素性構造の一部を型で近似しています。完全な単一化器、埋め込み節の生成・解析、島の制約は未実装です。1つの VP が保持する非主語の空所は最大1個です。
+- HPSG の素性構造の一部を型で近似しています。完全な単一化器、wh 疑問文、関係節、島の制約は未実装です。1つの VP が保持する非主語の空所は最大1個です。
 - 意味表現は例文間の項の対応を比較するためのものです。暗黙の一般人と省略された動作主を暫定的に `personE` で代表させています。量化、モダリティの真理条件、程度の閾値は計算しません。
 - 有生性などは小さな固定の語彙表で与えています。擬人化、比喩、語義や文脈による違いは今後の課題です。
 - 証明の対象はこの断片に明記した仮定から導かれる性質です。自然言語としての容認度は例文と照らし合わせて改善していきます。

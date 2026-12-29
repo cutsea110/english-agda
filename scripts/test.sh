@@ -47,6 +47,9 @@ for source in test/negative/*.agda; do
     ObjectControlExpletive) reject_unequal "$name" existential referential SubjectKind ;;
     ObjectRaisingMismatch) reject_unequal "$name" weather existential SubjectKind ;;
     UnfilledGap) reject_unequal "$name" direct-object closed Gap ;;
+    RaisedToughSaturated) reject_unequal "$name" closed direct-object Gap ;;
+    EnjoyInfinitive) reject_unequal "$name" gerund to-infinitive ComplementForm ;;
+    EnjoyThat) reject_unequal "$name" gerund finite-that ComplementForm ;;
     ExplainDoubleObject) reject_unequal "$name" to-only alternating DativeFrame ;;
     IndefiniteMass) reject_unequal "$name" mass count Countability ;;
     FiniteAfterDo) reject_unequal "$name" finite bare VerbForm ;;

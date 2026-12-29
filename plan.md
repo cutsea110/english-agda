@@ -9,7 +9,7 @@
 **現行の実装を残し、単文から広げる。** Raising、Control、Tough、Degree の対比は、
 基本文法を広げたときに区別が失われていないかを検査する回帰例として使う。
 最初の到達点は、既存の語彙で *John reads this book.* を組み立て、英文を生成し、誰が何を読むかを証明すること。
-Tough を一般化するのは、別の述語の下に埋め込む段階とする。
+第6段階で Tough と Degree を VP に移し、別の述語の下にも埋め込めるようにした。
 
 試作もこのリポジトリの作業ツリーで進める。規則の変更と語彙の一括追加を分け、差分から各変更の理由を追える大きさに保つ。
 
@@ -22,7 +22,7 @@ Tough を一般化するのは、別の述語の下に埋め込む段階とす�
 | [Semantics](src/English/Semantics.agda) の `meaning` と `Literal` | 構文木の成立、意味表示、文字どおりの読みの成立を別々に検査する。意味的に奇妙な文も構築可能に保つ。 |
 | [Nominal](src/English/Nominal.agda) の `NP` と [Features](src/English/Features.agda) の `Entity` | 名詞句の構造と指示対象を分離した。代名詞は文脈、普通名詞句は主要部で代表個体を決める。 |
 | [DSL](src/English/DSL.agda) の `_does_` や `_seems-to_` | 構文木を作る略記に保つ。`_does_` は現在 `simple` の別名なので、英文に助動詞 *does* を出すかどうかは別に決める。 |
-| `Sentence` の `tough` と `degree` | 直接文を作るため、上から別の述語を重ねにくい。埋め込みが必要になった順に VP を作る形へ移し、旧表現と意味を比較する。 |
+| `be-tough` と `be-degree` | 空所を解消して VP を作る。従来の `tough` と `degree` は `simple` と組み合わせる略記として残した。 |
 
 Agda の `data VP` は別モジュールからコンストラクタを追加できない。
 当面は再帰する構文木を `English.Syntax` に集め、独立に変更できる語形変化・語順・解釈・解析を外に分ける。
@@ -51,7 +51,7 @@ Agda の `data VP` は別モジュールからコンストラクタを追加で�
 
 [Morphology](src/English/Morphology.agda) で語形を選び、[Linearize](src/English/Linearize.agda) で語を並べる。
 第2段階では `SimpleVP` で対象を `unary` と `transitive` に限った。*This book sleeps.* は生成できても `Literal` が成立しない。
-*John seems to leave.* は文を構築できても、現在の生成器が要求する `Clause` を作れない。
+この時点では *John seems to leave.* を構築できても、生成に必要な `Clause` は作れなかった。第6段階で対応した。
 
 ### 3. 一致と格を導入し、短い英文を往復させる（完了）
 
@@ -86,6 +86,29 @@ Agda の `data VP` は別モジュールからコンストラクタを追加で�
 
 完了時には一般動詞・コピュラ・受動の代表文に対し、文の種類2通り、時制2通り、極性2通り、法助動詞の有無と種類4通り、相4通りを組み合わせた384件で、綴りと解析の往復を両版で検査した。通常の `make test` では代表例を検査する。
 
+### 6. 補文と既存構文を合成する（完了）
+
+- [Lexicon](src/English/Lexicon.agda) の `ComplementPredicate` に that 節、不定詞、動名詞の区別を持たせた。*try to read* と *try reading* はそれぞれの語義で往復できる。*enjoy* に不定詞や that 節を与える項は型検査で失敗する。
+- [DSL](src/English/DSL.agda) の `embed-that` で既存の `Clause` を補文にできる。*Does she think that he did not read this book?* は主節だけが倒置され、下位の主語・過去・否定が解析と意味表示に残る。
+- すべての VP に語形と語順を定義し、生成範囲を限定していた `SimpleVP` を取り除いた。*Mary expects it to rain.* は往復でき、天候の *it* に独立した意味役割を与える *persuade* の分析は構築できない。
+- [Parse](src/English/Parse.agda) では、VP を解析するたびに空所の種類を上位の述語へ渡す。主節、that 節、動名詞では `closed` を要求する。埋め込みの深さの上限は入力の語数から求める。
+
+#### Tough と Degree の埋め込み
+
+```agda
+combined : Sentence
+combined = this-book seems-to (be-tough easyA direct read-gap)
+```
+
+1. [fill-meaning](src/English/Semantics.agda) で、解釈中に空所の名詞句を渡す方法と先に `fill-gap` で埋める方法の一致を証明した。Raising や Control を挟む場合も含む。
+2. [Positive.agda](test/Positive.agda) の `tough-preserved` と `degree-preserved` で、任意の適格な項について旧来の読みが保たれることを示した。
+3. *This book seems to be easy to read.* で *read* の目的語が本になることを確認した。[目的語を二重に与える項](test/negative/RaisedToughSaturated.agda)は型検査で失敗する。*Do these books seem to be easy to read?* は往復でき、*Do* を *Does* に替えると解析候補は0件になる。
+4. *This problem seems to be too difficult to be mentioned.* は Degree の主語読みで往復できる。*too* を除くと Tough の要求する空所がない。前置詞の目的語が空いている *The hospital is difficult to be admitted to.* は往復できる。
+
+完了時に、主節を疑問文にして that 節の述語3種に時制・極性・法助動詞・相を組み合わせた192件と、
+Raising・Control の不定詞48件、動名詞6件の計246件で綴りと解析結果を両版で検査した。
+通常の `make test` では代表例と16件のコンパイル失敗例を検査する。対象とした準動詞の範囲は [README](README.md#補文を選ぶ語彙) に記した。
+
 ## そこから広げる順序
 
 各段階で扱う例を先に決め、構文木・意味・生成・解析のどこまで確認できたかを記録する。
@@ -93,29 +116,9 @@ Agda の `data VP` は別モジュールからコンストラクタを追加で�
 
 | 順序 | 拡張するもの | 代表例と完了条件 |
 |---|---|---|
-| 6 | 補文と既存構文の合成 | that 節、不定詞、動名詞の取り方を語彙に持たせる。Raising と Control の対比を保ち、下記の Tough と Degree の埋め込みを扱う。 |
 | 7 | 疑問文・関係節 | *Which book did Mary read?* と *the book that Mary read* で目的語の空所を共有する。主語疑問、前置詞の残留、長距離依存を順に加える。島の制約は、採用する分析と判断が揺れる例を [README](README.md) に明記する。 |
 | 8 | 修飾・接続・比較 | 副詞、前置詞句、従属節、等位接続、比較、条件文、省略を個別に追加する。*I saw a man with a telescope.* では VP 修飾と NP 修飾の両方を返し、道具と所持の読みを区別する。 |
 | 9 | 量化・束縛・作用域 | *Every student read a book.* で本を学生ごとに選ぶ読みと、共通の一冊がある読みを表す。束縛変数を導入し、再帰代名詞、否定、時制・様相の作用域を段階的に扱う。 |
-
-### Tough に戻るときの設計
-
-*This book seems to be easy to read.* を組み立てる。今の `raise-s` は VP を受け取るが、
-`tough` は主語まで受け取って文を完成させる。そこで *be easy to read* を一つの VP として作れるようにする。
-次は提案する型と使用例で、現行のコードにはまだ含まれない。
-
-```agda
-be-tough : ∀ {g} → ToughAdjective → NonSubject g →
-           VP referential g → VP referential closed
-
-combined : Sentence
-combined = this-book seems-to (be-tough easyA direct read-gap)
-```
-
-1. 意味解釈では、空所を埋める名詞句を下位の VP へ渡す。元の部分木に対して再帰し、先に `fill-gap` で埋めたときと意味が等しいことを示す。
-2. 任意の適格な `a`、`e`、`x`、`v` について、`simple x (be-tough a e v)` と `tough a e x v` の意味の一致を証明する。既存の DSL を新しい表現に移してから、重複する文の作り方を整理する。
-3. *read* の目的語が本になること、目的語をすでに与えた VP はこの位置に置けないことを検査する。次に *Do these books seem to be easy to read?* で数の一致、疑問文、Raising、Tough を一緒に検査する。
-4. Degree では、空所がない場合の主語読みも残す。[ToughPassive](test/negative/ToughPassive.agda) と [degree-passive](test/Positive.agda) の対比を再確認する。
 
 ## 規模が大きくなったときの判断
 
@@ -129,7 +132,7 @@ combined = this-book seems-to (be-tough easyA direct read-gap)
 ### 型を広げるきっかけ
 
 - **補語と空所**　動詞が通常要求する複数の補語と、離れた位置で解釈される空所を分ける。二重目的語を扱う時点では、空所は現在の一つまでとし、複数必要な対比例が出た段階で一般化する。
-- **節**　平叙文と疑問文で共有する `Clause` を、次に埋め込み節へ広げる。主節と埋め込み節で定形動詞の位置が違う場合は、節の種類を語順に反映する。
+- **節**　主節の疑問文と埋め込みの平叙文で定形の位置を区別した。wh 疑問文では主語を問う場合と目的語を問う場合で倒置の有無を検査する。
 - **主語**　Raising は下位の主語要求を共有し、Control は制御項に独自の意味役割を与える。天候の *it* と指示代名詞の *it* を区別し、外置構文を加えるときに形式主語の分類を見直す。
 - **意味**　現行の `entity : Context → NP referential → Entity` は量化された名詞句には使えない。限定詞を含む構造を保持し、量化を扱う段階で変数と束縛を導入する。省略された動作主と一般人をともに `personE` にする近似も、その区別を検査する前に解消する。
 

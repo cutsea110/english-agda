@@ -2,6 +2,7 @@
 module English.DSL where
 
 open import English.Semantics public
+open import English.Clause using (Clause; clause)
 
 john mary ben dentist pat this-problem this-book computer hospital chair river
   the-color-red apple deer throne castle : NP referential
@@ -72,6 +73,10 @@ persuade_to_ = control-o persuadeV
 
 try-to : ∀ {g} → VP referential g → VP referential g
 try-to = control-s tryV
+
+-- Reuse an inflected clause without its root mood or punctuation.
+embed-that : ∀ {s} → ComplementPredicate finite-that → Clause s → VP referential closed
+embed-that {simple y v} c (clause i) = that-clause c y i v
 
 _does_ : ∀ {k} → NP k → VP k closed → Sentence
 _does_ = simple

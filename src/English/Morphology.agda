@@ -22,7 +22,9 @@ private
   paradigm youPlP = forms (agr second plural)   "you"  "you"
   paradigm theyP  = forms (agr third  plural)   "they" "them"
 
-agreement : NP referential → Agreement
+agreement : ∀ {k} → NP k → Agreement
+agreement it = agr third singular
+agreement there = agr third singular
 agreement (fixed _) = agr third singular
 agreement (common {n = n} _ _ _) = agr third n
 agreement (pro p) = Paradigm.features (paradigm p)
@@ -73,7 +75,9 @@ private
   nominal barePlural m x = modifier m ++ plural-form x
   nominal bareMass m x = modifier m ++ stem x
 
-np-form : Case → NP referential → String
+np-form : ∀ {k} → Case → NP k → String
+np-form _ it = "it"
+np-form _ there = "there"
 np-form nominative (pro p) = Paradigm.subject (paradigm p)
 np-form accusative (pro p) = Paradigm.object (paradigm p)
 np-form _ (fixed johnName) = "John"
@@ -135,6 +139,47 @@ module _ (t : Tense) (a : Agreement) (f : VerbForm) where
   predicator-form : ObjectPredicator → String
   predicator-form makeV = word "make" "makes" "made" "making" "made"
   predicator-form keepV = word "keep" "keeps" "kept" "keeping" "kept"
+
+  rain-form : String
+  rain-form = word "rain" "rains" "rained" "raining" "rained"
+
+  prep-form : PrepVerb → String
+  prep-form talkToV = word "talk" "talks" "talked" "talking" "talked" ++ " to"
+  prep-form sitOnV = word "sit" "sits" "sat" "sitting" "sat" ++ " on"
+  prep-form swimInV = word "swim" "swims" "swam" "swimming" "swum" ++ " in"
+
+  raiser-form : SubjectRaiser → String
+  raiser-form seemV = word "seem" "seems" "seemed" "seeming" "seemed"
+  raiser-form likelyA = "likely"
+
+  complement-form : ∀ {c} → ComplementPredicate c → String
+  complement-form thinkV = word "think" "thinks" "thought" "thinking" "thought"
+  complement-form sayV = word "say" "says" "said" "saying" "said"
+  complement-form tryV = word "try" "tries" "tried" "trying" "tried"
+  complement-form try-ingV = complement-form tryV
+  complement-form wantV = word "want" "wants" "wanted" "wanting" "wanted"
+  complement-form eagerA = "eager"
+  complement-form readyA = "ready"
+  complement-form enjoyV = word "enjoy" "enjoys" "enjoyed" "enjoying" "enjoyed"
+
+  object-raiser-form : ObjectRaiser → String
+  object-raiser-form expectV = word "expect" "expects" "expected" "expecting" "expected"
+  object-raiser-form believeV = word "believe" "believes" "believed" "believing" "believed"
+
+  object-controller-form : ObjectController → String
+  object-controller-form persuadeV = word "persuade" "persuades" "persuaded" "persuading" "persuaded"
+  object-controller-form tellV = word "tell" "tells" "told" "telling" "told"
+
+tough-form : ToughAdjective → String
+tough-form difficultA = "difficult"
+tough-form easyA = "easy"
+tough-form hardA = "hard"
+tough-form dangerousA = "dangerous"
+
+gradable-form : Gradable → String
+gradable-form difficultG = "difficult"
+gradable-form tiredG = "tired"
+gradable-form valuableG = "valuable"
 
 modal-form : Tense → Modal → String
 modal-form present canM = "can"

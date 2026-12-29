@@ -21,13 +21,13 @@ record Layout : Set where
     before after : List String
     selected : VerbForm
 
-private
-  record Group : Set where
-    constructor group
-    field
-      auxiliaries : List String
-      selected : VerbForm
+record Group : Set where
+  constructor group
+  field
+    auxiliaries : List String
+    selected : VerbForm
 
+private
   spell : ∀ {f} → Tense → Agreement → Chain f → Group
   spell t a (main f) = group [] f
   spell t a (linking-be f) = group (be-form t a f ∷ []) f
@@ -48,7 +48,17 @@ verb-layout : Mood → Inflection → Head → Agreement → Layout
 verb-layout m i h a = position m (Inflection.polarity i)
   (spell (Inflection.tense i) a (chain m i h))
 
-subject-form : Mood → NP referential → String
+-- There is no finite verb in either chain. Tense and agreement are
+-- immaterial to spell and to the final lexical verb.
+data Nonfinite : Set where
+  infinitive : Aspect → Nonfinite
+  gerundive : GerundAspect → Nonfinite
+
+nonfinite-group : Nonfinite → Head → Group
+nonfinite-group (infinitive a) h = spell present (agr third singular) (aspect-chain h a bare)
+nonfinite-group (gerundive a) h = spell present (agr third singular) (aspect-chain h (gerund-aspect a) ing)
+
+subject-form : ∀ {k} → Mood → NP k → String
 subject-form declarative x = capitalize (np-form nominative x)
 subject-form interrogative x = np-form nominative x
 
@@ -61,31 +71,71 @@ private
   prefix [] s = s
   prefix (w ∷ ws) s = w ++ " " ++ prefix ws s
 
-  head : (v : VP referential closed) → SimpleVP v → Head
-  head (unary favoriteColorV) simple-unary = linking
-  head (copular _) simple-copular = linking
-  head (passive _) simple-passive = passive-head
-  head (passive-by _ _) simple-passive-by = passive-head
-  head _ _ = lexical
+  head : ∀ {k g} → VP k g → Head
+  head (unary favoriteColorV) = linking
+  head (copular _) = linking
+  head be-a-problem = linking
+  head (raise-s-with likelyA _ _) = linking
+  head (control-s-with eagerA _ _) = linking
+  head (control-s-with readyA _ _) = linking
+  head (be-tough _ _ _) = linking
+  head (be-degree _ _) = linking
+  head (passive _) = passive-head
+  head (passive-by _ _) = passive-head
+  head (admitted-to _) = passive-head
+  head admitted-to-gap = passive-head
+  head (in-class v) = head v
+  head _ = lexical
 
-  predicate : Tense → Agreement → VerbForm → (v : VP referential closed) → SimpleVP v → String
-  predicate t a f (unary v) simple-unary = unary-form t a f v
-  predicate t a f (copular c) simple-copular = adjective-form c
-  predicate t a f (transitive v y) simple-transitive =
-    binary-form t a f v ++ " " ++ np-form accusative y
-  predicate t a f (double-object v y z) simple-double =
+  finite-text : String → Layout → (VerbForm → String) → String
+  finite-text subject (layout before after f) render =
+    prefix before (subject ++ " " ++ prefix after (render f))
+
+  predicate : ∀ {k g} → Tense → Agreement → VP k g → VerbForm → String
+
+  nonfinite-text : ∀ {k g} → Nonfinite → VP k g → String
+  nonfinite-text form v with nonfinite-group form (head v)
+  ... | group words f = prefix words (predicate present (agr third singular) v f)
+
+  predicate t a (unary v) f = unary-form t a f v
+  predicate t a (copular c) f = adjective-form c
+  predicate t a rain f = rain-form t a f
+  predicate t a be-a-problem f = "a problem"
+  predicate t a (transitive v y) f = binary-form t a f v ++ " " ++ np-form accusative y
+  predicate t a (double-object v y z) f =
     transfer-form t a f v ++ " " ++ np-form accusative y ++ " " ++ np-form accusative z
-  predicate t a f (to-dative v z y) simple-dative =
+  predicate t a (to-dative v z y) f =
     transfer-form t a f v ++ " " ++ np-form accusative z ++ " to " ++ np-form accusative y
-  predicate t a f (object-predicate v y c) simple-object-predicate =
+  predicate t a (object-predicate v y c) f =
     predicator-form t a f v ++ " " ++ np-form accusative y ++ " " ++ adjective-form c
-  predicate t a f (passive v) simple-passive = binary-form t a f v
-  predicate t a f (passive-by v y) simple-passive-by =
-    binary-form t a f v ++ " by " ++ np-form accusative y
+  predicate t a (object-gap v) f = binary-form t a f v
+  predicate t a (passive v) f = binary-form t a f v
+  predicate t a (passive-by v y) f = binary-form t a f v ++ " by " ++ np-form accusative y
+  predicate t a (with-prep v y) f = prep-form t a f v ++ " " ++ np-form accusative y
+  predicate t a (prep-gap v) f = prep-form t a f v
+  predicate t a (admitted-to y) f = "admitted to " ++ np-form accusative y
+  predicate t a admitted-to-gap f = "admitted to"
+  predicate t a (that-clause c y i v) f =
+    complement-form t a f c ++ " that " ++ finite-text (np-form nominative y)
+      (verb-layout declarative i (head v) (agreement y))
+      (predicate (Inflection.tense i) (agreement y) v)
+  predicate t a (gerund-clause c b v) f =
+    complement-form t a f c ++ " " ++ nonfinite-text (gerundive b) v
+  predicate t a (raise-s-with r b v) f =
+    raiser-form t a f r ++ " to " ++ nonfinite-text (infinitive b) v
+  predicate t a (control-s-with c b v) f =
+    complement-form t a f c ++ " to " ++ nonfinite-text (infinitive b) v
+  predicate t a (raise-o-with r y b v) f =
+    object-raiser-form t a f r ++ " " ++ np-form accusative y ++ " to " ++ nonfinite-text (infinitive b) v
+  predicate t a (control-o-with c y b v) f =
+    object-controller-form t a f c ++ " " ++ np-form accusative y ++ " to " ++ nonfinite-text (infinitive b) v
+  predicate t a (be-tough c _ v) f =
+    tough-form c ++ " to " ++ nonfinite-text (infinitive simple-aspect) v
+  predicate t a (be-degree c v) f =
+    "too " ++ gradable-form c ++ " to " ++ nonfinite-text (infinitive simple-aspect) v
+  predicate t a (in-class v) f = predicate t a v f ++ " in this class"
 
 linearize : (s : Sentence) → ClauseForm s → String
-linearize (simple x v) (utter m (clause i {{shape}}))
-  with verb-layout m i (head v shape) (agreement x)
-... | layout before after f =
-  prefix before (subject-form m x ++ " " ++
-    prefix after (predicate (Inflection.tense i) (agreement x) f v shape)) ++ punctuation m
+linearize (simple x v) (utter m (clause i)) =
+  finite-text (subject-form m x) (verb-layout m i (head v) (agreement x))
+    (predicate (Inflection.tense i) (agreement x) v) ++ punctuation m

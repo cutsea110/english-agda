@@ -404,9 +404,11 @@ subject-control-example = john tries-to leave
 subject-raising-example : Sentence
 subject-raising-example = john seems-to leave
 
--- Raising is grammatical but outside the current generator.
-no-raising-form : ClauseForm subject-raising-example → ⊥
-no-raising-form (utter _ (clause _ {{()}}))
+raising-text : RoundTrip subject-raising-example present-affirmative "John seems to leave."
+raising-text = refl , refl
+
+control-text : RoundTrip subject-control-example present-affirmative "John tries to leave."
+control-text = refl , refl
 
 weather-example : Sentence
 weather-example = it seems-to rain
@@ -527,3 +529,249 @@ no-inanimate-persuadee ρ (_ , (() , _))
 -- Lower selection restrictions remain visible through raising.
 no-inanimate-sleeper : ∀ ρ → Literal ρ (this-book seems-to sleep) → ⊥
 no-inanimate-sleeper ρ ()
+
+-- Finite complements have independent subjects and inflections.
+present-simple : Inflection
+present-simple = infl present positive no-modal simple-aspect
+
+embedded-reading : RoundTrip (mary does (embed-that thinkV reading-clause))
+  present-affirmative "Mary thinks that John reads this book."
+embedded-reading = refl , refl
+
+embedded-negative : Inflection
+embedded-negative = infl past negative no-modal simple-aspect
+
+thought : Sentence
+thought = pro sheP does (that-clause thinkV (pro heP) embedded-negative (read-book this-book))
+
+thought-question : RoundTrip thought (question (clause present-simple))
+  "Does she think that he did not read this book?"
+thought-question = refl , refl
+
+thought-content : ∀ ρ → interpret ρ thought (question (clause present-simple)) ≡
+  clause-meaning interrogative present-simple
+    (reported thinkV (ρ sheP) embedded-negative (two readV (ρ heP) bookE))
+thought-content ρ = refl
+
+embedded-weather : RoundTrip
+  (mary does (that-clause sayV it (infl present positive (with-modal willM) simple-aspect) rain))
+  past-affirmative "Mary said that it will rain."
+embedded-weather = refl , refl
+
+embedded-case : parse "Does she think that him did not read this book?" ≡ analyses []
+embedded-case = refl
+
+embedded-inversion : parse "Does she think that did he not read this book?" ≡ analyses []
+embedded-inversion = refl
+
+embedded-agreement : parse "Mary thinks that they reads this book." ≡ analyses []
+embedded-agreement = refl
+
+embedded-unknown : parse "Mary thinks that John glorps this book." ≡ unknown-word "glorps"
+embedded-unknown = refl
+
+-- Lexical senses select that, to + infinitive, or a gerund.
+want-text : RoundTrip (john does (control-s wantV (read-book this-book)))
+  present-affirmative "John wants to read this book."
+want-text = refl , refl
+
+enjoy-reading : Sentence
+enjoy-reading = john does (gerund-clause enjoyV simple-ing (read-book this-book))
+
+enjoy-text : RoundTrip enjoy-reading present-affirmative "John enjoys reading this book."
+enjoy-text = refl , refl
+
+enjoy-roles : ∀ ρ → meaning ρ enjoy-reading ≡
+  activity enjoyV johnE simple-ing (two readV johnE bookE)
+enjoy-roles ρ = refl
+
+enjoy-literal : ∀ ρ → Literal ρ enjoy-reading
+enjoy-literal ρ = refl , (refl , refl)
+
+-- The subject understood in the gerund comes from the nearest clause.
+reported-activity : Sentence
+reported-activity = mary does (that-clause thinkV john present-simple
+  (gerund-clause enjoyV simple-ing (read-book this-book)))
+
+reported-text : RoundTrip reported-activity present-affirmative
+  "Mary thinks that John enjoys reading this book."
+reported-text = refl , refl
+
+reported-roles : ∀ ρ → meaning ρ reported-activity ≡
+  reported thinkV maryE present-simple (meaning ρ enjoy-reading)
+reported-roles ρ = refl
+
+no-enjoy-infinitive : parse "John enjoys to read this book." ≡ analyses []
+no-enjoy-infinitive = refl
+
+no-enjoy-that : parse "John enjoys that Mary reads this book." ≡ analyses []
+no-enjoy-that = refl
+
+try-reading : RoundTrip (john does (gerund-clause try-ingV simple-ing (read-book this-book)))
+  past-affirmative "John tried reading this book."
+try-reading = refl , refl
+
+try-to-read : RoundTrip (john tries-to (read-book this-book))
+  past-affirmative "John tried to read this book."
+try-to-read = refl , refl
+
+-- The nonfinite chain selects its own forms, starting with bare or ing.
+perfect-infinitive : RoundTrip (john does (raise-s-with seemV perfect leave))
+  present-affirmative "John seems to have left."
+perfect-infinitive = refl , refl
+
+perfect-progressive-infinitive : RoundTrip
+  (john does (raise-s-with seemV perfect-progressive (read-book this-book)))
+  present-affirmative "John seems to have been reading this book."
+perfect-progressive-infinitive = refl , refl
+
+perfect-infinitive-meaning : ∀ ρ →
+  meaning ρ (john does (raise-s-with seemV perfect leave)) ≡
+    sr seemV (aspectual perfect (one leaveV johnE))
+perfect-infinitive-meaning ρ = refl
+
+passive-gerund : RoundTrip (pro heP does (gerund-clause enjoyV simple-ing (passive-by examineV mary)))
+  present-affirmative "He enjoys being examined by Mary."
+passive-gerund = refl , refl
+
+perfect-gerund : RoundTrip (mary does (gerund-clause enjoyV perfect-ing (passive thankV)))
+  past-affirmative "Mary enjoyed having been thanked."
+perfect-gerund = refl , refl
+
+no-finite-infinitive : parse "John seems to has left." ≡ analyses []
+no-finite-infinitive = refl
+
+no-bare-gerund : parse "John enjoys read this book." ≡ analyses []
+no-bare-gerund = refl
+
+-- A grammatical reading outside this lexicon: readV requires a direct object.
+unregistered-intransitive-read : parse "John enjoys reading." ≡ analyses []
+unregistered-intransitive-read = refl
+
+-- Only raisers share an expletive requirement. Raised pronouns take object case.
+weather-text : RoundTrip weather-example present-affirmative "It seems to rain."
+weather-text = refl , refl
+
+existence-text : RoundTrip existence-example present-affirmative "There is likely to be a problem."
+existence-text = refl , refl
+
+raised-weather-text : RoundTrip object-weather-example present-affirmative "Mary expects it to rain."
+raised-weather-text = refl , refl
+
+raised-existence-text : RoundTrip object-existence-example present-affirmative
+  "Mary believes there to be a problem."
+raised-existence-text = refl , refl
+
+object-pronoun-text : RoundTrip (mary expects pro heP to leave)
+  present-affirmative "Mary expects him to leave."
+object-pronoun-text = refl , refl
+
+object-controller-text : RoundTrip (mary persuades pro heP to leave)
+  past-affirmative "Mary persuaded him to leave."
+object-controller-text = refl , refl
+
+no-raised-nominative : parse "Mary expects he to leave." ≡ analyses []
+no-raised-nominative = refl
+
+no-weather-control : parse "It tries to rain." ≡ analyses []
+no-weather-control = refl
+
+no-object-weather-control : parse "Mary persuades it to rain." ≡ analyses []
+no-object-weather-control = refl
+
+odd-control-text : RoundTrip strange-but-grammatical present-affirmative
+  "The color red tries to be his favorite color."
+odd-control-text = refl , refl
+
+-- Equivalence to the original readings, including gaps under other predicates.
+tough-preserved : ∀ ρ {g} a (e : NonSubject g) x (v : VP referential g) →
+  meaning ρ (simple x (be-tough a e v)) ≡ difficulty a (generic-reading ρ e x v)
+tough-preserved ρ a e x v rewrite fill-meaning ρ (ref personE) e x v = refl
+
+degree-preserved : ∀ ρ {g} a x (v : VP referential g) →
+  meaning ρ (simple x (be-degree a v)) ≡ excessive a (entity ρ x) (degree-reading ρ x v)
+degree-preserved ρ {closed} a x v = refl
+degree-preserved ρ {direct-object} a x v rewrite fill-meaning ρ (ref personE) direct x v = refl
+degree-preserved ρ {prep-object} a x v rewrite fill-meaning ρ (ref personE) prep x v = refl
+
+combined : Sentence
+combined = this-book seems-to (be-tough easyA direct read-gap)
+
+combined-text : RoundTrip combined present-affirmative "This book seems to be easy to read."
+combined-text = refl , refl
+
+combined-roles : ∀ ρ → meaning ρ combined ≡
+  sr seemV (difficulty easyA (two readV personE bookE))
+combined-roles ρ = refl
+
+combined-literal : ∀ ρ → Literal ρ combined
+combined-literal ρ = refl , refl
+
+combined-question : RoundTrip (these-books seems-to (be-tough easyA direct read-gap))
+  (question (clause present-simple)) "Do these books seem to be easy to read?"
+combined-question = refl , refl
+
+combined-mismatch : parse "Does these books seem to be easy to read?" ≡ analyses []
+combined-mismatch = refl
+
+no-saturated-tough : parse "This book seems to be easy to read it." ≡ analyses []
+no-saturated-tough = refl
+
+nested-text : RoundTrip nested present-affirmative "This book is hard to persuade John to read."
+nested-text = refl , refl
+
+tough-preposition-text : RoundTrip tough-preposition present-affirmative
+  "The chair is easy to sit on."
+tough-preposition-text = refl , refl
+
+passive-preposition-text : RoundTrip tough-passive-preposition present-affirmative
+  "The hospital is difficult to be admitted to."
+passive-preposition-text = refl , refl
+
+-- A passive with no residual gap is possible under Degree, even under Raising.
+raised-degree : Sentence
+raised-degree = this-problem seems-to (be-degree difficultG be-mentioned)
+
+raised-degree-text : RoundTrip raised-degree present-affirmative
+  "This problem seems to be too difficult to be mentioned."
+raised-degree-text = refl , refl
+
+raised-degree-roles : ∀ ρ → meaning ρ raised-degree ≡
+  sr seemV (excessive difficultG problemE (two mentionV personE problemE))
+raised-degree-roles ρ = refl
+
+degree-subject : RoundTrip (john seems-to (be-degree tiredG leave))
+  present-affirmative "John seems to be too tired to leave."
+degree-subject = refl , refl
+
+degree-object : RoundTrip (this-book seems-to (be-degree difficultG read-gap))
+  present-affirmative "This book seems to be too difficult to read."
+degree-object = refl , refl
+
+no-tough-passive : parse "This problem seems to be difficult to be mentioned." ≡ analyses []
+no-tough-passive = refl
+
+no-tough-passive-in-class : parse "This problem is difficult to be mentioned in this class." ≡
+  analyses []
+no-tough-passive-in-class = refl
+
+-- Both the matrix predicate and its infinitive can host the modifier.
+degree-modifier-text : linearize degree-passive present-affirmative ≡
+  "This problem is too difficult to be mentioned in this class."
+degree-modifier-text = refl
+
+degree-attachments : parse "This problem is too difficult to be mentioned in this class." ≡
+  analyses (analysis (this-problem does (in-class (be-degree difficultG be-mentioned)))
+              present-affirmative ∷ analysis degree-passive present-affirmative ∷ [])
+degree-attachments = refl
+
+-- Lexical selection is checked after parsing, including in a nested VP.
+odd-embedded : Sentence
+odd-embedded = mary does (that-clause thinkV this-book present-simple (raise-s seemV sleep))
+
+odd-embedded-text : RoundTrip odd-embedded present-affirmative
+  "Mary thinks that this book seems to sleep."
+odd-embedded-text = refl , refl
+
+no-embedded-sleeper : ∀ ρ → Literal ρ odd-embedded → ⊥
+no-embedded-sleeper ρ (_ , ())

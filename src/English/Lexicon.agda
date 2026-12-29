@@ -25,7 +25,7 @@ data Binary : Set where
 data ObjectPredicator : Set where
   makeV keepV : ObjectPredicator
 
--- Finite inventories for the declarative fragment.
+-- Finite inventories for generation and parsing.
 atomic-nominals : List (NP referential)
 atomic-nominals =
   pro iP ∷ pro youSgP ∷ pro heP ∷ pro sheP ∷ pro itP ∷ pro weP ∷ pro youPlP ∷ pro theyP ∷
@@ -59,8 +59,18 @@ data PrepVerb : Set where
 data SubjectRaiser : Set where
   seemV likelyA : SubjectRaiser
 
-data SubjectController : Set where
-  tryV eagerA readyA : SubjectController
+-- A lexical sense selects a complement. The two senses of "try"
+-- share their inflection but need different complements.
+data ComplementForm : Set where
+  finite-that to-infinitive gerund : ComplementForm
+
+data ComplementPredicate : ComplementForm → Set where
+  thinkV sayV : ComplementPredicate finite-that
+  tryV wantV eagerA readyA : ComplementPredicate to-infinitive
+  enjoyV try-ingV : ComplementPredicate gerund
+
+SubjectController : Set
+SubjectController = ComplementPredicate to-infinitive
 
 data ObjectRaiser : Set where
   expectV believeV : ObjectRaiser
@@ -73,6 +83,35 @@ data ToughAdjective : Set where
 
 data Gradable : Set where
   difficultG tiredG valuableG : Gradable
+
+prep-verbs : List PrepVerb
+prep-verbs = talkToV ∷ sitOnV ∷ swimInV ∷ []
+
+that-verbs : List (ComplementPredicate finite-that)
+that-verbs = thinkV ∷ sayV ∷ []
+
+gerund-verbs : List (ComplementPredicate gerund)
+gerund-verbs = enjoyV ∷ try-ingV ∷ []
+
+raising-verbs raising-adjectives : List SubjectRaiser
+raising-verbs = seemV ∷ []
+raising-adjectives = likelyA ∷ []
+
+control-verbs control-adjectives : List SubjectController
+control-verbs = tryV ∷ wantV ∷ []
+control-adjectives = eagerA ∷ readyA ∷ []
+
+object-raisers : List ObjectRaiser
+object-raisers = expectV ∷ believeV ∷ []
+
+object-controllers : List ObjectController
+object-controllers = persuadeV ∷ tellV ∷ []
+
+tough-adjectives : List ToughAdjective
+tough-adjectives = difficultA ∷ easyA ∷ hardA ∷ dangerousA ∷ []
+
+gradables : List Gradable
+gradables = difficultG ∷ tiredG ∷ valuableG ∷ []
 
 unaryFrame : Unary → Argument
 unaryFrame leaveV = arg agent physical
@@ -109,10 +148,18 @@ prepFrame talkToV = arg agent sentient , arg recipient animate
 prepFrame sitOnV = arg agent animate , arg location physical
 prepFrame swimInV = arg agent animate , arg location physical
 
+complementFrame : ∀ {f} → ComplementPredicate f → Argument
+complementFrame thinkV = arg experiencer sentient
+complementFrame sayV = arg agent sentient
+complementFrame tryV = arg agent sentient
+complementFrame wantV = arg experiencer sentient
+complementFrame eagerA = arg experiencer sentient
+complementFrame readyA = arg experiencer any
+complementFrame enjoyV = arg experiencer sentient
+complementFrame try-ingV = arg agent sentient
+
 subjectControlFrame : SubjectController → Argument
-subjectControlFrame tryV = arg agent sentient
-subjectControlFrame eagerA = arg experiencer sentient
-subjectControlFrame readyA = arg experiencer any
+subjectControlFrame = complementFrame
 
 objectControlFrame : ObjectController → Argument × Argument
 objectControlFrame persuadeV = arg agent sentient , arg patient sentient

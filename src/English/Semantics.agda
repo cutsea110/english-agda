@@ -19,6 +19,9 @@ data Proposition : Set where
   admission : Entity → Entity → Proposition
   raining existing-problem : Proposition
   classroom : Proposition → Proposition
+  reported : ComplementPredicate finite-that → Entity → Inflection → Proposition → Proposition
+  activity : ComplementPredicate gerund → Entity → GerundAspect → Proposition → Proposition
+  aspectual : Aspect → Proposition → Proposition
   sr : SubjectRaiser → Proposition → Proposition
   sc : SubjectController → Entity → Proposition → Proposition
   orise : ObjectRaiser → Entity → Proposition → Proposition
@@ -49,6 +52,9 @@ Appropriate (pp v x y) = Meets x (fst (prepFrame v)) × Meets y (snd (prepFrame 
 Appropriate (admission x y) = Meets x (arg patient animate) × Meets y (arg goal physical)
 Appropriate raining = ⊤
 Appropriate (classroom p) = Appropriate p
+Appropriate (reported c x i p) = Meets x (complementFrame c) × Appropriate p
+Appropriate (activity c x a p) = Meets x (complementFrame c) × Appropriate p
+Appropriate (aspectual a p) = Appropriate p
 Appropriate existing-problem = ⊤
 Appropriate (sr r p) = Appropriate p
 Appropriate (sc c x p) = Meets x (subjectControlFrame c) × Appropriate p
@@ -77,6 +83,20 @@ noun-entity throneN = throneE
 noun-entity castleN = castleE
 noun-entity waterN = waterE
 
+-- The filler follows the gap independently of the local subject.
+Filler : Gap → Set
+Filler closed = ⊤
+Filler direct-object = NP referential
+Filler prep-object = NP referential
+
+supply : ∀ {g} → NonSubject g → NP referential → Filler g
+supply direct x = x
+supply prep x = x
+
+infinitive-meaning : Aspect → Proposition → Proposition
+infinitive-meaning simple-aspect p = p
+infinitive-meaning a p = aspectual a p
+
 module _ (ρ : Context) where
   entity : NP referential → Entity
   entity (fixed johnName) = johnE
@@ -87,24 +107,50 @@ module _ (ρ : Context) where
   entity (common _ _ noun) = noun-entity noun
   entity (pro p) = ρ p
 
+  -- Recursive calls always inspect the original subtree, including in Tough.
+  read-vp : ∀ {k g} → NP k → VP k g → Filler g → Proposition
+  read-vp x (unary v) _ = one v (entity x)
+  read-vp x (copular a) _ = property a (entity x)
+  read-vp it rain _ = raining
+  read-vp there be-a-problem _ = existing-problem
+  read-vp x (transitive v y) _ = two v (entity x) (entity y)
+  read-vp x (double-object v y z) _ = three v (entity x) (entity y) (entity z)
+  read-vp x (to-dative v z y) _ = three v (entity x) (entity y) (entity z)
+  read-vp x (object-predicate v y a) _ = object-property v (entity x) (entity y) a
+  read-vp x (passive v) _ = two v personE (entity x)
+  read-vp x (passive-by v y) _ = two v (entity y) (entity x)
+  read-vp x (with-prep v y) _ = pp v (entity x) (entity y)
+  read-vp x (admitted-to y) _ = admission (entity x) (entity y)
+  read-vp x (object-gap v) y = two v (entity x) (entity y)
+  read-vp x (prep-gap v) y = pp v (entity x) (entity y)
+  read-vp x admitted-to-gap y = admission (entity x) (entity y)
+  read-vp x (that-clause c y i v) _ = reported c (entity x) i (read-vp y v tt)
+  read-vp x (gerund-clause c a v) _ = activity c (entity x) a (read-vp x v tt)
+  read-vp x (raise-s-with r a v) z = sr r (infinitive-meaning a (read-vp x v z))
+  read-vp x (control-s-with c a v) z = sc c (entity x) (infinitive-meaning a (read-vp x v z))
+  read-vp x (raise-o-with r y a v) z = orise r (entity x) (infinitive-meaning a (read-vp y v z))
+  read-vp x (control-o-with c y a v) z =
+    oc c (entity x) (entity y) (infinitive-meaning a (read-vp y v z))
+  read-vp x (in-class v) z = classroom (read-vp x v z)
+  read-vp x (be-tough a e v) _ = difficulty a (read-vp (ref personE) v (supply e x))
+  read-vp x (be-degree {closed} a v) _ = excessive a (entity x) (read-vp x v tt)
+  read-vp x (be-degree {direct-object} a v) _ = excessive a (entity x) (read-vp (ref personE) v x)
+  read-vp x (be-degree {prep-object} a v) _ = excessive a (entity x) (read-vp (ref personE) v x)
+
   vp-meaning : ∀ {k} → NP k → VP k closed → Proposition
-  vp-meaning x (unary v) = one v (entity x)
-  vp-meaning x (copular a) = property a (entity x)
-  vp-meaning it rain = raining
-  vp-meaning there be-a-problem = existing-problem
-  vp-meaning x (transitive v y) = two v (entity x) (entity y)
-  vp-meaning x (double-object v y z) = three v (entity x) (entity y) (entity z)
-  vp-meaning x (to-dative v z y) = three v (entity x) (entity y) (entity z)
-  vp-meaning x (object-predicate v y a) = object-property v (entity x) (entity y) a
-  vp-meaning x (passive v) = two v personE (entity x)
-  vp-meaning x (passive-by v y) = two v (entity y) (entity x)
-  vp-meaning x (with-prep v y) = pp v (entity x) (entity y)
-  vp-meaning x (admitted-to y) = admission (entity x) (entity y)
-  vp-meaning x (raise-s r v) = sr r (vp-meaning x v)
-  vp-meaning x (control-s c v) = sc c (entity x) (vp-meaning x v)
-  vp-meaning x (raise-o r y v) = orise r (entity x) (vp-meaning y v)
-  vp-meaning x (control-o c y v) = oc c (entity x) (entity y) (vp-meaning y v)
-  vp-meaning x (in-class v) = classroom (vp-meaning x v)
+  vp-meaning x v = read-vp x v tt
+
+  -- Compare with the original interpretation via prior saturation.
+  fill-meaning : ∀ {k g} (s : NP k) (e : NonSubject g) x (v : VP k g) →
+    read-vp s v (supply e x) ≡ vp-meaning s (fill-gap e x v)
+  fill-meaning s direct x (object-gap v) = refl
+  fill-meaning s prep x (prep-gap v) = refl
+  fill-meaning s prep x admitted-to-gap = refl
+  fill-meaning s e x (raise-s-with r a v) rewrite fill-meaning s e x v = refl
+  fill-meaning s e x (control-s-with c a v) rewrite fill-meaning s e x v = refl
+  fill-meaning s e x (raise-o-with r y a v) rewrite fill-meaning y e x v = refl
+  fill-meaning s e x (control-o-with c y a v) rewrite fill-meaning y e x v = refl
+  fill-meaning s e x (in-class v) rewrite fill-meaning s e x v = refl
 
   generic-reading : ∀ {g} → NonSubject g → NP referential →
                     VP referential g → Proposition
@@ -117,8 +163,6 @@ module _ (ρ : Context) where
 
   meaning : Sentence → Proposition
   meaning (simple x v) = vp-meaning x v
-  meaning (tough a e x v) = difficulty a (generic-reading e x v)
-  meaning (degree a x v) = excessive a (entity x) (degree-reading x v)
 
   interpret : (s : Sentence) → ClauseForm s → ClauseMeaning
   interpret (simple x v) (utter m (clause i)) = clause-meaning m i (vp-meaning x v)

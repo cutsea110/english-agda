@@ -50,6 +50,35 @@ data Number : Set where
 data Tense : Set where
   present past : Tense
 
+data Polarity : Set where
+  positive negative : Polarity
+
+data Modal : Set where
+  canM willM mayM : Modal
+
+data Modality : Set where
+  no-modal : Modality
+  with-modal : Modal → Modality
+
+data Aspect : Set where
+  simple-aspect progressive perfect perfect-progressive : Aspect
+
+record Inflection : Set where
+  constructor infl
+  field
+    tense : Tense
+    polarity : Polarity
+    modality : Modality
+    aspect : Aspect
+
+-- A gerund may have perfect have before its predicate.
+data GerundAspect : Set where
+  simple-ing perfect-ing : GerundAspect
+
+gerund-aspect : GerundAspect → Aspect
+gerund-aspect simple-ing = simple-aspect
+gerund-aspect perfect-ing = perfect
+
 data Countability : Set where
   count mass : Countability
 
