@@ -775,3 +775,223 @@ odd-embedded-text = refl , refl
 
 no-embedded-sleeper : ∀ ρ → Literal ρ odd-embedded → ⊥
 no-embedded-sleeper ρ (_ , ())
+
+-- One unsaturated clause serves both a wh question and a relative.
+past-simple : Inflection
+past-simple = infl past positive no-modal simple-aspect
+
+which-book : WhPhrase
+which-book = which singular plain bookN
+
+mary-read : Dependency
+mary-read = object-site direct mary read-gap
+
+book-question : Sentence
+book-question = wh which-book mary-read
+
+book-relative : NP referential
+book-relative = relative theD plain bookN past-simple mary-read
+
+book-question-text : RoundTrip book-question (ask past-simple) "Which book did Mary read?"
+book-question-text = refl , refl
+
+question-roles : ∀ ρ → interpret ρ book-question (ask past-simple) ≡
+  clause-meaning interrogative past-simple (queried which-book (two readV maryE bookE))
+question-roles ρ = refl
+
+relative-text : np-form nominative book-relative ≡ "the book that Mary read"
+relative-text = refl
+
+relative-parse : parse-np "the book that Mary read" ≡ book-relative ∷ []
+relative-parse = refl
+
+-- The relative retains both inflections of homographic "read".
+relative-ambiguity : parse-np "the book that I read" ≡
+  relative theD plain bookN present-simple (object-site direct (pro iP) read-gap) ∷
+  relative theD plain bookN past-simple (object-site direct (pro iP) read-gap) ∷ []
+relative-ambiguity = refl
+
+relative-subject : RoundTrip (book-relative does (copular oldA))
+  present-affirmative "The book that Mary read is old."
+relative-subject = refl , refl
+
+relative-object : RoundTrip (john does (read-book book-relative))
+  present-affirmative "John reads the book that Mary read."
+relative-object = refl , refl
+
+relative-roles : ∀ ρ → meaning ρ (john does (read-book book-relative)) ≡
+  restricted bookE past-simple (two readV maryE bookE) (two readV johnE bookE)
+relative-roles ρ = refl
+
+relative-literal : ∀ ρ → Literal ρ (john does (read-book book-relative))
+relative-literal ρ = (refl , refl) , (refl , refl)
+
+-- A resumptive object would close the VP too soon. A relative never inverts.
+no-resumptive-question : parse "Which book did Mary read it?" ≡ analyses []
+no-resumptive-question = refl
+
+no-resumptive-relative : parse-np "the book that Mary read it" ≡ []
+no-resumptive-relative = refl
+
+no-inverted-relative : parse-np "the book that did Mary read" ≡ []
+no-inverted-relative = refl
+
+no-missing-inversion : parse "Which book Mary read?" ≡ analyses []
+no-missing-inversion = refl
+
+no-inflected-after-did : parse "Which book did Mary reads?" ≡ analyses []
+no-inflected-after-did = refl
+
+no-medial-capital : parse "Which book Did Mary read?" ≡ analyses []
+no-medial-capital = refl
+
+-- The subject supplies agreement directly. Objects keep their ordinary case.
+who-reads : Sentence
+who-reads = wh who (subject-site (read-book this-book))
+
+who-reads-text : RoundTrip who-reads (ask present-simple) "Who reads this book?"
+who-reads-text = refl , refl
+
+who-reads-roles : ∀ ρ → meaning ρ who-reads ≡ queried who (two readV personE bookE)
+who-reads-roles ρ = refl
+
+plural-wh : RoundTrip (wh (which plural plain personN) (subject-site (examine (pro heP))))
+  (ask present-simple) "Which people examine him?"
+plural-wh = refl , refl
+
+wrong-wh-number : parse "Which people examines him?" ≡ analyses []
+wrong-wh-number = refl
+
+wrong-wh-case : parse "Which people examine he?" ≡ analyses []
+wrong-wh-case = refl
+
+wh-subject-negative : RoundTrip who-reads (ask (infl present negative no-modal simple-aspect))
+  "Who does not read this book?"
+wh-subject-negative = refl , refl
+
+wh-object-perfect : RoundTrip (wh which-book (object-site direct (pro sheP) read-gap))
+  (ask (infl present positive no-modal perfect)) "Which book has she read?"
+wh-object-perfect = refl , refl
+
+wh-object-subject-case : parse "Which book has her read?" ≡ analyses []
+wh-object-subject-case = refl
+
+plural-relative : NP referential
+plural-relative = relative thePluralD plain personN present-simple (subject-site (examine john))
+
+plural-relative-text : RoundTrip (plural-relative does sleep)
+  present-affirmative "The people that examine John sleep."
+plural-relative-text = refl , refl
+
+bad-inner-number : parse "The people that examines John sleep." ≡ analyses []
+bad-inner-number = refl
+
+bad-outer-number : parse "The people that examine John sleeps." ≡ analyses []
+bad-outer-number = refl
+
+-- A stranded preposition selects the filler just as a direct object does.
+mary-sat-on : Dependency
+mary-sat-on = object-site prep mary sit-on-gap
+
+chair-question : Sentence
+chair-question = wh (which singular plain chairN) mary-sat-on
+
+chair-question-text : RoundTrip chair-question (ask past-simple) "Which chair did Mary sit on?"
+chair-question-text = refl , refl
+
+who-prep : RoundTrip (wh who (object-site prep (pro sheP) talk-to-gap))
+  (ask past-simple) "Who did she talk to?"
+who-prep = refl , refl
+
+chair-relative : parse-np "the chair that Mary sat on" ≡
+  relative theD plain chairN past-simple mary-sat-on ∷ []
+chair-relative = refl
+
+chair-roles : ∀ ρ → meaning ρ chair-question ≡
+  queried (which singular plain chairN) (pp sitOnV maryE chairE)
+chair-roles ρ = refl
+
+missing-preposition : parse "Which chair did Mary sit?" ≡ analyses []
+missing-preposition = refl
+
+double-prep-object : parse "Which chair did Mary sit on it?" ≡ analyses []
+double-prep-object = refl
+
+-- Dependency interpretation agrees with explicit saturation for all frames.
+object-site-meaning : ∀ ρ {k g} (e : NonSubject g) x (y : NP k) (v : VP k g) →
+  body ρ (denote ρ x) (object-site e y v) ≡ meaning ρ (simple y (fill-gap e x v))
+object-site-meaning ρ e x y v = fill-meaning ρ y e x v
+
+reported-reading : Dependency
+reported-reading = object-site direct john (that-clause sayV mary past-simple read-gap)
+
+long-question : RoundTrip (wh which-book reported-reading) (ask past-simple)
+  "Which book did John say that Mary read?"
+long-question = refl , refl
+
+long-relative : RoundTrip
+  (relative theD plain bookN past-simple reported-reading does (copular oldA))
+  present-affirmative "The book that John said that Mary read is old."
+long-relative = refl , refl
+
+long-roles : ∀ ρ → meaning ρ (wh which-book reported-reading) ≡
+  queried which-book (reported sayV johnE past-simple (two readV maryE bookE))
+long-roles ρ = refl
+
+no-lower-inversion : parse "Which book did John say that did Mary read?" ≡ analyses []
+no-lower-inversion = refl
+
+long-control : RoundTrip
+  (wh which-book (object-site direct mary (persuade john to read-gap)))
+  (ask past-simple) "Which book did Mary persuade John to read?"
+long-control = refl , refl
+
+long-control-roles : ∀ ρ →
+  meaning ρ (wh which-book (object-site direct mary (persuade john to read-gap))) ≡
+  queried which-book (oc persuadeV maryE johnE (two readV johnE bookE))
+long-control-roles ρ = refl
+
+long-gerund : RoundTrip
+  (wh which-book (object-site direct mary (gerund-clause enjoyV simple-ing read-gap)))
+  (ask past-simple) "Which book did Mary enjoy reading?"
+long-gerund = refl , refl
+
+-- A relative binds a local dependency. It cannot pass another one to the matrix.
+examiner : NP referential
+examiner = relative theD plain personN past-simple (subject-site (examine this-book))
+
+island-baseline : RoundTrip (john does (thank examiner)) past-affirmative
+  "John thanked the person that examined this book."
+island-baseline = refl , refl
+
+outside-island : RoundTrip (wh which-book (object-site direct (common theD plain personN)
+  (object-gap examineV))) (ask past-simple) "Which book did the person examine?"
+outside-island = refl , refl
+
+no-relative-escape : parse "Which book did John thank the person that examined?" ≡ analyses []
+no-relative-escape = refl
+
+-- The relative can contain another, independently bound relative.
+nested-relative : RoundTrip
+  (relative theD plain personN past-simple (subject-site (read-book book-relative)) does sleep)
+  present-affirmative "The person that read the book that Mary read sleeps."
+nested-relative = refl , refl
+
+-- Selection failures remain visible inside questions and relative clauses.
+odd-wh : Sentence
+odd-wh = wh which-book (subject-site sleep)
+
+odd-wh-text : RoundTrip odd-wh (ask present-simple) "Which book sleeps?"
+odd-wh-text = refl , refl
+
+no-literal-wh : ∀ ρ → Literal ρ odd-wh → ⊥
+no-literal-wh ρ ()
+
+odd-relative : Sentence
+odd-relative = relative theD plain bookN present-simple (subject-site sleep) does (copular oldA)
+
+odd-relative-text : RoundTrip odd-relative present-affirmative "The book that sleeps is old."
+odd-relative-text = refl , refl
+
+no-literal-relative : ∀ ρ → Literal ρ odd-relative → ⊥
+no-literal-relative ρ (() , _)

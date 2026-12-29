@@ -47,15 +47,15 @@ private
   tokens s = map primStringFromList (split (primStringToList s))
 
   -- Continue with the unconsumed tokens for every matching lexical entry.
-  consume : List String → List String → (List String → List Analysis) → List Analysis
+  consume : ∀ {B : Set} → List String → List String → (List String → List B) → List B
   consume [] input next = next input
   consume (_ ∷ _) [] next = []
   consume (w ∷ ws) (x ∷ xs) next with primStringEquality w x
   ... | false = []
   ... | true = consume ws xs next
 
-  choose : ∀ {A : Set} → List A → (A → String) → List String →
-           (A → List String → List Analysis) → List Analysis
+  choose : ∀ {A B : Set} → List A → (A → String) → List String →
+           (A → List String → List B) → List B
   choose entries spell input next =
     concatMap (λ x → consume (tokens (spell x)) input (next x)) entries
 
@@ -73,10 +73,6 @@ private
   binaries = binary-lexicon ++ map transfer (transfers alternating) ++
              map transfer (transfers to-only)
 
-  object : List String → (NP referential → List String → List Analysis) → List Analysis
-  object [] _ = []
-  object input next = choose nominals (np-form accusative) input next
-
   modals : List Modal
   modals = canM ∷ willM ∷ mayM ∷ []
 
@@ -91,30 +87,47 @@ private
       (positive ∷ negative ∷ []))
     (present ∷ past ∷ [])
 
-  -- The subject kind is fixed on entry. The VP reports its residual gap
-  -- to its parent, which can propagate it, bind it or require a closed VP.
+  length : List String → Nat
+  length [] = zero
+  length (_ ∷ ws) = suc (length ws)
+
+module Search (Result : Set) where
   Next : Set
-  Next = List String → List Analysis
+  Next = List String → List Result
 
   FinishVP : SubjectKind → Set
   FinishVP k = ∀ {g} → VP k g → Next
 
-  Reader : Set
-  Reader = (k : SubjectKind) → Tense → Agreement → Head → VerbForm →
-           List String → FinishVP k → List Analysis
-
   FinishClause : Set
-  FinishClause = ∀ {k} → NP k → Inflection → VP k closed → Next
+  FinishClause = ∀ {k} → NP k → Inflection → FinishVP k
+
+  FinishNP : Set
+  FinishNP = NP referential → Next
+
+  ReadVP : Set
+  ReadVP = (k : SubjectKind) → Tense → Agreement → Head → VerbForm →
+           List String → FinishVP k → List Result
+
+  -- Each recursive descent into a VP or NP uses the smaller grammar.
+  record Grammar : Set where
+    constructor grammar
+    field
+      vp : ReadVP
+      np : (NP referential → String) → List String → FinishNP → List Result
+  open Grammar
+
+  object : Grammar → List String → FinishNP → List Result
+  object read = np read (np-form accusative)
 
   closed-only : ∀ {k} → (VP k closed → Next) → FinishVP k
   closed-only next {closed} v = next v
   closed-only next {direct-object} v = λ _ → []
   closed-only next {prep-object} v = λ _ → []
 
-  tough-gap : ToughAdjective → FinishVP referential → FinishVP referential
-  tough-gap c next {closed} v = λ _ → []
-  tough-gap c next {direct-object} v = next (be-tough c direct v)
-  tough-gap c next {prep-object} v = next (be-tough c prep v)
+  open-only : ∀ {k} → (∀ {g} → NonSubject g → VP k g → Next) → FinishVP k
+  open-only next {closed} v = λ _ → []
+  open-only next {direct-object} v = next direct v
+  open-only next {prep-object} v = next prep v
 
   -- Allow both high and low attachments. Each further modifier consumes
   -- three tokens, independently of the depth of clause embedding.
@@ -123,58 +136,89 @@ private
     next v ("in" ∷ "this" ∷ "class" ∷ rest) ++ attach next (in-class v) rest
   attach next v rest = next v rest
 
-  -- Expletives occur in subject and raised-object positions, but cannot
-  -- serve as ordinary objects or controllers.
-  argument : (∀ {k} → NP k → String) → List String → (∀ {k} → NP k → Next) → List Analysis
-  argument spell input next =
-    choose nominals spell input next ++
+  -- Expletives can occupy subject and raised-object positions.
+  argument : Grammar → (∀ {k} → NP k → String) → List String → (∀ {k} → NP k → Next) → List Result
+  argument read spell input next =
+    np read spell input next ++
     consume (tokens (spell it)) input (next it) ++
     consume (tokens (spell there)) input (next there)
 
   heads : List Head
   heads = lexical ∷ linking ∷ passive-head ∷ []
 
-  match-group : ∀ {k} → Reader → Mood → List String → NP k → List String →
-                FinishClause → Inflection → Head → List Analysis
-  match-group read m front x rest next i h with verb-layout m i h (agreement x)
-  ... | layout before after f = consume before front λ where
-    [] → consume after rest λ tail →
-      read _ (Inflection.tense i) (agreement x) h f tail (closed-only (next x i))
-    (_ ∷ _) → []
+  -- Separate the finite predicate from the decision to pronounce a subject.
+  finite-vp : ∀ {k} → Grammar → (Inflection → Head → Agreement → Layout) → Agreement →
+              List String → List String → (Inflection → FinishVP k) → List Result
+  finite-vp {k} read order a front rest next =
+    concatMap (λ i → concatMap (match i) heads) inflections
+    where
+    match : Inflection → Head → List Result
+    match i h with order i h a
+    ... | layout before after f = consume before front λ where
+      [] → consume after rest λ tail →
+        vp read k (Inflection.tense i) a h f tail (next i)
+      (_ ∷ _) → []
 
-  -- Only a root question has a fronted finite verb. Embedded declaratives
-  -- use the same agreement and chain search, with an uncapitalized subject.
-  finite-clause : Reader → Mood → List String → (∀ {k} → NP k → String) →
-                  List String → FinishClause → List Analysis
+  finite-clause : Grammar → Mood → List String → (∀ {k} → NP k → String) →
+                  List String → FinishClause → List Result
   finite-clause read m front spell input next =
-    argument spell input λ x rest →
-      concatMap (λ i → concatMap (match-group read m front x rest next i) heads) inflections
+    argument read spell input λ x rest →
+      finite-vp read (verb-layout m) (agreement x) front rest (next x)
 
-  nonfinite : Reader → Nonfinite → (k : SubjectKind) → List String → FinishVP k → List Analysis
+  -- A subject dependency has no overt NP in the clause and no VP gap.
+  -- A non-subject dependency needs both an overt subject and a gap.
+  dependency : Grammar → Mood → Agreement → List String →
+               (Inflection → Dependency → Next) → List Result
+  dependency read m a input next =
+    finite-vp read (body-layout declarative) a [] input
+      (λ i → closed-only (λ v → next i (subject-site v))) ++ with-subject m input
+    where
+    overt : List String → List String → List Result
+    overt front rest = argument read (np-form nominative) rest λ x tail →
+      finite-vp read (body-layout m) (agreement x) front tail
+        (λ i → open-only (λ e v → next i (object-site e x v)))
+
+    with-subject : Mood → List String → List Result
+    with-subject declarative rest = overt [] rest
+    with-subject interrogative [] = []
+    with-subject interrogative (aux ∷ rest) = overt (aux ∷ []) rest
+
+  -- Keep the unmodified reading as well, in case "that" belongs higher up.
+  read-np : Grammar → (NP referential → String) → List String → FinishNP → List Result
+  read-np read spell [] next = []
+  read-np read spell input next = choose nominals spell input extend
+    where
+    extend : FinishNP
+    extend x@(common d m n) ("that" ∷ rest) =
+      next x ("that" ∷ rest) ++ dependency read declarative (agreement x) rest
+        (λ i dep → next (relative d m n i dep))
+    extend x rest = next x rest
+
+  nonfinite : Grammar → Nonfinite → (k : SubjectKind) → List String → FinishVP k → List Result
   nonfinite read form k input next = concatMap match heads
     where
-    match : Head → List Analysis
+    match : Head → List Result
     match h with nonfinite-group form h
     ... | group words f = consume words input λ tail →
-      read k present (agr third singular) h f tail next
+      vp read k present (agr third singular) h f tail next
 
-  to-vp : Reader → (k : SubjectKind) → List String → (Aspect → FinishVP k) → List Analysis
+  to-vp : Grammar → (k : SubjectKind) → List String → (Aspect → FinishVP k) → List Result
   to-vp read k input next = consume ("to" ∷ []) input λ rest →
     concatMap (λ a → nonfinite read (infinitive a) k rest (next a)) aspects
 
-  simple-to : Reader → List String → FinishVP referential → List Analysis
+  simple-to : Grammar → List String → FinishVP referential → List Result
   simple-to read input next = consume ("to" ∷ []) input λ rest →
     nonfinite read (infinitive simple-aspect) referential rest next
 
-  module _ (read : Reader) (t : Tense) (a : Agreement) (f : VerbForm)
+  module _ (read : Grammar) (t : Tense) (a : Agreement) (f : VerbForm)
            (next : FinishVP referential) where
     second-object : ∀ {d} → Transfer d → NP referential → Next
-    second-object {alternating} v y rest = object rest (λ z → next (double-object v y z))
+    second-object {alternating} v y rest = object read rest (λ z → next (double-object v y z))
     second-object {to-only} _ _ _ = []
 
     recipient-phrase : Binary → NP referential → Next
     recipient-phrase (transfer v) y rest =
-      consume ("to" ∷ []) rest (λ tail → object tail (λ z → next (to-dative v y z))) ++
+      consume ("to" ∷ []) rest (λ tail → object read tail (λ z → next (to-dative v y z))) ++
       second-object v y rest
     recipient-phrase _ _ _ = []
 
@@ -190,49 +234,49 @@ private
             (λ y i v → next (that-clause c y i v))) ++
       choose gerund-verbs (complement-form t a f) input
         (λ c rest → concatMap (λ b → nonfinite read (gerundive b) referential rest
-          (closed-only (λ v → next (gerund-clause c b v)))) (simple-ing ∷ perfect-ing ∷ [])) ++
+          (λ v → next (gerund-clause c b v))) (simple-ing ∷ perfect-ing ∷ [])) ++
       control control-verbs input ++
       choose object-raisers (object-raiser-form t a f) input
-        (λ r rest → argument (np-form accusative) rest λ y tail →
+        (λ r rest → argument read (np-form accusative) rest λ y tail →
           to-vp read _ tail (λ b v → next (raise-o-with r y b v))) ++
       choose object-controllers (object-controller-form t a f) input
-        (λ c rest → object rest λ y tail →
+        (λ c rest → object read rest λ y tail →
           to-vp read referential tail (λ b v → next (control-o-with c y b v)))
 
     predicate : Head → Next
     predicate lexical input =
       choose intransitives (unary-form t a f) input (λ v → next (unary v)) ++
       choose binaries (binary-form t a f) input
-        (λ v rest → next (object-gap v) rest ++ object rest (λ y tail →
+        (λ v rest → next (object-gap v) rest ++ object read rest (λ y tail →
           next (transitive v y) tail ++ recipient-phrase v y tail)) ++
       choose prep-verbs (prep-form t a f) input (λ v rest →
-        next (prep-gap v) rest ++ object rest (λ y → next (with-prep v y))) ++
+        next (prep-gap v) rest ++ object read rest (λ y → next (with-prep v y))) ++
       choose object-predicators (predicator-form t a f) input
-        (λ v rest → object rest (λ y tail → choose adjectives adjective-form tail
+        (λ v rest → object read rest (λ y tail → choose adjectives adjective-form tail
           (λ c → next (object-predicate v y c)))) ++
       complements input
     predicate linking input =
       choose adjectives adjective-form input (λ c → next (copular c)) ++
       choose fixed-complements (unary-form t a f) input (λ v → next (unary v)) ++
       control control-adjectives input ++
-      choose tough-adjectives tough-form input (λ c rest → simple-to read rest (tough-gap c next)) ++
+      choose tough-adjectives tough-form input (λ c rest → simple-to read rest (open-only (λ e v → next (be-tough c e v)))) ++
       consume ("too" ∷ []) input (λ rest → choose gradables gradable-form rest
         (λ c tail → simple-to read tail (λ v → next (be-degree c v))))
     predicate passive-head input =
       choose binaries (binary-form t a f) input (λ v rest →
         next (passive v) rest ++
-        consume ("by" ∷ []) rest (λ tail → object tail (λ y → next (passive-by v y)))) ++
+        consume ("by" ∷ []) rest (λ tail → object read tail (λ y → next (passive-by v y)))) ++
       consume ("admitted" ∷ "to" ∷ []) input (λ rest →
-        next admitted-to-gap rest ++ object rest (λ y → next (admitted-to y)))
+        next admitted-to-gap rest ++ object read rest (λ y → next (admitted-to y)))
 
-  local-vp : Reader → Reader
+  local-vp : Grammar → ReadVP
   local-vp read referential t a h f input next = predicate read t a f next h input
   local-vp read weather t a lexical f input next = consume (rain-form t a f ∷ []) input (next rain)
   local-vp read existential t a linking f input next =
     consume ("a" ∷ "problem" ∷ []) input (next be-a-problem)
   local-vp _ _ _ _ _ _ _ _ = []
 
-  raising : Reader → Reader
+  raising : Grammar → ReadVP
   raising read k t a h f input next = choose (entries h) (raiser-form t a f) input
     (λ r rest → to-vp read k rest (λ b v → next (raise-s-with r b v)))
     where
@@ -241,30 +285,53 @@ private
     entries linking = raising-adjectives
     entries passive-head = []
 
-  -- Every recursive embedding consumes at least one word of its own.
-  -- The input length therefore bounds depth without a fixed cutoff.
-  length : List String → Nat
-  length [] = zero
-  length (_ ∷ ws) = suc (length ws)
+  read-vp : Grammar → ReadVP
+  read-vp read k t a h f input next =
+    local-vp read k t a h f input (attach next) ++
+    raising read k t a h f input (attach next)
 
-  read-vp : Nat → Reader
-  read-vp zero _ _ _ _ _ _ _ = []
-  read-vp (suc n) k t a h f input next =
-    local-vp (read-vp n) k t a h f input (attach next) ++
-    raising (read-vp n) k t a h f input (attach next)
+  -- A recursive call follows at least one word of the containing predicate
+  -- or nominal. Siblings each receive the same remaining depth.
+  readers : Nat → Grammar
+  readers zero = grammar (λ _ _ _ _ _ _ _ → []) (λ _ _ _ → [])
+  readers (suc n) = grammar (read-vp smaller) (read-np smaller)
+    where smaller = readers n
+
+-- A standalone nominative phrase has no initial capitalization or punctuation.
+parse-np : String → List (NP referential)
+parse-np s = Search.Grammar.np (Search.readers (NP referential) (length input)) (np-form nominative) input finish
+  where
+  input = tokens s
+  finish : NP referential → List String → List (NP referential)
+  finish x [] = x ∷ []
+  finish x (_ ∷ _) = []
+
+private
+  open Search Analysis
 
   complete : Mood → FinishClause
-  complete m x i v [] = analysis (simple x v) (utter m (clause i)) ∷ []
-  complete _ _ _ _ (_ ∷ _) = []
+  complete m x i = closed-only λ where
+    v [] → analysis (simple x v) (utter m (clause i)) ∷ []
+    v (_ ∷ _) → []
+
+  wh-phrases : List WhPhrase
+  wh-phrases = who ∷ concatMap (λ n → concatMap (λ m → map (which n m) (nouns count))
+    (plain ∷ map modified adjectives)) (singular ∷ plural ∷ [])
+
+  wh-candidates : Grammar → List String → List Analysis
+  wh-candidates read input = choose wh-phrases (λ w → capitalize (wh-form w)) input λ w rest →
+    dependency read interrogative (wh-agreement w) rest λ where
+      i d [] → analysis (wh w d) (ask i) ∷ []
+      i d (_ ∷ _) → []
 
   candidates : Mood → List String → List Analysis
   candidates declarative input =
-    finite-clause (read-vp (length input)) declarative [] (subject-form declarative)
+    finite-clause (readers (length input)) declarative [] (subject-form declarative)
       input (complete declarative)
   candidates interrogative [] = []
   candidates interrogative (aux ∷ input) =
-    finite-clause (read-vp (length input)) interrogative (aux ∷ []) (subject-form interrogative)
-      input (complete interrogative)
+    finite-clause (readers (length input)) interrogative (aux ∷ []) (subject-form interrogative)
+      input (complete interrogative) ++ wh-candidates (readers (length input)) (aux ∷ input)
 
   reverse : List String → List String → List String
   reverse [] acc = acc
@@ -300,7 +367,7 @@ private
 
   vocabulary : List String
   vocabulary = map lower (concatMap tokens
-    ("to" ∷ "by" ∷ "not" ∷ "cannot" ∷ "that" ∷ "too" ∷ "there" ∷ "admitted" ∷ "in this class" ∷
+    ("who" ∷ "which" ∷ "to" ∷ "by" ∷ "not" ∷ "cannot" ∷ "that" ∷ "too" ∷ "there" ∷ "admitted" ∷ "in this class" ∷
       (map tough-form tough-adjectives ++ map gradable-form gradables ++
        map (np-form nominative) nominals ++ map (np-form accusative) atomic-nominals ++
        finite-forms present ++ finite-forms past ++

@@ -20,7 +20,7 @@
 | [Syntax](src/English/Syntax.agda) の `VP k g` | 主語要求 `k` と非主語の空所 `g` を独立に保つ。`closed` の VP にも主語は必要。疑問文や関係節でもこの区別を使う。 |
 | [Lexicon](src/English/Lexicon.agda) の語彙クラスと意味役割 | 既存のクラスとフレームを優先する。語義ごとに取れる補語を記述し、同じ型の語を差し替えても規則が働くようにする。 |
 | [Semantics](src/English/Semantics.agda) の `meaning` と `Literal` | 構文木の成立、意味表示、文字どおりの読みの成立を別々に検査する。意味的に奇妙な文も構築可能に保つ。 |
-| [Nominal](src/English/Nominal.agda) の `NP` と [Features](src/English/Features.agda) の `Entity` | 名詞句の構造と指示対象を分離した。代名詞は文脈、普通名詞句は主要部で代表個体を決める。 |
+| [Nominal](src/English/Nominal.agda) の `NounPhrase` と [Features](src/English/Features.agda) の `Entity` | 名詞句の構造と指示対象を分離した。[Syntax](src/English/Syntax.agda) で `NP = NounPhrase Dependency` とし、普通名詞句の主要部と関係節の条件を保持する。 |
 | [DSL](src/English/DSL.agda) の `_does_` や `_seems-to_` | 構文木を作る略記に保つ。`_does_` は現在 `simple` の別名なので、英文に助動詞 *does* を出すかどうかは別に決める。 |
 | `be-tough` と `be-degree` | 空所を解消して VP を作る。従来の `tough` と `degree` は `simple` と組み合わせる略記として残した。 |
 
@@ -91,7 +91,7 @@ Agda の `data VP` は別モジュールからコンストラクタを追加で�
 - [Lexicon](src/English/Lexicon.agda) の `ComplementPredicate` に that 節、不定詞、動名詞の区別を持たせた。*try to read* と *try reading* はそれぞれの語義で往復できる。*enjoy* に不定詞や that 節を与える項は型検査で失敗する。
 - [DSL](src/English/DSL.agda) の `embed-that` で既存の `Clause` を補文にできる。*Does she think that he did not read this book?* は主節だけが倒置され、下位の主語・過去・否定が解析と意味表示に残る。
 - すべての VP に語形と語順を定義し、生成範囲を限定していた `SimpleVP` を取り除いた。*Mary expects it to rain.* は往復でき、天候の *it* に独立した意味役割を与える *persuade* の分析は構築できない。
-- [Parse](src/English/Parse.agda) では、VP を解析するたびに空所の種類を上位の述語へ渡す。主節、that 節、動名詞では `closed` を要求する。埋め込みの深さの上限は入力の語数から求める。
+- [Parse](src/English/Parse.agda) では、VP を解析するたびに空所の種類を上位の述語へ渡す。第6段階では主節、that 節、動名詞に `closed` を要求した。埋め込みの深さの上限は入力の語数から求める。
 
 #### Tough と Degree の埋め込み
 
@@ -107,7 +107,17 @@ combined = this-book seems-to (be-tough easyA direct read-gap)
 
 完了時に、主節を疑問文にして that 節の述語3種に時制・極性・法助動詞・相を組み合わせた192件と、
 Raising・Control の不定詞48件、動名詞6件の計246件で綴りと解析結果を両版で検査した。
-通常の `make test` では代表例と16件のコンパイル失敗例を検査する。対象とした準動詞の範囲は [README](README.md#補文を選ぶ語彙) に記した。
+第6段階でコンパイル失敗例は16件になった。対象とした準動詞の範囲は [README](README.md#補文を選ぶ語彙) に記した。
+
+### 7. wh 疑問文と関係節で依存を共有する（完了）
+
+- [Syntax](src/English/Syntax.agda) の `Dependency` で主語だけが足りない場合と、明示した主語に加えて非主語の空所がある場合を区別した。*Which book did Mary read?* と *the book that Mary read* は同じ `object-site direct mary read-gap` を使う。
+- [Linearize](src/English/Linearize.agda) と [Parse](src/English/Parse.agda) で、目的語を問う主節だけを倒置した。*Who reads this book?* の主語との一致、*Which chair did Mary sit on?* の前置詞の残留を検査した。名詞句単独の `parse-np` と文全体の `parse` は同じ規則を使う。
+- that 節・不定詞・動名詞の内部から非主語の空所を渡せるようにした。*Which book did John say that Mary read?* で読むのは Mary になる。関係節は依存を内部で完結させる。島の扱いと対象範囲を [README](README.md#長距離依存と関係節の島) に記した。
+- [Positive.agda](test/Positive.agda) の `object-site-meaning` で、任意の非主語の依存について、空所を先に埋めた文と解釈が一致することを証明した。関係節内の選択制限に違反しても構文木を復元できることも検査した。
+
+完了時に wh 疑問文・関係節のそれぞれで主語と直接目的語を対象に、時制2通り、極性2通り、法助動詞4通り、相4通りを組み合わせた計256件の綴りと解析結果を両版で検査した。
+通常の `make test` では代表例と19件のコンパイル失敗例を検査する。
 
 ## そこから広げる順序
 
@@ -116,7 +126,6 @@ Raising・Control の不定詞48件、動名詞6件の計246件で綴りと解�
 
 | 順序 | 拡張するもの | 代表例と完了条件 |
 |---|---|---|
-| 7 | 疑問文・関係節 | *Which book did Mary read?* と *the book that Mary read* で目的語の空所を共有する。主語疑問、前置詞の残留、長距離依存を順に加える。島の制約は、採用する分析と判断が揺れる例を [README](README.md) に明記する。 |
 | 8 | 修飾・接続・比較 | 副詞、前置詞句、従属節、等位接続、比較、条件文、省略を個別に追加する。*I saw a man with a telescope.* では VP 修飾と NP 修飾の両方を返し、道具と所持の読みを区別する。 |
 | 9 | 量化・束縛・作用域 | *Every student read a book.* で本を学生ごとに選ぶ読みと、共通の一冊がある読みを表す。束縛変数を導入し、再帰代名詞、否定、時制・様相の作用域を段階的に扱う。 |
 
@@ -132,7 +141,7 @@ Raising・Control の不定詞48件、動名詞6件の計246件で綴りと解�
 ### 型を広げるきっかけ
 
 - **補語と空所**　動詞が通常要求する複数の補語と、離れた位置で解釈される空所を分ける。二重目的語を扱う時点では、空所は現在の一つまでとし、複数必要な対比例が出た段階で一般化する。
-- **節**　主節の疑問文と埋め込みの平叙文で定形の位置を区別した。wh 疑問文では主語を問う場合と目的語を問う場合で倒置の有無を検査する。
+- **節**　主節の疑問文と埋め込みの平叙文で定形の位置を区別した。wh 疑問文では主語を問う場合と目的語を問う場合で倒置の有無を検査した。埋め込み疑問文を加えるときはこの区別を再確認する。
 - **主語**　Raising は下位の主語要求を共有し、Control は制御項に独自の意味役割を与える。天候の *it* と指示代名詞の *it* を区別し、外置構文を加えるときに形式主語の分類を見直す。
 - **意味**　現行の `entity : Context → NP referential → Entity` は量化された名詞句には使えない。限定詞を含む構造を保持し、量化を扱う段階で変数と束縛を導入する。省略された動作主と一般人をともに `personE` にする近似も、その区別を検査する前に解消する。
 

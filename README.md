@@ -29,7 +29,7 @@ tough-active   = this-problem is-difficult-to mention-gap in-this-class
 | コマンド | 内容 |
 |---|---|
 | `make` または `make build` | `test/Positive.agda` と依存するモジュールを `--safe` で型検査 |
-| `make test` | ビルドと16件の失敗例の検査をまとめて実行 |
+| `make test` | ビルドと19件の失敗例の検査をまとめて実行 |
 | `make clean` | `_build/` を削除し、全バージョンの Agda のビルドキャッシュを消去 |
 
 Debian 13 では次のコマンドで準備できます。Agda 標準ライブラリは不要です。
@@ -271,7 +271,7 @@ Raising と Control の不定詞は単純形・進行形・完了形・完了進
 | `gerund-clause enjoyV perfect-ing (passive thankV)` | Mary enjoyed having been thanked. |
 
 ここでの *being examined* は受動の動名詞です。進行形の動名詞、独立した主語を伴う動名詞、
-分詞による名詞修飾、*that* の省略は未実装です。*that* 節と動名詞の内部には未充足の空所を残せません。
+分詞による名詞修飾、*that* の省略は未実装です。補文の中の目的語も [wh 疑問文と関係節](#wh-疑問文と関係節) の空所にできます。
 
 ## 英文から構文木を探す
 
@@ -312,7 +312,8 @@ roles ρ = refl
 候補がない場合だけ、大文字・小文字を区別せずに未知語を調べます。
 `analyses []` はこの語彙と構文の範囲で候補がないことを表します。
 例えば *John enjoys reading.* は自然な英文ですが、ここでは *read* の自動詞用法が未登録なので候補がありません。
-各埋め込みで上位の述語が少なくとも1語を消費するため、探索の深さは入力の語数で制限できます。
+VP や名詞句の内部に再帰するときは、上位の述語や主要部を少なくとも1語消費しています。
+そのため入力の語数から探索の深さの上限を決められます。
 
 指示対象は解釈時に `ρ : Pronoun → Entity` で与えます。例えば `ρ sheP = maryE`、`ρ heP = johnE` なら、
 上の文の意味は `two examineV maryE johnE` です。*It sleeps.* の `pro itP` は天候の `it` と区別します。
@@ -380,6 +381,76 @@ roles ρ = refl
 冒頭の *This problem is too difficult to be mentioned in this class.* では、
 *in this class* が *be mentioned* に掛かる木と、*be too difficult …* 全体に掛かる木の両方が返ります。
 
+## wh 疑問文と関係節
+
+*Which book did Mary read?* と *the book that Mary read* では、どちらも Mary が読む対象が空いています。
+[Syntax](src/English/Syntax.agda) の `Dependency` でこの部分を共有し、疑問文でだけ助動詞を主語の前に出します。
+
+```agda
+open import Agda.Builtin.List using ([]; _∷_)
+open import English.DSL
+open import English.Linearize
+open import English.Parse
+
+past-simple : Inflection
+past-simple = infl past positive no-modal simple-aspect
+
+mary-read : Dependency
+mary-read = object-site direct mary read-gap
+
+q : Sentence
+q = wh (which singular plain bookN) mary-read
+
+book : NP referential
+book = relative theD plain bookN past-simple mary-read
+
+question-text : linearize q (ask past-simple) ≡ "Which book did Mary read?"
+question-text = refl
+
+relative-text : np-form nominative book ≡ "the book that Mary read"
+relative-text = refl
+
+recovered : parse-np "the book that Mary read" ≡ book ∷ []
+recovered = refl
+```
+
+関係節を扱えるように、`NP` の定義を `English.Syntax`、名詞句全体を生成する `np-form` を `English.Linearize` に移しました。
+`parse` は文全体を、`parse-np` は文中の主格の表記を使った名詞句を解析します。
+後者は句読点を付けずに入力し、候補のリストを返します。例えば *the book that I read* には現在形と過去形の2件が残ります。
+未知語の診断は文全体の `parse` にあります。
+関係節を持つ名詞句は *The book that Mary read is old.* の主語にも、*John reads the book that Mary read.* の目的語にもなります。
+
+| 問う位置 | 疑問文 | 関係節を含む名詞句 | 制約 |
+|---|---|---|---|
+| 主語 | Who reads this book? | the person that reads this book | `subject-site` に主語だけを待つ VP を渡す。主語との一致を保つ |
+| 直接目的語 | Which book did Mary read? | the book that Mary read | `object-site direct` に明示した主語と、直接目的語が空いた VP を渡す |
+| 前置詞の目的語 | Which chair did Mary sit on? | the chair that Mary sat on | `object-site prep` では前置詞を残す |
+
+主語を問う肯定文では倒置がなく、否定文では *Who does not read this book?* のように *do* が現れます。
+`*Which book did Mary read it?` は *it* が空所を埋めているため候補がありません。
+[その木を直接作る項](test/negative/WhResumptive.agda)も `closed` と `direct-object` が一致せず失敗します。
+
+意味表示の `queried` は問う名詞句を、`restricted` は関係節の主要部・時制などの指定・条件・主節の命題を記録します。
+例えば *John reads the book that Mary read.* では、Mary が読んだ対象も John が読む対象も `bookE` です。
+代表個体は *who* で `personE`、*which* で主要部の名詞から決めます。答えの集合や限定詞の作用域は計算しません。
+*Which book sleeps?* と *The book that sleeps is old.* は構文を復元できますが、どちらも `Literal` が成立しません。
+
+### 長距離依存と関係節の島
+
+この断片では、補文内の非主語の空所を上位の述語に渡せます。
+*Which book did John say that Mary read?* では、倒置は主節だけで起こり、*read* の主語は Mary のままです。
+*Which book did Mary persuade John to read?* では、読むのは説得される John です。
+
+関係節は内部で一つの依存を完結させ、外側に空所を渡さない「島」として扱います。
+*John thanked the person that examined this book.* と *Which book did the person examine?* は往復できますが、
+`*Which book did John thank the person that examined?` には候補がありません。
+[主語関係節の中に別の空所を残す項](test/negative/RelativeEscape.agda)も型検査に失敗します。
+
+これらはこの断片で採用した判断です。例えば *Which book did Mary enjoy reading?* は
+*enjoy* が選ぶ動名詞補文を通る読みを許しています。動名詞句を名詞句として解釈する場合や、
+関係節からの取り出しで話者・文脈によって容認度が揺れる場合は区別しません。
+島一般の理論や、英語で可能な全分析を証明したわけではありません。
+
 ## 何を証明しているか
 
 `meaning` が構文木を記号的な命題に変換し、`Literal` がその語彙の選択制限を満たすかを表します。
@@ -391,9 +462,9 @@ roles ρ = refl
 | ファイル | 担当 |
 |---|---|
 | [Features](src/English/Features.agda) | 主語の種類、空所、人称・数・格、時制・極性・法助動詞・相、可算性、個体、意味素性 |
-| [Nominal](src/English/Nominal.agda) | 名詞句、限定詞と名詞の組み合わせ、形容詞修飾 |
+| [Nominal](src/English/Nominal.agda) | 名詞句の構造、限定詞と名詞の組み合わせ、形容詞・関係節による修飾 |
 | [Lexicon](src/English/Lexicon.agda) | 語彙クラス、項ごとの役割と選択制限 |
-| [Syntax](src/English/Syntax.agda) | VP の結合、空所の伝播、文の形成 |
+| [Syntax](src/English/Syntax.agda) | VP の結合、空所の伝播、wh 疑問文・関係節に共通する依存、文の形成 |
 | [Semantics](src/English/Semantics.agda) | 代名詞の解釈、引数の対応、態の正規化、選択制限の検査 |
 | [Clause](src/English/Clause.agda) | 定形節、文の種類、定形・非定形で共有する助動詞の順序と語形の要求 |
 | [Morphology](src/English/Morphology.agda) | 名詞の単複、冠詞、代名詞の格変化、定形・原形・分詞 |
@@ -403,7 +474,9 @@ roles ρ = refl
 
 ## 実装の範囲
 
-- HPSG の素性構造の一部を型で近似しています。完全な単一化器、wh 疑問文、関係節、島の制約は未実装です。1つの VP が保持する非主語の空所は最大1個です。
+- HPSG の素性構造の一部を型で近似しています。1つの VP が保持する非主語の空所は最大1個です。
+- wh 句は *who* と *which* ＋可算名詞、関係節は普通名詞を修飾する制限用法の *that* 節を扱います。
+  *what*、関係代名詞の省略、前置詞を伴う wh 句の前置、埋め込み疑問文、定形補文を越える主語の取り出しは未実装です。
 - 意味表現は例文間の項の対応を比較するためのものです。暗黙の一般人と省略された動作主を暫定的に `personE` で代表させています。量化、モダリティの真理条件、程度の閾値は計算しません。
 - 有生性などは小さな固定の語彙表で与えています。擬人化、比喩、語義や文脈による違いは今後の課題です。
 - 証明の対象はこの断片に明記した仮定から導かれる性質です。自然言語としての容認度は例文と照らし合わせて改善していきます。

@@ -9,6 +9,8 @@ open _×_
 -- explicit-agent example fragment. The generic person is a simplifying
 -- placeholder, NOT a complete account of existential/passive semantics.
 data Proposition : Set where
+  queried : WhPhrase → Proposition → Proposition
+  restricted : Entity → Inflection → Proposition → Proposition → Proposition
   one : Unary → Entity → Proposition
   property : Adjective → Entity → Proposition
   two : Binary → Entity → Entity → Proposition
@@ -41,6 +43,8 @@ record ClauseMeaning : Set where
 -- A second judgment, deliberately NOT a condition on Sentence construction.
 -- It represents the default literal reading in this finite ontology.
 Appropriate : Proposition → Set
+Appropriate (queried w p) = Appropriate p
+Appropriate (restricted x i condition p) = Appropriate condition × Appropriate p
 Appropriate (one v x) = Meets x (unaryFrame v)
 Appropriate (property a x) = Meets x (adjectiveFrame a)
 Appropriate (two v x y) = Meets x (fst (binaryFrame v)) × Meets y (snd (binaryFrame v))
@@ -83,13 +87,34 @@ noun-entity throneN = throneE
 noun-entity castleN = castleE
 noun-entity waterN = waterE
 
+-- Interpret each NP once. A relative contributes its restriction at
+-- the predicate that assigns the argument its role. Voice and dative
+-- alternation use the same canonical ordering of these restrictions.
+data NPMeaning : SubjectKind → Set where
+  ordinary : Entity → NPMeaning referential
+  qualified : Entity → Inflection → Proposition → NPMeaning referential
+  weather-it : NPMeaning weather
+  existential-there : NPMeaning existential
+
+referent : NPMeaning referential → Entity
+referent (ordinary x) = x
+referent (qualified x _ _) = x
+
+add-relative : NPMeaning referential → Proposition → Proposition
+add-relative (ordinary _) p = p
+add-relative (qualified x i condition) p = restricted x i condition p
+
+representative : WhPhrase → Entity
+representative who = personE
+representative (which _ _ n) = noun-entity n
+
 -- The filler follows the gap independently of the local subject.
 Filler : Gap → Set
 Filler closed = ⊤
-Filler direct-object = NP referential
-Filler prep-object = NP referential
+Filler direct-object = NPMeaning referential
+Filler prep-object = NPMeaning referential
 
-supply : ∀ {g} → NonSubject g → NP referential → Filler g
+supply : ∀ {g} → NonSubject g → NPMeaning referential → Filler g
 supply direct x = x
 supply prep x = x
 
@@ -98,54 +123,86 @@ infinitive-meaning simple-aspect p = p
 infinitive-meaning a p = aspectual a p
 
 module _ (ρ : Context) where
-  entity : NP referential → Entity
-  entity (fixed johnName) = johnE
-  entity (fixed maryName) = maryE
-  entity (fixed benName) = benE
-  entity (fixed patName) = patE
-  entity (fixed colorRed) = redE
-  entity (common _ _ noun) = noun-entity noun
-  entity (pro p) = ρ p
+  denote : ∀ {k} → NP k → NPMeaning k
+  body : NPMeaning referential → Dependency → Proposition
+  read-vp : ∀ {k g} → NPMeaning k → VP k g → Filler g → Proposition
 
-  -- Recursive calls always inspect the original subtree, including in Tough.
-  read-vp : ∀ {k g} → NP k → VP k g → Filler g → Proposition
-  read-vp x (unary v) _ = one v (entity x)
-  read-vp x (copular a) _ = property a (entity x)
-  read-vp it rain _ = raining
-  read-vp there be-a-problem _ = existing-problem
-  read-vp x (transitive v y) _ = two v (entity x) (entity y)
-  read-vp x (double-object v y z) _ = three v (entity x) (entity y) (entity z)
-  read-vp x (to-dative v z y) _ = three v (entity x) (entity y) (entity z)
-  read-vp x (object-predicate v y a) _ = object-property v (entity x) (entity y) a
-  read-vp x (passive v) _ = two v personE (entity x)
-  read-vp x (passive-by v y) _ = two v (entity y) (entity x)
-  read-vp x (with-prep v y) _ = pp v (entity x) (entity y)
-  read-vp x (admitted-to y) _ = admission (entity x) (entity y)
-  read-vp x (object-gap v) y = two v (entity x) (entity y)
-  read-vp x (prep-gap v) y = pp v (entity x) (entity y)
-  read-vp x admitted-to-gap y = admission (entity x) (entity y)
-  read-vp x (that-clause c y i v) _ = reported c (entity x) i (read-vp y v tt)
-  read-vp x (gerund-clause c a v) _ = activity c (entity x) a (read-vp x v tt)
+  denote (fixed johnName) = ordinary johnE
+  denote (fixed maryName) = ordinary maryE
+  denote (fixed benName) = ordinary benE
+  denote (fixed patName) = ordinary patE
+  denote (fixed colorRed) = ordinary redE
+  denote (common _ _ noun) = ordinary (noun-entity noun)
+  denote (pro p) = ordinary (ρ p)
+  denote it = weather-it
+  denote there = existential-there
+  denote (relative _ _ n i d) = qualified x i (body (ordinary x) d)
+    where x = noun-entity n
+
+  body x (subject-site v) = read-vp x v tt
+  body x (object-site e y v) = read-vp (denote y) v (supply e x)
+
+  private
+    binary : Binary → NPMeaning referential → NPMeaning referential → Proposition
+    binary v x y = add-relative x (add-relative y (two v (referent x) (referent y)))
+
+    dative : ∀ {f} → Transfer f → NPMeaning referential → NPMeaning referential →
+             NPMeaning referential → Proposition
+    dative v x y z =
+      add-relative x (add-relative y (add-relative z
+        (three v (referent x) (referent y) (referent z))))
+
+    prepositional : PrepVerb → NPMeaning referential → NPMeaning referential → Proposition
+    prepositional v x y = add-relative x (add-relative y (pp v (referent x) (referent y)))
+
+    admitted : NPMeaning referential → NPMeaning referential → Proposition
+    admitted x y = add-relative x (add-relative y (admission (referent x) (referent y)))
+
+  read-vp x (unary v) _ = add-relative x (one v (referent x))
+  read-vp x (copular a) _ = add-relative x (property a (referent x))
+  read-vp weather-it rain _ = raining
+  read-vp existential-there be-a-problem _ = existing-problem
+  read-vp x (transitive v y) _ = binary v x (denote y)
+  read-vp x (double-object v y z) _ = dative v x (denote y) (denote z)
+  read-vp x (to-dative v z y) _ = dative v x (denote y) (denote z)
+  read-vp x (object-predicate v y a) _ =
+    add-relative x (add-relative (denote y) (object-property v (referent x) (referent (denote y)) a))
+  read-vp x (passive v) _ = binary v (ordinary personE) x
+  read-vp x (passive-by v y) _ = binary v (denote y) x
+  read-vp x (with-prep v y) _ = prepositional v x (denote y)
+  read-vp x (admitted-to y) _ = admitted x (denote y)
+  read-vp x (object-gap v) y = binary v x y
+  read-vp x (prep-gap v) y = prepositional v x y
+  read-vp x admitted-to-gap y = admitted x y
+  read-vp x (that-clause c y i v) z =
+    add-relative x (reported c (referent x) i (read-vp (denote y) v z))
+  read-vp x (gerund-clause c a v) z = activity c (referent x) a (read-vp x v z)
   read-vp x (raise-s-with r a v) z = sr r (infinitive-meaning a (read-vp x v z))
-  read-vp x (control-s-with c a v) z = sc c (entity x) (infinitive-meaning a (read-vp x v z))
-  read-vp x (raise-o-with r y a v) z = orise r (entity x) (infinitive-meaning a (read-vp y v z))
+  read-vp x (control-s-with c a v) z = sc c (referent x) (infinitive-meaning a (read-vp x v z))
+  read-vp x (raise-o-with r y a v) z =
+    add-relative x (orise r (referent x) (infinitive-meaning a (read-vp (denote y) v z)))
   read-vp x (control-o-with c y a v) z =
-    oc c (entity x) (entity y) (infinitive-meaning a (read-vp y v z))
+    add-relative x (oc c (referent x) (referent (denote y)) (infinitive-meaning a (read-vp (denote y) v z)))
   read-vp x (in-class v) z = classroom (read-vp x v z)
-  read-vp x (be-tough a e v) _ = difficulty a (read-vp (ref personE) v (supply e x))
-  read-vp x (be-degree {closed} a v) _ = excessive a (entity x) (read-vp x v tt)
-  read-vp x (be-degree {direct-object} a v) _ = excessive a (entity x) (read-vp (ref personE) v x)
-  read-vp x (be-degree {prep-object} a v) _ = excessive a (entity x) (read-vp (ref personE) v x)
+  read-vp x (be-tough a e v) _ = difficulty a (read-vp (ordinary personE) v (supply e x))
+  read-vp x (be-degree {closed} a v) _ = excessive a (referent x) (read-vp x v tt)
+  read-vp x (be-degree {direct-object} a v) _ = excessive a (referent x) (read-vp (ordinary personE) v x)
+  read-vp x (be-degree {prep-object} a v) _ = excessive a (referent x) (read-vp (ordinary personE) v x)
+
+  entity : NP referential → Entity
+  entity x = referent (denote x)
 
   vp-meaning : ∀ {k} → NP k → VP k closed → Proposition
-  vp-meaning x v = read-vp x v tt
+  vp-meaning x v = read-vp (denote x) v tt
 
   -- Compare with the original interpretation via prior saturation.
   fill-meaning : ∀ {k g} (s : NP k) (e : NonSubject g) x (v : VP k g) →
-    read-vp s v (supply e x) ≡ vp-meaning s (fill-gap e x v)
+    read-vp (denote s) v (supply e (denote x)) ≡ vp-meaning s (fill-gap e x v)
   fill-meaning s direct x (object-gap v) = refl
   fill-meaning s prep x (prep-gap v) = refl
   fill-meaning s prep x admitted-to-gap = refl
+  fill-meaning s e x (that-clause c y i v) rewrite fill-meaning y e x v = refl
+  fill-meaning s e x (gerund-clause c a v) rewrite fill-meaning s e x v = refl
   fill-meaning s e x (raise-s-with r a v) rewrite fill-meaning s e x v = refl
   fill-meaning s e x (control-s-with c a v) rewrite fill-meaning s e x v = refl
   fill-meaning s e x (raise-o-with r y a v) rewrite fill-meaning y e x v = refl
@@ -163,9 +220,11 @@ module _ (ρ : Context) where
 
   meaning : Sentence → Proposition
   meaning (simple x v) = vp-meaning x v
+  meaning (wh w d) = queried w (body (ordinary (representative w)) d)
 
   interpret : (s : Sentence) → ClauseForm s → ClauseMeaning
   interpret (simple x v) (utter m (clause i)) = clause-meaning m i (vp-meaning x v)
+  interpret (wh w d) (ask i) = clause-meaning interrogative i (meaning (wh w d))
 
   Literal : Sentence → Set
   Literal s = Appropriate (meaning s)

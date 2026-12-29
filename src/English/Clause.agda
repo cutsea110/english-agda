@@ -11,8 +11,9 @@ data Mood : Set where
 data Clause : Sentence → Set where
   clause : ∀ {k} {x : NP k} {v} → Inflection → Clause (simple x v)
 
-data ClauseForm (s : Sentence) : Set where
-  utter : Mood → Clause s → ClauseForm s
+data ClauseForm : Sentence → Set where
+  utter : ∀ {s} → Mood → Clause s → ClauseForm s
+  ask : ∀ {w d} → Inflection → ClauseForm (wh w d)
 
 pattern statement c = utter declarative c
 pattern question c = utter interrogative c

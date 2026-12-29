@@ -24,15 +24,19 @@ data Modifier : Set where
   plain : Modifier
   modified : Adjective → Modifier
 
-data NP : SubjectKind → Set where
-  fixed : Fixed → NP referential
-  common : ∀ {c n} → Determiner c n → Modifier → Noun c → NP referential
-  pro : Pronoun → NP referential
-  it : NP weather
-  there : NP existential
+-- R is the clause attached to a common nominal. Syntax supplies the
+-- recursive type, so lexical entries need no knowledge of VP structure.
+data NounPhrase (R : Set) : SubjectKind → Set where
+  fixed : Fixed → NounPhrase R referential
+  common : ∀ {c n} → Determiner c n → Modifier → Noun c → NounPhrase R referential
+  relative : ∀ {c n} → Determiner c n → Modifier → Noun c → Inflection → R →
+             NounPhrase R referential
+  pro : Pronoun → NounPhrase R referential
+  it : NounPhrase R weather
+  there : NounPhrase R existential
 
 -- Canonical mentions used by the original examples.
-ref : Entity → NP referential
+ref : ∀ {R} → Entity → NounPhrase R referential
 ref johnE = fixed johnName
 ref maryE = fixed maryName
 ref benE = fixed benName

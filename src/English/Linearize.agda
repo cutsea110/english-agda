@@ -42,11 +42,18 @@ private
   position _ _ (group [] f) = layout [] [] f
   position declarative negative (group ("can" ∷ vs) f) = layout [] ("cannot" ∷ vs) f
   position declarative p (group (v ∷ vs) f) = layout [] (v ∷ negate p vs) f
-  position interrogative p (group (v ∷ vs) f) = layout (capitalize v ∷ []) (negate p vs) f
+  position interrogative p (group (v ∷ vs) f) = layout (v ∷ []) (negate p vs) f
 
-verb-layout : Mood → Inflection → Head → Agreement → Layout
-verb-layout m i h a = position m (Inflection.polarity i)
+body-layout : Mood → Inflection → Head → Agreement → Layout
+body-layout m i h a = position m (Inflection.polarity i)
   (spell (Inflection.tense i) a (chain m i h))
+
+-- Only a polar question starts with the fronted verb. A wh phrase
+-- already occupies the start of an object question.
+verb-layout : Mood → Inflection → Head → Agreement → Layout
+verb-layout m i h a with body-layout m i h a
+... | layout (v ∷ vs) after f = layout (capitalize v ∷ vs) after f
+... | layout [] after f = layout [] after f
 
 -- There is no finite verb in either chain. Tense and agreement are
 -- immaterial to spell and to the final lexical verb.
@@ -57,10 +64,6 @@ data Nonfinite : Set where
 nonfinite-group : Nonfinite → Head → Group
 nonfinite-group (infinitive a) h = spell present (agr third singular) (aspect-chain h a bare)
 nonfinite-group (gerundive a) h = spell present (agr third singular) (aspect-chain h (gerund-aspect a) ing)
-
-subject-form : ∀ {k} → Mood → NP k → String
-subject-form declarative x = capitalize (np-form nominative x)
-subject-form interrogative x = np-form nominative x
 
 punctuation : Mood → String
 punctuation declarative = "."
@@ -91,7 +94,19 @@ private
   finite-text subject (layout before after f) render =
     prefix before (subject ++ " " ++ prefix after (render f))
 
+np-form : ∀ {k} → Case → NP k → String
+
+private
+  dependency-text : Mood → Agreement → Inflection → Dependency → String
   predicate : ∀ {k g} → Tense → Agreement → VP k g → VerbForm → String
+
+  -- Subject questions and both relatives have declarative order.
+  -- Only a non-subject question calls for inversion and possible do.
+  dependency-text m a i (subject-site v) with body-layout declarative i (head v) a
+  ... | layout _ after f = prefix after (predicate (Inflection.tense i) a v f)
+  dependency-text m _ i (object-site e x v) =
+    finite-text (np-form nominative x) (body-layout m i (head v) (agreement x))
+      (predicate (Inflection.tense i) (agreement x) v)
 
   nonfinite-text : ∀ {k g} → Nonfinite → VP k g → String
   nonfinite-text form v with nonfinite-group form (head v)
@@ -135,7 +150,17 @@ private
     "too " ++ gradable-form c ++ " to " ++ nonfinite-text (infinitive simple-aspect) v
   predicate t a (in-class v) f = predicate t a v f ++ " in this class"
 
+np-form c x@(relative _ _ _ i d) =
+  np-head c x ++ " that " ++ dependency-text declarative (agreement x) i d
+np-form c x = np-head c x
+
+subject-form : ∀ {k} → Mood → NP k → String
+subject-form declarative x = capitalize (np-form nominative x)
+subject-form interrogative x = np-form nominative x
+
 linearize : (s : Sentence) → ClauseForm s → String
 linearize (simple x v) (utter m (clause i)) =
   finite-text (subject-form m x) (verb-layout m i (head v) (agreement x))
     (predicate (Inflection.tense i) (agreement x) v) ++ punctuation m
+linearize (wh w d) (ask i) =
+  capitalize (wh-form w) ++ " " ++ dependency-text interrogative (wh-agreement w) i d ++ "?"

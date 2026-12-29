@@ -2,7 +2,7 @@
 module English.Morphology where
 
 open import Agda.Builtin.String using (String) renaming (primStringAppend to infixr 5 _++_)
-open import English.Lexicon
+open import English.Syntax
 open import English.Clause
 
 private
@@ -27,6 +27,7 @@ agreement it = agr third singular
 agreement there = agr third singular
 agreement (fixed _) = agr third singular
 agreement (common {n = n} _ _ _) = agr third n
+agreement (relative {n = n} _ _ _ _ _) = agr third n
 agreement (pro p) = Paradigm.features (paradigm p)
 
 adjective-form : Adjective → String
@@ -75,17 +76,27 @@ private
   nominal barePlural m x = modifier m ++ plural-form x
   nominal bareMass m x = modifier m ++ stem x
 
-np-form : ∀ {k} → Case → NP k → String
-np-form _ it = "it"
-np-form _ there = "there"
-np-form nominative (pro p) = Paradigm.subject (paradigm p)
-np-form accusative (pro p) = Paradigm.object (paradigm p)
-np-form _ (fixed johnName) = "John"
-np-form _ (fixed maryName) = "Mary"
-np-form _ (fixed benName) = "Ben"
-np-form _ (fixed patName) = "Pat"
-np-form _ (fixed colorRed) = "the color red"
-np-form _ (common d m x) = nominal d m x
+np-head : ∀ {k} → Case → NP k → String
+np-head _ it = "it"
+np-head _ there = "there"
+np-head nominative (pro p) = Paradigm.subject (paradigm p)
+np-head accusative (pro p) = Paradigm.object (paradigm p)
+np-head _ (fixed johnName) = "John"
+np-head _ (fixed maryName) = "Mary"
+np-head _ (fixed benName) = "Ben"
+np-head _ (fixed patName) = "Pat"
+np-head _ (fixed colorRed) = "the color red"
+np-head _ (common d m x) = nominal d m x
+np-head _ (relative d m x _ _) = nominal d m x
+
+wh-agreement : WhPhrase → Agreement
+wh-agreement who = agr third singular
+wh-agreement (which n _ _) = agr third n
+
+wh-form : WhPhrase → String
+wh-form who = "who"
+wh-form (which singular m n) = "which " ++ modifier m ++ stem n
+wh-form (which plural m n) = "which " ++ modifier m ++ plural-form n
 
 -- The first verb carries tense and agreement. All others take the form
 -- selected immediately to their left.

@@ -3,6 +3,13 @@ module English.Syntax where
 
 open import English.Lexicon public
 
+-- Questions and restrictive relatives bind exactly one dependency.
+-- Subject extraction uses the ordinary subject slot, never a VP gap.
+data Dependency : Set
+
+NP : SubjectKind → Set
+NP = NounPhrase Dependency
+
 -- A VP has an unsatisfied subject of kind k and at most one residual
 -- non-subject complement. The indices are a small HPSG-inspired VAL model.
 data VP : SubjectKind → Gap → Set where
@@ -23,12 +30,12 @@ data VP : SubjectKind → Gap → Set where
   admitted-to : NP referential → VP referential closed
   admitted-to-gap : VP referential prep-object
 
-  -- A finite complement has its own subject and inflection. This fragment
-  -- takes closed that-clauses and subject-controlled gerunds.
-  that-clause : ∀ {k} → ComplementPredicate finite-that → NP k → Inflection →
-                VP k closed → VP referential closed
-  gerund-clause : ComplementPredicate gerund → GerundAspect →
-                  VP referential closed → VP referential closed
+  -- In this fragment selected complements can pass on a non-subject gap.
+  -- A relative inside an NP has already bound its own dependency.
+  that-clause : ∀ {k g} → ComplementPredicate finite-that → NP k → Inflection →
+                VP k g → VP referential g
+  gerund-clause : ∀ {g} → ComplementPredicate gerund → GerundAspect →
+                  VP referential g → VP referential g
 
   -- Infinitives preserve outstanding dependencies. A raiser shares the
   -- subject requirement k. A controller supplies a referential argument.
@@ -40,6 +47,14 @@ data VP : SubjectKind → Gap → Set where
   be-tough : ∀ {g} → ToughAdjective → NonSubject g → VP referential g → VP referential closed
   be-degree : ∀ {g} → Gradable → VP referential g → VP referential closed
   in-class : ∀ {k g} → VP k g → VP k g
+
+data Dependency where
+  subject-site : VP referential closed → Dependency
+  object-site : ∀ {k g} → NonSubject g → NP k → VP k g → Dependency
+
+data WhPhrase : Set where
+  who : WhPhrase
+  which : Number → Modifier → Noun count → WhPhrase
 
 -- Short forms for simple infinitives.
 raise-s : ∀ {k g} → SubjectRaiser → VP k g → VP k g
@@ -59,6 +74,8 @@ fill-gap : ∀ {k g} → NonSubject g → NP referential → VP k g → VP k clo
 fill-gap _ x (object-gap v) = transitive v x
 fill-gap _ x (prep-gap v) = with-prep v x
 fill-gap _ x admitted-to-gap = admitted-to x
+fill-gap e x (that-clause c y i v) = that-clause c y i (fill-gap e x v)
+fill-gap e x (gerund-clause c a v) = gerund-clause c a (fill-gap e x v)
 fill-gap e x (raise-s-with r a v) = raise-s-with r a (fill-gap e x v)
 fill-gap e x (control-s-with c a v) = control-s-with c a (fill-gap e x v)
 fill-gap e x (raise-o-with r y a v) = raise-o-with r y a (fill-gap e x v)
@@ -67,6 +84,7 @@ fill-gap e x (in-class v) = in-class (fill-gap e x v)
 
 data Sentence : Set where
   simple : ∀ {k} → NP k → VP k closed → Sentence
+  wh : WhPhrase → Dependency → Sentence
 
 tough : ∀ {g} → ToughAdjective → NonSubject g → NP referential → VP referential g → Sentence
 tough a e x v = simple x (be-tough a e v)

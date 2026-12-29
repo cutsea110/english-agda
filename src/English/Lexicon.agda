@@ -26,7 +26,7 @@ data ObjectPredicator : Set where
   makeV keepV : ObjectPredicator
 
 -- Finite inventories for generation and parsing.
-atomic-nominals : List (NP referential)
+atomic-nominals : ∀ {R} → List (NounPhrase R referential)
 atomic-nominals =
   pro iP ∷ pro youSgP ∷ pro heP ∷ pro sheP ∷ pro itP ∷ pro weP ∷ pro youPlP ∷ pro theyP ∷
   fixed johnName ∷ fixed maryName ∷ fixed benName ∷ fixed patName ∷ fixed colorRed ∷ []
