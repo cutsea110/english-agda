@@ -2,6 +2,7 @@
 module English.Semantics where
 
 open import English.Syntax public
+open import English.Clause
 open _×_
 
 -- A symbolic meaning, not a truth evaluator. Voice is normalized for the
@@ -24,6 +25,15 @@ data Proposition : Set where
   oc : ObjectController → Entity → Entity → Proposition → Proposition
   difficulty : ToughAdjective → Proposition → Proposition
   excessive : Gradable → Entity → Proposition → Proposition
+
+-- Preserve the force and verbal features. Do-support and word order
+-- leave no trace in the proposition.
+record ClauseMeaning : Set where
+  constructor clause-meaning
+  field
+    mood : Mood
+    inflection : Inflection
+    proposition : Proposition
 
 -- A second judgment, deliberately NOT a condition on Sentence construction.
 -- It represents the default literal reading in this finite ontology.
@@ -109,6 +119,9 @@ module _ (ρ : Context) where
   meaning (simple x v) = vp-meaning x v
   meaning (tough a e x v) = difficulty a (generic-reading e x v)
   meaning (degree a x v) = excessive a (entity x) (degree-reading x v)
+
+  interpret : (s : Sentence) → ClauseForm s → ClauseMeaning
+  interpret (simple x v) (utter m (clause i)) = clause-meaning m i (vp-meaning x v)
 
   Literal : Sentence → Set
   Literal s = Appropriate (meaning s)

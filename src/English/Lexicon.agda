@@ -39,8 +39,9 @@ nouns mass = waterN ∷ []
 adjectives : List Adjective
 adjectives = redA ∷ oldA ∷ carefulA ∷ happyA ∷ []
 
-unary-lexicon : List Unary
-unary-lexicon = leaveV ∷ arriveV ∷ sleepV ∷ favoriteColorV ∷ []
+intransitives fixed-complements : List Unary
+intransitives = leaveV ∷ arriveV ∷ sleepV ∷ []
+fixed-complements = favoriteColorV ∷ []
 
 binary-lexicon : List Binary
 binary-lexicon = mentionV ∷ readV ∷ examineV ∷ fixV ∷ thankV ∷ eatV ∷ []

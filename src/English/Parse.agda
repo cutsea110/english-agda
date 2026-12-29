@@ -12,7 +12,7 @@ record Analysis : Set where
   constructor analysis
   field
     tree : Sentence
-    form : DeclarativeForm tree
+    form : ClauseForm tree
 
 data ParseResult : Set where
   analyses : List Analysis → ParseResult
@@ -32,11 +32,12 @@ private
   concatMap f [] = []
   concatMap f (x ∷ xs) = f x ++ concatMap f xs
 
-  -- Keep the final period as a token. Extra spaces leave empty tokens.
+  -- Keep the final punctuation as a token. Extra spaces leave empty tokens.
   split : List Char → List (List Char)
   split [] = []
   split (' ' ∷ cs) = [] ∷ split cs
   split ('.' ∷ cs) = [] ∷ ('.' ∷ []) ∷ split cs
+  split ('?' ∷ cs) = [] ∷ ('?' ∷ []) ∷ split cs
   split (c ∷ cs) with split cs
   ... | [] = (c ∷ []) ∷ []
   ... | w ∷ ws = (c ∷ w) ∷ ws
@@ -57,10 +58,6 @@ private
   choose entries spell input next =
     concatMap (λ x → consume (tokens (spell x)) input (next x)) entries
 
-  finish : Analysis → List String → List Analysis
-  finish a ("." ∷ []) = a ∷ []
-  finish a _ = []
-
   determined : ∀ {c n} → Determiner c n → List (NP referential)
   determined {c} d = concatMap (λ m → map (common d m) (nouns c))
                                (plain ∷ map modified adjectives)
@@ -78,9 +75,25 @@ private
   object : List String → (NP referential → List String → List Analysis) → List Analysis
   object = choose nominals (np-form accusative)
 
-  module _ (x : NP referential) (t : Tense) where
+  modals : List Modal
+  modals = canM ∷ willM ∷ mayM ∷ []
+
+  inflections : List Inflection
+  inflections = concatMap (λ t →
+    concatMap (λ p →
+      concatMap (λ m → map (infl t p m)
+        (simple-aspect ∷ progressive ∷ perfect ∷ perfect-progressive ∷ []))
+        (no-modal ∷ map with-modal modals))
+      (positive ∷ negative ∷ []))
+    (present ∷ past ∷ [])
+
+  module _ (x : NP referential) (m : Mood) (i : Inflection) where
+    t = Inflection.tense i
+    a = agreement x
+
     complete : (v : VP referential closed) → {{_ : SimpleVP v}} → List String → List Analysis
-    complete v = finish (analysis (simple x v) (affirmative t))
+    complete v [] = analysis (simple x v) (utter m (clause i)) ∷ []
+    complete v (_ ∷ _) = []
 
     -- The lexical frame determines whether a second NP can follow the first.
     second-object : ∀ {f} → Transfer f → NP referential → List String → List Analysis
@@ -93,36 +106,74 @@ private
       second-object v y rest
     recipient-phrase _ _ _ = []
 
-    predicate : List String → List Analysis
-    predicate input =
-      choose unary-lexicon (unary-form t (agreement x)) input
-        (λ v → complete (unary v)) ++
-      consume (tokens (be-form t (agreement x))) input
-        (λ rest → choose adjectives adjective-form rest (λ c → complete (copular c))) ++
-      choose binaries (binary-form t (agreement x)) input
+    predicate : Head → VerbForm → List String → List Analysis
+    predicate lexical f input =
+      choose intransitives (unary-form t a f) input (λ v → complete (unary v)) ++
+      choose binaries (binary-form t a f) input
         (λ v rest → object rest (λ y tail →
           complete (transitive v y) tail ++ recipient-phrase v y tail)) ++
-      choose object-predicators (predicator-form t (agreement x)) input
+      choose object-predicators (predicator-form t a f) input
         (λ v rest → object rest (λ y tail → choose adjectives adjective-form tail
           (λ c → complete (object-predicate v y c))))
+    predicate linking f input =
+      choose adjectives adjective-form input (λ c → complete (copular c)) ++
+      choose fixed-complements (unary-form t a f) input (λ v → complete (unary v))
+    predicate passive-head f input =
+      choose binaries (binary-form t a f) input (λ v rest →
+        complete (passive v) rest ++
+        consume ("by" ∷ []) rest (λ tail → object tail (λ y → complete (passive-by v y))))
 
-  clause : NP referential → List String → List Analysis
-  clause x rest = predicate x present rest ++ predicate x past rest
+    match-group : List String → List String → Head → List Analysis
+    match-group front rest h with verb-layout m i h a
+    ... | layout before after f = consume before front λ where
+      [] → consume after rest (predicate h f)
+      (_ ∷ _) → []
+
+  after-subject : Mood → List String → NP referential → List String → List Analysis
+  after-subject m front x rest = concatMap
+    (λ i → concatMap (match-group x m i front rest) (lexical ∷ linking ∷ passive-head ∷ []))
+    inflections
+
+  -- Pass the inverted finite word separately. Agreement is checked once
+  -- the following nominative subject has been identified.
+  candidates : Mood → List String → List Analysis
+  candidates declarative input =
+    choose nominals (subject-form declarative) input (after-subject declarative [])
+  candidates interrogative [] = []
+  candidates interrogative (aux ∷ input) =
+    choose nominals (subject-form interrogative) input (after-subject interrogative (aux ∷ []))
+
+  reverse : List String → List String → List String
+  reverse [] acc = acc
+  reverse (w ∷ ws) acc = reverse ws (w ∷ acc)
+
+  -- Separate the final punctuation before looking for a complete clause.
+  sentences : List String → List String → List Analysis
+  sentences [] _ = []
+  sentences ("." ∷ []) rev = candidates declarative (reverse rev [])
+  sentences ("?" ∷ []) rev = candidates interrogative (reverse rev [])
+  sentences (w ∷ ws) rev = sentences ws (w ∷ rev)
 
   -- Diagnose unknown words independently of case, position and agreement.
   lower : String → String
   lower w = primStringFromList (map primToLower (primStringToList w))
 
-  predicates : Tense → Agreement → List String
-  predicates t a = be-form t a ∷
-    (map (unary-form t a) unary-lexicon ++ map (binary-form t a) binaries ++
-     map (predicator-form t a) object-predicators)
+  verb-forms : Tense → Agreement → VerbForm → List String
+  verb-forms t a f = be-form t a f ∷ have-form t a f ∷
+    (map (unary-form t a f) (intransitives ++ fixed-complements) ++
+     map (binary-form t a f) binaries ++ map (predicator-form t a f) object-predicators)
+
+  finite-forms : Tense → List String
+  finite-forms t = map (modal-form t) modals ++ concatMap
+    (λ a → aux-form t a support ∷ verb-forms t a finite)
+    (agr first singular ∷ agr third singular ∷ agr third plural ∷ [])
 
   vocabulary : List String
   vocabulary = map lower (concatMap tokens
-    ("to" ∷ (map (np-form nominative) nominals ++ map (np-form accusative) atomic-nominals ++
-             concatMap (λ x → predicates present (agreement x) ++ predicates past (agreement x))
-                       atomic-nominals)))
+    ("to" ∷ "by" ∷ "not" ∷ "cannot" ∷
+      (map (np-form nominative) nominals ++ map (np-form accusative) atomic-nominals ++
+       finite-forms present ++ finite-forms past ++
+       concatMap (verb-forms present (agr third singular)) (bare ∷ ing ∷ participle ∷ []))))
 
   member : String → List String → Bool
   member w [] = false
@@ -132,6 +183,7 @@ private
 
   diagnose : List String → ParseResult
   diagnose [] = analyses []
+  diagnose ("?" ∷ ws) = diagnose ws
   diagnose ("." ∷ ws) = diagnose ws
   diagnose ("" ∷ ws) = diagnose ws
   diagnose (w ∷ ws) with member (lower w) vocabulary
@@ -143,5 +195,5 @@ private
   result _ (a ∷ as) = analyses (a ∷ as)
 
 parse : String → ParseResult
-parse s = result input (choose nominals subject-form input clause)
+parse s = result input (sentences input [])
   where input = tokens s

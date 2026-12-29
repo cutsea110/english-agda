@@ -3,6 +3,7 @@ module English.Morphology where
 
 open import Agda.Builtin.String using (String) renaming (primStringAppend to infixr 5 _++_)
 open import English.Lexicon
+open import English.Clause
 
 private
   record Paradigm : Set where
@@ -82,40 +83,72 @@ np-form _ (fixed patName) = "Pat"
 np-form _ (fixed colorRed) = "the color red"
 np-form _ (common d m x) = nominal d m x
 
+-- The first verb carries tense and agreement. All others take the form
+-- selected immediately to their left.
 private
-  inflect : Tense → Agreement → String → String → String → String
-  inflect past _ _ _ past-form = past-form
-  inflect present (agr third singular) base suffix _ = base ++ suffix
-  inflect present _ base _ _ = base
+  inflect : Tense → Agreement → VerbForm → String → String → String → String → String → String
+  inflect _ _ bare base _ _ _ _ = base
+  inflect _ _ ing _ _ _ continuous _ = continuous
+  inflect _ _ participle _ _ _ _ past-part = past-part
+  inflect past _ finite _ _ preterite _ _ = preterite
+  inflect present (agr third singular) finite _ third-sg _ _ _ = third-sg
+  inflect present _ finite base _ _ _ _ = base
 
-be-form : Tense → Agreement → String
-be-form present (agr first singular) = "am"
-be-form present (agr third singular) = "is"
-be-form present _ = "are"
-be-form past (agr second _) = "were"
-be-form past (agr _ plural) = "were"
-be-form past _ = "was"
+be-form : Tense → Agreement → VerbForm → String
+be-form _ _ bare = "be"
+be-form _ _ ing = "being"
+be-form _ _ participle = "been"
+be-form present (agr first singular) finite = "am"
+be-form present (agr third singular) finite = "is"
+be-form present _ finite = "are"
+be-form past (agr second _) finite = "were"
+be-form past (agr _ plural) finite = "were"
+be-form past _ finite = "was"
 
-unary-form : Tense → Agreement → Unary → String
-unary-form t a leaveV = inflect t a "leave" "s" "left"
-unary-form t a arriveV = inflect t a "arrive" "s" "arrived"
-unary-form t a sleepV = inflect t a "sleep" "s" "slept"
-unary-form t a favoriteColorV = be-form t a ++ " his favorite color"
+module _ (t : Tense) (a : Agreement) (f : VerbForm) where
+  private
+    word = inflect t a f
 
-transfer-form : ∀ {f} → Tense → Agreement → Transfer f → String
-transfer-form t a showV = inflect t a "show" "s" "showed"
-transfer-form t a giveV = inflect t a "give" "s" "gave"
-transfer-form t a explainV = inflect t a "explain" "s" "explained"
+  have-form : String
+  have-form = word "have" "has" "had" "having" "had"
 
-binary-form : Tense → Agreement → Binary → String
-binary-form t a mentionV = inflect t a "mention" "s" "mentioned"
-binary-form t a readV = inflect t a "read" "s" "read"
-binary-form t a examineV = inflect t a "examine" "s" "examined"
-binary-form t a fixV = inflect t a "fix" "es" "fixed"
-binary-form t a thankV = inflect t a "thank" "s" "thanked"
-binary-form t a eatV = inflect t a "eat" "s" "ate"
-binary-form t a (transfer v) = transfer-form t a v
+  unary-form : Unary → String
+  unary-form leaveV = word "leave" "leaves" "left" "leaving" "left"
+  unary-form arriveV = word "arrive" "arrives" "arrived" "arriving" "arrived"
+  unary-form sleepV = word "sleep" "sleeps" "slept" "sleeping" "slept"
+  unary-form favoriteColorV = "his favorite color"
 
-predicator-form : Tense → Agreement → ObjectPredicator → String
-predicator-form t a makeV = inflect t a "make" "s" "made"
-predicator-form t a keepV = inflect t a "keep" "s" "kept"
+  transfer-form : ∀ {d} → Transfer d → String
+  transfer-form showV = word "show" "shows" "showed" "showing" "shown"
+  transfer-form giveV = word "give" "gives" "gave" "giving" "given"
+  transfer-form explainV = word "explain" "explains" "explained" "explaining" "explained"
+
+  binary-form : Binary → String
+  binary-form mentionV = word "mention" "mentions" "mentioned" "mentioning" "mentioned"
+  binary-form readV = word "read" "reads" "read" "reading" "read"
+  binary-form examineV = word "examine" "examines" "examined" "examining" "examined"
+  binary-form fixV = word "fix" "fixes" "fixed" "fixing" "fixed"
+  binary-form thankV = word "thank" "thanks" "thanked" "thanking" "thanked"
+  binary-form eatV = word "eat" "eats" "ate" "eating" "eaten"
+  binary-form (transfer v) = transfer-form v
+
+  predicator-form : ObjectPredicator → String
+  predicator-form makeV = word "make" "makes" "made" "making" "made"
+  predicator-form keepV = word "keep" "keeps" "kept" "keeping" "kept"
+
+modal-form : Tense → Modal → String
+modal-form present canM = "can"
+modal-form past canM = "could"
+modal-form present willM = "will"
+modal-form past willM = "would"
+modal-form present mayM = "may"
+modal-form past mayM = "might"
+
+aux-form : ∀ {f g} → Tense → Agreement → Auxiliary f g → String
+aux-form present (agr third singular) support = "does"
+aux-form present _ support = "do"
+aux-form past _ support = "did"
+aux-form t _ (modal m) = modal-form t m
+aux-form {f} t a perfect-have = have-form t a f
+aux-form {f} t a progressive-be = be-form t a f
+aux-form {f} t a passive-be = be-form t a f

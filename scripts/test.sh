@@ -49,6 +49,8 @@ for source in test/negative/*.agda; do
     UnfilledGap) reject_unequal "$name" direct-object closed Gap ;;
     ExplainDoubleObject) reject_unequal "$name" to-only alternating DativeFrame ;;
     IndefiniteMass) reject_unequal "$name" mass count Countability ;;
+    FiniteAfterDo) reject_unequal "$name" finite bare VerbForm ;;
+    IngAfterPerfect) reject_unequal "$name" ing participle VerbForm ;;
     SelectionViolation) reject_unequal "$name" false true Bool ;;
     *) echo "Missing expected diagnostic for $source" >&2; exit 1 ;;
   esac

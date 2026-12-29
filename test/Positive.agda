@@ -95,7 +95,7 @@ book-cannot-sleep : Literal (it-refers-to bookE) it-sleeps → ⊥
 book-cannot-sleep ()
 
 -- Compare complete candidate lists, including the evidence for re-generation.
-UniqueRoundTrip : (s : Sentence) → DeclarativeForm s → Set
+UniqueRoundTrip : (s : Sentence) → ClauseForm s → Set
 UniqueRoundTrip s form = parse (linearize s form) ≡ analyses (analysis s form ∷ [])
 
 she-round-trip : UniqueRoundTrip she-examines present-affirmative
@@ -151,7 +151,7 @@ missing-period : parse "She examines him" ≡ analyses []
 missing-period = refl
 
 -- Check spelling as well as the complete tree recovered by the parser.
-RoundTrip : (s : Sentence) → DeclarativeForm s → String → Set
+RoundTrip : (s : Sentence) → ClauseForm s → String → Set
 RoundTrip s f text = (linearize s f ≡ text) × UniqueRoundTrip s f
 
 singular-book : RoundTrip (this-book does (copular oldA)) present-affirmative
@@ -283,6 +283,121 @@ read-ambiguity : parse "I read these books." ≡ analyses
    analysis (pro iP does (read-book these-books)) past-affirmative ∷ [])
 read-ambiguity = refl
 
+-- The same clause supports a statement and a polar question.
+reading-clause : Clause reading-example
+reading-clause = clause (infl present positive no-modal simple-aspect)
+
+reading-question : RoundTrip reading-example (question reading-clause)
+                   "Does John read this book?"
+reading-question = refl , refl
+
+reading-negative : RoundTrip reading-example
+  (statement (clause (infl present negative no-modal simple-aspect)))
+  "John does not read this book."
+reading-negative = refl , refl
+
+question-content : ∀ ρ → interpret ρ reading-example (question reading-clause) ≡
+  clause-meaning interrogative (infl present positive no-modal simple-aspect)
+    (two readV johnE bookE)
+question-content ρ = refl
+
+negative-content : ∀ ρ → interpret ρ reading-example
+  (statement (clause (infl present negative no-modal simple-aspect))) ≡
+  clause-meaning declarative (infl present negative no-modal simple-aspect)
+    (two readV johnE bookE)
+negative-content ρ = refl
+
+past-negative-question : RoundTrip (pro sheP does (examine (pro heP)))
+  (question (clause (infl past negative no-modal simple-aspect))) "Did she not examine him?"
+past-negative-question = refl , refl
+
+plural-question : RoundTrip (pro theyP does (double-object giveV (pro heP) these-books))
+  (question (clause (infl present positive no-modal simple-aspect))) "Do they give him these books?"
+plural-question = refl , refl
+
+copula-question : RoundTrip (these-books does (copular oldA))
+  (question (clause (infl past positive no-modal simple-aspect))) "Were these books old?"
+copula-question = refl , refl
+
+progressive-text : RoundTrip (mary does sleep)
+  (statement (clause (infl past positive no-modal progressive))) "Mary was sleeping."
+progressive-text = refl , refl
+
+perfect-text : RoundTrip (john does (eat apple))
+  (statement (clause (infl present positive no-modal perfect))) "John has eaten the apple."
+perfect-text = refl , refl
+
+perfect-progressive-text : RoundTrip reading-example
+  (question (clause (infl present positive no-modal perfect-progressive)))
+  "Has John been reading this book?"
+perfect-progressive-text = refl , refl
+
+modal-negative : RoundTrip reading-example
+  (statement (clause (infl present negative (with-modal canM) simple-aspect)))
+  "John cannot read this book."
+modal-negative = refl , refl
+
+-- Passive uses the existing VP and puts the agent in objective case.
+passive-reading : Sentence
+passive-reading = this-book does (passive-by readV john)
+
+passive-question : RoundTrip passive-reading
+  (question (clause (infl present positive no-modal perfect))) "Has this book been read by John?"
+passive-question = refl , refl
+
+passive-roles : ∀ ρ m i (v : Binary) x y →
+  interpret ρ (x does (transitive v y)) (utter m (clause i)) ≡
+  interpret ρ (y does (passive-by v x)) (utter m (clause i))
+passive-roles ρ m i v x y = refl
+
+progressive-passive : RoundTrip (pro heP does (passive-by examineV (pro sheP)))
+  (statement (clause (infl present positive no-modal progressive))) "He is being examined by her."
+progressive-passive = refl , refl
+
+agentless-passive : RoundTrip (these-books does (passive readV))
+  (question (clause (infl present positive (with-modal willM) simple-aspect)))
+  "Will these books be read?"
+agentless-passive = refl , refl
+
+stacked : Inflection
+stacked = infl past negative (with-modal mayM) perfect-progressive
+
+stacked-forms : chain declarative stacked passive-head ≡
+  (modal mayM ▹ perfect-have ▹ progressive-be ▹ passive-be ▹ main participle)
+stacked-forms = refl
+
+stacked-text : RoundTrip passive-reading (statement (clause stacked))
+  "This book might not have been being read by John."
+stacked-text = refl , refl
+
+-- Each word belongs to the vocabulary. The dependency or order is wrong.
+no-finite-after-do : parse "Does John reads this book?" ≡ analyses []
+no-finite-after-do = refl
+
+no-do-with-be : parse "Did these books be old?" ≡ analyses []
+no-do-with-be = refl
+
+no-double-auxiliary : parse "Does John can read this book?" ≡ analyses []
+no-double-auxiliary = refl
+
+no-finite-after-modal : parse "John can reads this book." ≡ analyses []
+no-finite-after-modal = refl
+
+no-past-after-have : parse "John has ate the apple." ≡ analyses []
+no-past-after-have = refl
+
+no-bare-after-progressive : parse "Mary was sleep." ≡ analyses []
+no-bare-after-progressive = refl
+
+no-past-after-passive : parse "The apple was ate by John." ≡ analyses []
+no-past-after-passive = refl
+
+no-nominative-agent : parse "He is being examined by she." ≡ analyses []
+no-nominative-agent = refl
+
+no-wrong-order : parse "John is having read this book." ≡ analyses []
+no-wrong-order = refl
+
 subject-control-example : Sentence
 subject-control-example = john tries-to leave
 
@@ -290,8 +405,8 @@ subject-raising-example : Sentence
 subject-raising-example = john seems-to leave
 
 -- Raising is grammatical but outside the current generator.
-no-raising-form : DeclarativeForm subject-raising-example → ⊥
-no-raising-form (affirmative _ {{()}})
+no-raising-form : ClauseForm subject-raising-example → ⊥
+no-raising-form (utter _ (clause _ {{()}}))
 
 weather-example : Sentence
 weather-example = it seems-to rain

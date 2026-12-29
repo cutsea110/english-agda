@@ -51,12 +51,12 @@ Agda の `data VP` は別モジュールからコンストラクタを追加で�
 
 [Morphology](src/English/Morphology.agda) で語形を選び、[Linearize](src/English/Linearize.agda) で語を並べる。
 第2段階では `SimpleVP` で対象を `unary` と `transitive` に限った。*This book sleeps.* は生成できても `Literal` が成立しない。
-*John seems to leave.* は文を構築できても、現在の生成器が要求する `DeclarativeForm` を作れない。
+*John seems to leave.* は文を構築できても、現在の生成器が要求する `Clause` を作れない。
 
 ### 3. 一致と格を導入し、短い英文を往復させる（完了）
 
 [Parse](src/English/Parse.agda) は生成と同じ語形表を使い、主語、述語、必要な目的語の順に候補を列挙する。
-各候補は `Sentence` と `DeclarativeForm` を持つ。代名詞の指示対象は解釈時に `ρ : Pronoun → Entity` で与える。
+各候補は `Sentence` と、その木を生成する形式（第5段階から `ClauseForm`）を持つ。代名詞の指示対象は解釈時に `ρ : Pronoun → Entity` で与える。
 
 - *She examines him.*、*I examine him.*、*They examine him.* で、生成結果と解析後の木の両方を検査した。
 - *You examine him.* は単数・複数の両方の木を返す。*This book sleeps.* は `Literal` が成立しなくても往復できる。
@@ -73,10 +73,18 @@ Agda の `data VP` は別モジュールからコンストラクタを追加で�
 - SV・SVO に、形容詞を補語とする SVC・SVOC と二重目的語の SVOO を加えた。五文型の代表例で生成と解析の往復を検査した。
 - *John showed Mary the problem.* と *John showed the problem to Mary.* の意味役割の一致を、交替可能な動詞と任意の項について証明した。
 - *John explained the problem to Mary.* は往復できる。`*John explained Mary the problem.` は解析候補がなく、[二重目的語の構築](test/negative/ExplainDoubleObject.agda)も型検査で失敗する。
-- 例文に必要な単純過去を肯定平叙文の語形として追加した。*I read these books.* は現在・過去の各候補を残す。時制の意味解釈や助動詞との合成は未実装。
+- 例文に必要な単純過去を肯定平叙文の語形として追加した。*I read these books.* は現在・過去の各候補を残す。
 
 完了時に、普通名詞句375通りを主語とする現在形の SVC で綴り・一致・解析結果を両版で確認した。
-通常の回帰テストは代表例と、既存の9件に可算性・二重目的語を加えた11件のコンパイル失敗例を検査する。
+第4段階では、既存の9件に可算性・二重目的語を加えた11件のコンパイル失敗例を検査した。
+
+### 5. 定形節・助動詞・態を組み合わせる（完了）
+
+- [Clause](src/English/Clause.agda) で主語・述語の組に時制、極性、法助動詞、相を与えた。*John reads this book.* と同じ木から *Does John read this book?* と *John does not read this book.* を生成し、解析で復元した。
+- [Linearize](src/English/Linearize.agda) と [Parse](src/English/Parse.agda) は定形の位置と助動詞の語形選択を共有する。`*Does John reads this book?` は候補0件。定形を *do* の後に置く例と現在分詞を完了の *have* の後に置く例を加え、コンパイル失敗例は13件になった。
+- 動作主を明示した受動文と能動文で、同じ節の指定なら意味表示が一致することを証明した。`interpret` は文の種類と時制・極性・法助動詞・相を記録し、真理条件や作用域の計算は保留した。
+
+完了時には一般動詞・コピュラ・受動の代表文に対し、文の種類2通り、時制2通り、極性2通り、法助動詞の有無と種類4通り、相4通りを組み合わせた384件で、綴りと解析の往復を両版で検査した。通常の `make test` では代表例を検査する。
 
 ## そこから広げる順序
 
@@ -85,7 +93,6 @@ Agda の `data VP` は別モジュールからコンストラクタを追加で�
 
 | 順序 | 拡張するもの | 代表例と完了条件 |
 |---|---|---|
-| 5 | 定形節・助動詞・態 | *John reads this book.* から *Does John read this book?* と *John does not read this book.* を作る。`*Does John reads this book?` は排除する。時制、進行、完了、受動、法助動詞を重ね、各助動詞が直後に要求する語形を検査する。 |
 | 6 | 補文と既存構文の合成 | that 節、不定詞、動名詞の取り方を語彙に持たせる。Raising と Control の対比を保ち、下記の Tough と Degree の埋め込みを扱う。 |
 | 7 | 疑問文・関係節 | *Which book did Mary read?* と *the book that Mary read* で目的語の空所を共有する。主語疑問、前置詞の残留、長距離依存を順に加える。島の制約は、採用する分析と判断が揺れる例を [README](README.md) に明記する。 |
 | 8 | 修飾・接続・比較 | 副詞、前置詞句、従属節、等位接続、比較、条件文、省略を個別に追加する。*I saw a man with a telescope.* では VP 修飾と NP 修飾の両方を返し、道具と所持の読みを区別する。 |
@@ -122,7 +129,7 @@ combined = this-book seems-to (be-tough easyA direct read-gap)
 ### 型を広げるきっかけ
 
 - **補語と空所**　動詞が通常要求する複数の補語と、離れた位置で解釈される空所を分ける。二重目的語を扱う時点では、空所は現在の一つまでとし、複数必要な対比例が出た段階で一般化する。
-- **節**　主語と述語の組を平叙文・疑問文・埋め込み節で共有する段階で `Clause` を導入する。節に時制と極性を持たせ、定形動詞の位置や *do* の挿入は語順を決める処理にまとめる。
+- **節**　平叙文と疑問文で共有する `Clause` を、次に埋め込み節へ広げる。主節と埋め込み節で定形動詞の位置が違う場合は、節の種類を語順に反映する。
 - **主語**　Raising は下位の主語要求を共有し、Control は制御項に独自の意味役割を与える。天候の *it* と指示代名詞の *it* を区別し、外置構文を加えるときに形式主語の分類を見直す。
 - **意味**　現行の `entity : Context → NP referential → Entity` は量化された名詞句には使えない。限定詞を含む構造を保持し、量化を扱う段階で変数と束縛を導入する。省略された動作主と一般人をともに `personE` にする近似も、その区別を検査する前に解消する。
 

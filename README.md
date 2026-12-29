@@ -20,7 +20,7 @@ tough-active   = this-problem is-difficult-to mention-gap in-this-class
 3. *mention* の目的語が空いているため、そこに問題を対応させられます。後置の `in-this-class` は空所の有無を変えません。
 
 ここでの `-gap` は分析者が明示する空所です。Tough や Degree の例は構文木を直接書きます。
-現在・過去の基本的な肯定平叙文は、[英文から構文木を探す](#英文から構文木を探す)こともできます。
+基本五文型や受動文の平叙文・疑問文は、[英文から構文木を探す](#英文から構文木を探す)こともできます。
 
 ## 実行方法
 
@@ -29,7 +29,7 @@ tough-active   = this-problem is-difficult-to mention-gap in-this-class
 | コマンド | 内容 |
 |---|---|
 | `make` または `make build` | `test/Positive.agda` と依存するモジュールを `--safe` で型検査 |
-| `make test` | ビルドと11件の失敗例の検査をまとめて実行 |
+| `make test` | ビルドと13件の失敗例の検査をまとめて実行 |
 | `make clean` | `_build/` を削除し、全バージョンの Agda のビルドキャッシュを消去 |
 
 Debian 13 では次のコマンドで準備できます。Agda 標準ライブラリは不要です。
@@ -102,14 +102,14 @@ reading-literal ρ = refl , refl
 ```
 
 `does` は主語と述語を結ぶ `simple` の略記です。`present-affirmative` で現在・肯定の平叙文を指定すると、
-動詞に三人称単数の語形 *reads* を使います。時制は今の意味表示には含めていません。
+動詞に三人称単数の語形 *reads* を使います。`meaning` は項の対応を、`interpret` は文の種類・時制・極性などを含む意味表示を返します。
 
 | 構文木 | 生成結果 | 確認できること |
 |---|---|---|
 | `mary does (examine pat)` | Mary examines Pat. | 他動詞の後に目的語を置く |
 | `john does sleep` | John sleeps. | 目的語を取らず、`Literal` も成立する |
 | `this-book does sleep` | This book sleeps. | 生成できるが、*sleep* が有生の主語を要求するため `Literal` は成立しない |
-| `john seems-to leave` | 未対応 | `Sentence` と意味表示は作れるが、生成に必要な `DeclarativeForm` の証拠がない |
+| `john seems-to leave` | 未対応 | `Sentence` と意味表示は作れるが、生成に必要な `Clause` の証拠がない |
 
 ## 名詞句と基本五文型
 
@@ -174,6 +174,58 @@ same-roles ρ = refl
 
 この対比は現代標準英語の上記の語義について採用した仮定です。Agda では、この語彙指定から帰結する型の不一致と、有限の解析器が返す候補をそれぞれ検査しています。
 
+## 定形節・助動詞・態
+
+*John reads this book.* の主語と述語を保ったまま、`statement` と `question` で語順を切り替えられます。
+`infl` の引数は順に時制、極性、法助動詞、相です。
+
+```agda
+open import English.DSL
+open import English.Linearize
+
+s : Sentence
+s = john does (read-book this-book)
+
+c : Clause s
+c = clause (infl present positive no-modal simple-aspect)
+
+plain-text : linearize s (statement c) ≡ "John reads this book."
+plain-text = refl
+
+question-text : linearize s (question c) ≡ "Does John read this book?"
+question-text = refl
+
+negative-text : linearize s (statement (clause (infl present negative no-modal simple-aspect)))
+                ≡ "John does not read this book."
+negative-text = refl
+```
+
+時制と主語との一致を示すのは先頭の動詞です。一般動詞だけの節を疑問文や否定文にすると *do* がこの役割を引き受けます。
+コピュラの *be* や助動詞がある場合は、その動詞を使います。疑問文では定形だけが主語の前に出ます。
+
+| 例 | 直後の動詞に要求する形 |
+|---|---|
+| Does John **read** this book? | *do* の後に原形 |
+| Will these books **be** read? | 法助動詞の後に原形 |
+| Has John **been** reading this book? | 完了の *have* の後に過去分詞 |
+| He is **being** examined by her. | 進行の *be* の後に現在分詞 |
+| Has this book been **read** by John? | 受動の *be* の後に過去分詞 |
+
+[Clause](src/English/Clause.agda) の `chain` は法助動詞、完了、進行、受動の順に必要な要素を組み立てます。
+`Auxiliary f g` は自分が取る語形 `f` と、後続の動詞に要求する語形 `g` を表します。
+[定形を do に続ける例](test/negative/FiniteAfterDo.agda)と[現在分詞を完了の have に続ける例](test/negative/IngAfterPerfect.agda)は型検査に失敗します。
+文字列の `Does John reads this book?` もすべての語が登録済みですが、解析候補は0件です。
+
+`this-book does (passive-by readV john)` は *by John* を伴う受動文です。
+同じ節の指定なら、動作主を明示した受動文と対応する能動文で `interpret` が一致することを
+[passive-roles](test/Positive.agda) で任意の他動詞と項について証明しています。
+動作主を省くと、意味解釈では従来通り `personE` を使います。
+
+この断片は *can/could*、*will/would*、*may/might* をそれぞれ現在形と過去形の組として扱います。
+過去形が指す時点や仮定の読み、否定と法助動詞の作用域は計算しません。
+完了・進行・受動を重ねた *might have been being read* のような形は語形の連鎖を検査する例です。
+個々の述語が進行形で自然かどうかや、使用頻度は判定しません。
+
 ## 英文から構文木を探す
 
 Agda で [Positive.agda](test/Positive.agda) を開き、`parse "She examines him."` を正規化すると、
@@ -208,7 +260,8 @@ roles ρ = refl
 | *This book sleeps.* | 解析は1件。文字どおりの読みは `Literal` が排除 |
 | *She glorps him.* | 語彙にない最初の単語を `unknown-word "glorps"` として返す |
 
-解析器は文頭の大文字、単語間の空白1個、末尾のピリオドを含めて生成時の表記を要求します。
+解析器は文頭の大文字、単語間の空白1個、末尾のピリオドまたは疑問符を含めて生成時の表記を要求します。
+否定は短縮せず、平叙文で *can* と *not* が隣接するときは *cannot* と綴ります。
 候補がない場合だけ、大文字・小文字を区別せずに未知語を調べます。
 `analyses []` はこの語彙と構文の範囲で候補がないことを表します。
 
@@ -260,14 +313,15 @@ roles ρ = refl
 | [Lexicon](src/English/Lexicon.agda) | 語彙クラス、項ごとの役割と選択制限 |
 | [Syntax](src/English/Syntax.agda) | VP の結合、空所の伝播、文の形成 |
 | [Semantics](src/English/Semantics.agda) | 代名詞の解釈、引数の対応、態の正規化、選択制限の検査 |
-| [Morphology](src/English/Morphology.agda) | 名詞の単複、冠詞、代名詞の格変化、現在形と過去形 |
-| [Linearize](src/English/Linearize.agda) | 生成可能な構文の証拠、語順、文頭の大文字化と句点 |
+| [Clause](src/English/Clause.agda) | 定形節、文の種類、極性、助動詞の順序と語形の要求 |
+| [Morphology](src/English/Morphology.agda) | 名詞の単複、冠詞、代名詞の格変化、定形・原形・分詞 |
+| [Linearize](src/English/Linearize.agda) | 助動詞の配置、語順、文頭の大文字化と句読点 |
 | [Parse](src/English/Parse.agda) | 語形と語順に合う構文木の列挙、未知語の報告 |
 | [DSL](src/English/DSL.agda) | 前置・中置・後置と mixfix 記法による例文の組み立て |
 
 ## 実装の範囲
 
-- HPSG の素性構造の一部を型で近似しています。完全な単一化器、助動詞の組み合わせ、島の制約は未実装です。1つの VP が保持する非主語の空所は最大1個です。
+- HPSG の素性構造の一部を型で近似しています。完全な単一化器、埋め込み節の生成・解析、島の制約は未実装です。1つの VP が保持する非主語の空所は最大1個です。
 - 意味表現は例文間の項の対応を比較するためのものです。暗黙の一般人と省略された動作主を暫定的に `personE` で代表させています。量化、モダリティの真理条件、程度の閾値は計算しません。
 - 有生性などは小さな固定の語彙表で与えています。擬人化、比喩、語義や文脈による違いは今後の課題です。
 - 証明の対象はこの断片に明記した仮定から導かれる性質です。自然言語としての容認度は例文と照らし合わせて改善していきます。
