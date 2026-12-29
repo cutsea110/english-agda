@@ -1,0 +1,21 @@
+name: Agda
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  typecheck:
+    runs-on: ubuntu-latest
+    container: debian:trixie
+    env:
+      LANG: C.UTF-8
+    steps:
+      - name: Install Agda and Git
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends agda-bin git ca-certificates
+      - uses: actions/checkout@v4
+      - name: Typecheck grammar and regression tests
+        run: bash scripts/test.sh

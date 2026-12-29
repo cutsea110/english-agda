@@ -1,0 +1,107 @@
+{-# OPTIONS --safe #-}
+module English.Features where
+
+open import Agda.Builtin.Bool public
+open import Agda.Builtin.Equality public
+
+data ⊥ : Set where
+
+record ⊤ : Set where
+  constructor tt
+
+infixr 4 _×_
+record _×_ (A B : Set) : Set where
+  constructor _,_
+  field
+    fst : A
+    snd : B
+
+-- Subject requirements and residual complement valence are independent.
+data SubjectKind : Set where
+  referential weather existential : SubjectKind
+
+data Gap : Set where
+  closed direct-object prep-object : Gap
+
+data NonSubject : Gap → Set where
+  direct : NonSubject direct-object
+  prep   : NonSubject prep-object
+
+instance
+  direct-instance : NonSubject direct-object
+  direct-instance = direct
+
+  prep-instance : NonSubject prep-object
+  prep-instance = prep
+
+-- A tiny domain, not an exhaustive ontology. personE models the
+-- generic human participant used in the examples.
+data Entity : Set where
+  johnE maryE benE dentistE patE personE : Entity
+  problemE bookE computerE hospitalE chairE riverE redE appleE : Entity
+  deerE throneE castleE : Entity
+
+data NP : SubjectKind → Set where
+  ref : Entity → NP referential
+  it : NP weather
+  there : NP existential
+
+entity : NP referential → Entity
+entity (ref x) = x
+
+data Role : Set where
+  agent patient theme experiencer stimulus recipient goal location content : Role
+
+data Restriction : Set where
+  any human animate sentient physical edible : Restriction
+
+record Argument : Set where
+  constructor arg
+  field
+    role : Role
+    restriction : Restriction
+
+-- These properties are independent dimensions (not a tree of disjoint types).
+record Profile : Set where
+  constructor profile
+  field
+    isHuman isAnimate isSentient isPhysical isEdible : Bool
+
+human-profile : Profile
+human-profile = profile true true true true false
+
+object-profile : Profile
+object-profile = profile false false false true false
+
+abstract-profile : Profile
+abstract-profile = profile false false false false false
+
+properties : Entity → Profile
+properties johnE = human-profile
+properties maryE = human-profile
+properties benE = human-profile
+properties dentistE = human-profile
+properties patE = human-profile
+properties personE = human-profile
+properties deerE = profile false true true true false
+properties appleE = profile false false false true true
+properties bookE = object-profile
+properties computerE = object-profile
+properties hospitalE = object-profile
+properties chairE = object-profile
+properties riverE = object-profile
+properties throneE = object-profile
+properties castleE = object-profile
+properties problemE = abstract-profile
+properties redE = abstract-profile
+
+satisfies : Entity → Restriction → Bool
+satisfies x any = true
+satisfies x human = Profile.isHuman (properties x)
+satisfies x animate = Profile.isAnimate (properties x)
+satisfies x sentient = Profile.isSentient (properties x)
+satisfies x physical = Profile.isPhysical (properties x)
+satisfies x edible = Profile.isEdible (properties x)
+
+Meets : Entity → Argument → Set
+Meets x a = satisfies x (Argument.restriction a) ≡ true
