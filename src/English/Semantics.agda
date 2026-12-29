@@ -21,35 +21,6 @@ data Proposition : Set where
   difficulty : ToughAdjective → Proposition → Proposition
   excessive : Gradable → Entity → Proposition → Proposition
 
-vp-meaning : ∀ {k} → NP k → VP k closed → Proposition
-vp-meaning (ref x) (unary v) = one v x
-vp-meaning it rain = raining
-vp-meaning there be-a-problem = existing-problem
-vp-meaning (ref x) (transitive v (ref y)) = two v x y
-vp-meaning (ref x) (passive v) = two v personE x
-vp-meaning (ref x) (passive-by v (ref y)) = two v y x
-vp-meaning (ref x) (with-prep v (ref y)) = pp v x y
-vp-meaning (ref x) (admitted-to (ref y)) = admission x y
-vp-meaning x (raise-s r v) = sr r (vp-meaning x v)
-vp-meaning x (control-s c v) = sc c (entity x) (vp-meaning x v)
-vp-meaning x (raise-o r y v) = orise r (entity x) (vp-meaning y v)
-vp-meaning x (control-o c y v) = oc c (entity x) (entity y) (vp-meaning y v)
-vp-meaning x (in-class v) = classroom (vp-meaning x v)
-
-generic-reading : ∀ {g} → NonSubject g → NP referential →
-                  VP referential g → Proposition
-generic-reading e x v = vp-meaning (ref personE) (fill-gap e x v)
-
-degree-reading : ∀ {g} → NP referential → VP referential g → Proposition
-degree-reading {closed} x v = vp-meaning x v
-degree-reading {direct-object} x v = generic-reading direct x v
-degree-reading {prep-object} x v = generic-reading prep x v
-
-meaning : Sentence → Proposition
-meaning (simple x v) = vp-meaning x v
-meaning (tough a e x v) = difficulty a (generic-reading e x v)
-meaning (degree a x v) = excessive a (entity x) (degree-reading x v)
-
 -- A second judgment, deliberately NOT a condition on Sentence construction.
 -- It represents the default literal reading in this finite ontology.
 Appropriate : Proposition → Set
@@ -68,5 +39,42 @@ Appropriate (oc c x y p) =
 Appropriate (difficulty a p) = Appropriate p
 Appropriate (excessive a x p) = Appropriate p
 
-Literal : Sentence → Set
-Literal s = Appropriate (meaning s)
+Context : Set
+Context = Pronoun → Entity
+
+module _ (ρ : Context) where
+  entity : NP referential → Entity
+  entity (ref x) = x
+  entity (pro p) = ρ p
+
+  vp-meaning : ∀ {k} → NP k → VP k closed → Proposition
+  vp-meaning x (unary v) = one v (entity x)
+  vp-meaning it rain = raining
+  vp-meaning there be-a-problem = existing-problem
+  vp-meaning x (transitive v y) = two v (entity x) (entity y)
+  vp-meaning x (passive v) = two v personE (entity x)
+  vp-meaning x (passive-by v y) = two v (entity y) (entity x)
+  vp-meaning x (with-prep v y) = pp v (entity x) (entity y)
+  vp-meaning x (admitted-to y) = admission (entity x) (entity y)
+  vp-meaning x (raise-s r v) = sr r (vp-meaning x v)
+  vp-meaning x (control-s c v) = sc c (entity x) (vp-meaning x v)
+  vp-meaning x (raise-o r y v) = orise r (entity x) (vp-meaning y v)
+  vp-meaning x (control-o c y v) = oc c (entity x) (entity y) (vp-meaning y v)
+  vp-meaning x (in-class v) = classroom (vp-meaning x v)
+
+  generic-reading : ∀ {g} → NonSubject g → NP referential →
+                    VP referential g → Proposition
+  generic-reading e x v = vp-meaning (ref personE) (fill-gap e x v)
+
+  degree-reading : ∀ {g} → NP referential → VP referential g → Proposition
+  degree-reading {closed} x v = vp-meaning x v
+  degree-reading {direct-object} x v = generic-reading direct x v
+  degree-reading {prep-object} x v = generic-reading prep x v
+
+  meaning : Sentence → Proposition
+  meaning (simple x v) = vp-meaning x v
+  meaning (tough a e x v) = difficulty a (generic-reading e x v)
+  meaning (degree a x v) = excessive a (entity x) (degree-reading x v)
+
+  Literal : Sentence → Set
+  Literal s = Appropriate (meaning s)

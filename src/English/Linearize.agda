@@ -23,10 +23,14 @@ private
   ... | [] = word
   ... | c ∷ cs = primStringFromList (primToUpper c ∷ cs)
 
-  predicate : (v : VP referential closed) → SimpleVP v → String
-  predicate (unary v) simple-unary = unary-3sg v
-  predicate (transitive v y) simple-transitive = binary-3sg v ++ " " ++ np-form y
+  predicate : Agreement → (v : VP referential closed) → SimpleVP v → String
+  predicate a (unary v) simple-unary = unary-present a v
+  predicate a (transitive v y) simple-transitive =
+    binary-present a v ++ " " ++ np-form accusative y
+
+subject-form : NP referential → String
+subject-form x = capitalize (np-form nominative x)
 
 linearize : (s : Sentence) → DeclarativeForm s → String
 linearize (simple x v) (present-affirmative {{shape}}) =
-  capitalize (np-form x) ++ " " ++ predicate v shape ++ "."
+  subject-form x ++ " " ++ predicate (agreement x) v shape ++ "."

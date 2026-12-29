@@ -20,7 +20,7 @@ Tough を一般化するのは、別の述語の下に埋め込む段階とす�
 | [Syntax](src/English/Syntax.agda) の `VP k g` | 主語要求 `k` と非主語の空所 `g` を独立に保つ。`closed` の VP にも主語は必要。疑問文や関係節でもこの区別を使う。 |
 | [Lexicon](src/English/Lexicon.agda) の語彙クラスと意味役割 | 既存のクラスとフレームを優先する。語義ごとに取れる補語を記述し、同じ型の語を差し替えても規則が働くようにする。 |
 | [Semantics](src/English/Semantics.agda) の `meaning` と `Literal` | 構文木の成立、意味表示、文字どおりの読みの成立を別々に検査する。意味的に奇妙な文も構築可能に保つ。 |
-| [Features](src/English/Features.agda) の `NP` と `Entity` | 固有名や指示対象の小さなモデルは当面使う。普通名詞や代名詞を導入するときに、名詞句の構造、語形、指示対象を切り分ける。 |
+| [Features](src/English/Features.agda) の `NP` と `Entity` | 代名詞は語形と指示対象を分離した。次は普通名詞句の構造を導入し、限定詞と名詞の形を選べるようにする。 |
 | [DSL](src/English/DSL.agda) の `_does_` や `_seems-to_` | 構文木を作る略記に保つ。`_does_` は現在 `simple` の別名なので、英文に助動詞 *does* を出すかどうかは別に決める。 |
 | `Sentence` の `tough` と `degree` | 直接文を作るため、上から別の述語を重ねにくい。埋め込みが必要になった順に VP を作る形へ移し、旧表現と意味を比較する。 |
 
@@ -45,23 +45,27 @@ Agda の `data VP` は別モジュールからコンストラクタを追加で�
 | 観点 | 確認した結果 |
 |---|---|
 | 統語 | `transitive readV this-book` は `VP referential closed` になり、`john` と結合できる。 |
-| 意味 | `meaning reading-example` は `two readV johnE bookE` に簡約され、`Literal reading-example` も成立する。 |
+| 意味 | 任意の文脈 `ρ` で `meaning ρ reading-example` は `two readV johnE bookE` に簡約され、`Literal ρ reading-example` も成立する。 |
 | 語形と語順 | `linearize reading-example present-affirmative` は `"John reads this book."` に簡約される。 |
 | 一般性 | `Mary examines Pat.` と `John sleeps.` も同じ主語・述語の結合規則で生成できる。 |
 
 [Morphology](src/English/Morphology.agda) で語形を選び、[Linearize](src/English/Linearize.agda) で語を並べる。
 `SimpleVP` で対象を `unary` と `transitive` に限った。*This book sleeps.* は生成できても `Literal` が成立しない。
 *John seems to leave.* は文を構築できても、現在の生成器が要求する `DeclarativeForm` を作れない。
-誤った英文を入力して拒否できるかは次の解析器で検査する。
 
-### 3. 一致と格を導入し、短い英文を往復させる
+### 3. 一致と格を導入し、短い英文を往復させる（完了）
 
-`*` は、指定した語義と読みで文法が排除する予定の形を示す。
+[Parse](src/English/Parse.agda) は生成と同じ語形表を使い、主語、述語、必要な目的語の順に候補を列挙する。
+各候補は `Sentence` と `DeclarativeForm` を持つ。代名詞の指示対象は解釈時に `ρ : Pronoun → Entity` で与える。
 
-- *She examines him.*、*I examine him.*、*They examine him.* で人称・数と定形動詞の一致を検査する。`*They examines him.` も対にする。
-- `*Her examines him.` と `*She examines he.` で主語と目的語の格を別々に検査する。代名詞の指示対象は解釈時に与える。
-- この範囲だけを読む小さな解析器を作る。入力に合う語彙と構造の候補を列挙し、候補ごとに型付きの木を返す。
-- 完了条件は、生成した例から元の構造を復元でき、対象範囲内で格や一致だけを崩した入力には解析がないこと。未知語による失敗は別に記録する。
+- *She examines him.*、*I examine him.*、*They examine him.* で、生成結果と解析後の木の両方を検査した。
+- *You examine him.* は単数・複数の両方の木を返す。*This book sleeps.* は `Literal` が成立しなくても往復できる。
+- `*They examines him.`、`*Her examines him.`、`*She examines he.` はそれぞれ一致、主格、目的格を崩すと候補がなくなる最小対。`*` は入力に含めない。
+- *She glorps him.* は `unknown-word "glorps"` を返す。綴りと句読点の扱い、探索範囲は [README](README.md#英文から構文木を探す) に記載した。
+
+第3段階の完了時に、名詞句25種と述語の全組み合わせ（`25 × 5 + 25 × 6 × 25 = 3,875` 通り）について、
+生成後の解析候補が *you* の単複を含めて期待通りになることを両版で確認した。
+通常の `make test` では [Positive.agda](test/Positive.agda) の代表例を検査する。
 
 ## そこから広げる順序
 
@@ -110,7 +114,7 @@ combined = this-book seems-to (be-tough easyA direct read-gap)
 - **補語と空所**　動詞が通常要求する複数の補語と、離れた位置で解釈される空所を分ける。二重目的語を扱う時点では、空所は現在の一つまでとし、複数必要な対比例が出た段階で一般化する。
 - **節**　主語と述語の組を平叙文・疑問文・埋め込み節で共有する段階で `Clause` を導入する。節に時制と極性を持たせ、定形動詞の位置や *do* の挿入は語順を決める処理にまとめる。
 - **主語**　Raising は下位の主語要求を共有し、Control は制御項に独自の意味役割を与える。天候の *it* と指示代名詞の *it* を区別し、外置構文を加えるときに形式主語の分類を見直す。
-- **意味**　現行の `entity : NP referential → Entity` は量化された名詞句には使えない。限定詞を含む構造を保持し、量化を扱う段階で変数と束縛を導入する。省略された動作主と一般人をともに `personE` にする近似も、その区別を検査する前に解消する。
+- **意味**　現行の `entity : Context → NP referential → Entity` は量化された名詞句には使えない。限定詞を含む構造を保持し、量化を扱う段階で変数と束縛を導入する。省略された動作主と一般人をともに `personE` にする近似も、その区別を検査する前に解消する。
 
 ### 生成と解析で確かめる性質
 

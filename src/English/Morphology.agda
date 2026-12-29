@@ -4,42 +4,69 @@ module English.Morphology where
 open import Agda.Builtin.String using (String; primStringAppend)
 open import English.Lexicon
 
--- Each referential NP currently has one canonical, singular spelling.
-np-form : NP referential → String
-np-form (ref johnE) = "John"
-np-form (ref maryE) = "Mary"
-np-form (ref benE) = "Ben"
-np-form (ref dentistE) = "the dentist"
-np-form (ref patE) = "Pat"
-np-form (ref personE) = "a person"
-np-form (ref problemE) = "this problem"
-np-form (ref bookE) = "this book"
-np-form (ref computerE) = "the computer"
-np-form (ref hospitalE) = "the hospital"
-np-form (ref chairE) = "the chair"
-np-form (ref riverE) = "the river"
-np-form (ref redE) = "the color red"
-np-form (ref appleE) = "the apple"
-np-form (ref deerE) = "the deer"
-np-form (ref throneE) = "the throne"
-np-form (ref castleE) = "the castle"
+private
+  record Paradigm : Set where
+    constructor forms
+    field
+      features : Agreement
+      subject object : String
+
+  paradigm : Pronoun → Paradigm
+  paradigm iP     = forms (agr first  singular) "I"    "me"
+  paradigm youSgP = forms (agr second singular) "you"  "you"
+  paradigm heP    = forms (agr third  singular) "he"   "him"
+  paradigm sheP   = forms (agr third  singular) "she"  "her"
+  paradigm itP    = forms (agr third  singular) "it"   "it"
+  paradigm weP    = forms (agr first  plural)   "we"   "us"
+  paradigm youPlP = forms (agr second plural)   "you"  "you"
+  paradigm theyP  = forms (agr third  plural)   "they" "them"
+
+agreement : NP referential → Agreement
+agreement (ref _) = agr third singular
+agreement (pro p) = Paradigm.features (paradigm p)
+
+np-form : Case → NP referential → String
+np-form nominative (pro p) = Paradigm.subject (paradigm p)
+np-form accusative (pro p) = Paradigm.object (paradigm p)
+np-form _ (ref johnE) = "John"
+np-form _ (ref maryE) = "Mary"
+np-form _ (ref benE) = "Ben"
+np-form _ (ref dentistE) = "the dentist"
+np-form _ (ref patE) = "Pat"
+np-form _ (ref personE) = "a person"
+np-form _ (ref problemE) = "this problem"
+np-form _ (ref bookE) = "this book"
+np-form _ (ref computerE) = "the computer"
+np-form _ (ref hospitalE) = "the hospital"
+np-form _ (ref chairE) = "the chair"
+np-form _ (ref riverE) = "the river"
+np-form _ (ref redE) = "the color red"
+np-form _ (ref appleE) = "the apple"
+np-form _ (ref deerE) = "the deer"
+np-form _ (ref throneE) = "the throne"
+np-form _ (ref castleE) = "the castle"
 
 private
-  add-s : String → String
-  add-s stem = primStringAppend stem "s"
+  inflect : Agreement → String → String → String
+  inflect (agr third singular) stem suffix = primStringAppend stem suffix
+  inflect _ stem _ = stem
 
--- Unary includes two fixed copular predicates.
-unary-3sg : Unary → String
-unary-3sg leaveV = add-s "leave"
-unary-3sg arriveV = add-s "arrive"
-unary-3sg sleepV = add-s "sleep"
-unary-3sg carefulV = "is careful"
-unary-3sg favoriteColorV = "is his favorite color"
+  be : Agreement → String
+  be (agr first singular) = "am"
+  be (agr third singular) = "is"
+  be _ = "are"
 
-binary-3sg : Binary → String
-binary-3sg mentionV = add-s "mention"
-binary-3sg readV = add-s "read"
-binary-3sg examineV = add-s "examine"
-binary-3sg fixV = primStringAppend "fix" "es"
-binary-3sg thankV = add-s "thank"
-binary-3sg eatV = add-s "eat"
+unary-present : Agreement → Unary → String
+unary-present a leaveV = inflect a "leave" "s"
+unary-present a arriveV = inflect a "arrive" "s"
+unary-present a sleepV = inflect a "sleep" "s"
+unary-present a carefulV = primStringAppend (be a) " careful"
+unary-present a favoriteColorV = primStringAppend (be a) " his favorite color"
+
+binary-present : Agreement → Binary → String
+binary-present a mentionV = inflect a "mention" "s"
+binary-present a readV = inflect a "read" "s"
+binary-present a examineV = inflect a "examine" "s"
+binary-present a fixV = inflect a "fix" "es"
+binary-present a thankV = inflect a "thank" "s"
+binary-present a eatV = inflect a "eat" "s"

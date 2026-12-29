@@ -41,13 +41,30 @@ data Entity : Set where
   problemE bookE computerE hospitalE chairE riverE redE appleE : Entity
   deerE throneE castleE : Entity
 
+data Person : Set where
+  first second third : Person
+
+data Number : Set where
+  singular plural : Number
+
+record Agreement : Set where
+  constructor agr
+  field
+    person : Person
+    number : Number
+
+data Case : Set where
+  nominative accusative : Case
+
+-- A pronoun lexeme has no case or fixed referent in the tree.
+data Pronoun : Set where
+  iP youSgP heP sheP itP weP youPlP theyP : Pronoun
+
 data NP : SubjectKind → Set where
   ref : Entity → NP referential
+  pro : Pronoun → NP referential
   it : NP weather
   there : NP existential
-
-entity : NP referential → Entity
-entity (ref x) = x
 
 data Role : Set where
   agent patient theme experiencer stimulus recipient goal location content : Role

@@ -1,6 +1,7 @@
 {-# OPTIONS --safe #-}
 module English.Lexicon where
 
+open import Agda.Builtin.List using (List; []; _∷_)
 open import English.Features public
 
 -- Lexical classes encode syntactic subcategorization; semantic frames are
@@ -10,6 +11,20 @@ data Unary : Set where
 
 data Binary : Set where
   mentionV readV examineV fixV thankV eatV : Binary
+
+-- Finite inventories for the present declarative fragment.
+nominals : List (NP referential)
+nominals =
+  pro iP ∷ pro youSgP ∷ pro heP ∷ pro sheP ∷ pro itP ∷ pro weP ∷ pro youPlP ∷ pro theyP ∷
+  ref johnE ∷ ref maryE ∷ ref benE ∷ ref dentistE ∷ ref patE ∷ ref personE ∷
+  ref problemE ∷ ref bookE ∷ ref computerE ∷ ref hospitalE ∷ ref chairE ∷
+  ref riverE ∷ ref redE ∷ ref appleE ∷ ref deerE ∷ ref throneE ∷ ref castleE ∷ []
+
+unary-lexicon : List Unary
+unary-lexicon = leaveV ∷ arriveV ∷ sleepV ∷ carefulV ∷ favoriteColorV ∷ []
+
+binary-lexicon : List Binary
+binary-lexicon = mentionV ∷ readV ∷ examineV ∷ fixV ∷ thankV ∷ eatV ∷ []
 
 data PrepVerb : Set where
   talkToV sitOnV swimInV : PrepVerb
