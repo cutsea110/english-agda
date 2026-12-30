@@ -250,11 +250,14 @@ private
     object-controller-form t (verb-agr a) f c ++ " " ++ np-form accusative y ++ " to " ++
     nonfinite-text (subject-concord y) (infinitive b) v
   predicate t a (tough-with c _ s b v) f = tough-form c ++ " " ++ to-text s b v
-  predicate t a (degree-with c m) f = "too " ++ gradable-form c ++ " " ++ modifier-text a m
+  predicate t a (degree-adjective d c) f = degree-form d c
+  predicate t a (degree-to d c m) f = degree-form d c ++ " " ++ modifier-text a m
   predicate t a (manner v adv) f = predicate t a v f ++ " " ++ adverb-form adv
   predicate t a (with-instrument v y) f = predicate t a v f ++ " with " ++ np-form accusative y
   predicate t a (in-class v) f = predicate t a v f ++ " in this class"
 
+np-form c x@(article-noun (asArt _ y) _) = np-head c x ++ " as " ++ np-form accusative y
+np-form c x@(article-noun (noLessArt y) _) = np-head c x ++ " than " ++ np-form accusative y
 np-form c x@(with-noun _ _ _ y) = np-head c x ++ " with " ++ np-form accusative y
 np-form c x@(relativized _ _ _ i r) =
   np-head c x ++ " " ++ relative-text (subject-concord x) i r

@@ -136,7 +136,8 @@ data VP : SubjectKind → Gap → Set where
                    VP referential g → VP referential g
   tough-with : ∀ {k g} → ToughAdjective → NonSubject g → InfinitiveSubject k →
                Aspect → VP k g → VP referential closed
-  degree-with : Gradable → ToModifier → VP referential closed
+  degree-adjective : Degree → Gradable → VP referential closed
+  degree-to : Degree → Gradable → ToModifier → VP referential closed
   -- Adjuncts preserve the verb's valence, including an outstanding gap.
   manner : ∀ {k g} → VP k g → Adverb → VP k g
   with-instrument : ∀ {k g} → VP k g → NP referential → VP k g
@@ -161,7 +162,8 @@ head (control-s-with eagerA _ _) = linking
 head (control-s-with readyA _ _) = linking
 head (control-s-with ableA _ _) = linking
 head (tough-with _ _ _ _ _) = linking
-head (degree-with _ _) = linking
+head (degree-adjective _ _) = linking
+head (degree-to _ _ _) = linking
 head (passive _) = passive-head
 head (passive-by _ _) = passive-head
 head (passive-event _ _ _ _ _) = passive-head
@@ -236,6 +238,9 @@ pattern relative d m x i dep = relativized d m x i (marked thatR dep)
 pattern that-clause c y i v = declarative-clause c thatC y i v
 
 pattern be-tough a e v = tough-with a e implicit-subject simple-aspect v
+
+pattern degree-with a m = degree-to tooDeg a m
+pattern enough-with a m = degree-to enoughDeg a m
 
 be-degree : ∀ {g} → Gradable → VP referential g → VP referential closed
 be-degree {closed} a v = degree-with a (head-subject simple-aspect v)

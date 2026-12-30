@@ -161,7 +161,7 @@ Raising・Control の不定詞48件、動名詞6件の計246件で綴りと解�
 | 17（完了） | [形式主語と形式目的語](README.md#形式主語と形式目的語) | *I found it difficult to leave.* | 天候・指示・外置の *it* の区別、外置される節と補語の関係 |
 | 17.5（完了） | [法助動詞と準助動詞](README.md#法助動詞と準助動詞) | *Mary should have left.* | 語形と時の解釈、義務・推量・許可などの読み、否定の作用域 |
 | 18（完了） | [仮定法と条件文](README.md#仮定法と条件文) | *If I were you, I would leave.* | 条件節と帰結節の時制・法助動詞の組み合わせ、過去と反実仮想の読み |
-| 18.5 | 程度表現と冠詞の位置 | *old enough to read* / *too difficult a book* / *such a good book* | 程度と不定詞の主語、形容詞・冠詞・名詞の語順、数と可算性 |
+| 18.5（完了） | [程度表現と冠詞の位置](README.md#程度表現と冠詞の位置) | *old enough to read this book* / *too difficult a book* / *such a good book* | 程度と不定詞の主語、形容詞・冠詞・名詞の語順、数と可算性 |
 | 19 | 倒置・強調・分裂文 | *Never have I seen such a thing.* | 否定句前置による倒置、強調の *do*、分裂文の焦点と空所の対応 |
 | 20 | 原級・比較級・最上級 | *John is the oldest boy in this class.* | 形容詞・副詞の語形、比較の基準と範囲、比較節の省略 |
 | 21 | 感嘆文 | *What a good book this is!* / *How good this book is!* | 文頭に出る句の種類、主語と定形動詞の順序、感嘆符 |
@@ -294,10 +294,11 @@ Raising・Control の不定詞48件、動名詞6件の計246件で綴りと解�
 
 ### 18.5. 程度表現と冠詞の位置
 
-- *John is too young to read this book.* と *John is old enough to read this book.* で、形容詞の前の *too* と後ろの *enough* を比較する。*The book is easy enough for Mary to read.* では Mary が読む人、本が読む対象になる。*John has enough books to read.* の *enough* は名詞の前に置く。
-- *such a good book / what a good book*、*so good a book / as good a book as this one / too difficult a book* の語順を比較する。*a / an* は直後の発音に合わせる。*such good books / such good news* で数と可算性も検査する。
-- *all the books / both the books / half the book* では定冠詞の前の語がどこまでを修飾するかを調べる。*no books / no such book* と、比較表現を修飾する *no taller than Mary / no less a scientist than John* の *no* を分ける。
-- *how difficult a problem* と *however difficult a problem* はそれぞれ第21・22段階の節と組み合わせる。これらの語順を一律に全ての形容詞・冠詞へ広げず、語ごとに許す形を検査する。
+- *John is too young to read this book.* と *John is old enough to read this book.* で、形容詞の前の *too* と後ろの *enough* を比較した。*The book is easy enough for Mary to read.* では Mary が読む人、本が読む対象になる。*John has enough books to read.* の *enough* は名詞の前に置く。
+- *such a good book / what a good book*、*so good a book / as good a book as this one / too difficult a book* の語順を比較した。*a / an* は直後の発音に合わせた。*such good books / such good news* で数と可算性も検査した。
+- *all the books / both the books / half the book* では定冠詞の前の語と名詞の単複、主語と動詞の一致を検査した。*no books / no such book* と、比較表現を修飾する *no taller than Mary / no less a scientist than John* の *no* を分けた。
+- `parse-front-degree` で *what a good book / how difficult a problem / however difficult a problem* を通常の名詞句とは別に解析した。ビューアでも文末記号なしで句を確認できる。感嘆文と譲歩節への組み込みは第21・22段階で扱う。
+- **検査**　名詞句27種類を8か所に置く216件をビューアで検査した。*enough* と *both* の単複、冠詞と可算性、不定詞内の空所に関するコンパイル失敗例を加え、合計72件になった。
 
 ### 20〜22. 比較・感嘆・複合関係詞
 
@@ -323,6 +324,19 @@ Raising・Control の不定詞48件、動名詞6件の計246件で綴りと解�
 
 - 既存の *Mary said (that) she was happy.* と直接引用を対応させる。引用符と句読点、発話者・聞き手、時や場所に依存する *I / you / here / now* の解釈を分ける。報告時にも内容が成り立つ場合など、時制を維持できる条件も扱う。
 - *Mary asked, "Did John leave?"* と *Mary asked whether John had left.* で、間接疑問文の語順を再利用する。命令や依頼の伝達では *Mary told John to leave.* の目的語と不定詞の主語の対応を確認する。
+
+##### TODO　電話の *call* と、目的を表す *to tell*
+
+次の2文をどちらも解析・生成できるようにする。電話をかけた相手と、内容を伝える相手を構文木の別々の枝で確認する。
+
+| 英文 | 主節 | 目的を表す不定詞節 |
+|---|---|---|
+| *I called to tell him that I couldn't go to the party.* | SV。電話の相手は明示されていない | *tell* の相手が *him* |
+| *I called him to tell him that I couldn't go to the party.* | SVO。*call* の相手が最初の *him* | *tell* の相手が二つ目の *him* |
+
+- 電話の意味の *call* に自動詞と他動詞の枠を設ける。既存の *They call him Ben.*（命名の SVOC）と区別する。*I called to tell him …* では目的語の空所や *him* を補わず、電話の相手は未指定と表示する。
+- どちらも *tell* の意味上の主語は *I*。*tell + 人 + that 節*、*couldn't*、*go to + 場所・行事* を組み合わせる。*called him* の *him* を不定詞の主語にしない。*I told him to go.* と比較する。
+- *I called him to tell him …* では二つの *him* が同じ人を指すのが自然でも、統語規則で同一性を強制しない。語ごとの指示対象を文脈で与える方法を検討し、*I called Mary to tell him …* でも二つの役割が独立することを検査する。
 
 #### 24. 副詞的目的格
 

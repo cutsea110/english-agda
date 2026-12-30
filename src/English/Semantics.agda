@@ -53,7 +53,13 @@ data Proposition : Set where
   sc : SubjectController → Entity → Proposition → Proposition
   orise : ObjectRaiser → Entity → Proposition → Proposition
   oc : ObjectController → Entity → Entity → Proposition → Proposition
-  excessive : Gradable → Entity → Proposition → Proposition
+  measured : Degree → Gradable → Entity → Proposition
+  measured-for : Degree → Gradable → Entity → Proposition → Proposition
+  nominal-restriction : Proposition → Proposition → Proposition
+  scaled-nominal : Entity → ArticleDegree Entity → Noun count → Proposition
+
+pattern excessive a x p = measured-for tooDeg a x p
+pattern sufficient a x p = measured-for enoughDeg a x p
 
 pattern difficulty a p = evaluates (toughClause a) p
 pattern object-description v x y p = describes-object {noun-C} v x y p
@@ -84,6 +90,7 @@ Appropriate (goal-of _ p) = Appropriate p
 Appropriate (named-activity _ x) = Meets x (fst possessionFrame)
 Appropriate (equates p q) = Appropriate p × Appropriate q
 Appropriate (toward-home p) = Appropriate p
+Appropriate (nominal-restriction p q) = Appropriate p × Appropriate q
 Appropriate (simultaneous p q) = Appropriate p × Appropriate q
 Appropriate (with-purpose p q) = Appropriate p × Appropriate q
 Appropriate (owns x y) = Meets x (fst possessionFrame) × Meets y (snd possessionFrame)
@@ -120,7 +127,13 @@ Appropriate (sc c x p) = Meets x (subjectControlFrame c) × Appropriate p
 Appropriate (orise r x p) = Meets x (objectRaisingFrame r) × Appropriate p
 Appropriate (oc c x y p) =
   Meets x (fst (objectControlFrame c)) × Meets y (snd (objectControlFrame c)) × Appropriate p
-Appropriate (excessive a x p) = Appropriate p
+Appropriate (measured _ a x) = Meets x (adjectiveFrame a)
+Appropriate (measured-for _ a x p) = Meets x (adjectiveFrame a) × Appropriate p
+Appropriate (scaled-nominal x (soArt a) n) = Meets x (nounFrame n) × Meets x (adjectiveFrame a)
+Appropriate (scaled-nominal x (tooArt a) n) = Meets x (nounFrame n) × Meets x (adjectiveFrame a)
+Appropriate (scaled-nominal x (asArt a y) n) =
+  Meets x (nounFrame n) × Meets x (adjectiveFrame a) × Meets y (adjectiveFrame a)
+Appropriate (scaled-nominal x (noLessArt y) n) = Meets x (nounFrame n) × Meets y (nounFrame n)
 
 Context : Set
 Context = Pronoun → Entity
@@ -167,6 +180,8 @@ noun-entity castleN = castleE
 noun-entity waterN = waterE
 noun-entity weatherN = weatherE
 noun-entity timeN = timeE
+noun-entity newsN = newsE
+noun-entity scientistN = scientistE
 
 -- Interpret each NP once. A modifier contributes its restriction at
 -- the predicate that assigns the argument its role. Voice and dative
@@ -176,6 +191,7 @@ data NPMeaning : SubjectKind → Set where
   qualified : Entity → Inflection → Proposition → NPMeaning referential
   part-qualified : Entity → Proposition → NPMeaning referential
   -- The containing predicate may supply an implicit reader, etc.
+  scaled : Entity → ArticleDegree Entity → Noun count → NPMeaning referential
   to-qualified : Entity → (Entity → Proposition) → NPMeaning referential
   clause-value : Proposition → NPMeaning eventive
   owned : Entity → Entity → NPMeaning referential
@@ -186,6 +202,7 @@ data NPMeaning : SubjectKind → Set where
 
 referent : NPMeaning referential → Entity
 referent (ordinary x) = x
+referent (scaled x _ _) = x
 referent (qualified x _ _) = x
 referent (part-qualified x _) = x
 referent (to-qualified x _) = x
@@ -194,6 +211,7 @@ referent (possessing x _) = x
 
 add-modifiers : NPMeaning referential → Proposition → Proposition
 add-modifiers (ordinary _) p = p
+add-modifiers (scaled x d n) p = nominal-restriction (scaled-nominal x d n) p
 add-modifiers (qualified x i condition) p = restricted x i condition p
 add-modifiers (part-qualified x condition) p = participle-restriction x condition p
 add-modifiers (to-qualified x condition) p = infinitive-restriction x (condition personE) p
@@ -251,6 +269,7 @@ module _ (ρ : Context) where
   ing-actor (genitive p) = personal-entity p
   ing-actor (objective p) = personal-entity p
 
+  scale-value : ArticleDegree (NP referential) → ArticleDegree Entity
   denote : ∀ {k} → NP k → NPMeaning k
   body : NPMeaning referential → Dependency → Proposition
   relative-body : ∀ {h} → NPMeaning referential → Relative h → Proposition
@@ -264,9 +283,17 @@ module _ (ρ : Context) where
   participle-meaning : Entity → PostParticiple → Proposition
   read-vp : ∀ {k g} → NPMeaning k → VP k g → Filler g → Proposition
 
+  scale-value (soArt a) = soArt a
+  scale-value (tooArt a) = tooArt a
+  scale-value (asArt a y) = asArt a (referent (denote y))
+  scale-value (noLessArt y) = noLessArt (referent (denote y))
+
   denote (fixed n) = ordinary (fixed-entity n)
   denote (possessed p n) = owned (noun-entity n) (personal-entity p)
   denote (common _ _ noun) = ordinary (noun-entity noun)
+  denote this-one = ordinary (ρ thisP)
+  denote that-one = ordinary (ρ thatP)
+  denote (article-noun d n) = scaled (noun-entity n) (scale-value d) n
   denote (with-noun _ _ n y) = possessing (noun-entity n) (denote y)
   denote (pro p) = ordinary (ρ p)
   denote it = weather-it
@@ -321,6 +348,7 @@ module _ (ρ : Context) where
     -- with-phrase therefore applies to that same participant.
     describe : Entity → NP referential → Proposition
     describe x (common d m n) = nominal-property x d m n
+    describe x (article-noun d n) = scaled-nominal x (scale-value d) n
     describe x (with-noun d m n y) =
       add-modifiers (possessing x (denote y)) (nominal-property x d m n)
     describe x (relativized d m n i r) =
@@ -424,7 +452,8 @@ module _ (ρ : Context) where
   read-vp x (in-class v) z = classroom (read-vp x v z)
   read-vp x (tough-with a e s b v) _ =
     difficulty a (infinitive-meaning b (read-vp (actor s personE) v (supply e x)))
-  read-vp x (degree-with a m) _ = excessive a (referent x) (modifier-meaning x m personE)
+  read-vp x (degree-adjective d a) _ = add-modifiers x (measured d a (referent x))
+  read-vp x (degree-to d a m) _ = measured-for d a (referent x) (modifier-meaning x m personE)
 
   entity : NP referential → Entity
   entity x = referent (denote x)

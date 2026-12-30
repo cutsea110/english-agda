@@ -36,6 +36,7 @@ wording (written s f edits) = segments s f edits
 data Expectation : Set where
   final-punctuation single-space initial-capital : Expectation
   subject-np object-np noun-tail be-complement : Expectation
+  enough-position such-article degree-article standard-as standard-than : Expectation
   finite-verb negative-agreement : Agreement → Expectation
   selected-verb : VerbForm → Expectation
   event-start passive-start : EventVerb → Expectation
@@ -95,13 +96,53 @@ private
   lower : String → String
   lower w = primStringFromList (map primToLower (primStringToList w))
 
+  with-numbers : ∀ {B : Set} → (∀ {c n} → NounNumber c n → List B) → List B
+  with-numbers build = build oneCount ++ build manyCount ++ build uncounted
+
+  -- Both such and exclamative what precede the same indefinite body.
+  -- Inspect the article only for lookahead. Generation checks a/an.
+  after-article : List String → List String
+  after-article ("a" ∷ ws) = ws
+  after-article ("an" ∷ ws) = ws
+  after-article ws = ws
+
+  nominal-bodies : ∀ {c} {B : Set} → (Modifier → Noun c → B) → List String → List B
+  nominal-bodies {c} build ws = map (build plain) (nouns c) ++
+    choose adjectives adjective-form ws (λ a _ → map (build (modified a)) (nouns c))
+
+  -- Hand the rest of the input to the adjective or participle reader
+  -- at the position immediately after the determiner and article.
+  extra-nominals : String → List String → List (NP referential)
+  extra-nominals w rest = select w rest
+    where
+    build : ∀ {c n} → Determiner c n → List String → List (NP referential)
+    build {c} d ws = nominal-bodies (common d) ws ++
+      choose pre-participles pre-form ws (λ p _ → map (pre-modified d p) (nouns c))
+
+    any-number : (∀ {c n} → NounNumber c n → Determiner c n) → List String → List (NP referential)
+    any-number d ws = with-numbers (λ num → build (d num) ws)
+
+    after-the : List String → List String
+    after-the ("the" ∷ ws) = ws
+    after-the ws = ws
+
+    select : String → List String → List (NP referential)
+    select "enough" ws = build enoughPlural ws ++ build enoughMass ws
+    select "such" ws = any-number suchD (after-article ws)
+    select "no" ("such" ∷ ws) = any-number noSuchD ws
+    select "no" ws = any-number noD ws
+    select "both" ws = build bothThe (after-the ws)
+    select "half" ws = any-number halfThe (after-the ws)
+    select "all" ws = any-number allThe (after-the ws)
+    select _ _ = []
+
   -- Only expand an adjective or a possessor when its word is present.
   -- The complete spelling is checked below, including case and a/an.
   nominal-candidates : List String → List (NP referential)
   nominal-candidates [] = []
   nominal-candidates (w ∷ ws) = atomic-nominals ++
     with-determiners (build plain) ++ concatMap modified-nps adjectives ++
-    concatMap possessives personal-refs
+    concatMap possessives personal-refs ++ extra-nominals (lower w) ws
     where
     build : Modifier → ∀ {c n} → Determiner c n → List (NP referential)
     build m {c} d = map (common d m) (nouns c)
@@ -458,11 +499,39 @@ module Search (Result : Set) (note : Note Result) where
     argument read (λ y → start (np-form nominative y)) input (λ y tail →
       signed-part read medial y tail (λ pol p → next (absolute-part y pol p)))
 
+  -- A phrase such as "as old a book as this one" pairs the two
+  -- occurrences of as. Parse the standard with the smaller NP grammar.
+  read-article : Grammar → String → List String → (NP referential → List Result) → List Result
+  read-article read lead rest match = start lead
+    where
+    finish : ArticleDegree ⊤ → Noun count → Next
+    finish (soArt a) n _ = match (article-noun (soArt a) n)
+    finish (tooArt a) n _ = match (article-noun (tooArt a) n)
+    finish (asArt a _) n ws = note standard-as ws ++ consume ("as" ∷ []) ws
+      (λ tail → object read tail (λ y _ → match (article-noun (asArt a y) n)))
+    finish (noLessArt _) n ws = note standard-than ws ++ consume ("than" ∷ []) ws
+      (λ tail → object read tail (λ y _ → match (article-noun (noLessArt y) n)))
+
+    body : ArticleDegree ⊤ → Next
+    -- Bare "as + adjective" can instead be a predicative complement
+    -- or the start of an equative. Do not mask that diagnostic.
+    body d@(asArt _ _) ws = choose (nouns count) article-body ws (finish d)
+    body d ws = note degree-article ws ++ choose (nouns count) article-body ws (finish d)
+
+    start : String → List Result
+    start "so" = note degree-article rest ++ choose adjectives adjective-form rest (λ a → body (soArt a))
+    start "too" = choose adjectives adjective-form rest (λ a → body (tooArt a))
+    start "as" = choose adjectives adjective-form rest (λ a → body (asArt a tt))
+    start "no" = consume ("less" ∷ []) rest (body (noLessArt tt))
+    start _ = []
+
   -- Pass on the unmodified NP as well. In particular, a following
   -- with-phrase may belong to the VP instead.
   read-np : Grammar → (NP referential → String) → List String → FinishNP → List Result
   read-np read spell [] next = []
-  read-np read spell input next = concatMap match (nominal-candidates input) ++ concatMap match (pre-nominals input)
+  read-np read spell input@(lead ∷ rest) next =
+    concatMap match (nominal-candidates input) ++ concatMap match (pre-nominals input) ++
+    read-article read (lower lead) rest match
     where
     marker-check : HeadClass → Next
     marker-check personal rest@("which" ∷ _) = note (relative-marker personal) rest
@@ -487,9 +556,15 @@ module Search (Result : Set) (note : Note Result) where
 
     -- A matched article or modifier is useful even if no entire NP
     -- matches. Do not treat the first word alone as a complete NP.
+    expected-noun : NP referential → Expectation
+    expected-noun (common enoughPlural _ _) = enough-position
+    expected-noun (common enoughMass _ _) = enough-position
+    expected-noun (common (suchD _) _ _) = such-article
+    expected-noun _ = noun-tail
+
     tail-np : NP referential → List String → Next
     tail-np x [] rest = extend x rest
-    tail-np x (w ∷ ws) rest = note noun-tail rest ++ consume (w ∷ []) rest (tail-np x ws)
+    tail-np x (w ∷ ws) rest = note (expected-noun x) rest ++ consume (w ∷ []) rest (tail-np x ws)
 
     match : NP referential → List Result
     match x with tokens (spell x)
@@ -709,8 +784,9 @@ module Search (Result : Set) (note : Note Result) where
         (λ adj rest → object read rest (λ y → next (compare-to c adj y)))) comparisons ++
       choose fixed-complements (unary-form t a f) input (λ v → next (unary v)) ++
       control control-adjectives input ++
-      consume ("too" ∷ []) input (λ rest → choose gradables gradable-form rest
-        (λ c tail → note to-or-for tail ++ modifier-to read binder tail (λ m → next (degree-with c m))))
+      concatMap (λ d → choose gradables (degree-form d) input (λ c tail →
+        next (degree-adjective d c) tail ++ note to-or-for tail ++
+        modifier-to read binder tail (λ m → next (degree-to d c m)))) (tooDeg ∷ enoughDeg ∷ [])
     predicate passive-head input =
       choose binaries (binary-form t a f) input (λ v rest →
         next (passive v) rest ++
@@ -767,6 +843,28 @@ parse-np s = Search.Grammar.np (Search.readers (NP referential) ignore (length i
   finish : NP referential → List String → List (NP referential)
   finish x [] = x ∷ []
   finish x (_ ∷ _) = []
+
+-- Exclamative and concessive phrases have their own entry point.
+-- In particular, licensing "what a good book" must not license it as
+-- the ordinary direct object of a verb.
+parse-front-degree : String → List FrontDegree
+parse-front-degree s = parse-phrase (tokens s)
+  where
+  check : FrontDegree → List FrontDegree
+  check p with primStringEquality s (front-degree-form p)
+  ... | true = p ∷ []
+  ... | false = []
+
+  how-phrase : (Adjective → Noun count → FrontDegree) → List String → List FrontDegree
+  how-phrase build ws = choose adjectives adjective-form ws
+    (λ a _ → concatMap (λ n → check (build a n)) (nouns count))
+
+  parse-phrase : List String → List FrontDegree
+  parse-phrase ("what" ∷ ws) =
+    concatMap check (with-numbers (λ num → nominal-bodies (whatArt num) (after-article ws)))
+  parse-phrase ("how" ∷ ws) = how-phrase howArt ws
+  parse-phrase ("however" ∷ ws) = how-phrase howeverArt ws
+  parse-phrase _ = []
 
 module Sentences (Result : Set) (note : Note Result) (accept : Analysis → List Result) where
   open Search Result note
@@ -930,6 +1028,7 @@ private
   vocabulary : List (List String)
   vocabulary = map (λ phrase → map lower (tokens phrase))
     ("who" ∷ "what" ∷ "which" ∷ "to" ∷ "for" ∷ "by" ∷ "not" ∷ "cannot" ∷ "that" ∷ "too" ∷ "there" ∷ "admitted" ∷ "in this class" ∷
+      "enough" ∷ "so" ∷ "less" ∷ "such" ∷ "no" ∷ "both" ∷ "all" ∷ "half" ∷
       "with" ∷ "home" ∷ (map short-form reductions ++ map possessive-form personal-refs ++ map activity-form activity-nouns ++
        map marker-form polar-markers ++ map adverb-form adverbs ++ map connector-form connectors ++
        concatMap (λ c → map (comparison-form c) adjectives) comparisons ++

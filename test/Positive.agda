@@ -202,7 +202,11 @@ mass-subject : RoundTrip (common thisD plain waterN does (copular redA))
 mass-subject = refl , refl
 
 no-mass-plural : Determiner mass plural → ⊥
-no-mass-plural ()
+no-mass-plural (suchD ())
+no-mass-plural (noD ())
+no-mass-plural (noSuchD ())
+no-mass-plural (allThe ())
+no-mass-plural (halfThe ())
 
 no-indefinite-water : known-rejection (parse "A water is red.") ≡ true
 no-indefinite-water = refl
@@ -3892,3 +3896,225 @@ same-conditional-uses (written s f edits) = refl
 
 no-d-finite : parse "I'd leaves." ≡ rejected (stopped ("I'd" ∷ []) ("leaves" ∷ []) contracted-d)
 no-d-finite = refl
+
+-- Degree and infinitival roles. The same closed VP has its subject
+-- supplied by the main clause under either degree operator.
+too-young old-enough : Sentence
+too-young = john does (degree-with youngA (head-subject simple-aspect (read-book this-book)))
+old-enough = john does (enough-with oldA (head-subject simple-aspect (read-book this-book)))
+
+too-young-text : RoundTrip too-young present-affirmative "John is too young to read this book."
+too-young-text = refl , refl
+
+old-enough-text : RoundTrip old-enough present-affirmative "John is old enough to read this book."
+old-enough-text = refl , refl
+
+old-enough-question : RoundTrip old-enough (question (clause present-simple)) "Is John old enough to read this book?"
+old-enough-question = refl , refl
+
+old-enough-roles : ∀ ρ → meaning ρ old-enough ≡ sufficient oldA johnE (two readV johnE bookE)
+old-enough-roles ρ = refl
+
+too-young-roles : ∀ ρ → meaning ρ too-young ≡ excessive youngA johnE (two readV johnE bookE)
+too-young-roles ρ = refl
+
+enough-alone : RoundTrip (mary does (degree-adjective enoughDeg oldA)) present-affirmative "Mary is old enough."
+enough-alone = refl , refl
+
+enough-perfect : RoundTrip (john does (enough-with oldA (head-subject perfect (read-book the-book))))
+  present-affirmative "John is old enough to have read the book."
+enough-perfect = refl , refl
+
+enough-passive : RoundTrip (the-book does (enough-with goodA (head-subject simple-aspect (passive readV))))
+  present-affirmative "The book is good enough to be read."
+enough-passive = refl , refl
+
+enough-for : NP referential → Sentence
+enough-for x = the-book does (enough-with easyAdj (head-object direct (for-subject x) simple-aspect read-gap))
+
+enough-for-text : RoundTrip (enough-for mary) present-affirmative "The book is easy enough for Mary to read."
+enough-for-text = refl , refl
+
+enough-for-roles : ∀ ρ → meaning ρ (enough-for mary) ≡ sufficient easyAdj bookE (two readV maryE bookE)
+enough-for-roles ρ = refl
+
+enough-for-literal : ∀ ρ → Literal ρ (enough-for mary)
+enough-for-literal ρ = refl , (refl , refl)
+
+odd-enough : RoundTrip (enough-for this-book) present-affirmative "The book is easy enough for this book to read."
+odd-enough = refl , refl
+
+odd-enough-impossible : ∀ ρ → Literal ρ (enough-for this-book) → ⊥
+odd-enough-impossible ρ (_ , (() , _))
+
+enough-preposition : RoundTrip (chair does (enough-with easyAdj
+  (head-object prep (for-subject (pro sheP)) simple-aspect sit-on-gap)))
+  present-affirmative "The chair is easy enough for her to sit on."
+enough-preposition = refl , refl
+
+enough-raising : RoundTrip (the-book seems-to (enough-with easyAdj
+  (head-object direct implicit-subject simple-aspect read-gap)))
+  present-affirmative "The book seems to be easy enough to read."
+enough-raising = refl , refl
+
+enough-material : Sentence
+enough-material = john does (possess (to-modified enoughPlural plain bookN
+  (head-object direct implicit-subject simple-aspect read-gap)))
+
+enough-books : RoundTrip enough-material present-affirmative "John has enough books to read."
+enough-books = refl , refl
+
+enough-books-reader : ∀ ρ → meaning ρ enough-material ≡
+  infinitive-restriction bookE (two readV johnE bookE) (owns johnE bookE)
+enough-books-reader ρ = refl
+
+enough-mass : RoundTrip (john does (possess (common enoughMass plain waterN)))
+  present-affirmative "John has enough water."
+enough-mass = refl , refl
+
+-- The article looks at the next pronounced word on either side
+-- of an adjective. The two orders are separate NP constructions.
+such-good : RoundTrip (pro thisP does (copular-np (common (suchD oneCount) (modified goodA) bookN)))
+  present-affirmative "This is such a good book."
+such-good = refl , refl
+
+so-good : RoundTrip (pro thisP does (copular-np (article-noun (soArt goodA) bookN)))
+  present-affirmative "This is so good a book."
+so-good = refl , refl
+
+such-an : RoundTrip (pro thisP does (copular-np (common (suchD oneCount) (modified oldA) bookN)))
+  present-affirmative "This is such an old book."
+such-an = refl , refl
+
+so-old-a : RoundTrip (pro thisP does (copular-np (article-noun (soArt oldA) bookN)))
+  present-affirmative "This is so old a book."
+so-old-a = refl , refl
+
+so-good-an : RoundTrip (pro thisP does (copular-np (article-noun (soArt goodA) appleN)))
+  present-affirmative "This is so good an apple."
+so-good-an = refl , refl
+
+too-difficult-a : RoundTrip (john does (possess (article-noun (tooArt difficultAdj) bookN)))
+  present-affirmative "John has too difficult a book."
+too-difficult-a = refl , refl
+
+such-plural : RoundTrip (pro theseP does (copular-np (common (suchD manyCount) (modified goodA) bookN)))
+  present-affirmative "These are such good books."
+such-plural = refl , refl
+
+such-news : RoundTrip (pro thisP does (copular-np (common (suchD uncounted) (modified goodA) newsN)))
+  present-affirmative "This is such good news."
+such-news = refl , refl
+
+compared-book : Sentence
+compared-book = pro thisP does (copular-np (article-noun (asArt goodA that-one) bookN))
+
+as-good-a : RoundTrip compared-book present-affirmative "This is as good a book as that one."
+as-good-a = refl , refl
+
+as-good-standard : ∀ ρ → meaning ρ compared-book ≡ scaled-nominal (ρ thisP) (asArt goodA (ρ thatP)) bookN
+as-good-standard ρ = refl
+
+as-good-this : parse-np "as good a book as this one" ≡ article-noun (asArt goodA this-one) bookN ∷ []
+as-good-this = refl
+
+all-books : RoundTrip (common (allThe manyCount) plain bookN does (copular oldA))
+  present-affirmative "All the books are old."
+all-books = refl , refl
+
+both-books : RoundTrip (common bothThe (modified oldA) bookN does (copular redA))
+  present-affirmative "Both the old books are red."
+both-books = refl , refl
+
+both-participle : RoundTrip (pre-modified bothThe sleepingP boyN does (copular tiredA))
+  present-affirmative "Both the sleeping boys are tired."
+both-participle = refl , refl
+
+half-book : RoundTrip (common (halfThe oneCount) plain bookN does (copular oldA))
+  present-affirmative "Half the book is old."
+half-book = refl , refl
+
+half-books : RoundTrip (common (halfThe manyCount) plain bookN does (copular oldA))
+  present-affirmative "Half the books are old."
+half-books = refl , refl
+
+no-books : RoundTrip (john does (possess (common (noD manyCount) plain bookN)))
+  present-affirmative "John has no books."
+no-books = refl , refl
+
+no-such-book : RoundTrip (john does (possess (common (noSuchD oneCount) plain bookN)))
+  present-affirmative "John has no such book."
+no-such-book = refl , refl
+
+no-taller : RoundTrip (john does (compare-to no-greater tallA mary))
+  present-affirmative "John is no taller than Mary."
+no-taller = refl , refl
+
+no-less : RoundTrip (mary does (copular-np (article-noun (noLessArt john) scientistN)))
+  present-affirmative "Mary is no less a scientist than John."
+no-less = refl , refl
+
+no-less-standard : ∀ ρ → meaning ρ (mary does (copular-np (article-noun (noLessArt john) scientistN))) ≡
+  scaled-nominal maryE (noLessArt johnE) scientistN
+no-less-standard ρ = refl
+
+-- These fragments await the exclamative and concessive clause layers.
+what-book : parse-front-degree "what a good book" ≡ whatArt oneCount (modified goodA) bookN ∷ []
+what-book = refl
+
+what-news : parse-front-degree "what good news" ≡ whatArt uncounted (modified goodA) newsN ∷ []
+what-news = refl
+
+how-problem : parse-front-degree "how difficult a problem" ≡ howArt difficultAdj problemN ∷ []
+how-problem = refl
+
+however-problem : parse-front-degree "however difficult a problem" ≡ howeverArt difficultAdj problemN ∷ []
+however-problem = refl
+
+no-what-article : parse-front-degree "what a good news" ≡ []
+no-what-article = refl
+
+no-front-object : parse-np "what a good book" ≡ []
+no-front-object = refl
+
+no-enough-before-adj : known-rejection (parse "John is enough old to read this book.") ≡ true
+no-enough-before-adj = refl
+
+no-enough-count : known-rejection (parse "John has enough book.") ≡ true
+no-enough-count = refl
+
+no-for-nominative-enough : known-rejection (parse "The book is easy enough for she to read.") ≡ true
+no-for-nominative-enough = refl
+
+no-filled-enough : known-rejection (parse "The book is easy enough for Mary to read it.") ≡ true
+no-filled-enough = refl
+
+no-bare-such : known-rejection (parse "This is such good book.") ≡ true
+no-bare-such = refl
+
+no-such-news-article : known-rejection (parse "This is such a good news.") ≡ true
+no-such-news-article = refl
+
+no-so-before-article : known-rejection (parse "This is so a good book.") ≡ true
+no-so-before-article = refl
+
+no-wrong-so-article : known-rejection (parse "This is so good a apple.") ≡ true
+no-wrong-so-article = refl
+
+no-both-singular : known-rejection (parse "Both the book is old.") ≡ true
+no-both-singular = refl
+
+no-all-singular-verb : known-rejection (parse "All the books is old.") ≡ true
+no-all-singular-verb = refl
+
+no-such-indefinite : known-rejection (parse "John has no such a book.") ≡ true
+no-such-indefinite = refl
+
+no-as-nominative : known-rejection (parse "John is as good a teacher as she.") ≡ true
+no-as-nominative = refl
+
+no-as-than : known-rejection (parse "John is as good a teacher than her.") ≡ true
+no-as-than = refl
+
+no-less-as : known-rejection (parse "John is no less a scientist as Mary.") ≡ true
+no-less-as = refl

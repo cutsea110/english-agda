@@ -24,8 +24,8 @@
 
 - **V の選択**　SV の *sleep*、SVC の *be*、SVO の *persuade*、SVOO の *give*、SVOC の *make* などを登録しています。
   *give Mary a book* と *make Mary a teacher* は語順が同じでも、動詞が選ぶ枠によって O₂ と C に分かれます。*become* など他の連結動詞は未登録です。
-- **位置を変えた検査**　`make test-viewer` は分詞の前置・後置修飾を含む[名詞句16種類](viewer/test.mjs)を SV・SVC の S、SVO の O、SVOO の O₁・O₂、SVOC の O、SVC・SVOC の C に入れます。
-  計128件で文型、元の名詞句の復元、再生成した綴りを照合します。意味的に奇妙な組み合わせも含む統語の検査です。
+- **位置を変えた検査**　`make test-viewer` は分詞の前置・後置修飾や程度表現を含む[名詞句27種類](viewer/test.mjs)を SV・SVC の S、SVO の O、SVOO の O₁・O₂、SVOC の O、SVC・SVOC の C に入れます。
+  計216件で文型、元の名詞句の復元、再生成した綴りを照合します。意味的に奇妙な組み合わせも含む統語の検査です。
 - **分類の限界**　[文型の表示](src/English/Patterns.agda)では平叙・疑問・動名詞の補文と *want / try* の不定詞補文を O として表示し、*give a book to Mary* は SVO に受け手の句が続くと分析します。
   目的語繰り上げの ECM は SVOC とします。主語繰り上げ、目的語 Control、受動、前置詞を選ぶ動詞などは個別の構造を表示します。*it* と *there* の非指示用法は主語要求が合う位置に限られます。
   名詞を修飾する不定詞、目的を示す不定詞は下の[補文と依存関係](#補文と依存関係)を参照してください。
@@ -36,6 +36,10 @@
 |---|---|---|---|---|---|
 | SV・SVO | `unary` / `transitive` | `sleeping-book-text` / `reading-text` | `sleeping-book-round-trip` / `book-round-trip` | `missing-object` | `reading-roles` / `no-literal-sleeping-book` |
 | 人称・数・格 | `pro` | `she-text` | `she-round-trip` / `ambiguous-you` | `subject-case-mismatch` / `plural-mismatch` | `pronoun-roles` |
+| [程度表現と冠詞](README.md#程度表現と冠詞の位置) | `suchD` / `article-noun` | `such-an` / `so-old-a` / `so-good-an` / `too-difficult-a` | `such-plural` / `such-news` / `as-good-a` | `no-bare-such` / `no-such-news-article` / `no-so-before-article` / `no-wrong-so-article` | `as-good-standard` |
+| 定冠詞の前の数量表現 | `allThe` / `bothThe` / `halfThe` | `all-books` / `both-books` / `both-participle` | `half-book` / `half-books` | `no-both-singular` / `no-all-singular-verb` | 数量の計算は対象外 |
+| *no* と比較 | `noD` / `noSuchD` / `no-greater` / `noLessArt` | `no-books` / `no-such-book` | `no-taller` / `no-less` | `no-such-indefinite` / `no-less-as` | `no-less-standard` |
+| 感嘆・譲歩の句 | `FrontDegree` | `front-degree-form` | `parse-front-degree` で `what-book` / `how-problem` / `however-problem` | `no-what-article` / `no-front-object` | 節の解釈は今後 |
 | 限定詞・可算性 | `common` | `indefinite-apple` | 往復 | `wrong-article` / `no-indefinite-water` | 代表個体。*every* と *a/an* は後述 |
 | 形容詞の SVC・SVOC | `copular` / `object-predicate` | `singular-book` / `make-text` | 往復 | `no-object-complement` | `happy-mary` / `make-roles` |
 | [主語を説明する二次述語](README.md#主語を説明する二次述語) | `depictive` / `homeward` / `possessed` | `home-as-singer-text` / `left-tired-text` | 往復。空所は `office-question-text`、複数は `plural-singers` | `no-weather-depictive` / `no-singular-role` | `home-as-singer-roles` / `left-tired-roles` / `no-literal-depictive` |
@@ -56,6 +60,8 @@
 | Raising・Control | `raise-s` / `control-o` など | `raised-weather-text` / `object-controller-text` | 往復 | `no-weather-control` | `raising-voice` / `control-voice-differs` |
 | [形式主語](README.md#形式主語と形式目的語) | `extrapose-s` / `delayed-to` / `delayed-that` | `delayed-reading` / `formal-and-weather` / `clear-explicit` / `clear-implicit` | 往復。指示代名詞は `tough-it`、疑問文は `formal-wh` | `no-difficult-that` / `no-delayed-resumption` | `to-extraposition` / `tough-extraposition` / `odd-delayed-impossible` |
 | [形式目的語](README.md#形式主語と形式目的語) | `extrapose-o` / `findIt` / `makeIt` | `find-delayed` / `find-delayed-for` / `made-clear` | 往復。曖昧性は `two-readings-of-it`、空所は `find-delayed-wh` | `no-formal-him` / `no-delayed-misbinding` | `find-delayed-roles` / `leaving-roles` / `leaving-place-roles` |
+| [形容詞と *enough*](README.md#程度表現と冠詞の位置) | `degree-to` / `degree-adjective` | `too-young-text` / `old-enough-text` / `enough-for-text` | `enough-preposition` / `enough-raising` / `enough-passive` / `enough-perfect` | `no-enough-before-adj` / `no-for-nominative-enough` / `no-filled-enough` | `old-enough-roles` / `enough-for-roles` / `odd-enough-impossible` |
+| 数量の *enough* | `enoughPlural` / `enoughMass` | `enough-books` / `enough-mass` | 往復 | `no-enough-count` | `enough-books-reader` |
 | Tough・Degree | `be-tough` / `be-degree` | `combined-text` / `degree-object` | 往復。修飾位置による複数候補も検査 | `no-tough-passive` | `tough-preserved` / `degree-preserved` |
 
 ## 補文と依存関係
@@ -116,7 +122,7 @@
 | [法助動詞と準助動詞](README.md#法助動詞の読みを比べる) | *must / shall / should / ought to / have to / be able to* など、*need / dare* の両用法、完了と否定の読み | 様相を重ねた場合の作用域、話法（23）との組み合わせ |
 | [仮定法と条件文](README.md#仮定法と条件文) | *if* 節の前置と後置、仮定法過去・過去完了、混合仮定法、過去の習慣 | *wish* の補文、*if* を省く倒置、条件節の *will* の用法 |
 | 倒置・強調（19） | 疑問文の倒置 | 否定句前置の倒置、強調・分裂文 |
-| [程度・冠詞（18.5）](plan.md#185-程度表現と冠詞の位置) | *too difficult to ...*、限定詞と名詞の数・可算性 | *old enough to ...*、*such a ...*、*so ... a ...*、定冠詞の前に出る語 |
+| [程度表現と冠詞](README.md#程度表現と冠詞の位置) | *too / enough* と不定詞、*such a ... / so ... a ...*、*all / both / half the ...*、*no* の働き | 感嘆・譲歩の句から節への拡張（21・22）、数量の作用域 |
 | [比較（20）](plan.md#20-原級比較級最上級) | 形容詞の比較級・同等比較と名詞句 | 最上級、副詞・数量の比較、比較節と省略、相関比較 |
 | 文の種類（21） | 平叙文・疑問文 | *what / how* の感嘆文 |
 | 名詞句の働き（24〜25） | 主語・目的語・補語、前置詞の目的語 | 副詞的目的格、名詞句どうしの同格 |

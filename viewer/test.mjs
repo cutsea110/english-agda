@@ -411,6 +411,58 @@ checkTree("This book is too difficult for her to read.", "SVC", [
   ["意味上の主語・人称代名詞", "her"],
   ["目的語 O の空所", "← this book"],
 ]);
+checkTree("John is old enough to read this book.", "SVC", [
+  ["主格補語 C・程度構文", "old enough"], ["程度副詞・形容詞の後", "enough"],
+  ["意味上の主語", "John"], ["目的語 O・名詞句", "this book"],
+]);
+checkTree("The book is easy enough for Mary to read.", "SVC", [
+  ["意味上の主語", "Mary"], ["目的語 O の空所", "← the book"],
+]);
+checkTree("John has enough books to read.", "SVO", [
+  ["数量を表す限定詞", "enough"], ["名詞・複数", "books"],
+  ["意味上の主語", "John"], ["目的語 O の空所", "← enough books"],
+]);
+checkTree("John is no taller than Mary.", "SVC", [
+  ["比較を修飾する no", "no"], ["比較対象", "Mary"],
+]);
+checkTree("Mary is no less a scientist than John.", "SVC", [
+  ["比較を修飾する no", "no"], ["比較の基準", "than"], ["比較対象", "John"],
+]);
+
+// Check the order of the leaves, including the position of the article.
+const phraseCases = [
+  ["such an old book", ["前位限定詞・such", "冠詞", "形容詞", "名詞・単数"]],
+  ["such good news", ["前位限定詞・such", "形容詞", "不可算名詞"]],
+  ["so old a book", ["程度副詞・冠詞の前", "形容詞", "冠詞", "名詞・単数"]],
+  ["too good an apple", ["程度副詞・冠詞の前", "形容詞", "冠詞", "名詞・単数"]],
+  ["both the books", ["前位限定詞", "冠詞", "名詞・複数"]],
+  ["half the water", ["前位限定詞", "冠詞", "不可算名詞"]],
+  ["no such book", ["否定の限定詞", "種類を表す such", "名詞・単数"]],
+  ["what a good book", ["感嘆の what", "冠詞", "形容詞", "名詞・単数"]],
+  ["what good news", ["感嘆の what", "形容詞", "不可算名詞"]],
+  ["how difficult a problem", ["程度副詞・冠詞の前", "形容詞", "冠詞", "名詞・単数"]],
+  ["however difficult a problem", ["程度副詞・冠詞の前", "形容詞", "冠詞", "名詞・単数"]],
+];
+for (const [input, labels] of phraseCases) {
+  const results = viewer.phrases(input);
+  assert.equal(results.length, 1, input);
+  assert.equal(results[0].text, input);
+  const { children } = results[0].tree;
+  assert.deepEqual(children.map((n) => n.name), labels, input);
+  assert.equal(children.map((n) => n.word).join(" "), input);
+}
+for (const input of ["so a good book", "such good book", "such a good news", "both the book",
+  "enough book", "what an good book", "however a difficult problem", "how difficult problems",
+  "as good a book", "no such a book", "no less a scientist as John"])
+  assert.deepEqual(viewer.phrases(input), [], input);
+assert.equal(viewer.phrases("so old a book")[0].tree.name, "名詞句");
+assert.equal(viewer.phrases("the deer").length, 2);
+assert.deepEqual(P["parse-np"]("what a good book"), []);
+assert.deepEqual(P["parse-front-degree"]("such a good book"), []);
+checkTree("This is as good a book as that one.", "SVC", [
+  ["比較の基準", "as"], ["比較対象・代用表現", "that one"],
+]);
+
 checkTree("Which book does John know that Mary read?", "SVO", [
   ["疑問句・目的語", "Which book"],
   ["接続詞", "that"],
@@ -663,6 +715,17 @@ const forms = [
   ["a sleeping boy", "a sleeping boy", "is"],
   ["the boys reading a book", "the boys reading a book", "are"],
   ["the book written by Mary", "the book written by Mary", "is"],
+  ["enough books", "enough books", "are"],
+  ["enough water", "enough water", "is"],
+  ["such an old book", "such an old book", "is"],
+  ["such good news", "such good news", "is"],
+  ["so old a book", "so old a book", "is"],
+  ["as good a book as that one", "as good a book as that one", "is"],
+  ["both the old books", "both the old books", "are"],
+  ["half the book", "half the book", "is"],
+  ["half the books", "half the books", "are"],
+  ["all the books", "all the books", "are"],
+  ["no such book", "no such book", "is"],
 ];
 for (const [subject, object, be] of forms) {
   const s = subject[0].toUpperCase() + subject.slice(1);
@@ -684,6 +747,12 @@ for (const [subject, object, be] of forms) {
 console.log(`Checked ${forms.length} NP forms in 8 positions.`);
 
 for (const [sentence, prefix, kind, tip] of [
+  ["John has enough book.", "John has enough", "enough-position", "複数名詞"],
+  ["John is enough old to read this book.", "John is enough old", "enough-position", "old enough"],
+  ["This is such a good news.", "This is such a good", "such-article", "不可算名詞"],
+  ["This is so a good book.", "This is so", "degree-article", "so good a book"],
+  ["John is as good a teacher than her.", "John is as good a teacher", "standard-as", "もう一つの as"],
+  ["John is no less a scientist as Mary.", "John is no less a scientist", "standard-than", "than"],
   ["If I were a teacher, I will leave.", "If I were a teacher , I", "remote-consequent", "would"],
   ["Mary will leave if she were tired.", "Mary", "remote-consequent", "would"],
   ["I'd leaves.", "I'd", "contracted-d", "過去分詞"],

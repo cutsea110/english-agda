@@ -62,7 +62,7 @@ for source in test/negative/*.agda; do
     GerundComplementSubject) reject_unequal "$name" eventive referential SubjectKind ;;
     TryOvertGerund) reject_unequal "$name" enjoyV try-ingV '(ComplementPredicate gerund)' ;;
     PastParticipleActive) reject_unequal "$name" lexical passive-head Head ;;
-    RaisedToughSaturated|WhResumptive|QuestionEscape|ContactClosed|InfinitiveObjectFilled)
+    RaisedToughSaturated|WhResumptive|QuestionEscape|ContactClosed|InfinitiveObjectFilled|EnoughFilled)
       reject_unequal "$name" closed direct-object Gap ;;
     WhoBook) reject_unequal "$name" personal nonpersonal HeadClass ;;
     WhWrongGap) reject_unequal "$name" prep-object direct-object Gap ;;
@@ -73,7 +73,8 @@ for source in test/negative/*.agda; do
     ThinkQuestion) reject_unequal "$name" finite-that finite-question ComplementForm ;;
     WonderThat) reject_unequal "$name" finite-question finite-that ComplementForm ;;
     ExplainDoubleObject) reject_unequal "$name" to-only alternating DativeFrame ;;
-    IndefiniteMass) reject_unequal "$name" mass count Countability ;;
+    BothSingular|EnoughSingular) reject_unequal "$name" plural singular Number ;;
+    IndefiniteMass|ArticleMass) reject_unequal "$name" mass count Countability ;;
     EveryPlural) reject_unequal "$name" singular plural Number ;;
     ReflexiveExpletive|ForMismatch|SharedPartWeather|AbleWeather) reject_unequal "$name" referential weather SubjectKind ;;
     FreeVariable) reject_unequal "$name" 1 0 Agda.Builtin.Nat.Nat ;;

@@ -9,21 +9,44 @@ data Fixed : Set where
 data Noun : Countability → Set where
   bookN problemN appleN computerN chairN hospitalN dentistN personN : Noun count
   riverN deerN throneN castleN manN telescopeN studentN thingN : Noun count
-  boyN treeN teacherN penN goalN officeN singerN streetN : Noun count
-  waterN weatherN timeN : Noun mass
+  boyN treeN teacherN penN goalN officeN singerN streetN scientistN : Noun count
+  waterN weatherN timeN newsN : Noun mass
+
+-- A determiner that accepts any ordinary noun still excludes mass plurals.
+data NounNumber : Countability → Number → Set where
+  oneCount : NounNumber count singular
+  manyCount : NounNumber count plural
+  uncounted : NounNumber mass singular
 
 data Determiner : Countability → Number → Set where
   thisD thatD theD : ∀ {c} → Determiner c singular
   aD everyD : Determiner count singular
   theseD thoseD thePluralD barePlural : Determiner count plural
   bareMass : Determiner mass singular
+  enoughPlural bothThe : Determiner count plural
+  enoughMass : Determiner mass singular
+  suchD noD noSuchD allThe halfThe : ∀ {c n} → NounNumber c n → Determiner c n
 
 data Adjective : Set where
   redA oldA carefulA happyA tiredA famousA easyAdj difficultAdj : Adjective
+  youngA goodA valuableA tallA : Adjective
 
 data Modifier : Set where
   plain : Modifier
   modified : Adjective → Modifier
+
+-- In these phrases the degree expression precedes the indefinite
+-- article. The second as / than is paired with its own standard.
+data ArticleDegree (A : Set) : Set where
+  soArt tooArt : Adjective → ArticleDegree A
+  asArt : Adjective → A → ArticleDegree A
+  noLessArt : A → ArticleDegree A
+
+-- Fronted phrases used in exclamatives and concessives have a
+-- separate distribution. They cannot become ordinary object NPs.
+data FrontDegree : Set where
+  whatArt : ∀ {c n} → NounNumber c n → Modifier → Noun c → FrontDegree
+  howArt howeverArt : Adjective → Noun count → FrontDegree
 
 -- Lexical antecedent classes for restrictive relatives. This choice
 -- depends on the head noun, independently of a context's referents.
@@ -38,6 +61,7 @@ head-class dentistN = personal
 head-class studentN = personal
 head-class teacherN = personal
 head-class singerN = personal
+head-class scientistN = personal
 head-class _ = nonpersonal
 
 data Relativizer : HeadClass → Set where
@@ -75,6 +99,8 @@ data NounPhrase (R : HeadClass → Set) (I M P G : Set) : SubjectKind → Set wh
   fixed : Fixed → NounPhrase R I M P G referential
   possessed : PersonalRef → Noun count → NounPhrase R I M P G referential
   common : ∀ {c n} → Determiner c n → Modifier → Noun c → NounPhrase R I M P G referential
+  article-noun : ArticleDegree (NounPhrase R I M P G referential) → Noun count → NounPhrase R I M P G referential
+  this-one that-one : NounPhrase R I M P G referential
   pre-modified : ∀ {c n} → Determiner c n → PreParticiple → Noun c → NounPhrase R I M P G referential
   post-modified : ∀ {c n} → Determiner c n → Modifier → Noun c → P → NounPhrase R I M P G referential
   with-noun : ∀ {c n} → Determiner c n → Modifier → Noun c →
@@ -125,3 +151,5 @@ ref castleE = common theD plain castleN
 ref waterE = common bareMass plain waterN
 ref weatherE = common bareMass plain weatherN
 ref timeE = common bareMass plain timeN
+ref newsE = common bareMass plain newsN
+ref scientistE = common aD plain scientistN

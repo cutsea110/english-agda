@@ -6,6 +6,7 @@
 | 英文 | 検査できること |
 |---|---|
 | *This is a book.* | [基本五文型](#名詞句と基本五文型)の SVC。*This* は単独で主語になり、*a book* は主語を説明する |
+| *The book is easy enough for Mary to read.* | [程度表現](#程度表現と冠詞の位置)の *enough* は形容詞の後ろ。Mary が読む人で、主語の本が読む対象 |
 | *I have a book to read.* | [不定詞の形容詞的用法](#不定詞の各用法)。読む人は I、読む対象は a book |
 | *The boy reading a book is John.* | [分詞による名詞修飾](#分詞による名詞修飾)。*reading a book* が *boy* を説明し、主節の動詞は *is* |
 | *Reading books is fun.* | [動名詞節](#動名詞と分詞の見分け方)全体が主語。*books* が複数でも *is* を使う |
@@ -30,7 +31,7 @@
 
 - **試す**　[実行方法](#実行方法) ／ [英文の解析](#英文から構文木を探す) ／ [例文の追加](#例文を追加する)
 - **文を組み立てる**　[名詞句と五文型](#名詞句と基本五文型) ／ [助動詞と態](#定形節助動詞態) ／ [補文](#補文を選ぶ語彙) ／ [不定詞](#不定詞の各用法) ／ [主語要求と空所](#主語要求と空所)
-- **節を広げる**　[wh 疑問文と関係節](#wh-疑問文と関係節) ／ [間接疑問文](#間接疑問文) ／ [修飾と比較](#修飾と比較) ／ [接続と省略](#節の接続と省略) ／ [仮定法](#仮定法と条件文)
+- **節を広げる**　[wh 疑問文と関係節](#wh-疑問文と関係節) ／ [間接疑問文](#間接疑問文) ／ [修飾と比較](#修飾と比較) ／ [程度と冠詞](#程度表現と冠詞の位置) ／ [接続と省略](#節の接続と省略) ／ [仮定法](#仮定法と条件文)
 - **読みを調べる**　[量化と作用域](#量化と作用域) ／ [再帰代名詞](#再帰代名詞の束縛) ／ [証明とモジュール](#何を証明しているか)
 
 ## 実行方法
@@ -49,7 +50,7 @@ Agda が PATH にあれば、以下のコマンドを直接実行できます。
 | コマンド | 内容 |
 |---|---|
 | `make` または `make build` | `test/Positive.agda` と依存するモジュールを `--safe` で型検査 |
-| `make test` | ビルドと68件の失敗例の検査をまとめて実行 |
+| `make test` | ビルドと72件の失敗例の検査をまとめて実行 |
 | `make viewer` | ブラウザで開ける `_build/tree-demo.html` を生成 |
 | `make test-viewer` | ビューアを生成し、構文木の表示と名詞句の位置を検査 |
 | `make clean` | ビューアの生成物と各バージョンの Agda のキャッシュを含む `_build/` を削除 |
@@ -80,6 +81,9 @@ explorer.exe "$(wslpath -w "$PWD/_build/tree-demo.html")"
 
 更新後は同じタブで再読み込みします。HTML には Agda から生成した解析器が入っており、入力は端末内で処理されます。
 例文を押すか英文を入力して「解析する」を押してください。枝を折りたたみ、複数の候補を切り替えたり、元の `ParseResult` を確認したりできます。
+[名詞句や感嘆・譲歩の句](#程度表現と冠詞の位置)だけを試すときは、`such an old book` や `what a good book` のように通常の小文字で入力し、文末記号を付けません。
+「句の構文木」と表示され、Agda が返した句の候補も確認できます。
+
 表示対象は構文です。候補0件には未対応の用法も含まれ、候補があっても意味の自然さまでは保証しません。
 
 ### Emacs で試す
@@ -123,7 +127,7 @@ roles ρ = refl
 | *This book sleeps.* | 解析は1件。文字どおりの読みは `Literal` が排除 |
 | *She glorps him.* | 語彙にない最初の単語を `unknown-word "glorps"` として返す |
 
-解析器は文頭の大文字、単語間の空白1個、末尾のピリオドまたは疑問符を含めて生成時の表記を要求します。
+文を解析する `parse` は文頭の大文字、単語間の空白1個、末尾のピリオドまたは疑問符を含めて生成時の表記を要求します。
 [短縮形](#短縮形を展開する)は直線のアポストロフィ `'` と曲線の `’` のどちらでも入力できます。
 候補がない場合だけ、大文字・小文字を区別せずに未知語を調べます。
 語彙にない語があれば `unknown-word`、すべての語が既知でも解析できなければ `rejected` を返します。
@@ -1009,6 +1013,45 @@ both = refl
 `Literal` は道具と所持品に物理的な対象、所持者に有生の対象を要求します。
 同伴などの別の語義や、その道具が実際に役に立つかは判定しません。
 
+### 程度表現と冠詞の位置
+
+**何が十分なのか**　*old enough* では年齢、*enough books* では本の数です。次の3文では *read* の主語と目的語にも注目してください。
+
+| 例文 | 読む人 | 読むもの |
+|---|---|---|
+| *John is old enough to read this book.* | 主節と同じ John | *read* の直後の *this book* |
+| *The book is easy enough for Mary to read.* | *for* の後の Mary | 主節の *the book* が *read* の目的語の空所を埋める |
+| *John has enough books to read.* | この断片では本を持つ John | *to read* が修飾する *enough books* |
+
+1文目を *John is too young to read this book.* に変えても、読む人と読むものは同じです。
+[Syntax](src/English/Syntax.agda) の `degree-to` は *too* と *enough* で `ToModifier` を共有します。
+`head-subject` は主語を共有し、`head-object` は動詞または前置詞の目的語に空所を要求します。
+2文目の末尾に *it* を加えると、この読みでは目的語が重なります。3文目は名詞を修飾する `to-modified` です。
+形容詞の後と名詞の前の *enough* は British Council の[用法解説](https://learnenglish.britishcouncil.org/free-resources/grammar/b1-b2/using-enough)も参照してください。
+
+**どの語が冠詞の次に来るか**　ビューアに次の句を文末記号なしで入力すると、左から順に各語の働きを確認できます。
+
+| 入力 | 読み方 |
+|---|---|
+| *such an old book* | *such* の後で *old* の音に合わせて *an* を選ぶ |
+| *so old a book* | *so old* が冠詞の前に出る。直後は *book* なので *a* |
+| *too good an apple* | *too good* が冠詞の前に出る。直後は *apple* なので *an* |
+| *as good a book as this one* | 最初の *as* が *good* の程度を示し、二つ目の *as* が比較対象を導く |
+| *such good books* / *such good news* | 複数の可算名詞と不可算名詞には *a / an* を置かない |
+| *all the books* / *both the books* / *half the book* | 定冠詞の前に置く。*both* は複数を要求し、*half the book* と *half the books* では動詞の一致も変わる |
+| *no books* / *no such book* | *no* は名詞の数や量にかかる。*no such book* の *such* の後に *a* を置かない |
+| *no less a scientist than John* | *no* は比較級 *less* を修飾する。*John is no taller than Mary.* でも *no* は比較級にかかる |
+
+[Nominal](src/English/Nominal.agda) では *such* を数・可算性の指定を伴う限定詞とし、*so old a book* などは
+`article-noun` で単数の可算名詞を要求します。*as … as* と *no less … than* は比較対象までを一つの名詞句に含める分析を採りました。
+*such* の使い分けは Cambridge の[限定詞の解説](https://dictionary.cambridge.org/grammar/british-grammar/determiners-such)、
+形容詞が冠詞より前に来る語順は [The Big Mess Construction](https://www.cambridge.org/core/journals/english-language-and-linguistics/article/abs/big-mess-construction-interactions-between-the-lexicon-and-constructions1/D45206A42B4A6255127FA55CE008CCAF) を参考にしました。
+
+**扱う範囲**　通常の名詞句は `parse-np`、*what a good book*、*how difficult a problem*、*however difficult a problem* は
+`parse-front-degree` で調べます。後者は句までの対応です。感嘆文の *!* や譲歩節と主節の接続は今後扱います。
+`meaning` では過剰と十分を `excessive` と `sufficient` で区別します。数量を表す限定詞の作用域、実際の冊数や程度の基準は計算しません。
+*The book is easy enough for this book to read.* のように *this book* が読む側に来る文 は構文を作れますが、読み手の選択制限により `Literal` は成立しません。
+
 ### 副詞と形容詞の比較
 
 | 構造 | 例 | 検査する制約 |
@@ -1016,6 +1059,7 @@ both = refl
 | `manner` | John reads this book carefully. | 様態の副詞を目的語の後に置く |
 | `with-instrument` と `manner` | Which man did Mary examine carefully with a telescope? | 修飾語を重ねても *examine* の目的語の空所が残る |
 | `compare-to greater` | John is older than Mary. / They were more careful than her. | 形容詞に応じて比較級を選び、*than* の後に目的格の名詞句を置く |
+| `compare-to no-greater` | John is no taller than Mary. | *no* を比較級の前に置く |
 | `compare-to equal-degree` | John is as old as Mary. | *as* の間には原級を置く |
 
 `*John is older as Mary.` は解析候補がありません。*Mary is happier than this book.* は解析できますが、

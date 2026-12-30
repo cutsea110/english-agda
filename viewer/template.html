@@ -371,7 +371,7 @@
       <pre></pre>
     </details>
     <footer>
-      文頭は大文字、単語間は半角スペース1つ、文末は . または ? を使ってください。<br />収録した語彙と文法の範囲で解析します。候補数は構文の数です。意味上の自然さや真偽は判定しません。<br />English.Parse
+      文は大文字で始め、末尾に . または ? を置きます。名詞句や感嘆・譲歩の句は文末記号を付けず、通常の小文字で入力できます。単語間は半角スペース1つです。<br />収録した語彙と文法の範囲で解析します。候補数は構文の数です。意味上の自然さや真偽は判定しません。<br />English.Parse
       · Agda 2.9.0 · 試作版　入力はブラウザ内で処理します。
     </footer>
   </main>
@@ -490,8 +490,8 @@
       if (info.readings.some((r) => r.time === "prior-completion"))
         aside.append(el("p", "have ＋ 過去分詞で、基準時より前の出来事を表します。", "muted"));
     }
-    function show(a, n, count) {
-      const t = view(a),
+    function show(a, n, count, phrase = false) {
+      const t = phrase ? a.tree : view(a),
         list = el("ul");
       list.append(draw(t));
       get("tree").replaceChildren(list);
@@ -499,8 +499,9 @@
         .querySelectorAll("button")
         .forEach((e, i) => e.setAttribute("aria-pressed", String(i === n)));
       const aside = get("notes");
-      const { original, expanded, changes, possessive } = spellings(a);
-      aside.replaceChildren(el("h2", "構文木から復元した英文"), el("p", original, "s"));
+      const { original, expanded, changes, possessive } = phrase ? { original: a.text, changes: [] } : spellings(a);
+      aside.replaceChildren(el("h2", phrase ? "構文木から復元した句" : "構文木から復元した英文"), el("p", original, "s"));
+      if (phrase) aside.append(el("p", "句として解析しました。文全体の判定には文末記号を付けてください。", "muted"));
       if (changes.length) {
         const pairs = el("div", "", "expansions");
         for (const [short, full] of changes)
@@ -521,7 +522,7 @@
         SVO: "動詞 V の目的語 O を探しましょう。節全体が O になることもあります。",
         SVOO: "最初の目的語 O₁ は受け手、次の O₂ は渡したり見せたりするものです。",
         SVOC: "目的語 O と補語 C を一緒に見ましょう。C が動詞の形なら、O がその動詞の意味上の主語になります。",
-      }[mainPattern(a)];
+      }[phrase ? "" : mainPattern(a)];
       if (changes.some(([, full]) => full.includes("… not")))
         tips.push("否定疑問文で短縮を解くと、主語全体が助動詞と not の間に入ります。");
       if (changes.some(([short, full]) => /['’]s$/.test(short) && full.endsWith(" has")))
@@ -550,6 +551,26 @@
         tips.push("この用法では一般動詞として活用します。単純形の疑問文や否定文では do が時制と一致を担います。");
       if (has("形容詞・能力"))
         tips.push("able の前の be が活用します。will be able to のように、法助動詞の後に be の原形を置けます。");
+      if (has("程度副詞・形容詞の前"))
+        tips.push("too は形容詞の前に置き、ある基準を超えていることを表します。");
+      if (has("程度副詞・形容詞の後"))
+        tips.push("形容詞の後ろの enough は、必要な程度に達していることを表します。");
+      if (has("不定詞節・主語を共有"))
+        tips.push("程度を表す形容詞の主語が、不定詞の意味上の主語にもなります。");
+      if (has("不定詞節・目的語が空所"))
+        tips.push("形容詞の主語を、不定詞節の動詞や前置詞の目的語の位置に戻してみましょう。");
+      if (has("数量を表す限定詞"))
+        tips.push("数量の enough は複数名詞や不可算名詞の前に置きます。形容詞があれば enough good books の順です。");
+      if (has("前位限定詞・such") || has("感嘆の what"))
+        tips.push("単数の可算名詞には a / an を置きます。such an old book のように冠詞の直後の音で選びます。複数名詞と不可算名詞には付けません。");
+      if (has("程度副詞・冠詞の前"))
+        tips.push("程度を表す語と形容詞がひとまとまりで冠詞の前に出ています。so old a book の冠詞は、直後の book に合わせます。");
+      if (nodes.some((x) => x.name === "前位限定詞"))
+        tips.push("all / both / half は the の前に置きます。名詞の単複に注目してください。both は二つを指します。");
+      if (has("比較を修飾する no"))
+        tips.push("この no は比較級を修飾します。名詞の数や量にかかる no books と比べてください。");
+      if (has("否定の限定詞"))
+        tips.push("名詞の前の no は、その種類のものが一つもないことを表します。no such book のように a / an は重ねません。");
       if (has("真主語"))
         tips.push("形式主語の it が主語の位置を占め、後ろの節全体が形容詞の評価対象になります。真主語の枝で、誰が何をするかを確認しましょう。");
       if (has("真目的語"))
@@ -636,7 +657,7 @@
       if (has("再帰")) tips.push("再帰代名詞はその動詞の主語と同じものを指します。");
       if (count > 1)
         tips.push(
-          "同じ英文に複数の構文木があります。候補を切り替えて、時制・数・修飾先などを比べてください。",
+          "同じ入力に複数の構文木があります。候補を切り替えて、時制・数・修飾先などを比べてください。",
         );
       if (!tips.length)
         tips.push("まず主語 S と動詞 V を探し、次に目的語 O や補語 C とどうつながるかを見てみましょう。");
@@ -657,13 +678,16 @@
       };
       if (!str) return problem("英文を入力してください", "上の例文からも試せます。");
       try {
-        const result = P.parse(str),
-          items = result[1];
-        raw.querySelector("pre").textContent = JSON.stringify(result, null, 2);
+        const fragments = /[.?!]$/.test(str) ? [] : phrases(str);
+        const phrase = fragments.length > 0;
+        const result = phrase ? null : P.parse(str);
+        const items = phrase ? fragments : result[1];
+        raw.querySelector("summary").textContent = phrase ? "Agda の句の解析結果を見る" : "Agda の ParseResult を見る";
+        raw.querySelector("pre").textContent = JSON.stringify(phrase ? items.map((x) => x.raw) : result, null, 2);
         raw.hidden = false;
-        if (result[0] === "unknown-word")
+        if (result?.[0] === "unknown-word")
           return problem("未登録の語　" + items, "語彙にない語があるので、構文を判定できませんでした。");
-        if (result[0] === "rejected") {
+        if (result?.[0] === "rejected") {
           const [, prefix, rest] = items;
           const position = rest.length ? prefix.length + 1 + " 語目付近" : "文末";
           const line = el("p", "", "s");
@@ -685,20 +709,20 @@
           );
           return;
         }
-        get("status").textContent = "構文木　" + items.length + " 件";
+        get("status").textContent = (phrase ? "句の構文木　" : "構文木　") + items.length + " 件";
         if (items.length > 1) {
-          const uses = items.map((a) => pronounReading(view(a)));
+          const uses = items.map((a) => pronounReading(phrase ? a.tree : view(a)));
           items.forEach((a, i) => {
-            const values = spellings(a).changes.map(([, full]) => full);
-            const pattern = mainPattern(a);
+            const values = phrase ? [] : spellings(a).changes.map(([, full]) => full);
+            const pattern = phrase ? "other" : mainPattern(a);
             if (pattern !== "other" && items.some((alt) => mainPattern(alt) !== pattern)) values.unshift(pattern);
             if (uses[i] && uses.some((u) => u !== uses[i])) values.unshift(uses[i]);
             const btn = el("button", "候補 " + (i + 1) + (values.length ? " · " + values.join(" / ") : ""));
-            btn.onclick = () => show(a, i, items.length);
+            btn.onclick = () => show(a, i, items.length, phrase);
             get("tabs").append(btn);
           });
         }
-        show(items[0], 0, items.length);
+        show(items[0], 0, items.length, phrase);
       } catch (err) {
         console.error(err);
         problem(
@@ -718,6 +742,18 @@
       ["SVO", "Mary persuaded John."],
       ["SVOO", "They gave Mary a book."],
       ["SVOC", "They made Mary a teacher."],
+      ["too と不定詞", "John is too young to read this book."],
+      ["形容詞と enough", "John is old enough to read this book."],
+      ["enough と空所", "The book is easy enough for Mary to read."],
+      ["数量の enough", "John has enough books to read."],
+      ["such と冠詞", "such an old book"],
+      ["so と冠詞", "so old a book"],
+      ["as と比較対象", "This is as good a book as that one."],
+      ["不可算の news", "This is such good news."],
+      ["定冠詞の前", "Both the old books are red."],
+      ["比較級と no", "Mary is no less a scientist than John."],
+      ["感嘆の句", "what a good book"],
+      ["譲歩の句", "however difficult a problem"],
       ["仮定法の were", "If I were you, I'd leave."],
       ["過去の習慣と仮定", "If Mary left, John would leave."],
       ["仮定法過去完了", "If he'd left, she'd have left."],

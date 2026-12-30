@@ -70,11 +70,31 @@ function np(label, x, c = obj, first = false, owner = "一般の人") {
     label += "・名詞句";
     parts.push(node("所有格", owner), node("名詞・単数", noun));
   }
+  if (["this-one", "that-one"].includes(tag(x))) label += "・代用表現";
+  if (tag(x) === "article-noun") {
+    const degree = x[1], words = name.split(" ");
+    label += "・名詞句";
+    if (tag(degree) === "noLessArt") parts.push(node("比較を修飾する no", words.shift()), node("比較級", words.shift()));
+    else parts.push(node("程度副詞・冠詞の前", words.shift()), node("形容詞", words.shift()));
+    parts.push(node("冠詞", words.shift()), node("名詞・単数", words.shift()));
+    if (["asArt", "noLessArt"].includes(tag(degree)))
+      parts.push(node("比較の基準", tag(degree) === "asArt" ? "as" : "than", [np("比較対象", degree.at(-1))]));
+  }
   if (["common", "relativized", "with-noun", "to-modified", "pre-modified", "post-modified"].includes(tag(x))) {
     const words = name.split(" "),
       d = tag(x[3]);
     label += "・名詞句";
-    if (!["bareMass", "barePlural"].includes(d)) {
+    if (["allThe", "bothThe", "halfThe"].includes(d)) {
+      parts.push(node("前位限定詞", words.shift()), node("冠詞", words.shift()));
+    } else if (d === "suchD") {
+      parts.push(node("前位限定詞・such", words.shift()));
+      if (tag(x[1]) === "count" && tag(x[2]) === "singular") parts.push(node("冠詞", words.shift()));
+    } else if (d === "noD" || d === "noSuchD") {
+      parts.push(node("否定の限定詞", words.shift()));
+      if (d === "noSuchD") parts.push(node("種類を表す such", words.shift()));
+    } else if (d === "enoughMass" || d === "enoughPlural") {
+      parts.push(node("数量を表す限定詞", words.shift()));
+    } else if (!["bareMass", "barePlural"].includes(d)) {
       const article = ["aD", "theD", "thePluralD"].includes(d);
       parts.push(node(article ? "冠詞" : "限定詞", words.shift()));
     }
@@ -126,8 +146,29 @@ function np(label, x, c = obj, first = false, owner = "一般の人") {
   if (tag(x) === "anticipatory-it")
     label = label === "主語 S" ? "形式主語 S（外置）" :
       label === "目的語 O" ? "形式目的語 O（外置）" : label + "（外置の it）";
-  return node(label, name, parts, "noun");
+  return node(label.replace(/^・/, "") || "名詞句", name, parts, "noun");
 }
+// Phrase entry points return lists, independently of sentence ParseResult.
+function phrases(input) {
+  const front = P["parse-front-degree"](input);
+  if (front.length) return front.map((x) => {
+    const text = M["front-degree-form"](x), words = text.split(" "), parts = [];
+    if (tag(x) === "whatArt") {
+      parts.push(node("感嘆の what", words.shift()));
+      if (tag(x[3]) === "oneCount") parts.push(node("冠詞", words.shift()));
+      if (tag(x[4]) === "modified") parts.push(node("形容詞", words.shift()));
+      parts.push(node(tag(x[1]) === "mass" ? "不可算名詞" : tag(x[2]) === "plural" ? "名詞・複数" : "名詞・単数", words.shift()));
+    } else {
+      parts.push(node("程度副詞・冠詞の前", words.shift()), node("形容詞", words.shift()),
+        node("冠詞", words.shift()), node("名詞・単数", words.shift()));
+    }
+    return { raw: x, text, tree: node(tag(x) === "howeverArt" ? "譲歩節の冒頭の句" : "感嘆表現の句", text, parts, "phrase") };
+  });
+  return P["parse-np"](input).map((x) => ({
+    raw: x, text: npText(x, sub), tree: np("", x, sub),
+  }));
+}
+
 function finite(subject, v, i, invert, first, fill = "", subjectNode = true, binder = null, options = {}) {
   const b = binder || conc(subject);
   const mood = invert ? question : decl;
@@ -363,8 +404,15 @@ function predicate(v, b, t, f, fill, subject, subjectNP = null) {
       return [node("主格補語 C・形容詞", M["adjective-form"](v[1]))];
     case "copular-np":
       return [np("主格補語 C", v[1])];
-    case "compare-to":
-      return [node("比較表現", M["comparison-form"](v[1])(v[2]), [np("比較対象", v[3])])];
+    case "compare-to": {
+      const words = M["comparison-form"](v[1])(v[2]);
+      const no = tag(v[1]) === "no-greater";
+      return [node("比較表現", words, [
+        no && node("比較を修飾する no", "no"),
+        no && node("比較級", M["greater-form"](v[2])),
+        np("比較対象", v[3]),
+      ])];
+    }
     case "passive":
     case "passive-by":
       return [
@@ -503,13 +551,20 @@ function predicate(v, b, t, f, fill, subject, subjectNP = null) {
     }
     case "tough-with":
       return [toughNode("主格補語 C", v.slice(-5), subject)];
-    case "degree-with": {
-      const [aspect, vp] = end.slice(-2);
-      const dependent =
-        tag(end) === "head-subject"
-          ? nonfinite("不定詞節", aspect, vp, b, subject)
-          : toPhrase("不定詞節", end.at(-3), aspect, vp, { gapWord: subject });
-      return [node("主格補語 C・程度構文", "too " + M["gradable-form"](v[1]), [dependent])];
+    case "degree-adjective":
+    case "degree-to": {
+      const degree = M["degree-form"](v[1])(v[2]);
+      const adj = node("形容詞", M["adjective-form"](v[2]));
+      const parts = tag(v[1]) === "tooDeg"
+        ? [node("程度副詞・形容詞の前", "too"), adj]
+        : [adj, node("程度副詞・形容詞の後", "enough")];
+      if (k === "degree-to") {
+        const [aspect, vp] = end.slice(-2);
+        parts.push(tag(end) === "head-subject"
+          ? nonfinite("不定詞節・主語を共有", aspect, vp, b, subject, { subjectNP })
+          : toPhrase("不定詞節・目的語が空所", end.at(-3), aspect, vp, { gapWord: subject }));
+      }
+      return [node("主格補語 C・程度構文", degree, parts)];
     }
     case "manner":
       return [...child(v[3]), node("様態副詞", M["adverb-form"](v[4]))];
@@ -608,6 +663,16 @@ function explain([, consumed, remaining, expectation]) {
       return "ここから主語になる名詞句を探しました。人称代名詞なら主格を使います。";
     case "object-np":
       return "ここから名詞句を探しました。人称代名詞なら目的格を使います。";
+    case "enough-position":
+      return "形容詞の程度なら old enough のように後ろへ置きます。数量なら enough books や enough water のように複数名詞・不可算名詞の前です。";
+    case "such-article":
+      return "単数の可算名詞なら such a good book のように such の後に a / an を置きます。複数形や不可算名詞なら such good books や such good news になります。";
+    case "degree-article":
+      return "この名詞句では so good a book や too difficult a problem の順です。形容詞の後に a / an と単数の可算名詞を置きます。";
+    case "standard-as":
+      return "as ＋ 形容詞 ＋ a / an ＋ 名詞に続けて、もう一つの as で比較対象を示します。";
+    case "standard-than":
+      return "no less a scientist のような表現の後で、than を使って比較対象を示します。";
     case "noun-tail":
       return "名詞句が完成していません。限定詞と名詞の単複や、a と an の使い分けを確認してください。";
     case "be-complement":
@@ -681,4 +746,4 @@ function explain([, consumed, remaining, expectation]) {
   }
 }
 
-export default { P, L, view, mainPattern, explain, spellings };
+export default { P, L, view, mainPattern, explain, spellings, phrases };

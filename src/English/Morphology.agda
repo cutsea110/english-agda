@@ -63,6 +63,9 @@ referential-concord (possessed _ n) = noun-concord singular n
 referential-concord (fixed patName) = generic
 referential-concord (fixed colorRed) = pronoun-concord itP
 referential-concord (common {n = n} _ _ x) = noun-concord n x
+referential-concord (article-noun _ x) = noun-concord singular x
+referential-concord this-one = pronoun-concord itP
+referential-concord that-one = pronoun-concord itP
 referential-concord (pre-modified {n = n} _ _ x) = noun-concord n x
 referential-concord (post-modified {n = n} _ _ x _) = noun-concord n x
 referential-concord (with-noun {n = n} _ _ x _) = noun-concord n x
@@ -103,19 +106,33 @@ adjective-form tiredA = "tired"
 adjective-form famousA = "famous"
 adjective-form easyAdj = "easy"
 adjective-form difficultAdj = "difficult"
+adjective-form youngA = "young"
+adjective-form goodA = "good"
+adjective-form valuableA = "valuable"
+adjective-form tallA = "tall"
+
+degree-form : Degree → Gradable → String
+degree-form tooDeg a = "too " ++ adjective-form a
+degree-form enoughDeg a = adjective-form a ++ " enough"
 
 adverb-form : Adverb → String
 adverb-form carefullyAdv = "carefully"
 adverb-form quicklyAdv = "quickly"
 adverb-form slowlyAdv = "slowly"
 
+greater-form : Adjective → String
+greater-form goodA = "better than"
+greater-form youngA = "younger than"
+greater-form tallA = "taller than"
+greater-form easyAdj = "easier than"
+greater-form oldA = "older than"
+greater-form happyA = "happier than"
+greater-form redA = "redder than"
+greater-form a = "more " ++ adjective-form a ++ " than"
 comparison-form : Comparison → Adjective → String
-comparison-form greater easyAdj = "easier than"
-comparison-form greater oldA = "older than"
-comparison-form greater happyA = "happier than"
-comparison-form greater redA = "redder than"
-comparison-form greater a = "more " ++ adjective-form a ++ " than"
+comparison-form greater a = greater-form a
 comparison-form equal-degree a = "as " ++ adjective-form a ++ " as"
+comparison-form no-greater a = "no " ++ greater-form a
 
 connector-form : Connector → String
 connector-form (coordinate andC) = "and"
@@ -158,6 +175,8 @@ private
   stem waterN = "water"
   stem weatherN = "weather"
   stem timeN = "time"
+  stem newsN = "news"
+  stem scientistN = "scientist"
 
   plural-form : Noun count → String
   plural-form personN = "people"
@@ -177,6 +196,14 @@ private
   modifier plain = ""
   modifier (modified a) = adjective-form a ++ " "
 
+  counted : ∀ {c n} → NounNumber c n → Noun c → String
+  counted manyCount x = plural-form x
+  counted _ x = stem x
+
+  indefinite-body : ∀ {c n} → NounNumber c n → (Noun count → String) → String → Noun c → String
+  indefinite-body oneCount art m x = art x ++ m ++ stem x
+  indefinite-body num _ m x = m ++ counted num x
+
   determined-noun : ∀ {c n} → Determiner c n → (Noun count → String) → String → Noun c → String
   determined-noun thisD art m x = "this " ++ m ++ stem x
   determined-noun thatD art m x = "that " ++ m ++ stem x
@@ -188,9 +215,33 @@ private
   determined-noun thePluralD art m x = "the " ++ m ++ plural-form x
   determined-noun barePlural art m x = m ++ plural-form x
   determined-noun bareMass art m x = m ++ stem x
+  determined-noun enoughPlural art m x = "enough " ++ m ++ plural-form x
+  determined-noun enoughMass art m x = "enough " ++ m ++ stem x
+  determined-noun bothThe art m x = "both the " ++ m ++ plural-form x
+  determined-noun (allThe n) art m x = "all the " ++ m ++ counted n x
+  determined-noun (halfThe n) art m x = "half the " ++ m ++ counted n x
+  determined-noun (noD n) art m x = "no " ++ m ++ counted n x
+  determined-noun (noSuchD n) art m x = "no such " ++ m ++ counted n x
+  determined-noun (suchD n) art m x = "such " ++ indefinite-body n art m x
 
   nominal : ∀ {c n} → Determiner c n → Modifier → Noun c → String
   nominal d m = determined-noun d (article m) (modifier m)
+
+-- With an intervening degree phrase, the article looks directly at
+-- the noun. In such/what phrases it still looks at the modifier first.
+article-body : Noun count → String
+article-body = nominal aD plain
+
+article-degree : ∀ {A} → ArticleDegree A → String
+article-degree (soArt a) = "so " ++ adjective-form a
+article-degree (tooArt a) = degree-form tooDeg a
+article-degree (asArt a _) = "as " ++ adjective-form a
+article-degree (noLessArt _) = "no less"
+
+front-degree-form : FrontDegree → String
+front-degree-form (whatArt n m x) = "what " ++ indefinite-body n (article m) (modifier m) x
+front-degree-form (howArt a x) = "how " ++ adjective-form a ++ " " ++ article-body x
+front-degree-form (howeverArt a x) = "however " ++ adjective-form a ++ " " ++ article-body x
 
 relative-form : ∀ {h} → Relativizer h → String
 relative-form whoR = "who"
@@ -370,6 +421,9 @@ np-head accusative (pro p) = Paradigm.object (paradigm p)
 np-head _ (fixed n) = fixed-form n
 np-head _ (possessed p n) = possessive-form p ++ " " ++ stem n
 np-head _ (common d m x) = nominal d m x
+np-head _ (article-noun p x) = article-degree p ++ " " ++ article-body x
+np-head _ this-one = "this one"
+np-head _ that-one = "that one"
 -- All currently licensed pre-nominal participles start with a consonant.
 np-head _ (pre-modified d p x) = determined-noun d (λ _ → "a ") (pre-form p ++ " ") x
 np-head _ (post-modified d m x _) = nominal d m x
@@ -406,9 +460,7 @@ finite-adjective-form possibleThat = clause-adjective-form possibleA
 finite-adjective-form likelyThat = raiser-form present (agr third singular) bare likelyA
 
 gradable-form : Gradable → String
-gradable-form difficultG = "difficult"
-gradable-form tiredG = "tired"
-gradable-form valuableG = "valuable"
+gradable-form = adjective-form
 
 modal-form : Tense → Modal → String
 modal-form present canM = "can"

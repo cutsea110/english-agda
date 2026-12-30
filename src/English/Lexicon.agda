@@ -158,7 +158,7 @@ data Adverb : Set where
   carefullyAdv quicklyAdv slowlyAdv : Adverb
 
 data Comparison : Set where
-  greater equal-degree : Comparison
+  greater equal-degree no-greater : Comparison
 
 data Coordinator : Set where
   andC orC butC : Coordinator
@@ -175,7 +175,7 @@ atomic-nominals : ∀ {R I M P G} → List (NounPhrase R I M P G referential)
 atomic-nominals =
   pro iP ∷ pro youSgP ∷ pro heP ∷ pro sheP ∷ pro itP ∷ pro weP ∷ pro youPlP ∷ pro theyP ∷
   pro thisP ∷ pro thatP ∷ pro theseP ∷ pro thoseP ∷
-  fixed johnName ∷ fixed maryName ∷ fixed benName ∷ fixed patName ∷ fixed tomName ∷ fixed colorRed ∷ []
+  fixed johnName ∷ fixed maryName ∷ fixed benName ∷ fixed patName ∷ fixed tomName ∷ fixed colorRed ∷ this-one ∷ that-one ∷ []
 
 personal-refs : List PersonalRef
 personal-refs = iRef ∷ youSgRef ∷ youPlRef ∷ heRef ∷ sheRef ∷ itRef ∷ weRef ∷ theyRef ∷
@@ -187,21 +187,22 @@ activity-nouns = hobbyN ∷ jobN ∷ []
 nouns : (c : Countability) → List (Noun c)
 nouns count = bookN ∷ problemN ∷ appleN ∷ computerN ∷ chairN ∷ hospitalN ∷ dentistN ∷
               personN ∷ riverN ∷ deerN ∷ throneN ∷ castleN ∷ manN ∷ telescopeN ∷
-              boyN ∷ treeN ∷ studentN ∷ teacherN ∷ penN ∷ goalN ∷ thingN ∷ officeN ∷ singerN ∷ streetN ∷ []
-nouns mass = waterN ∷ weatherN ∷ timeN ∷ []
+              boyN ∷ treeN ∷ studentN ∷ teacherN ∷ penN ∷ goalN ∷ thingN ∷ officeN ∷ singerN ∷ streetN ∷ scientistN ∷ []
+nouns mass = waterN ∷ weatherN ∷ timeN ∷ newsN ∷ []
 
 relativizers : (h : HeadClass) → List (Relativizer h)
 relativizers personal = thatR ∷ whoR ∷ []
 relativizers nonpersonal = thatR ∷ whichR ∷ []
 
 adjectives : List Adjective
-adjectives = redA ∷ oldA ∷ carefulA ∷ happyA ∷ tiredA ∷ famousA ∷ easyAdj ∷ difficultAdj ∷ []
+adjectives = redA ∷ oldA ∷ carefulA ∷ happyA ∷ tiredA ∷ famousA ∷ easyAdj ∷ difficultAdj ∷
+             youngA ∷ goodA ∷ valuableA ∷ tallA ∷ []
 
 adverbs : List Adverb
 adverbs = carefullyAdv ∷ quicklyAdv ∷ slowlyAdv ∷ []
 
 comparisons : List Comparison
-comparisons = greater ∷ equal-degree ∷ []
+comparisons = greater ∷ equal-degree ∷ no-greater ∷ []
 
 coordinators : List Coordinator
 coordinators = andC ∷ orC ∷ butC ∷ []
@@ -258,8 +259,17 @@ data ObjectRaiser : Set where
 data ObjectController : Set where
   persuadeV tellV : ObjectController
 
-data Gradable : Set where
-  difficultG tiredG valuableG : Gradable
+data Degree : Set where
+  tooDeg enoughDeg : Degree
+
+-- The adjectives in this fragment are gradable. Retain the original
+-- notation for the three examples that predate the adjective inventory.
+Gradable : Set
+Gradable = Adjective
+
+pattern difficultG = difficultAdj
+pattern tiredG = tiredA
+pattern valuableG = valuableA
 
 prep-verbs : List PrepVerb
 prep-verbs = talkToV ∷ sitOnV ∷ swimInV ∷ []
@@ -298,7 +308,7 @@ clause-adjectives = funA ∷ importantA ∷ possibleA ∷ lift-tough tough-adjec
   lift-tough (a ∷ as) = toughClause a ∷ lift-tough as
 
 gradables : List Gradable
-gradables = difficultG ∷ tiredG ∷ valuableG ∷ []
+gradables = adjectives
 
 unaryFrame : Unary → Argument
 unaryFrame leaveV = arg agent physical
@@ -325,6 +335,10 @@ adjectiveFrame tiredA = arg experiencer sentient
 adjectiveFrame famousA = arg theme any
 adjectiveFrame easyAdj = arg theme any
 adjectiveFrame difficultAdj = arg theme any
+adjectiveFrame youngA = arg theme any
+adjectiveFrame goodA = arg theme any
+adjectiveFrame valuableA = arg theme any
+adjectiveFrame tallA = arg theme physical
 
 -- Coarse restrictions on the bearer of a predicative noun. These
 -- check compatibility, not whether a person really is a teacher.
@@ -335,6 +349,7 @@ nounFrame manN = arg theme human
 nounFrame studentN = arg theme human
 nounFrame teacherN = arg theme human
 nounFrame singerN = arg theme human
+nounFrame scientistN = arg theme human
 nounFrame dentistN = arg theme human
 nounFrame deerN = arg theme animate
 nounFrame thingN = arg theme any
