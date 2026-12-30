@@ -63,6 +63,18 @@ data Nonfinite : Set where
 
 pattern gerundive a = ing-form a
 
+event-complement : ∀ {r} → EventForm r → Nonfinite
+event-complement whole = infinitive simple-aspect
+event-complement (ongoing _) = ing-form simple-ing
+
+passive-prefix : ∀ {r} → EventForm r → List String
+passive-prefix whole = "to" ∷ []
+passive-prefix (ongoing _) = []
+
+predicator-prefix : ObjectPredicator adjective-C → List String
+predicator-prefix seeAsV = "as" ∷ []
+predicator-prefix _ = []
+
 nonfinite-group : Nonfinite → Head → Group
 nonfinite-group (infinitive a) h = spell present (agr third singular) (aspect-chain h a bare)
 nonfinite-group (ing-form a) h = spell present (agr third singular) (aspect-chain h (ing-aspect a) ing)
@@ -131,6 +143,15 @@ private
   gerund-text _ (explicit-ing s a v) =
     ing-actor-text s ++ " " ++ nonfinite-text (ing-concord s) (ing-form a) v
 
+  agent-text : PassiveAgent → String
+  agent-text implicit-agent = ""
+  agent-text (by-agent y) = " by " ++ np-form accusative y
+
+  predication : Tense → Agreement → VerbForm → ObjectPredicator adjective-C →
+                NP referential → String → String
+  predication t a f v y c = predicator-form t a f v ++ " " ++ np-form accusative y ++ " " ++
+    prefix (predicator-prefix v) c
+
   predicate t a (unary v) f = unary-form t (verb-agr a) f v
   predicate t a (homeward m) f = unary-form t (verb-agr a) f (home-verb m) ++ " home"
   predicate t a (depictive v d) f = predicate t a v f ++ " " ++ secondary-form d
@@ -154,7 +175,18 @@ private
   predicate t a (to-dative v z y) f =
     transfer-form t (verb-agr a) f v ++ " " ++ np-form accusative z ++ " to " ++ np-form accusative y
   predicate t a (object-predicate v y c) f =
-    predicator-form t (verb-agr a) f v ++ " " ++ np-form accusative y ++ " " ++ adjective-form c
+    predication t (verb-agr a) f v y (adjective-form c)
+  predicate t a (object-tough v y c _ s b w) f =
+    predication t (verb-agr a) f v y (tough-form c ++ " " ++ to-text s b w)
+  predicate t a (event-object r y b v) f =
+    event-form t (verb-agr a) f r ++ " " ++ np-form accusative y ++ " " ++
+    nonfinite-text (subject-concord y) (event-complement b) v
+  predicate t a (passive-event r _ y b v) f =
+    event-form t (verb-agr a) f r ++ agent-text y ++ " " ++
+    prefix (passive-prefix b) (nonfinite-text a (event-complement b) v)
+  predicate t a (result-object r _ y v z) f =
+    event-form t (verb-agr a) f r ++ " " ++ np-form accusative y ++ " " ++
+    binary-form present (agreement y) participle v ++ agent-text z
   predicate t a (object-nominal v y z) f =
     predicator-form t (verb-agr a) f v ++ " " ++ np-form accusative y ++ " " ++ np-form accusative z
   predicate t a (object-gap v) f = binary-form t (verb-agr a) f v
@@ -182,6 +214,8 @@ private
   predicate t a (raise-o-with r y b v) f =
     object-raiser-form t (verb-agr a) f r ++ " " ++ np-form accusative y ++ " to " ++
     nonfinite-text (subject-concord y) (infinitive b) v
+  predicate t a (passive-ecm r y b v) f =
+    object-raiser-form t (verb-agr a) f r ++ agent-text y ++ " to " ++ nonfinite-text a (infinitive b) v
   predicate t a (control-o-with c y b v) f =
     object-controller-form t (verb-agr a) f c ++ " " ++ np-form accusative y ++ " to " ++
     nonfinite-text (subject-concord y) (infinitive b) v

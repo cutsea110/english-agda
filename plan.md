@@ -157,7 +157,7 @@ Raising・Control の不定詞48件、動名詞6件の計246件で綴りと解�
 | 14 追加（完了） | [主語を説明する二次述語](README.md#主語を説明する二次述語) | *She came home a famous singer.* / *Tom left his office tired.* | 移動の際の主語の状態・身分を表す付加詞、目的格補語との区別 |
 | 14.5（完了） | [短縮形](README.md#短縮形を展開する) | *I'll read this book.* / *I've read this book.* / *He's reading a book.* | 主語と助動詞の短縮、*'s* の *is / has* の判別、否定短縮形、元の綴りと展開形の表示 |
 | 15（完了） | [分詞構文と独立分詞構文](README.md#分詞構文と独立分詞構文) | *Weather permitting, we will go.* | 主節と主語を共有する場合と独自の主語を持つ場合、完了・受動の組み合わせ |
-| 16 | 知覚・使役構文、判断を表す目的格補語と [ECM](#第16段階で点検する-ecm例外的格付与) | *I saw him cross the street.* / *They make Mary see it.* / *Mary finds the book easy.* | 述語による原形・分詞・to 不定詞の選択、目的格、受動化に伴う形の変化、判断を表す *find O C* と *see O as C* |
+| 16（完了） | [知覚・使役構文](README.md#知覚と使役の目的格補語)、[判断を表す目的格補語](README.md#判断を表す-find-と-see-as)と [ECM](README.md#ecm-と定形補文) | *I saw him cross the street.* / *They make Mary see it.* / *Mary finds the book easy.* | 述語による原形・分詞・to 不定詞の選択、目的格、受動化に伴う形の変化、判断を表す *find O C* と *see O as C* |
 | 17 | 形式主語と形式目的語 | *I found it difficult to leave.* | 天候・指示・外置の *it* の区別、外置される節と補語の関係 |
 | 17.5 | 法助動詞と準助動詞 | *Mary should have left.* | 語形と時の解釈、義務・推量・許可などの読み、否定の作用域 |
 | 18 | 仮定法と条件文 | *If I were you, I would leave.* | 条件節と帰結節の時制・法助動詞の組み合わせ、過去と反実仮想の読み |
@@ -246,22 +246,24 @@ Raising・Control の不定詞48件、動名詞6件の計246件で綴りと解�
 - 分詞節の否定と完了を意味表示に残し、前置と後置で解釈が一致することを証明した。時・理由・条件の区別、*with* を伴う独立構文や文中への挿入は今後の課題とする。
 - ビューアでは分詞の5形に主語の共有・独立、肯定・否定、前置・後置を組み合わせた40件を検査した。Agda 両版でコンパイル失敗例は51件になった。
 
-### 第16段階で確認する使役の対比例
+### 16. 知覚と使役の補語を選ぶ（完了）
 
-*They make Mary happy.* は形容詞補語、*They make Mary see it.* は原形不定詞を取る。後者では Mary が *see* の主語、*it* が目的語になる。
-*They make Mary see.* を扱うときは「分かる」など目的語を明示しない *see* の語義を検討する。*Mary sees it.* と *Mary sees.* も比べて、使役の構文と下位動詞の目的語の要否を独立に検査する。
+- *I saw him cross the street.* と *I saw him crossing the street.* を比較した。受動形で原形は *to cross* に変わり、現在分詞は *crossing* のまま残る。*I saw the boy reading a book.* は補語の SVOC と後置修飾の SVO の両方を返す。
+- *see / hear / make / let / have* について、分詞補語と受動化の可否を語義ごとに指定した。*I had it fixed by John.* で *it* が修理の対象、John が動作主になることも検査した。
+- *They make Mary happy.* は形容詞補語、*They make Mary see it.* は原形不定詞を取る。*Mary sees.* と *They make Mary see.* のために「分かる」という自動詞の語義を加えた。*Which book did they make Mary read?* と *Which book was Mary made to read?* の目的語の空所も検査した。
 
-### 第16段階で確認する判断の表現
+### 第16段階の判断の表現（完了）
 
-- *The book is easy.* と *Mary finds the book easy.* で、単独の形容詞 *easy* が主格補語にも目的格補語にもなることを確認する。後者では Mary が判断する人、the book が評価の対象になる。
-- *Mary saw the book.* の「見た」と *Mary saw the book as easy.* の「簡単だとみなした」を別の語義として扱う。判断の読みで *find* は形容詞を直接取り、*see* は *as* を伴う。*Mary saw the book easy.* をこの読みで受理しないことも検査する。
+- *The book is easy.* と *Mary finds the book easy.* で、単独の形容詞 *easy* が主格補語にも目的格補語にもなることを確認した。後者では Mary が判断する人、the book が評価の対象になる。
+- *Mary saw the book.* の「見た」と *Mary saw the book as easy.* の「簡単だとみなした」を別の語義として扱う。判断の読みで *find* は形容詞を直接取り、*see* は *as* を伴う。*Mary saw the book easy.* では *as* が必要な箇所を示す。
 - *Mary finds the book easy to read.* では *the book* が *read* の目的語の空所に対応する。第17段階で *Mary finds it easy to read the book.* と比べて、形式目的語の *it* と *the book* の位置を区別する。
 
-### 第16段階で点検する ECM（例外的格付与）
+### 第16段階の ECM（例外的格付与、完了）
 
-- *I believe him to be a teacher.* と *I believe him to have read the book.* は既存の Object Raising で解析できる。*him* は目的格を取り、意味上は下位の述語の主語になる。*he* に替えた場合の拒否と診断も検査する。
-- *Mary believes there to be a problem.* と *Mary expects it to rain.* で、上位動詞が下位主語に独自の意味役割を与えないことを確かめる。目的語に役割を与える *persuade* と比べる。
-- 受動の *He is believed to be a teacher.* と *He is believed to have read the book.* を加え、主格と主節の一致、下位の意味役割の保存を検査する。定形補文の *I believe (that) he is a teacher.* も別のフレームとして扱い、主語の格を比べる。
+- *I believe him to be a teacher.* と *I believe him to have read the book.* は既存の Object Raising で解析できる。*him* は目的格を取り、意味上は下位の述語の主語になる。*he* に替えた場合の拒否と診断も検査した。
+- *Mary believes there to be a problem.* と *Mary expects it to rain.* で、上位動詞が下位主語に独自の意味役割を与えないことを確かめた。目的語に役割を与える *persuade* と区別した。
+- 受動の *He is believed to be a teacher.* と *He is believed to have read the book.* を加え、主格と主節の一致、下位の意味役割の保存を検査した。定形補文の *I believe (that) he is a teacher.* は別のフレームとして扱い、主語の格を比べた。
+- [Positive.agda](test/Positive.agda) の `ecm-voice` と `event-voice` で、上位の主語を *by* 句に移した受動文との意味表示の一致を証明した。ビューアでは5動詞を8つの環境で検査した。コンパイル失敗例は56件になった。
 
 ### 第17段階で確認する形式主語と形容詞の補文
 
@@ -275,6 +277,11 @@ Raising・Control の不定詞48件、動名詞6件の計246件で綴りと解�
 - *must / shall / should* を加え、*Should Mary leave?* と *Does Mary have to leave?* で倒置と *do* の要否を比べる。*ought to / have to / be able to* や *need / dare* の助動詞用法と一般動詞用法も確認する。
 - *must leave / must have left / should have left* で、義務・推量・後悔などの読みと、完了が表す時の関係を調べる。語形だけで意味を一つに決められない場合は候補を残す。
 - *must not leave* の禁止と *need not leave / do not have to leave* の不要を比べる。第14.5段階の短縮形、第18段階の仮定法、第23段階の話法と組み合わせる。
+
+### 第18段階で確認する短縮形 *'d*
+
+- *I'd left.* は *I had left.*（過去完了）、*I'd leave.* は *I would leave.*（法助動詞＋原形）に展開する。*I'd have left.* の *would have* も完了と組み合わせて検査する。
+- *I'd read the book.* は *I had read the book.* と *I would read the book.* の両方を返す。*read* は過去分詞と原形が同じ綴りで発音が異なる。ビューアで2つの構文木と展開形を切り替え、`I'd` と `I’d` の元の綴りも復元する。
 
 ### 18.5. 程度表現と冠詞の位置
 

@@ -12,6 +12,9 @@
 | *Weather permitting, we will go.* | [独立分詞構文](#分詞構文と独立分詞構文)。*permitting* の主語は *weather*、*will go* の主語は *we* |
 | *Tom left his office tired.* | [二次述語](#主語を説明する二次述語)の *tired* が、その場を離れたときの Tom の状態を表す |
 | *He's read this book.* | [短縮形](#短縮形を展開する)の *'s* はこの文では *has*。*He's left.* では *is* と *has* の両方が残る |
+| *I saw the boy reading a book.* | [知覚動詞](#知覚と使役の目的格補語)の補語にする SVOC と、*boy* を修飾する SVO を切り替えられる |
+| *Mary finds the book easy to read.* | [判断の対象](#判断を表す-find-と-see-as)の *the book* が *read* の目的語に対応する |
+| *I believe him to be a teacher.* | [ECM](#ecm-と定形補文) では不定詞の意味上の主語に目的格の *him* を使う |
 | *John is easy to persuade.* | [Tough 構文](#主語要求と空所)で John は説得される側になる |
 | *Which book did Mary read?* | 直接疑問文では *did* が Mary の前に出る |
 | *Does John know which book Mary read?* | [間接疑問文](#間接疑問文)を含むときは主節だけが倒置する |
@@ -43,7 +46,7 @@ Agda が PATH にあれば、以下のコマンドを直接実行できます。
 | コマンド | 内容 |
 |---|---|
 | `make` または `make build` | `test/Positive.agda` と依存するモジュールを `--safe` で型検査 |
-| `make test` | ビルドと51件の失敗例の検査をまとめて実行 |
+| `make test` | ビルドと56件の失敗例の検査をまとめて実行 |
 | `make viewer` | ブラウザで開ける `_build/tree-demo.html` を生成 |
 | `make test-viewer` | ビューアを生成し、構文木の表示と名詞句の位置を検査 |
 | `make clean` | ビューアの生成物と各バージョンの Agda のキャッシュを含む `_build/` を削除 |
@@ -300,10 +303,61 @@ SVC と SVOC の補語には形容詞と名詞句を、SVC では[不定詞節](
 名詞句では *John is a student.* と *John is a book.* の両方を解析し、後者を `nounFrame` の有生性の制限で除きます。
 これは粗い意味分類です。実際に John が学生かどうかや、名前と人物が一致するかは判定しません。
 
-ここでの *make* は状態や身分を変える語義に限り、*keep* には形容詞、*call* には *They call him Ben.* のような名詞句の補語を登録しています。
+*make* は状態や身分を変える用法のほかに、下で説明する使役の原形不定詞も取ります。*keep* には形容詞、*call* には *They call him Ben.* のような名詞句の補語を登録しています。
 補語の代名詞には口語の *It is me.* のような目的格を採用しました。主語と動詞の一致、名詞句内の数を検査します。
 *They are a problem.* のような例もあるため、主語と名詞句補語の数を一律に一致させる規則は置いていません。
 そのため *These are a book.* のように通常の読みでは不自然な例にも木ができます。
+
+### 知覚と使役の目的格補語
+
+*I saw him cross the street.* の *cross* の主語は *him* が指す人です。*he crosses* の形をそのまま入れると解析できません。
+ビューアで「知覚・原形」と「知覚・現在分詞」を切り替えると、同じ人と動作をどう捉えるかを比べられます。
+
+| 能動 | 受動 | 補語の読み |
+|---|---|---|
+| *I saw him cross the street.* | *He was seen to cross the street.* | 横断をひとまとまりの出来事として見る |
+| *I saw him crossing the street.* | *He was seen crossing the street.* | 横断しているところを見る |
+| *I heard her sing.* | *She was heard to sing.* | 歌うのを聞く |
+| *They make Mary see it.* | *Mary is made to see it.* | Mary にそれを見させる |
+
+原形不定詞は主節の受動化に伴って *to* 不定詞に変わり、現在分詞は残ります。表の受動文では見た人や聞いた人を省いています。
+*He was seen by me to cross the street.* のように *by* 句で明示すると、[テスト](test/Positive.agda) の `event-voice` が能動と受動で意味表示が一致することを示します。
+
+- **補語の選択**　[語彙](src/English/Lexicon.agda)の `eventFrame` で各語義の主語の選択制限、分詞補語の可否、受動化の可否を指定します。*see / hear / make / let / have* は原形を取り、このうち *see / hear / have* には現在分詞と受動の過去分詞も許しています。*I had it fixed by John.* で修理した人は John、修理された対象は *it* です。
+- **目的語の要否**　*They make Mary see.* は「メアリーに分からせる」という読みで解析できます。下位の *see* に、*Mary sees.* のように目的語を明示しない「分かる」の語義を登録しています。*They make Mary read.* は、この断片の *read* が目的語を要求するため解析できません。*Which book did they make Mary read?* なら疑問句が空所を埋めます。
+- **二つの構文木**　*I saw the boy reading a book.* で **SVOC** を選ぶと、少年が読んでいるところを見たという読みになります。**SVO** を選ぶと *the boy reading a book* が一つの名詞句になり、分詞がどの少年かを説明します。*I had the chair fixed.* でも使役の読みと、修理された椅子を持っていたという読みが残ります。
+- **断片での仮定**　知覚・使役では上位の述語が出来事を取り、目的格の名詞句が下位の主語要求を満たす分析を採りました。*I heard it raining.* の天候の *it* も扱えます。現在分詞の読みは `aspectual progressive` で近似し、話者が出来事の完了まで知覚したかは判定しません。*let / have* の使役の受動、*make oneself understood* のような結果を表す過去分詞は対象外です。
+
+*Which book has she read?* の *she* を *her* に替えると、現在完了の読みは失われます。ただし、*has* を使役、*her* を *read* の受動の主語と取る主語疑問文の木が1件残ります。
+この読みでは本が使役者になるので `Literal` を満たしません。*Which book did her read?* には構文木もありません。綴りだけからの解析と自然な読みの違いが分かる例です。
+
+### 判断を表す find と see as
+
+| 英文 | 判断する人 | 評価の対象 |
+|---|---|---|
+| *The book is easy.* | 文に明示されない | 主語の *the book* |
+| *Mary finds the book easy.* | Mary | 目的語の *the book* |
+| *Mary saw the book as easy.* | Mary | *as* の前の *the book* |
+
+「〜とみなす」の *see* は *as* を伴います。*Mary saw the book.* は本を見たという SVO です。
+*Mary finds the book easy for John to read.* の場合、判断するのは Mary、読むのは John で、読まれる対象は *the book* です。
+[通常の Tough 構文](#tough-構文で見る人を明示する)と同じ空所を目的語で埋めるため、末尾に *it* を加えると解析できません。
+形式目的語を使う *Mary finds it easy to read the book.* は第17段階の対象です。
+
+### ECM と定形補文
+
+| 英文 | 下位の主語と格 |
+|---|---|
+| *I believe him to be a teacher.* | 不定詞の主語が目的格 *him* |
+| *He is believed to be a teacher.* | 主節の主語が主格 *He* |
+| *I believe that he is a teacher.* | 定形節内で主格 *he* |
+| *I believe he is a teacher.* | *that* を省いても主格 *he* |
+
+例外的格付与（ECM）の対比を、この断片では [Object Raising](#主語要求と空所) で扱います。五文型の表示は能動の ECM を SVOC とし、意味表示では *believe* が *him* に独自の役割を与えません。
+*There is believed to be a problem.* の *there* も下位の存在文の主語要求を満たします。受動は他の受動文と同様、構文木に受動の枝を表示し、五文型の分類は保留します。
+
+*He is believed by Mary to have read the book.* では信じる人が Mary、本を読んだ人が *He* です。
+`ecm-voice` は *by* 句に元の主語を置いた場合の意味表示の一致を示します。この断片で上位動詞の動作主を明示する場合、*by* 句を下位の補語の前に置きます。
 
 ### show と explain の違い
 
@@ -393,7 +447,7 @@ negative-text = refl
 
 | 形 | この断片での語義 | 例 |
 |---|---|---|
-| `finite-that` | *think*, *say*, *know* | Mary thinks that John reads this book. |
+| `finite-that` | *think*, *say*, *know*, *believe* | Mary thinks that John reads this book. |
 | `finite-question` | *wonder*, *know* | I wonder whether he will come. |
 | `to-infinitive` | *want*, *try*（試みる）, *eager*, *ready* | John wants to read this book. |
 | `gerund` | *enjoy*, *try*（試しに行う） | John enjoys reading this book. |
@@ -745,7 +799,7 @@ no-double-inversion = refl
 
 ここで省略するのは平叙補文を導く接続詞です。*John knows Mary read this book.* のように空所がない場合も省略できます。
 `declarative-clause` は接続詞があれば `thatC`、なければ `zeroC` を記録します。`that-clause` は `thatC` を使う略記です。
-対象は登録済みの *think / say / know* の動詞補文です。*The book John knows Mary read is old.* では、
+対象は登録済みの *think / say / know / believe* の動詞補文です。*The book John knows Mary read is old.* では、
 *book* の後ろの関係詞と *knows* の後ろの接続詞が両方省略されています。
 
 ここでは *wonder* を疑問を抱く語義、*think* を平叙の *that* 節を取る語義に限っています。

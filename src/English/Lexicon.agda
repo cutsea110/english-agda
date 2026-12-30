@@ -7,7 +7,7 @@ open import English.Nominal public
 -- Lexical classes encode syntactic subcategorization; semantic frames are
 -- separate from those classes. Adding a word typically extends a class.
 data Unary : Set where
-  leaveV arriveV comeV goV sleepV runV fallV liveV learnV permitV favoriteColorV : Unary
+  leaveV arriveV comeV goV sleepV runV fallV liveV learnV permitV understandV singV favoriteColorV : Unary
 
 -- Purpose adjuncts initially attach to motion verbs. A controller
 -- selecting an infinitive has a different lexical frame.
@@ -51,7 +51,7 @@ data Transfer : DativeFrame → Set where
   explainV : Transfer to-only
 
 data Binary : Set where
-  mentionV readV examineV fixV writeV breakV thankV eatV seeV persuadeNPV leavePlaceV : Binary
+  mentionV readV examineV fixV writeV breakV thankV eatV seeV hearV crossV persuadeNPV leavePlaceV : Binary
   transfer : ∀ {f} → Transfer f → Binary
 
 -- The -en form in "a fallen tree" is intransitive. It does not
@@ -73,12 +73,38 @@ pre-participles = sleepingP ∷ runningP ∷ brokenP ∷ writtenP ∷ fallenP �
 -- The result complement is selected by the verb, independently of the
 -- case and semantic role of the preceding object.
 data ComplementCategory : Set where
-  adjective-C noun-C infinitive-C gerund-C : ComplementCategory
+  adjective-C noun-C infinitive-C gerund-C bare-C participle-C : ComplementCategory
 
 data ObjectPredicator : ComplementCategory → Set where
   makeV : ∀ {c} → ObjectPredicator c
-  keepV : ObjectPredicator adjective-C
+  keepV findV seeAsV : ObjectPredicator adjective-C
   callV : ObjectPredicator noun-C
+
+-- The bare infinitive describes the whole event. The lexical entry
+-- also determines whether participles and a matrix passive are available.
+data EventVerb : Set where
+  seeEvent hearEvent makeEvent letEvent haveEvent : EventVerb
+
+record EventFrame : Set where
+  constructor event-frame
+  field
+    initiator : Argument
+    takes-parts passivizes : Bool
+open EventFrame public
+
+eventFrame : EventVerb → EventFrame
+eventFrame seeEvent  = event-frame (arg experiencer sentient) true true
+eventFrame hearEvent = event-frame (arg experiencer sentient) true true
+eventFrame makeEvent = event-frame (arg stimulus any) false true
+eventFrame letEvent  = event-frame (arg agent sentient) false false
+eventFrame haveEvent = event-frame (arg agent sentient) true false
+
+event-verbs : List EventVerb
+event-verbs = seeEvent ∷ hearEvent ∷ makeEvent ∷ letEvent ∷ haveEvent ∷ []
+
+data EventForm (r : EventVerb) : Set where
+  whole : EventForm r
+  ongoing : takes-parts (eventFrame r) ≡ true → EventForm r
 
 -- Secondary predicates have no overt subject of their own. The
 -- initial AP inventory licenses temporary states, not manner readings.
@@ -131,7 +157,7 @@ activity-nouns = hobbyN ∷ jobN ∷ []
 nouns : (c : Countability) → List (Noun c)
 nouns count = bookN ∷ problemN ∷ appleN ∷ computerN ∷ chairN ∷ hospitalN ∷ dentistN ∷
               personN ∷ riverN ∷ deerN ∷ throneN ∷ castleN ∷ manN ∷ telescopeN ∷
-              boyN ∷ treeN ∷ studentN ∷ teacherN ∷ penN ∷ goalN ∷ thingN ∷ officeN ∷ singerN ∷ []
+              boyN ∷ treeN ∷ studentN ∷ teacherN ∷ penN ∷ goalN ∷ thingN ∷ officeN ∷ singerN ∷ streetN ∷ []
 nouns mass = waterN ∷ weatherN ∷ timeN ∷ []
 
 relativizers : (h : HeadClass) → List (Relativizer h)
@@ -139,7 +165,7 @@ relativizers personal = thatR ∷ whoR ∷ []
 relativizers nonpersonal = thatR ∷ whichR ∷ []
 
 adjectives : List Adjective
-adjectives = redA ∷ oldA ∷ carefulA ∷ happyA ∷ tiredA ∷ famousA ∷ []
+adjectives = redA ∷ oldA ∷ carefulA ∷ happyA ∷ tiredA ∷ famousA ∷ easyAdj ∷ difficultAdj ∷ []
 
 adverbs : List Adverb
 adverbs = carefullyAdv ∷ quicklyAdv ∷ slowlyAdv ∷ []
@@ -154,21 +180,23 @@ subordinators : List Subordinator
 subordinators = becauseC ∷ whenC ∷ ifC ∷ []
 
 intransitives fixed-complements : List Unary
-intransitives = leaveV ∷ arriveV ∷ comeV ∷ goV ∷ sleepV ∷ runV ∷ fallV ∷ liveV ∷ learnV ∷ permitV ∷ []
+intransitives = leaveV ∷ arriveV ∷ comeV ∷ goV ∷ sleepV ∷ runV ∷ fallV ∷ liveV ∷ learnV ∷ permitV ∷ understandV ∷ singV ∷ []
 fixed-complements = favoriteColorV ∷ []
 
 binary-lexicon : List Binary
-binary-lexicon = mentionV ∷ readV ∷ examineV ∷ fixV ∷ writeV ∷ breakV ∷ thankV ∷ eatV ∷ seeV ∷ persuadeNPV ∷ leavePlaceV ∷ []
+binary-lexicon = mentionV ∷ readV ∷ examineV ∷ fixV ∷ writeV ∷ breakV ∷ thankV ∷ eatV ∷ seeV ∷ hearV ∷ crossV ∷ persuadeNPV ∷ leavePlaceV ∷ []
 
 transfers : (f : DativeFrame) → List (Transfer f)
 transfers alternating = showV ∷ giveV ∷ []
 transfers to-only = explainV ∷ []
 
 object-predicators : (c : ComplementCategory) → List (ObjectPredicator c)
-object-predicators adjective-C = makeV ∷ keepV ∷ []
+object-predicators adjective-C = makeV ∷ keepV ∷ findV ∷ seeAsV ∷ []
 object-predicators noun-C = makeV ∷ callV ∷ []
 object-predicators infinitive-C = []
 object-predicators gerund-C = []
+object-predicators bare-C = []
+object-predicators participle-C = []
 
 data PrepVerb : Set where
   talkToV sitOnV swimInV : PrepVerb
@@ -181,7 +209,7 @@ data ComplementForm : Set where
   finite-that finite-question to-infinitive gerund : ComplementForm
 
 data ComplementPredicate : ComplementForm → Set where
-  thinkV sayV know-thatV : ComplementPredicate finite-that
+  thinkV sayV know-thatV believe-thatV : ComplementPredicate finite-that
   wonderV knowV : ComplementPredicate finite-question
   tryV wantV eagerA readyA : ComplementPredicate to-infinitive
   enjoyV mindV try-ingV : ComplementPredicate gerund
@@ -210,7 +238,7 @@ prep-verbs : List PrepVerb
 prep-verbs = talkToV ∷ sitOnV ∷ swimInV ∷ []
 
 that-verbs : List (ComplementPredicate finite-that)
-that-verbs = thinkV ∷ sayV ∷ know-thatV ∷ []
+that-verbs = thinkV ∷ sayV ∷ know-thatV ∷ believe-thatV ∷ []
 
 question-verbs : List (ComplementPredicate finite-question)
 question-verbs = wonderV ∷ knowV ∷ []
@@ -245,6 +273,8 @@ unaryFrame comeV = arg theme physical
 unaryFrame goV = arg agent physical
 unaryFrame liveV = arg experiencer animate
 unaryFrame learnV = arg experiencer sentient
+unaryFrame singV = arg agent animate
+unaryFrame understandV = arg experiencer sentient
 -- Intransitive permit as in "if time permits".
 unaryFrame permitV = arg theme any
 unaryFrame runV = arg agent animate
@@ -259,6 +289,8 @@ adjectiveFrame carefulA = arg experiencer sentient
 adjectiveFrame happyA = arg experiencer sentient
 adjectiveFrame tiredA = arg experiencer sentient
 adjectiveFrame famousA = arg theme any
+adjectiveFrame easyAdj = arg theme any
+adjectiveFrame difficultAdj = arg theme any
 
 -- Coarse restrictions on the bearer of a predicative noun. These
 -- check compatibility, not whether a person really is a teacher.
@@ -286,6 +318,8 @@ binaryFrame fixV = arg agent sentient , arg patient physical
 binaryFrame thankV = arg experiencer human , arg recipient animate
 binaryFrame eatV = arg agent animate , arg theme edible
 binaryFrame seeV = arg experiencer sentient , arg stimulus physical
+binaryFrame hearV = arg experiencer sentient , arg stimulus physical
+binaryFrame crossV = arg agent physical , arg location physical
 binaryFrame persuadeNPV = arg agent sentient , arg patient sentient
 binaryFrame (transfer showV) = arg agent sentient , arg theme any
 binaryFrame (transfer giveV) = arg agent sentient , arg theme any
@@ -296,6 +330,8 @@ recipientFrame _ = arg recipient sentient
 
 objectPredicateFrame : ∀ {c} → ObjectPredicator c → Argument × Argument
 objectPredicateFrame makeV = arg stimulus any , arg patient any
+objectPredicateFrame findV = arg experiencer sentient , arg theme any
+objectPredicateFrame seeAsV = objectPredicateFrame findV
 objectPredicateFrame keepV = arg agent sentient , arg patient any
 objectPredicateFrame callV = arg agent sentient , arg theme any
 
@@ -312,6 +348,7 @@ possessionFrame : Argument × Argument
 possessionFrame = arg possessor animate , arg theme physical
 
 complementFrame : ∀ {f} → ComplementPredicate f → Argument
+complementFrame believe-thatV = arg experiencer sentient
 complementFrame thinkV = arg experiencer sentient
 complementFrame sayV = arg agent sentient
 complementFrame know-thatV = arg experiencer sentient

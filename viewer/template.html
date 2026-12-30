@@ -432,7 +432,7 @@
         SVC: "補語 C が主語 S の性質や正体を表します。",
         SVO: "動詞 V の目的語 O を探しましょう。節全体が O になることもあります。",
         SVOO: "最初の目的語 O₁ は受け手、次の O₂ は渡したり見せたりするものです。",
-        SVOC: "補語 C が説明するのは目的語 O です。O と C の関係を be 動詞で結んでみましょう。",
+        SVOC: "目的語 O と補語 C を一緒に見ましょう。C が動詞の形なら、O がその動詞の意味上の主語になります。",
       }[mainPattern(a)];
       if (changes.some(([, full]) => full.includes("… not")))
         tips.push("否定疑問文で短縮を解くと、主語全体が助動詞と not の間に入ります。");
@@ -476,7 +476,23 @@
         tips.push("分詞の前の not は分詞節の内容を否定します。主節の肯定・否定は別に確認しましょう。");
       if (has("完了分詞・後置修飾"))
         tips.push("having に続く過去分詞は、基準となる時点より前の出来事を表します。この後置修飾は硬い表現で、関係節を使う方が自然なこともあります。");
-      if (has("Tough 構文"))
+      if (has("動詞 V・判断"))
+        tips.push("判断を下すのは主語 S、評価されるのは目的語 O です。find は形容詞を直接取り、see は as を挟みます。");
+      if (has("目的格補語 C・原形不定詞"))
+        tips.push("能動の使役・知覚動詞に続く原形不定詞には to が付きません。目的語が三人称単数でも原形を使います。");
+      if (has("動詞 V・知覚") && has("目的格補語 C・現在分詞"))
+        tips.push("現在分詞は進行中の場面に注目する読みです。同じ場所に原形を置くと、出来事をひとまとまりとして捉えます。");
+      if (has("目的格補語 C・過去分詞"))
+        tips.push("この過去分詞は受動の関係を表します。目的語は下位の動作を受ける側です。");
+      if (has("受動・知覚") || has("受動・使役"))
+        tips.push("make・see・hear を受動形にすると、能動形での原形不定詞に to が付きます。知覚動詞の現在分詞はそのままです。");
+      if (has("目的格補語 C・ECM"))
+        tips.push("目的語繰り上げ（ECM）では、to 不定詞の主語が目的格になります。that 節にすると主格になります。");
+      if (has("受動・ECM"))
+        tips.push("能動形で目的格だった語が主節の主語になります。下位の不定詞での役割は変わりません。");
+      if (has("目的格補語 C・Tough 構文"))
+        tips.push("不定詞の中の空所に対応するのは、判断の対象である目的語 O です。");
+      if (has("主格補語 C・Tough 構文"))
         tips.push(
           "Tough 構文の主語 S は、不定詞の中の動詞や前置詞の目的語に対応します。矢印で示した空所に戻してみましょう。",
         );
@@ -559,6 +575,8 @@
         if (items.length > 1)
           items.forEach((a, i) => {
             const values = spellings(a).changes.map(([, full]) => full);
+            const pattern = mainPattern(a);
+            if (pattern !== "other" && items.some((alt) => mainPattern(alt) !== pattern)) values.unshift(pattern);
             const btn = el("button", "候補 " + (i + 1) + (values.length ? " · " + values.join(" / ") : ""));
             btn.onclick = () => show(a, i, items.length);
             get("tabs").append(btn);
@@ -583,6 +601,17 @@
       ["SVO", "Mary persuaded John."],
       ["SVOO", "They gave Mary a book."],
       ["SVOC", "They made Mary a teacher."],
+      ["知覚・原形", "I saw him cross the street."],
+      ["知覚・現在分詞", "I saw him crossing the street."],
+      ["補語と名詞修飾", "I saw the boy reading a book."],
+      ["使役・原形", "They make Mary see it."],
+      ["使役・受動", "Mary is made to see it."],
+      ["使役・過去分詞", "I had it fixed by John."],
+      ["判断・find", "Mary finds the book easy to read."],
+      ["判断・see as", "Mary saw the book as easy."],
+      ["ECM・目的格", "I believe him to be a teacher."],
+      ["ECM・受動", "He is believed to have read the book."],
+      ["定形節・主格", "I believe that he is a teacher."],
       ["Tough 構文", "John is easy to persuade."],
       ["Tough と for", "John is difficult for Mary to see."],
       ["コントロール", "Mary persuaded John to leave."],

@@ -20,14 +20,14 @@
 | SVOO の O₁ | 可・目的格 | 可・受け手 | — | 別・to 与格 | — | — | — | — |
 | SVOO の O₂ | 可・目的格 | 可・対象 | — | — | 未 | 未 | 未 | — |
 | SVOC の O | 可・目的格 | 可 | — | — | 未 | 別・Raising / Control | 未 | — |
-| SVOC の C | 可・命名など | 可・身分など | 可・状態 | 未 | 未 | 別・Raising / Control | — | 未（16） |
+| SVOC の C | 可・命名など | 可・身分など | 可・状態や判断 | 別・*see O as C* | 未 | 可・ECM | — | 可・知覚と使役 |
 
 - **V の選択**　SV の *sleep*、SVC の *be*、SVO の *persuade*、SVOO の *give*、SVOC の *make* などを登録しています。
   *give Mary a book* と *make Mary a teacher* は語順が同じでも、動詞が選ぶ枠によって O₂ と C に分かれます。*become* など他の連結動詞は未登録です。
 - **位置を変えた検査**　`make test-viewer` は分詞の前置・後置修飾を含む[名詞句16種類](viewer/test.mjs)を SV・SVC の S、SVO の O、SVOO の O₁・O₂、SVOC の O、SVC・SVOC の C に入れます。
   計128件で文型、元の名詞句の復元、再生成した綴りを照合します。意味的に奇妙な組み合わせも含む統語の検査です。
 - **分類の限界**　[文型の表示](src/English/Patterns.agda)では平叙・疑問・動名詞の補文と *want / try* の不定詞補文を O として表示し、*give a book to Mary* は SVO に受け手の句が続くと分析します。
-  Raising、目的語 Control、受動、前置詞を選ぶ動詞などは個別の構造を表示します。*it* と *there* の非指示用法は主語要求が合う位置に限られます。
+  目的語繰り上げの ECM は SVOC とします。主語繰り上げ、目的語 Control、受動、前置詞を選ぶ動詞などは個別の構造を表示します。*it* と *there* の非指示用法は主語要求が合う位置に限られます。
   名詞を修飾する不定詞、目的を示す不定詞は下の[補文と依存関係](#補文と依存関係)を参照してください。
 
 ## 基本文と動詞句
@@ -46,6 +46,10 @@
 | 疑問・否定・相・態 | `ClauseForm` / `passive-by` | `reading-negative` / `passive-question` | 往復 | `no-finite-after-do` / `no-past-after-passive` | `negative-content` / `passive-roles` |
 | [主語と助動詞の短縮](README.md#短縮形を展開する) | `written` / `attach-aux` | `short-will` / `short-have` / `short-has` | `ShortPair` で両表記を往復。曖昧性は `two-expansions`、所有格は `curly-owner` | `no-short-agreement` / `short-modal-detail` / `short-perfect-detail` | `left-meanings` / `same-contraction-content` / `short-odd-literal` |
 | 否定の短縮と倒置 | `contract-not` / `inverted-negative` | `short-negative` / `short-cannot` | `inverted-do` / `inverted-cannot` / `wh-negative-contraction` / `first-person-inversion` | `no-first-person-arent` / `no-double-not` | `same-contraction-scope` |
+| [知覚動詞](README.md#知覚と使役の目的格補語) | `event-object` / `passive-event` | `see-whole` / `see-ongoing` / `seen-whole` / `seen-ongoing` | 往復。名詞修飾との曖昧性は `two-perceptions` | `no-see-to` / `no-seen-bare` / `no-perceiver-binding` | `whole-roles` / `ongoing-roles` / `event-voice` / `no-literal-perceiver` |
+| 使役動詞 | `event-object` / `result-object` | `make-understand` / `make-see-it` / `made-to-see` / `let-leave` / `have-fixed-text` | 往復。疑問文は `make-read-gap` / `made-to-read-gap` | `no-make-to` / `no-made-bare` / `no-make-ing` | `make-see-roles` / `have-fixed-roles` / `no-book-initiator` |
+| [判断の形容詞補語](README.md#判断を表す-find-と-see-as) | `object-predicate` / `object-tough` | `find-easy` / `see-as-easy` / `find-to-read` | 往復。独自の不定詞主語は `find-for-text` | `no-see-easy` / `no-find-as` / `no-find-filled` | `judgment-roles` / `find-for-roles` |
+| [ECM と定形補文](README.md#ecm-と定形補文) | `raise-o-with` / `passive-ecm` / `declarative-clause` | `ecm-teacher` / `believed-perfect` / `believe-that` / `believe-zero` | 往復。形式主語は `expected-rain` / `believed-there`、空所は `passive-ecm-gap` | `no-ecm-he` / `no-finite-him` / `no-ecm-agreement` | `ecm-voice` / `ecm-by-roles` / `believe-content` |
 | Raising・Control | `raise-s` / `control-o` など | `raised-weather-text` / `object-controller-text` | 往復 | `no-weather-control` | `raising-voice` / `control-voice-differs` |
 | Tough・Degree | `be-tough` / `be-degree` | `combined-text` / `degree-object` | 往復。修飾位置による複数候補も検査 | `no-tough-passive` | `tough-preserved` / `degree-preserved` |
 
@@ -93,11 +97,11 @@
 | 分野 | 今の範囲 | 次に検査する対比 |
 |---|---|---|
 | 関係節 | 人と人以外に分けた制限用法。目的格の関係詞を省略可能 | 複合関係詞（22）、所有格・非制限用法・前置詞の前置（26） |
-| 平叙補文 | *think / say / know* の後で接続詞 *that* を省略可能 | 直接話法と間接話法の対応（23）、名詞の内容を表す同格節（25） |
+| 平叙補文 | *think / say / know / believe* の後で接続詞 *that* を省略可能 | 直接話法と間接話法の対応（23）、名詞の内容を表す同格節（25） |
 | [不定詞](README.md#不定詞の各用法) | 主語・補語・選択された補文、名詞修飾、移動の目的 | 文頭の目的句、理由・結果、否定不定詞、文脈から決まる主語 |
 | [分詞の形容詞用法](README.md#分詞による名詞修飾) | 語彙で指定した前置修飾、普通名詞に続く能動・受動・完了の分詞句 | 分詞と他の修飾語の重なり、形容詞化した分詞、非制限用法 |
 | [分詞構文](README.md#分詞構文と独立分詞構文) | 主語の共有と独立、完了・受動・否定、文頭と文末 | *with* を伴う形、文中への挿入、接続詞を残す形 |
-| 準動詞（16） | 主語・目的語・補語の動名詞、*believe / expect* の目的語繰り上げ | 知覚・使役の原形、ECM の受動、進行形の動名詞 |
+| 準動詞 | 動名詞の主語・目的語・補語、知覚・使役の原形と分詞、ECM の能動と受動 | 進行形の動名詞、*make oneself understood*、知覚・使役動詞の語義の拡充 |
 | 二次述語 | 移動時の主語を説明する形容詞と名詞句 | 目的語を説明する付加詞、結果を表す構文 |
 | [短縮形](README.md#短縮形を展開する) | *'m / 're / 's / 've / 'll* と否定短縮形。構文木ごとに展開 | *'d* の *had / would*（18）、追加の法助動詞（17.5） |
 | 形式主語・形式目的語（17） | 天候の *it* と指示代名詞の *it* | 外置した節を受ける *it* |

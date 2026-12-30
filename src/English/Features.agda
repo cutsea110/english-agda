@@ -42,7 +42,7 @@ instance
 -- generic human participant used in the examples.
 data Entity : Set where
   johnE maryE benE dentistE patE personE manE boyE studentE teacherE : Entity
-  treeE penE goalE tomE officeE singerE : Entity
+  treeE penE goalE tomE officeE singerE streetE : Entity
   problemE bookE computerE hospitalE chairE riverE redE appleE telescopeE thingE : Entity
   deerE throneE castleE waterE weatherE timeE : Entity
 
@@ -141,6 +141,7 @@ properties johnE = human-profile
 properties tomE = human-profile
 properties singerE = human-profile
 properties officeE = object-profile
+properties streetE = object-profile
 properties maryE = human-profile
 properties benE = human-profile
 properties dentistE = human-profile

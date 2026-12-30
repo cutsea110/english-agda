@@ -9,7 +9,7 @@ data Fixed : Set where
 data Noun : Countability → Set where
   bookN problemN appleN computerN chairN hospitalN dentistN personN : Noun count
   riverN deerN throneN castleN manN telescopeN studentN thingN : Noun count
-  boyN treeN teacherN penN goalN officeN singerN : Noun count
+  boyN treeN teacherN penN goalN officeN singerN streetN : Noun count
   waterN weatherN timeN : Noun mass
 
 data Determiner : Countability → Number → Set where
@@ -19,7 +19,7 @@ data Determiner : Countability → Number → Set where
   bareMass : Determiner mass singular
 
 data Adjective : Set where
-  redA oldA carefulA happyA tiredA famousA : Adjective
+  redA oldA carefulA happyA tiredA famousA easyAdj difficultAdj : Adjective
 
 data Modifier : Set where
   plain : Modifier
@@ -94,6 +94,7 @@ ref : ∀ {R I M P G} → Entity → NounPhrase R I M P G referential
 ref johnE = fixed johnName
 ref tomE = fixed tomName
 ref officeE = common theD plain officeN
+ref streetE = common theD plain streetN
 ref singerE = common aD plain singerN
 ref maryE = fixed maryName
 ref benE = fixed benName

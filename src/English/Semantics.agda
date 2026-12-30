@@ -37,7 +37,8 @@ data Proposition : Set where
   -- Order is agent, recipient, theme in either dative construction.
   three : ∀ {f} → Transfer f → Entity → Entity → Entity → Proposition
   object-property : ObjectPredicator adjective-C → Entity → Entity → Adjective → Proposition
-  object-description : ObjectPredicator noun-C → Entity → Entity → Proposition → Proposition
+  describes-object : ∀ {c} → ObjectPredicator c → Entity → Entity → Proposition → Proposition
+  event : EventVerb → Entity → Proposition → Proposition
   pp : PrepVerb → Entity → Entity → Proposition
   admission : Entity → Entity → Proposition
   raining existing-problem : Proposition
@@ -52,6 +53,9 @@ data Proposition : Set where
   oc : ObjectController → Entity → Entity → Proposition → Proposition
   difficulty : ToughAdjective → Proposition → Proposition
   excessive : Gradable → Entity → Proposition → Proposition
+
+pattern object-description v x y p = describes-object {noun-C} v x y p
+pattern object-assessment v x y p = describes-object {adjective-C} v x y p
 
 -- Preserve the force and verbal features. Do-support and word order
 -- leave no trace in the proposition.
@@ -94,8 +98,9 @@ Appropriate (three v x y z) = Appropriate (two (transfer v) x z) × Meets y (rec
 Appropriate (object-property v x y a) =
   Meets x (fst (objectPredicateFrame v)) × Meets y (snd (objectPredicateFrame v)) ×
   Appropriate (property a y)
-Appropriate (object-description v x y p) =
+Appropriate (describes-object v x y p) =
   Meets x (fst (objectPredicateFrame v)) × Meets y (snd (objectPredicateFrame v)) × Appropriate p
+Appropriate (event r x p) = Meets x (initiator (eventFrame r)) × Appropriate p
 Appropriate (pp v x y) = Meets x (fst (prepFrame v)) × Meets y (snd (prepFrame v))
 Appropriate (admission x y) = Meets x (arg patient animate) × Meets y (arg goal physical)
 Appropriate raining = ⊤
@@ -132,6 +137,7 @@ default-actor _ = personE
 -- Representatives for role and selection checks. English.Scope binds quantified NPs.
 noun-entity : ∀ {c} → Noun c → Entity
 noun-entity officeN = officeE
+noun-entity streetN = streetE
 noun-entity singerN = singerE
 noun-entity bookN = bookE
 noun-entity problemN = problemE
@@ -218,6 +224,10 @@ nonfinite-meaning a p = aspectual a p
 infinitive-meaning : Aspect → Proposition → Proposition
 infinitive-meaning = nonfinite-meaning
 
+event-meaning : ∀ {r} → EventForm r → NPMeaning referential → Proposition → Proposition
+event-meaning {r} whole x p = add-modifiers x (event r (referent x) p)
+event-meaning {r} (ongoing _) x p = add-modifiers x (event r (referent x) (aspectual progressive p))
+
 pre-meaning : Entity → PreParticiple → Proposition
 pre-meaning x p with pre-source p
 ... | active-ing v = one v x
@@ -240,6 +250,7 @@ module _ (ρ : Context) where
   body : NPMeaning referential → Dependency → Proposition
   relative-body : ∀ {h} → NPMeaning referential → Relative h → Proposition
   actor : ∀ {k} → InfinitiveSubject k → Entity → NPMeaning k
+  agent-of : PassiveAgent → NPMeaning referential
   to-meaning : ToClause → Proposition
   gerund-meaning : Entity → Gerund → Proposition
   modifier-meaning : NPMeaning referential → ToModifier → Entity → Proposition
@@ -273,6 +284,9 @@ module _ (ρ : Context) where
 
   actor implicit-subject x = ordinary x
   actor (for-subject y) _ = denote y
+
+  agent-of implicit-agent = ordinary personE
+  agent-of (by-agent y) = denote y
 
   to-meaning (to-clause s a v) = infinitive-meaning a (read-vp (actor s personE) v tt)
 
@@ -349,6 +363,14 @@ module _ (ρ : Context) where
   read-vp x (to-dative v z y) _ = dative v x (denote y) (denote z)
   read-vp x (object-predicate v y a) _ =
     add-modifiers x (add-modifiers (denote y) (object-property v (referent x) (referent (denote y)) a))
+  read-vp x (object-tough v y a e s b w) _ =
+    let target = denote y
+        p = difficulty a (infinitive-meaning b (read-vp (actor s personE) w (supply e target)))
+    in add-modifiers x (object-assessment v (referent x) (referent target) p)
+  read-vp x (event-object r y a v) z = event-meaning a x (read-vp (denote y) v z)
+  read-vp x (passive-event r _ y a v) z = event-meaning a (agent-of y) (read-vp x v z)
+  read-vp x (result-object r _ y v a) _ =
+    event-meaning {r} whole x (binary v (agent-of a) (denote y))
   read-vp x (object-nominal v y z) _ =
     let target = denote y
     in add-modifiers x (add-modifiers target (object-description v (referent x) (referent target)
@@ -373,6 +395,9 @@ module _ (ρ : Context) where
   read-vp x (control-s-with c a v) z = sc c (referent x) (infinitive-meaning a (read-vp x v z))
   read-vp x (raise-o-with r y a v) z =
     add-modifiers x (orise r (referent x) (infinitive-meaning a (read-vp (denote y) v z)))
+  read-vp x (passive-ecm r y a v) z =
+    let source = agent-of y
+    in add-modifiers source (orise r (referent source) (infinitive-meaning a (read-vp x v z)))
   read-vp x (control-o-with c y a v) z =
     add-modifiers x (oc c (referent x) (referent (denote y)) (infinitive-meaning a (read-vp (denote y) v z)))
   read-vp x (manner v a) z = manner-of a (read-vp x v z)
@@ -405,6 +430,9 @@ module _ (ρ : Context) where
   fill-value s e x (raise-s-with r a v) rewrite fill-value s e x v = refl
   fill-value s e x (control-s-with c a v) rewrite fill-value s e x v = refl
   fill-value s e x (raise-o-with r y a v) rewrite fill-value (denote y) e x v = refl
+  fill-value s e x (passive-ecm r y a v) rewrite fill-value s e x v = refl
+  fill-value s e x (event-object r y a v) rewrite fill-value (denote y) e x v = refl
+  fill-value s e x (passive-event r ok y a v) rewrite fill-value s e x v = refl
   fill-value s e x (control-o-with c y a v) rewrite fill-value (denote y) e x v = refl
   fill-value s e x (manner v a) rewrite fill-value s e x v = refl
   fill-value s e x (with-instrument v y) rewrite fill-value s e x v = refl

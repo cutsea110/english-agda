@@ -885,8 +885,20 @@ wh-object-perfect : RoundTrip (wh which-book (object-site direct (pro sheP) read
   (ask (infl present positive no-modal perfect)) "Which book has she read?"
 wh-object-perfect = refl , refl
 
-wh-object-subject-case : known-rejection (parse "Which book has her read?") ≡ true
+wh-object-subject-case : known-rejection (parse "Which book did her read?") ≡ true
 wh-object-subject-case = refl
+
+-- "her" cannot be the subject of perfect have. With causative have,
+-- only a subject question survives, with her as the patient of read.
+odd-causative-question : Sentence
+odd-causative-question = wh which-book
+  (subject-site (result-object haveEvent refl (pro sheP) readV implicit-agent))
+
+only-causative : RoundTrip odd-causative-question (ask present-simple) "Which book has her read?"
+only-causative = refl , refl
+
+no-book-initiator : ∀ ρ → Literal ρ odd-causative-question → ⊥
+no-book-initiator ρ (() , _)
 
 plural-relative : NP referential
 plural-relative = relative thePluralD plain personN present-simple (subject-site (examine john))
@@ -3038,3 +3050,260 @@ odd-supplement-text = refl , refl
 
 no-literal-supplement : ∀ ρ → Literal ρ odd-supplement → ⊥
 no-literal-supplement ρ ((() , _) , _)
+
+-- Perception and causation. The raised object supplies the lower
+-- subject, including its local agreement and reflexive binding.
+the-book : NP referential
+the-book = common theD plain bookN
+
+cross-street see-it : VP referential closed
+cross-street = transitive crossV (ref streetE)
+see-it = transitive seeV (pro itP)
+
+watch-crossing : EventForm seeEvent → Sentence
+watch-crossing a = pro iP does (event-object seeEvent (pro heP) a cross-street)
+
+see-whole : RoundTrip (watch-crossing whole) past-affirmative "I saw him cross the street."
+see-whole = refl , refl
+
+see-ongoing : RoundTrip (watch-crossing (ongoing refl)) past-affirmative "I saw him crossing the street."
+see-ongoing = refl , refl
+
+whole-roles : ∀ ρ → meaning ρ (watch-crossing whole) ≡ event seeEvent (ρ iP) (two crossV (ρ heP) streetE)
+whole-roles ρ = refl
+
+ongoing-roles : ∀ ρ → meaning ρ (watch-crossing (ongoing refl)) ≡
+  event seeEvent (ρ iP) (aspectual progressive (two crossV (ρ heP) streetE))
+ongoing-roles ρ = refl
+
+seen-whole : RoundTrip (pro heP does (passive-event seeEvent refl (by-agent (pro iP)) whole cross-street))
+  past-affirmative "He was seen by me to cross the street."
+seen-whole = refl , refl
+
+seen-ongoing : RoundTrip (pro heP does (passive-event seeEvent refl implicit-agent (ongoing refl) cross-street))
+  past-affirmative "He was seen crossing the street."
+seen-ongoing = refl , refl
+
+event-voice : ∀ ρ {k} (r : EventVerb) (ok : passivizes (eventFrame r) ≡ true)
+  (x : NP referential) (y : NP k) (a : EventForm r) (v : VP k closed) →
+  meaning ρ (x does (event-object r y a v)) ≡
+  meaning ρ (y does (passive-event r ok (by-agent x) a v))
+event-voice ρ r ok x y a v = refl
+
+hear-her : RoundTrip (pro iP does (event-object hearEvent (pro sheP) whole (unary singV)))
+  past-affirmative "I heard her sing."
+hear-her = refl , refl
+
+hear-rain : RoundTrip (pro iP does (event-object hearEvent it (ongoing refl) rain))
+  past-affirmative "I heard it raining."
+hear-rain = refl , refl
+
+see-reflexive : RoundTrip (pro iP does (event-object seeEvent (pro heP) whole self-exam))
+  past-affirmative "I saw him examine himself."
+see-reflexive = refl , refl
+
+no-perceiver-binding : known-rejection (parse "I saw him examine myself.") ≡ true
+no-perceiver-binding = refl
+
+no-see-nominative : known-rejection (parse "I saw he cross the street.") ≡ true
+no-see-nominative = refl
+
+no-see-to : known-rejection (parse "I saw him to cross the street.") ≡ true
+no-see-to = refl
+
+no-seen-bare : known-rejection (parse "He was seen cross the street.") ≡ true
+no-seen-bare = refl
+
+-- Keep both attachments. The second reading describes the boy.
+two-perceptions : parse "I saw the boy reading a book." ≡ analyses
+  (analysis (pro iP does (event-object seeEvent (common theD plain boyN)
+    (ongoing refl) (read-book a-book))) past-affirmative ∷
+   analysis (pro iP does (transitive seeV reading-boy)) past-affirmative ∷ [])
+two-perceptions = refl
+
+odd-perceiver : Sentence
+odd-perceiver = the-book does (event-object seeEvent (pro heP) whole leave)
+
+odd-perceiver-text : RoundTrip odd-perceiver past-affirmative "The book saw him leave."
+odd-perceiver-text = refl , refl
+
+no-literal-perceiver : ∀ ρ → Literal ρ odd-perceiver → ⊥
+no-literal-perceiver ρ (() , _)
+
+-- The lower verb determines whether it needs an object.
+mary-understands : RoundTrip (mary does (unary understandV)) present-affirmative "Mary sees."
+mary-understands = refl , refl
+
+mary-sees-it : RoundTrip (mary does see-it) present-affirmative "Mary sees it."
+mary-sees-it = refl , refl
+
+make-mary : VP referential closed → Sentence
+make-mary v = pro theyP does (event-object makeEvent mary whole v)
+
+make-understand : RoundTrip (make-mary (unary understandV)) present-affirmative "They make Mary see."
+make-understand = refl , refl
+
+make-see-it : RoundTrip (make-mary see-it) present-affirmative "They make Mary see it."
+make-see-it = refl , refl
+
+make-see-roles : ∀ ρ → meaning ρ (make-mary see-it) ≡ event makeEvent (ρ theyP) (two seeV maryE (ρ itP))
+make-see-roles ρ = refl
+
+make-bare-pattern : main-pattern (analysis (make-mary see-it) present-affirmative) ≡ SVOC bare-C
+make-bare-pattern = refl
+
+made-to-see : RoundTrip (mary does (passive-event makeEvent refl implicit-agent whole see-it))
+  present-affirmative "Mary is made to see it."
+made-to-see = refl , refl
+
+let-leave : RoundTrip (mary does (event-object letEvent (pro heP) whole leave))
+  present-affirmative "Mary lets him leave."
+let-leave = refl , refl
+
+have-fixed : Sentence
+have-fixed = pro iP does (result-object haveEvent refl (pro itP) fixV (by-agent john))
+
+have-fixed-text : RoundTrip have-fixed past-affirmative "I had it fixed by John."
+have-fixed-text = refl , refl
+
+have-fixed-roles : ∀ ρ → meaning ρ have-fixed ≡ event haveEvent (ρ iP) (two fixV johnE (ρ itP))
+have-fixed-roles ρ = refl
+
+make-read-gap : RoundTrip (wh which-book
+  (object-site direct (pro theyP) (event-object makeEvent mary whole read-gap)))
+  (ask past-simple) "Which book did they make Mary read?"
+make-read-gap = refl , refl
+
+made-to-read-gap : RoundTrip (wh which-book
+  (object-site direct mary (passive-event makeEvent refl implicit-agent whole read-gap)))
+  (ask past-simple) "Which book was Mary made to read?"
+made-to-read-gap = refl , refl
+
+no-make-to : parse "They make Mary to see it." ≡ rejected
+  (stopped ("They" ∷ "make" ∷ "Mary" ∷ []) ("to" ∷ "see" ∷ "it" ∷ []) (event-start makeEvent))
+no-make-to = refl
+
+no-make-ing : known-rejection (parse "They make Mary seeing it.") ≡ true
+no-make-ing = refl
+
+no-make-read-gap : known-rejection (parse "They make Mary read.") ≡ true
+no-make-read-gap = refl
+
+no-made-bare : known-rejection (parse "Mary was made see it.") ≡ true
+no-made-bare = refl
+
+-- Judgments. The target of the judgment fills the Tough gap.
+plain-easy : RoundTrip (the-book does (copular easyAdj)) present-affirmative "The book is easy."
+plain-easy = refl , refl
+
+find-easy : RoundTrip (mary does (object-predicate findV the-book easyAdj))
+  present-affirmative "Mary finds the book easy."
+find-easy = refl , refl
+
+see-as-easy : RoundTrip (mary does (object-predicate seeAsV the-book easyAdj))
+  past-affirmative "Mary saw the book as easy."
+see-as-easy = refl , refl
+
+literal-see : RoundTrip (mary does (transitive seeV the-book)) past-affirmative "Mary saw the book."
+literal-see = refl , refl
+
+judgment-roles : ∀ ρ → meaning ρ (mary does (object-predicate seeAsV the-book easyAdj)) ≡
+  object-property seeAsV maryE bookE easyAdj
+judgment-roles ρ = refl
+
+find-to-read : RoundTrip (mary does (object-tough findV the-book easyA direct implicit-subject simple-aspect read-gap))
+  present-affirmative "Mary finds the book easy to read."
+find-to-read = refl , refl
+
+find-for-john : Sentence
+find-for-john = mary does (object-tough findV the-book easyA direct (for-subject john) simple-aspect read-gap)
+
+find-for-text : RoundTrip find-for-john present-affirmative "Mary finds the book easy for John to read."
+find-for-text = refl , refl
+
+find-for-roles : ∀ ρ → meaning ρ find-for-john ≡
+  object-assessment findV maryE bookE (difficulty easyA (two readV johnE bookE))
+find-for-roles ρ = refl
+
+no-see-easy : known-rejection (parse "Mary saw the book easy.") ≡ true
+no-see-easy = refl
+
+no-find-as : known-rejection (parse "Mary finds the book as easy.") ≡ true
+no-find-as = refl
+
+no-find-filled : known-rejection (parse "Mary finds the book easy to read it.") ≡ true
+no-find-filled = refl
+
+-- ECM and finite believe have different case requirements. With a
+-- by-phrase, passivization preserves the entire lower proposition.
+be-teacher : VP referential closed
+be-teacher = copular-np (ref teacherE)
+
+ecm-teacher : RoundTrip (pro iP believes pro heP to be-teacher)
+  present-affirmative "I believe him to be a teacher."
+ecm-teacher = refl , refl
+
+believed-teacher : RoundTrip (pro heP does (passive-ecm believeV implicit-agent simple-aspect be-teacher))
+  present-affirmative "He is believed to be a teacher."
+believed-teacher = refl , refl
+
+ecm-perfect : RoundTrip (pro iP does (raise-o-with believeV (pro heP) perfect (read-book the-book)))
+  present-affirmative "I believe him to have read the book."
+ecm-perfect = refl , refl
+
+believed-perfect : RoundTrip (pro heP does (passive-ecm believeV implicit-agent perfect (read-book the-book)))
+  present-affirmative "He is believed to have read the book."
+believed-perfect = refl , refl
+
+ecm-by-mary : Sentence
+ecm-by-mary = pro heP does (passive-ecm believeV (by-agent mary) perfect (read-book the-book))
+
+ecm-by-text : RoundTrip ecm-by-mary present-affirmative "He is believed by Mary to have read the book."
+ecm-by-text = refl , refl
+
+ecm-by-roles : ∀ ρ → meaning ρ ecm-by-mary ≡
+  orise believeV maryE (aspectual perfect (two readV (ρ heP) bookE))
+ecm-by-roles ρ = refl
+
+ecm-voice : ∀ ρ {k} r (x : NP referential) (y : NP k) a (v : VP k closed) →
+  meaning ρ (x does (raise-o-with r y a v)) ≡ meaning ρ (y does (passive-ecm r (by-agent x) a v))
+ecm-voice ρ r x y a v = refl
+
+passive-ecm-gap : RoundTrip (wh which-book
+  (object-site direct (pro heP) (passive-ecm believeV implicit-agent perfect read-gap)))
+  (ask present-simple) "Which book is he believed to have read?"
+passive-ecm-gap = refl , refl
+
+expected-rain : RoundTrip (it does (passive-ecm expectV implicit-agent simple-aspect rain))
+  present-affirmative "It is expected to rain."
+expected-rain = refl , refl
+
+believed-there : RoundTrip (there does (passive-ecm believeV implicit-agent simple-aspect be-a-problem))
+  present-affirmative "There is believed to be a problem."
+believed-there = refl , refl
+
+believe-finite : DeclarativeMarker → Sentence
+believe-finite m = pro iP does (declarative-clause believe-thatV m (pro heP) present-simple be-teacher)
+
+believe-that : RoundTrip (believe-finite thatC) present-affirmative "I believe that he is a teacher."
+believe-that = refl , refl
+
+believe-zero : RoundTrip (believe-finite zeroC) present-affirmative "I believe he is a teacher."
+believe-zero = refl , refl
+
+believe-content : ∀ ρ m → meaning ρ (believe-finite m) ≡
+  reported believe-thatV (ρ iP) present-simple (nominal-property (ρ heP) aD plain teacherN)
+believe-content ρ m = refl
+
+no-ecm-he : parse "I believe he to be a teacher." ≡ rejected
+  (stopped ("I" ∷ "believe" ∷ []) ("he" ∷ "to" ∷ "be" ∷ "a" ∷ "teacher" ∷ []) ecm-case)
+no-ecm-he = refl
+
+no-finite-him : known-rejection (parse "I believe that him is a teacher.") ≡ true
+no-finite-him = refl
+
+no-ecm-agreement : known-rejection (parse "They is believed to be teachers.") ≡ true
+no-ecm-agreement = refl
+
+no-ecm-bare : known-rejection (parse "He is believed be a teacher.") ≡ true
+no-ecm-bare = refl

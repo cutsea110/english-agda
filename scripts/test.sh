@@ -44,13 +44,13 @@ for source in test/negative/*.agda; do
   case "$name" in
     ToughPassive|ToughIntransitive|ToughSaturated)
       reject "$name" InstanceNoCandidate 'No instance of type NonSubject closed was found in scope.' ;;
-    SubjectControlExpletive|RaisingMismatch|InstrumentExpletive|NominalExpletive|ParticipleWeather|DepictiveWeather|AbsolutePartMismatch)
+    SubjectControlExpletive|RaisingMismatch|InstrumentExpletive|NominalExpletive|ParticipleWeather|DepictiveWeather|AbsolutePartMismatch|PerceptionMismatch)
       reject_unequal "$name" weather referential SubjectKind ;;
     DepictiveManner) reject_unequal "$name" happyA carefulA Adjective ;;
-    KeepNominal) reject_unequal "$name" adjective-C noun-C ComplementCategory ;;
+    KeepNominal|FindNominal) reject_unequal "$name" adjective-C noun-C ComplementCategory ;;
     ObjectControlExpletive) reject_unequal "$name" existential referential SubjectKind ;;
     ObjectRaisingMismatch) reject_unequal "$name" weather existential SubjectKind ;;
-    UnfilledGap|RelativeEscape|UnfilledAdjunct|UnfilledPolar|NominalInfinitiveGap|PurposeGap|ParticipleGap|GerundSubjectGap|DepictiveGap|AbsolutePartGap)
+    UnfilledGap|RelativeEscape|UnfilledAdjunct|UnfilledPolar|NominalInfinitiveGap|PurposeGap|ParticipleGap|GerundSubjectGap|DepictiveGap|AbsolutePartGap|PassiveEcmGap)
       reject_unequal "$name" direct-object closed Gap ;;
     GerundComplementSubject) reject_unequal "$name" eventive referential SubjectKind ;;
     TryOvertGerund) reject_unequal "$name" enjoyV try-ingV '(ComplementPredicate gerund)' ;;
@@ -72,7 +72,7 @@ for source in test/negative/*.agda; do
     FreeVariable) reject_unequal "$name" 1 0 Agda.Builtin.Nat.Nat ;;
     FiniteAfterDo|FiniteAfterModal) reject_unequal "$name" finite bare VerbForm ;;
     IngAfterPerfect) reject_unequal "$name" ing participle VerbForm ;;
-    SelectionViolation) reject_unequal "$name" false true Bool ;;
+    SelectionViolation|MakeParticiple|LetPassive) reject_unequal "$name" false true Bool ;;
     *) echo "Missing expected diagnostic for $source" >&2; exit 1 ;;
   esac
 done

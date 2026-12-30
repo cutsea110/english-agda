@@ -47,6 +47,10 @@ data PolarMarker : Set where
 data DeclarativeMarker : Set where
   thatC zeroC : DeclarativeMarker
 
+data PassiveAgent : Set where
+  implicit-agent : PassiveAgent
+  by-agent : NP referential → PassiveAgent
+
 -- A VP has an unsatisfied subject of kind k and at most one residual
 -- non-subject complement. The indices are a small HPSG-inspired VAL model.
 data VP : SubjectKind → Gap → Set where
@@ -77,7 +81,18 @@ data VP : SubjectKind → Gap → Set where
   double-object : Transfer alternating → NP referential → NP referential → VP referential closed
   to-dative : ∀ {f} → Transfer f → NP referential → NP referential → VP referential closed
   object-predicate : ObjectPredicator adjective-C → NP referential → Adjective → VP referential closed
+  object-tough : ∀ {k g} → ObjectPredicator adjective-C → NP referential →
+                 ToughAdjective → NonSubject g → InfinitiveSubject k →
+                 Aspect → VP k g → VP referential closed
   object-nominal : ObjectPredicator noun-C → NP referential → NP referential → VP referential closed
+  -- The NP satisfies the lower subject requirement, independently
+  -- of any lower object gap. Only the matrix passive adds infinitival to.
+  event-object : ∀ {k g} → (r : EventVerb) → NP k → EventForm r → VP k g → VP referential g
+  passive-event : ∀ {k g} → (r : EventVerb) → passivizes (eventFrame r) ≡ true →
+                  PassiveAgent → EventForm r → VP k g → VP k g
+  -- In "have it fixed" the lower object has already been promoted.
+  result-object : (r : EventVerb) → takes-parts (eventFrame r) ≡ true →
+                  NP referential → Binary → PassiveAgent → VP referential closed
   object-gap  : Binary → VP referential direct-object
   passive     : Binary → VP referential closed
   passive-by  : Binary → NP referential → VP referential closed
@@ -108,6 +123,7 @@ data VP : SubjectKind → Gap → Set where
   raise-s-with : ∀ {k g} → SubjectRaiser → Aspect → VP k g → VP k g
   control-s-with : ∀ {g} → SubjectController → Aspect → VP referential g → VP referential g
   raise-o-with : ∀ {k g} → ObjectRaiser → NP k → Aspect → VP k g → VP referential g
+  passive-ecm : ∀ {k g} → ObjectRaiser → PassiveAgent → Aspect → VP k g → VP k g
   control-o-with : ∀ {g} → ObjectController → NP referential → Aspect →
                    VP referential g → VP referential g
   tough-with : ∀ {k g} → ToughAdjective → NonSubject g → InfinitiveSubject k →
@@ -138,6 +154,8 @@ head (tough-with _ _ _ _ _) = linking
 head (degree-with _ _) = linking
 head (passive _) = passive-head
 head (passive-by _ _) = passive-head
+head (passive-event _ _ _ _ _) = passive-head
+head (passive-ecm _ _ _ _) = passive-head
 head (admitted-to _) = passive-head
 head admitted-to-gap = passive-head
 head (depictive v _) = head v
@@ -233,6 +251,9 @@ fill-gap e x (gerund-clause c a v) = gerund-clause c a (fill-gap e x v)
 fill-gap e x (raise-s-with r a v) = raise-s-with r a (fill-gap e x v)
 fill-gap e x (control-s-with c a v) = control-s-with c a (fill-gap e x v)
 fill-gap e x (raise-o-with r y a v) = raise-o-with r y a (fill-gap e x v)
+fill-gap e x (passive-ecm r y a v) = passive-ecm r y a (fill-gap e x v)
+fill-gap e x (event-object r y a v) = event-object r y a (fill-gap e x v)
+fill-gap e x (passive-event r ok y a v) = passive-event r ok y a (fill-gap e x v)
 fill-gap e x (control-o-with c y a v) = control-o-with c y a (fill-gap e x v)
 fill-gap e x (depictive v d) = depictive (fill-gap e x v) d
 fill-gap e x (manner v a) = manner (fill-gap e x v) a

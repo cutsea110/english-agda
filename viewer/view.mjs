@@ -165,7 +165,7 @@ function nonfinite(
   vp,
   who,
   ref,
-  { ing = false, gapWord = "", first = false, explicit = null, actor = null, subjectNP = null } = {},
+  { ing = false, bare = false, gapWord = "", first = false, explicit = null, actor = null, subjectNP = null } = {},
 ) {
   const nf = [ing ? "ing-form" : "infinitive", aspect],
     [, aux, form] = L["nonfinite-group"](nf)(head(vp));
@@ -177,12 +177,12 @@ function nonfinite(
     parts[0] = node("意味上の主語・" + form, cap(L["ing-actor-text"](actor), first), [], "noun");
   }
   if (aux.length) {
-    const label = aux.length === 1 && aux[0] === "having" ? "完了の助動詞" : "助動詞・be";
+    const label = aux.length === 1 && ["have", "having"].includes(aux[0]) ? "完了の助動詞" : "助動詞・be";
     parts.push(node(label, aux.join(" "), [], "verb"));
   }
   parts.push(...predicate(vp, who, ["present"], form, gapWord, ref, subjectNP));
   if (ing && first && !actor) parts[1].word = L.capitalize(parts[1].word);
-  return node(label, ing ? "" : cap(explicit ? "for" : "to", first), parts, "clause");
+  return node(label, ing || bare ? "" : cap(explicit ? "for" : "to", first), parts, "clause");
 }
 
 function participle(part, x, ref, role) {
@@ -210,6 +210,17 @@ function supplement(clause, matrix, first) {
   if (tag(polarity) === "negative") t.children.splice(1, 0, node("分詞節の否定", "not"));
   if (first && !absolute) t.children[1].word = L.capitalize(t.children[1].word);
   return t;
+}
+
+function agentNodes(agent) {
+  return tag(agent) === "by-agent" ? [node("動作主", "by", [np("前置詞の目的語", agent[1])])] : [];
+}
+
+function toughNode(role, args, target) {
+  const [adj, , actor, aspect, vp] = args;
+  return node(role + "・Tough 構文", M["tough-form"](adj), [
+    toPhrase("不定詞節", actor, aspect, vp, { gapWord: target }),
+  ]);
 }
 
 function predicate(v, b, t, f, fill, subject, subjectNP = null) {
@@ -276,14 +287,54 @@ function predicate(v, b, t, f, fill, subject, subjectNP = null) {
         v[2] && node("動作主", "by", [np("前置詞の目的語", v[2])]),
       ].filter(Boolean);
     case "object-predicate":
+    case "object-tough": {
+      const tough = k === "object-tough";
+      const [r, x] = v.slice(tough ? 3 : 1);
+      const marker = L["predicator-prefix"](r);
+      const label = ["findV", "seeAsV"].includes(tag(r)) ? "動詞 V・判断" : "動詞 V";
+      return [
+        node(label, word("predicator", r, true), [], "verb"),
+        np("目的語 O", x),
+        ...marker.map((w) => node("判断の標識", w)),
+        tough ? toughNode("目的格補語 C", v.slice(-5), npText(x))
+              : node("目的格補語 C・形容詞", M["adjective-form"](end)),
+      ];
+    }
     case "object-nominal":
       return [
         verb(word("predicator", v[1], true)),
         np("目的語 O", v[2]),
-        k === "object-nominal"
-          ? np("目的格補語 C", v[3])
-          : node("目的格補語 C・形容詞", M["adjective-form"](v[3])),
+        np("目的格補語 C", v[3]),
       ];
+    case "event-object":
+    case "passive-event": {
+      const passive = k === "passive-event";
+      const r = v.at(passive ? -5 : -4);
+      const [x, form, vp] = v.slice(-3);
+      const ing = tag(form) === "ongoing";
+      const role = ["seeEvent", "hearEvent"].includes(tag(r)) ? "知覚" : "使役";
+      const kind = ing ? "現在分詞" : passive ? "to 不定詞" : "原形不定詞";
+      return [
+        node((passive ? "受動・" : "動詞 V・") + role, word("event", r), [], "verb"),
+        ...(passive ? agentNodes(x) : [np("目的語 O", x)]),
+        nonfinite((passive ? "受動の補語" : "目的格補語 C") + "・" + kind,
+          ing ? ["simple-ing"] : ["simple-aspect"], vp, passive ? b : conc(x),
+          passive ? subject : npText(x), { ing, bare: !passive, gapWord: fill, subjectNP: passive ? subjectNP : x }),
+      ];
+    }
+    case "result-object": {
+      const [, r, , x, action, agent] = v;
+      const role = tag(r) === "haveEvent" ? "使役" : "知覚";
+      return [
+        node("動詞 V・" + role, word("event", r), [], "verb"),
+        np("目的語 O", x),
+        node("目的格補語 C・過去分詞", "", [
+          node("意味上の主語", npText(x), [], "implicit"),
+          node("受動・過去分詞", F["binary-form"](t)(b[1])(["participle"])(action), [], "verb"),
+          ...agentNodes(agent),
+        ], "clause"),
+      ];
+    }
     case "double-object":
       return [verb(word("transfer", v[1], true)), np("間接目的語 O₁", v[2]), np("直接目的語 O₂", v[3])];
     case "to-dative":
@@ -343,20 +394,22 @@ function predicate(v, b, t, f, fill, subject, subjectNP = null) {
         x = v.at(-3);
       return [
         verb(word(raised ? "object-raiser" : "object-controller", v.at(-4))),
-        np(raised ? "繰り上げ目的語" : "目的語 O", x),
-        nonfinite(raised ? "目的語繰り上げ" : "目的語コントロール", v.at(-2), end, conc(x), npText(x), {
+        np(raised ? "繰り上げ目的語 O" : "目的語 O", x),
+        nonfinite(raised ? "目的格補語 C・ECM" : "目的語コントロール", v.at(-2), end, conc(x), npText(x), {
           gapWord: fill,
         }),
       ];
     }
-    case "tough-with": {
-      const [adj, , actor, aspect, vp] = v.slice(-5);
+    case "passive-ecm": {
+      const [r, agent, aspect, vp] = v.slice(-4);
       return [
-        node("主格補語 C・Tough 構文", M["tough-form"](adj), [
-          toPhrase("不定詞節", actor, aspect, vp, { gapWord: subject }),
-        ]),
+        node("受動・ECM", word("object-raiser", r), [], "verb"),
+        ...agentNodes(agent),
+        nonfinite("受動の補語・to 不定詞", aspect, vp, b, subject, { gapWord: fill, subjectNP }),
       ];
     }
+    case "tough-with":
+      return [toughNode("主格補語 C", v.slice(-5), subject)];
     case "degree-with": {
       const [aspect, vp] = end.slice(-2);
       const dependent =
@@ -483,6 +536,22 @@ function explain([, consumed, remaining, expectation]) {
       return "この読みでは動詞や前置詞の目的語に空所が必要です。すでに目的語を置いていないか確認してください。";
     case "infinitive-to":
       return "この読みでは to に続く不定詞が必要です。";
+    case "event-start":
+      return Lexicon.eventFrame(detail)[2]
+        ? "この読みでは目的語の後に原形不定詞か分詞を置きます。原形の前に to は付きません。"
+        : "使役の読みでは目的語の後に動詞の原形を置きます。to は付きません。";
+    case "passive-start":
+      return Lexicon.eventFrame(detail)[2]
+        ? "知覚動詞の受動形では、動詞の原形の前に to が必要です。進行中の動作なら現在分詞を置けます。"
+        : "使役の make を受動形にすると、動詞の原形の前に to が必要です。";
+    case "missing-as":
+      return "「〜とみなす」という読みの see では、目的語と形容詞の間に as を置きます。";
+    case "unexpected-as":
+      return "この読みの find では目的語の直後に形容詞を置きます。as は付きません。";
+    case "ecm-case":
+      return "to 不定詞の意味上の主語を目的格で置きます。例えば he なら him を使います。";
+    case "finite-case":
+      return "that に続く定形節の主語には主格を使います。例えば him なら he を使います。";
     case "to-or-for":
       return "この読みでは形容詞の後に to ＋ 動詞の原形が続きます。不定詞の主語を明示するときは to の前に for ＋ 名詞句を置きます。";
     case "gerund-start":

@@ -100,6 +100,8 @@ adjective-form carefulA = "careful"
 adjective-form happyA = "happy"
 adjective-form tiredA = "tired"
 adjective-form famousA = "famous"
+adjective-form easyAdj = "easy"
+adjective-form difficultAdj = "difficult"
 
 adverb-form : Adverb → String
 adverb-form carefullyAdv = "carefully"
@@ -107,6 +109,7 @@ adverb-form quicklyAdv = "quickly"
 adverb-form slowlyAdv = "slowly"
 
 comparison-form : Comparison → Adjective → String
+comparison-form greater easyAdj = "easier than"
 comparison-form greater oldA = "older than"
 comparison-form greater happyA = "happier than"
 comparison-form greater redA = "redder than"
@@ -137,6 +140,7 @@ private
   stem personN = "person"
   stem thingN = "thing"
   stem studentN = "student"
+  stem streetN = "street"
   stem officeN = "office"
   stem singerN = "singer"
   stem teacherN = "teacher"
@@ -162,6 +166,7 @@ private
 
   -- The first pronounced word after the article determines a/an.
   article : Modifier → Noun count → String
+  article (modified easyAdj) _ = "an "
   article (modified oldA) _ = "an "
   article plain officeN = "an "
   article plain appleN = "an "
@@ -244,6 +249,8 @@ module _ (t : Tense) (a : Agreement) (f : VerbForm) where
   unary-form goV = word "go" "goes" "went" "going" "gone"
   unary-form liveV = word "live" "lives" "lived" "living" "lived"
   unary-form permitV = word "permit" "permits" "permitted" "permitting" "permitted"
+  unary-form singV = word "sing" "sings" "sang" "singing" "sung"
+  unary-form understandV = word "see" "sees" "saw" "seeing" "seen"
   unary-form learnV = word "learn" "learns" "learned" "learning" "learned"
   unary-form runV = word "run" "runs" "ran" "running" "run"
   unary-form fallV = word "fall" "falls" "fell" "falling" "fallen"
@@ -265,14 +272,25 @@ module _ (t : Tense) (a : Agreement) (f : VerbForm) where
   binary-form fixV = word "fix" "fixes" "fixed" "fixing" "fixed"
   binary-form thankV = word "thank" "thanks" "thanked" "thanking" "thanked"
   binary-form eatV = word "eat" "eats" "ate" "eating" "eaten"
-  binary-form seeV = word "see" "sees" "saw" "seeing" "seen"
+  binary-form seeV = unary-form understandV
+  binary-form hearV = word "hear" "hears" "heard" "hearing" "heard"
+  binary-form crossV = word "cross" "crosses" "crossed" "crossing" "crossed"
   binary-form persuadeNPV = word "persuade" "persuades" "persuaded" "persuading" "persuaded"
   binary-form (transfer v) = transfer-form v
 
   predicator-form : ∀ {c} → ObjectPredicator c → String
+  predicator-form findV = word "find" "finds" "found" "finding" "found"
+  predicator-form seeAsV = binary-form seeV
   predicator-form makeV = word "make" "makes" "made" "making" "made"
   predicator-form keepV = word "keep" "keeps" "kept" "keeping" "kept"
   predicator-form callV = word "call" "calls" "called" "calling" "called"
+
+  event-form : EventVerb → String
+  event-form seeEvent = binary-form seeV
+  event-form hearEvent = binary-form hearV
+  event-form makeEvent = predicator-form {adjective-C} makeV
+  event-form letEvent = word "let" "lets" "let" "letting" "let"
+  event-form haveEvent = have-form
 
   rain-form : String
   rain-form = word "rain" "rains" "rained" "raining" "rained"
@@ -286,10 +304,15 @@ module _ (t : Tense) (a : Agreement) (f : VerbForm) where
   raiser-form seemV = word "seem" "seems" "seemed" "seeming" "seemed"
   raiser-form likelyA = "likely"
 
+  object-raiser-form : ObjectRaiser → String
+  object-raiser-form expectV = word "expect" "expects" "expected" "expecting" "expected"
+  object-raiser-form believeV = word "believe" "believes" "believed" "believing" "believed"
+
   complement-form : ∀ {c} → ComplementPredicate c → String
   complement-form thinkV = word "think" "thinks" "thought" "thinking" "thought"
   complement-form sayV = word "say" "says" "said" "saying" "said"
   complement-form knowV = word "know" "knows" "knew" "knowing" "known"
+  complement-form believe-thatV = object-raiser-form believeV
   complement-form know-thatV = complement-form knowV
   complement-form wonderV = word "wonder" "wonders" "wondered" "wondering" "wondered"
   complement-form tryV = word "try" "tries" "tried" "trying" "tried"
@@ -299,10 +322,6 @@ module _ (t : Tense) (a : Agreement) (f : VerbForm) where
   complement-form readyA = "ready"
   complement-form mindV = word "mind" "minds" "minded" "minding" "minded"
   complement-form enjoyV = word "enjoy" "enjoys" "enjoyed" "enjoying" "enjoyed"
-
-  object-raiser-form : ObjectRaiser → String
-  object-raiser-form expectV = word "expect" "expects" "expected" "expecting" "expected"
-  object-raiser-form believeV = word "believe" "believes" "believed" "believing" "believed"
 
   object-controller-form : ObjectController → String
   object-controller-form persuadeV = binary-form persuadeNPV
@@ -362,8 +381,8 @@ secondary-form (secondary-adj a _) = adjective-form a
 secondary-form (secondary-noun num m n) = np-head accusative (secondary-np num m n)
 
 tough-form : ToughAdjective → String
-tough-form difficultA = "difficult"
-tough-form easyA = "easy"
+tough-form difficultA = adjective-form difficultAdj
+tough-form easyA = adjective-form easyAdj
 tough-form hardA = "hard"
 tough-form dangerousA = "dangerous"
 

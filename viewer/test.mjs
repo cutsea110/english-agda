@@ -165,6 +165,98 @@ checkTree("Tom made Mary tired.", "SVOC", [["目的格補語 C・形容詞", "ti
 checkTree("Mary went home happy.", "SV", [["意味上の主語", "Mary"]]);
 checkTree("John left the hospital tired.", "SVO", [["意味上の主語", "John"]]);
 
+// The matrix predicate selects the shape of C. A passive matrix
+// changes bare to to-infinitive, while the -ing form remains intact.
+checkTree("They make Mary see it.", "SVOC", [
+  ["動詞 V・使役", "make"],
+  ["目的語 O", "Mary"],
+  ["目的格補語 C・原形不定詞", ""],
+  ["意味上の主語", "Mary"],
+  ["動詞 V", "see"],
+  ["目的語 O・人称代名詞", "it"],
+]);
+checkTree("I saw him crossing the street.", "SVOC", [
+  ["動詞 V・知覚", "saw"],
+  ["目的格補語 C・現在分詞", ""],
+  ["意味上の主語", "him"],
+  ["動詞 V", "crossing"],
+  ["目的語 O・名詞句", "the street"],
+]);
+checkTree("I had it fixed by John.", "SVOC", [
+  ["目的格補語 C・過去分詞", ""],
+  ["受動・過去分詞", "fixed"],
+  ["前置詞の目的語", "John"],
+]);
+checkTree("Which book did they make Mary read?", "SVOC", [
+  ["意味上の主語", "Mary"],
+  ["目的語 O の空所", "← which book"],
+]);
+checkTree("Mary finds the book easy to read.", "SVOC", [
+  ["動詞 V・判断", "finds"],
+  ["目的格補語 C・Tough 構文", "easy"],
+  ["目的語 O の空所", "← the book"],
+]);
+checkTree("Mary saw the book as easy.", "SVOC", [
+  ["動詞 V・判断", "saw"],
+  ["判断の標識", "as"],
+  ["目的格補語 C・形容詞", "easy"],
+]);
+checkTree("I believe him to be a teacher.", "SVOC", [
+  ["繰り上げ目的語 O・人称代名詞", "him"],
+  ["目的格補語 C・ECM", "to"],
+  ["意味上の主語", "him"],
+]);
+checkTree("I believe that he is a teacher.", "SVO", [
+  ["接続詞", "that"],
+  ["主語 S・人称代名詞", "he"],
+]);
+for (const [sentence, label, word] of [
+  ["Mary was made to see it.", "受動の補語・to 不定詞", "to"],
+  ["He was seen crossing the street.", "受動の補語・現在分詞", ""],
+  ["She was heard to sing.", "受動・知覚", "heard"],
+  ["He is believed to have read the book.", "完了の助動詞", "have"],
+  ["He is believed by Mary to have read the book.", "前置詞の目的語", "Mary"],
+  ["Which book is he believed to have read?", "目的語 O の空所", "← which book"],
+  ["There is believed to be a problem.", "主語 S（形式主語）", "There"],
+]) {
+  const labels = labelsOf(view(unique(sentence, "other")));
+  assert.ok(labels.some(([l, w]) => l === label && w === word), sentence);
+}
+for (const sentence of ["I saw the boy reading a book.", "I had the chair fixed."]) {
+  const [tag, readings] = P.parse(sentence);
+  assert.equal(tag, "analyses");
+  assert.deepEqual(readings.map(mainPattern), ["SVOC", "SVO"]);
+  assert.match(JSON.stringify(view(readings[0])), /目的格補語 C/);
+  assert.match(JSON.stringify(view(readings[1])), /後置修飾/);
+  for (const reading of readings) assert.equal(P.reproduce(reading), sentence);
+}
+
+// Cross lexical frames with the same lower verb. Do not accidentally
+// license the passive of let/have or a participle complement of make.
+const selections = [
+  ["sees", "seen", true, true],
+  ["hears", "heard", true, true],
+  ["makes", "made", false, true],
+  ["lets", "let", false, false],
+  ["has", "had", true, false],
+];
+for (const [finite, pastPart, parts, passive] of selections) {
+  for (const [sentence, allowed] of [
+    [`Mary ${finite} him sing.`, true],
+    [`Mary ${finite} him singing.`, parts],
+    [`Mary ${finite} him examined.`, parts],
+    [`Mary ${finite} him to sing.`, false],
+    [`Mary ${finite} he sing.`, false],
+    [`He was ${pastPart} to sing.`, passive],
+    [`He was ${pastPart} singing.`, passive && parts],
+    [`He was ${pastPart} sing.`, false],
+  ]) {
+    if (allowed) unique(sentence, sentence.startsWith("He ") ? "other" : "SVOC");
+    else assert.equal(P.parse(sentence)[0], "rejected", sentence);
+  }
+}
+console.log(`Checked ${selections.length} event verbs in 8 frames.`);
+
 // Test simple and perfect, active and passive in each environment.
 const ingForms = ["reading books", "having read books", "being examined", "having been examined"];
 for (const phrase of ingForms) {
@@ -424,6 +516,14 @@ for (const [subject, object, be] of forms) {
 console.log(`Checked ${forms.length} NP forms in 8 positions.`);
 
 for (const [sentence, prefix, kind, tip] of [
+  ["They make Mary to see it.", "They make Mary", "event-start", "原形"],
+  ["I saw him to cross the street.", "I saw him", "event-start", "分詞"],
+  ["Mary was made see it.", "Mary was made", "passive-start", "to"],
+  ["He was seen cross the street.", "He was seen", "passive-start", "to"],
+  ["Mary saw the book easy.", "Mary saw the book", "missing-as", "as"],
+  ["Mary finds the book as easy.", "Mary finds the book", "unexpected-as", "as"],
+  ["I believe he to be a teacher.", "I believe", "ecm-case", "目的格"],
+  ["I believe that him is a teacher.", "I believe that", "finite-case", "主格"],
   ["Mary left, not examine John.", "Mary left , not", "participle-start", "分詞節"],
   ["Mary left, reading.", "Mary left , reading", "required-object", "目的語"],
   ["I’ll reads this book.", "I’ll", "selected-verb", "原形"],

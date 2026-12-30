@@ -38,6 +38,8 @@ data Expectation : Set where
   subject-np object-np noun-tail be-complement : Expectation
   finite-verb negative-agreement : Agreement → Expectation
   selected-verb : VerbForm → Expectation
+  event-start passive-start : EventVerb → Expectation
+  missing-as unexpected-as ecm-case finite-case : Expectation
   required-object required-gap infinitive-to to-or-for gerund-start participle-start embedded-order clause-end : Expectation
   relative-marker : HeadClass → Expectation
 
@@ -451,6 +453,60 @@ module Search (Result : Set) (note : Note Result) where
     ... | [] = []
     ... | w ∷ ws = consume (w ∷ []) input (tail-np x ws)
 
+  read-agent : Grammar → List String → (PassiveAgent → Next) → List Result
+  read-agent read input next = next implicit-agent input ++
+    consume ("by" ∷ []) input (λ tail → object read tail (λ y → next (by-agent y)))
+
+  event-forms : (r : EventVerb) → (EventForm r → List Result) → List Result
+  event-forms r next with takes-parts (eventFrame r) in eq
+  ... | false = next whole
+  ... | true = next whole ++ next (ongoing eq)
+
+  -- A reduced passive has an internal patient and no free object.
+  read-result : ∀ {k} → Grammar → EventVerb → NP k → List String → FinishVP referential → List Result
+  read-result {referential} read r y input next with takes-parts (eventFrame r) in eq
+  ... | false = []
+  ... | true = choose binaries (binary-form present (agreement y) participle) input
+    (λ v rest → read-agent read rest (λ a → next (result-object r eq y v a)))
+  read-result _ _ _ _ _ = []
+
+  -- Both passive constructions inherit the lower subject requirement.
+  raised-passive : Grammar → ReadVP
+  raised-passive read k t b passive-head f input next =
+    choose object-raisers (object-raiser-form t (verb-agr b) f) input
+      (λ r rest → read-agent read rest (λ y tail →
+        to-vp read b k tail (λ a v → next (passive-ecm r y a v)))) ++
+    choose event-verbs (event-form t (verb-agr b) f) input passive-complement
+    where
+    passive-complement : EventVerb → Next
+    passive-complement r rest with passivizes (eventFrame r) in eq
+    ... | false = []
+    ... | true = read-agent read rest λ y tail →
+      note (passive-start r) tail ++ event-forms r λ a →
+        consume (passive-prefix a) tail λ ws →
+          nonfinite read b (event-complement a) k ws (λ v → next (passive-event r eq y a v))
+  raised-passive _ _ _ _ _ _ _ _ = []
+
+  -- Check case only for pronouns whose forms differ. A nominative can
+  -- introduce a finite complement of believe unless followed by to.
+  pronoun-case : Case → Case → Next → Next
+  pronoun-case given wanted warn input = choose atomic-nominals (np-form given) input check
+    where
+    check : NP referential → Next
+    check (pro p) tail with primStringEquality (np-form given (pro p)) (np-form wanted (pro p))
+    ... | false = warn tail
+    ... | true = []
+    check _ _ = []
+
+  ecm-pronoun : Next
+  ecm-pronoun = pronoun-case nominative accusative λ where
+    tail@("to" ∷ _) → note ecm-case tail
+    _ → []
+
+  finite-pronoun : DeclarativeMarker → Next
+  finite-pronoun thatC = pronoun-case accusative nominative (note finite-case)
+  finite-pronoun zeroC _ = []
+
   module _ (read : Grammar) (t : Tense) (binder : Concord) (f : VerbForm)
            (next : FinishVP referential) where
     private
@@ -491,20 +547,47 @@ module Search (Result : Set) (note : Note Result) where
     independent mindV = with-actor mindV mind-overt
     independent try-ingV _ = []
 
+    event-complement-of : EventVerb → Next
+    event-complement-of r rest = note object-np rest ++
+      argument read (np-form accusative) rest λ y tail →
+        note (event-start r) tail ++
+        event-forms r (λ a → nonfinite read (subject-concord y) (event-complement a) _ tail
+          (λ v → next (event-object r y a v))) ++
+        read-result read r y tail next
+
+    tough-complement : List String →
+      (∀ {k g} → ToughAdjective → NonSubject g → InfinitiveSubject k → Aspect → VP k g → Next) →
+      List Result
+    tough-complement input finish = choose tough-adjectives tough-form input
+      (λ c rest → note to-or-for rest ++ to-phrase read medial rest
+        (λ s b → open-only (λ e v → finish c e s b v)))
+
+    object-adjective : ObjectPredicator adjective-C → Next
+    object-adjective v rest = object read rest λ y tail →
+      missing-marker v tail ++ consume (predicator-prefix v) tail λ ws →
+        tough-complement ws (λ c e s b w → next (object-tough v y c e s b w)) ++
+        choose adjectives adjective-form ws (λ c → next (object-predicate v y c))
+      where
+      missing-marker : ObjectPredicator adjective-C → Next
+      missing-marker seeAsV ws = choose adjectives adjective-form ws (λ _ → note missing-as)
+      missing-marker findV ("as" ∷ ws) = note unexpected-as ws
+      missing-marker _ _ = []
+
     complements : Next
     complements input =
+      choose object-raisers (object-raiser-form t a f) input
+        (λ r rest → ecm-pronoun rest ++ note object-np rest ++
+          argument read (np-form accusative) rest λ y tail →
+            to-vp read (subject-concord y) _ tail (λ b v → next (raise-o-with r y b v))) ++
       choose that-verbs (complement-form t a f) input
         (λ c rest → concatMap (λ m → consume (declarative-prefix m) rest λ tail →
-          finite-clause read declarative [] medial tail
+          finite-pronoun m tail ++ finite-clause read declarative [] medial tail
             (λ y i v → next (declarative-clause c m y i v))) (thatC ∷ zeroC ∷ [])) ++
       choose question-verbs (complement-form t a f) input indirect ++
       choose gerund-verbs (complement-form t a f) input
         (λ c rest → independent c rest ++
           ing-vp read medial binder rest (λ b v → next (gerund-clause c b v))) ++
       control control-verbs input ++
-      choose object-raisers (object-raiser-form t a f) input
-        (λ r rest → argument read (np-form accusative) rest λ y tail →
-          to-vp read (subject-concord y) _ tail (λ b v → next (raise-o-with r y b v))) ++
       choose object-controllers (object-controller-form t a f) input
         (λ c rest → object read rest λ y tail →
           to-vp read (subject-concord y) referential tail (λ b v → next (control-o-with c y b v)))
@@ -531,6 +614,8 @@ module Search (Result : Set) (note : Note Result) where
 
     predicate : Head → Next
     predicate lexical input =
+      choose event-verbs (event-form t a f) input event-complement-of ++
+      choose (object-predicators adjective-C) (predicator-form t a f) input object-adjective ++
       choose intransitives (unary-form t a f) input (λ v → next (unary v)) ++
       choose home-motions (λ m → unary-form t a f (home-verb m)) input directional ++
       choose motions (λ m → unary-form t a f (motion-verb m)) input
@@ -545,14 +630,12 @@ module Search (Result : Set) (note : Note Result) where
             departure-state v (transitive v y) tail ++ recipient-phrase v y tail)) ++
       choose prep-verbs (prep-form t a f) input (λ v rest →
         next (prep-gap v) rest ++ object read rest (λ y → next (with-prep v y))) ++
-      choose (object-predicators adjective-C) (predicator-form t a f) input
-        (λ v rest → object read rest (λ y tail → choose adjectives adjective-form tail
-          (λ c → next (object-predicate v y c)))) ++
       choose (object-predicators noun-C) (predicator-form t a f) input
         (λ v rest → object read rest (λ y tail → object read tail
           (λ z → next (object-nominal v y z)))) ++
       complements input
     predicate linking input =
+      tough-complement input (λ c e s b v → next (tough-with c e s b v)) ++
       choose adjectives adjective-form input (λ c → next (copular c)) ++
       object read input (λ y → next (copular-np y)) ++
       nominal-to read medial input (λ c → next (copular-to c)) ++
@@ -560,9 +643,6 @@ module Search (Result : Set) (note : Note Result) where
         (λ adj rest → object read rest (λ y → next (compare-to c adj y)))) comparisons ++
       choose fixed-complements (unary-form t a f) input (λ v → next (unary v)) ++
       control control-adjectives input ++
-      choose tough-adjectives tough-form input
-        (λ c rest → note to-or-for rest ++ to-phrase read medial rest
-          (λ s b → open-only (λ e v → next (tough-with c e s b v)))) ++
       consume ("too" ∷ []) input (λ rest → choose gradables gradable-form rest
         (λ c tail → note to-or-for tail ++ modifier-to read binder tail (λ m → next (degree-with c m))))
     predicate passive-head input =
@@ -595,6 +675,7 @@ module Search (Result : Set) (note : Note Result) where
   read-vp : Grammar → ReadVP
   read-vp read k t a h f input next =
     note (expected h f) input ++
+    raised-passive read k t a h f input (attach read next) ++
     local-vp read k t a h f input (attach read next) ++
     raising read k t a h f input (attach read next)
     where
@@ -719,6 +800,7 @@ private
      map (complement-form t a f) question-verbs ++
      map (complement-form t a f) (control-verbs ++ control-adjectives) ++
      map (object-raiser-form t a f) object-raisers ++
+     map (event-form t a f) event-verbs ++
      map (object-controller-form t a f) object-controllers ++
      map (unary-form t a f) (intransitives ++ fixed-complements) ++
      map (binary-form t a f) binaries ++
@@ -763,12 +845,21 @@ private
   shorter _ [] = false
   shorter (_ ∷ xs) (_ ∷ ys) = shorter xs ys
 
-  -- For an object question, recognizing an overt subject gives more
-  -- guidance than the competing subject question at the same position.
-  prefer : Expectation → List String → List String → Bool
-  prefer (negative-agreement _) xs ys with shorter ys xs
+  -- Prefer a recognized agreement or marker conflict to an unfinished
+  -- nominal or another possible verb chain at the same position.
+  at-least-as-far : List String → List String → Bool
+  at-least-as-far xs ys with shorter ys xs
   ... | true = false
   ... | false = true
+
+  prefer : Expectation → List String → List String → Bool
+  prefer (negative-agreement _) = at-least-as-far
+  -- A saturated Tough complement explains the missing gap even when
+  -- its verb could also begin a longer perception construction.
+  prefer required-gap = at-least-as-far
+  prefer missing-as = at-least-as-far
+  prefer unexpected-as = at-least-as-far
+  prefer finite-case = at-least-as-far
   prefer _ xs ys = shorter xs ys
 
   furthest : Checkpoint → List Checkpoint → Checkpoint
@@ -777,10 +868,18 @@ private
   ... | true = furthest p ps
   ... | false = furthest best ps
 
+  -- These conflicts are recognized after matching the offending word.
+  highlight : List String → List String → Expectation → Diagnostic
+  highlight (w ∷ acc) rest missing-as = stopped (reverse acc []) (w ∷ rest) missing-as
+  highlight (w ∷ acc) rest unexpected-as = stopped (reverse acc []) (w ∷ rest) unexpected-as
+  highlight (w ∷ acc) rest ecm-case = stopped (reverse acc []) (w ∷ rest) ecm-case
+  highlight (w ∷ acc) rest finite-case = stopped (reverse acc []) (w ∷ rest) finite-case
+  highlight acc rest e = stopped (reverse acc []) rest e
+
   locate : List String → List String → Checkpoint → Diagnostic
-  locate [] acc (at e rest) = stopped (reverse acc []) rest e
+  locate [] acc (at e rest) = highlight acc rest e
   locate xs@(w ∷ ws) acc p@(at e rest) with shorter rest xs
-  ... | false = stopped (reverse acc []) rest e
+  ... | false = highlight acc rest e
   ... | true = locate ws (w ∷ acc) p
 
   trace : Note Checkpoint
