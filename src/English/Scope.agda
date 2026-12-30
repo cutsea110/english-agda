@@ -5,7 +5,7 @@ open import Agda.Builtin.List using (List; []; _∷_)
 open import Agda.Builtin.Nat using (Nat; zero; suc)
 open import English.Semantics
 open import English.Clause
-open import English.Parse using (Analysis; analysis)
+open import English.Parse using (Analysis; written)
 
 -- The index counts available binders. A closed formula cannot refer
 -- to a free variable. The innermost binder supplies "here".
@@ -125,7 +125,7 @@ scope ρ (simple {referential} x v) (statement (clause i)) = clause-scope i ρ (
 scope _ _ _ = outside-fragment
 
 scope-of : Context → Analysis → ScopeResult
-scope-of ρ (analysis s form) = scope ρ s form
+scope-of ρ (written s form _) = scope ρ s form
 
 -- D contains individuals. W is an evaluation point (e.g. world and
 -- time). The model supplies the interpretation of each verbal operator.

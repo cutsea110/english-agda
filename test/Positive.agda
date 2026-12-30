@@ -2712,3 +2712,168 @@ odd-depictive-text = refl , refl
 
 no-literal-depictive : ∀ ρ → Literal ρ odd-depictive → ⊥
 no-literal-depictive ρ (_ , ())
+
+-- The short and full spellings recover the same tree and clause form.
+-- Only the short one carries instructions for reconstructing the spelling.
+ShortPair : Analysis → String → String → Set
+ShortPair a short full =
+  (parse short ≡ analyses (a ∷ [])) × (reproduce a ≡ short) ×
+  (parse full ≡ analyses (expanded a ∷ [])) × (reproduce (expanded a) ≡ full)
+
+content-of : Context → Analysis → ClauseMeaning
+content-of ρ (written s f _) = interpret ρ s f
+
+same-contraction-content : ∀ ρ a → content-of ρ a ≡ content-of ρ (expanded a)
+same-contraction-content ρ (written s f edits) = refl
+
+same-contraction-scope : ∀ ρ a → scope-of ρ a ≡ scope-of ρ (expanded a)
+same-contraction-scope ρ (written s f edits) = refl
+
+now-perfect now-progressive now-negative cannot-now : Inflection
+now-perfect = infl present positive no-modal perfect
+now-progressive = infl present positive no-modal progressive
+now-negative = infl present negative no-modal simple-aspect
+cannot-now = infl present negative (with-modal canM) simple-aspect
+
+i-read he-reads : Sentence
+i-read = pro iP does (read-book this-book)
+he-reads = pro heP does (read-book this-book)
+
+short-will : ShortPair (written i-read (statement (clause will-present)) (attach-aux ascii ∷ []))
+  "I'll read this book." "I will read this book."
+short-will = refl , (refl , (refl , refl))
+
+short-have : ShortPair (written i-read (statement (clause now-perfect)) (attach-aux curly ∷ []))
+  "I’ve read this book." "I have read this book."
+short-have = refl , (refl , (refl , refl))
+
+short-am : ShortPair (written (pro iP does (copular tiredA)) present-affirmative (attach-aux ascii ∷ []))
+  "I'm tired." "I am tired."
+short-am = refl , (refl , (refl , refl))
+
+short-are : ShortPair (written (pro weP does (copular happyA)) present-affirmative (attach-aux ascii ∷ []))
+  "We're happy." "We are happy."
+short-are = refl , (refl , (refl , refl))
+
+short-is : ShortPair (written (pro heP does (copular happyA)) present-affirmative (attach-aux ascii ∷ []))
+  "He's happy." "He is happy."
+short-is = refl , (refl , (refl , refl))
+
+short-progressive : ShortPair (written (pro heP does (read-book a-book))
+  (statement (clause now-progressive)) (attach-aux ascii ∷ []))
+  "He's reading a book." "He is reading a book."
+short-progressive = refl , (refl , (refl , refl))
+
+short-has : ShortPair (written he-reads (statement (clause now-perfect)) (attach-aux ascii ∷ []))
+  "He's read this book." "He has read this book."
+short-has = refl , (refl , (refl , refl))
+
+-- Both be + passive and have + intransitive participle survive.
+is-left has-left : Analysis
+is-left = written (pro heP does (passive leavePlaceV)) present-affirmative (attach-aux ascii ∷ [])
+has-left = written (pro heP does leave) (statement (clause now-perfect)) (attach-aux ascii ∷ [])
+
+two-expansions : parse "He's left." ≡ analyses (is-left ∷ has-left ∷ [])
+two-expansions = refl
+
+left-spellings : (reproduce is-left ≡ "He's left.") × (reproduce has-left ≡ "He's left.") ×
+  (reproduce (expanded is-left) ≡ "He is left.") × (reproduce (expanded has-left) ≡ "He has left.")
+left-spellings = refl , (refl , (refl , refl))
+
+left-meanings : ∀ ρ →
+  (content-of ρ is-left ≡ clause-meaning declarative present-simple (two leavePlaceV personE (ρ heP))) ×
+  (content-of ρ has-left ≡ clause-meaning declarative now-perfect (one leaveV (ρ heP)))
+left-meanings ρ = refl , refl
+
+-- The same name can supply a possessive or a subject + finite be.
+name-with-is : ShortPair (written (john does read-books)
+  (statement (clause now-progressive)) (attach-aux ascii ∷ []))
+  "John's reading books." "John is reading books."
+name-with-is = refl , (refl , (refl , refl))
+
+curly-owner : ShortPair (written (reading-by (genitive (name-ref johnName)))
+  present-affirmative (curly-possessive ∷ []))
+  "John’s reading books is fun." "John's reading books is fun."
+curly-owner = refl , (refl , (refl , refl))
+
+short-negative : ShortPair (written i-read (statement (clause now-negative))
+  (unchanged ∷ contract-not ascii ∷ []))
+  "I don't read this book." "I do not read this book."
+short-negative = refl , (refl , (refl , refl))
+
+same-negation : ShortPair (written (pro heP does (copular happyA)) (statement (clause now-negative))
+  (unchanged ∷ contract-not curly ∷ []))
+  "He isn’t happy." "He is not happy."
+same-negation = refl , (refl , (refl , refl))
+
+same-negation-after-subject : ShortPair (written (pro heP does (copular happyA))
+  (statement (clause now-negative)) (attach-aux ascii ∷ []))
+  "He's not happy." "He is not happy."
+same-negation-after-subject = refl , (refl , (refl , refl))
+
+short-cannot : ShortPair (written he-reads (statement (clause cannot-now))
+  (unchanged ∷ contract-not ascii ∷ []))
+  "He can't read this book." "He cannot read this book."
+short-cannot = refl , (refl , (refl , refl))
+
+inverted-cannot : ShortPair (written he-reads (question (clause cannot-now))
+  (inverted-negative curly ∷ []))
+  "Can’t he read this book?" "Can he not read this book?"
+inverted-cannot = refl , (refl , (refl , refl))
+
+inverted-do : ShortPair (written he-reads (question (clause now-negative))
+  (inverted-negative ascii ∷ []))
+  "Doesn't he read this book?" "Does he not read this book?"
+inverted-do = refl , (refl , (refl , refl))
+
+wh-negative-contraction : ShortPair (written (wh which-book (object-site direct john read-gap))
+  (ask now-negative) (unchanged ∷ unchanged ∷ inverted-negative ascii ∷ []))
+  "Which book doesn't John read?" "Which book does John not read?"
+wh-negative-contraction = refl , (refl , (refl , refl))
+
+short-in-conditional : ShortPair (written
+  (linked (pro heP) (homeward goHome) (subordinate ifC) (pro heP) present-simple (copular tiredA))
+  (fronted will-present) (unchanged ∷ attach-aux curly ∷ unchanged ∷ unchanged ∷ attach-aux ascii ∷ []))
+  "If he’s tired, he'll go home." "If he is tired, he will go home."
+short-in-conditional = refl , (refl , (refl , refl))
+
+no-short-agreement : parse "They’s happy." ≡
+  rejected (stopped [] ("They’s" ∷ "happy" ∷ []) (finite-verb (agr third plural)))
+no-short-agreement = refl
+
+short-modal-detail : parse "I’ll reads this book." ≡
+  rejected (stopped ("I’ll" ∷ []) ("reads" ∷ "this" ∷ "book" ∷ []) (selected-verb bare))
+short-modal-detail = refl
+
+short-perfect-detail : parse "I've reading a book." ≡
+  rejected (stopped ("I've" ∷ []) ("reading" ∷ "a" ∷ "book" ∷ []) (selected-verb participle))
+short-perfect-detail = refl
+
+no-double-not : known-rejection (parse "He isn't not tired.") ≡ true
+no-double-not = refl
+
+no-detached-aux : known-rejection (parse "I 'll read this book.") ≡ true
+no-detached-aux = refl
+
+short-unknown : parse "He’ll glorp this book." ≡ unknown-word "glorp"
+short-unknown = refl
+
+short-odd : ShortPair (written it-sleeps (statement (clause now-progressive)) (attach-aux curly ∷ []))
+  "It’s sleeping." "It is sleeping."
+short-odd = refl , (refl , (refl , refl))
+
+short-odd-literal : Appropriate (ClauseMeaning.proposition
+  (content-of (it-refers-to bookE) (written it-sleeps (statement (clause now-progressive))
+    (attach-aux curly ∷ [])))) → ⊥
+short-odd-literal = book-cannot-sleep
+
+first-person-inversion : ShortPair (written (pro iP does (copular tiredA))
+  (question (clause now-negative)) (inverted-negative ascii ∷ []))
+  "Aren't I tired?" "Am I not tired?"
+first-person-inversion = refl , (refl , (refl , refl))
+
+no-first-person-arent : known-rejection (parse "I aren't tired.") ≡ true
+no-first-person-arent = refl
+
+no-aux-on-coordinator : known-rejection (parse "John sleeps and’s tired.") ≡ true
+no-aux-on-coordinator = refl

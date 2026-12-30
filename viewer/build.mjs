@@ -21,7 +21,7 @@ function bundle(url) {
 const view = bundle(new URL("view.mjs", import.meta.url));
 const script =
   [...modules.values()].map(({ name, body }) => `const ${name} = (() => {\n${body}\n})();`).join("\n") +
-  `\nconst { P, L, view, mainPattern, explain } = ${view};`;
+  `\nconst { P, L, view, mainPattern, explain, spellings } = ${view};`;
 const html = read(new URL("template.html", import.meta.url)).replace("/*Bundle*/", () =>
   script.replaceAll("</script>", "<\\/script>"),
 );

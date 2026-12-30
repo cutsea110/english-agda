@@ -10,6 +10,7 @@
 | *The boy reading a book is John.* | [分詞による名詞修飾](#分詞による名詞修飾)。*reading a book* が *boy* を説明し、主節の動詞は *is* |
 | *Reading books is fun.* | [動名詞節](#動名詞と分詞の見分け方)全体が主語。*books* が複数でも *is* を使う |
 | *Tom left his office tired.* | [二次述語](#主語を説明する二次述語)の *tired* が、その場を離れたときの Tom の状態を表す |
+| *He's read this book.* | [短縮形](#短縮形を展開する)の *'s* はこの文では *has*。*He's left.* では *is* と *has* の両方が残る |
 | *John is easy to persuade.* | [Tough 構文](#主語要求と空所)で John は説得される側になる |
 | *Which book did Mary read?* | 直接疑問文では *did* が Mary の前に出る |
 | *Does John know which book Mary read?* | [間接疑問文](#間接疑問文)を含むときは主節だけが倒置する |
@@ -41,7 +42,7 @@ Agda が PATH にあれば、以下のコマンドを直接実行できます。
 | コマンド | 内容 |
 |---|---|
 | `make` または `make build` | `test/Positive.agda` と依存するモジュールを `--safe` で型検査 |
-| `make test` | ビルドと47件の失敗例の検査をまとめて実行 |
+| `make test` | ビルドと48件の失敗例の検査をまとめて実行 |
 | `make viewer` | ブラウザで開ける `_build/tree-demo.html` を生成 |
 | `make test-viewer` | ビューアを生成し、構文木の表示と名詞句の位置を検査 |
 | `make clean` | ビューアの生成物と各バージョンの Agda のキャッシュを含む `_build/` を削除 |
@@ -83,7 +84,8 @@ Emacs の agda2-mode で [test/Positive.agda](test/Positive.agda) を開き、`C
 [english-agda.agda-lib](english-agda.agda-lib) は `src`、`test`、`test/negative` をモジュールの検索先に指定します。
 失敗例を開いたときも `C-c C-l` で意図した型エラーまで進み、解決済みの名前から `M-.` で定義を参照できます。
 
-`analysis` は構文木と、その木をどう発話するかを指定する `ClauseForm` を持ちます。
+`Analysis` は構文木と、その木をどう発話するかを指定する `ClauseForm`、綴りの指定を持ちます。
+`analysis s f` は綴りの指定が空の `written s f []` を表すパターンです。
 
 ```agda
 open import Agda.Builtin.List using ([]; _∷_)
@@ -115,13 +117,51 @@ roles ρ = refl
 | *She glorps him.* | 語彙にない最初の単語を `unknown-word "glorps"` として返す |
 
 解析器は文頭の大文字、単語間の空白1個、末尾のピリオドまたは疑問符を含めて生成時の表記を要求します。
-現在は *I'll / I've / He's* などを *I will / I have / He is / He has* と展開して入力してください。[短縮形は第14.5段階](plan.md#145-短縮形を展開して読みを比べる)で扱います。
-否定も短縮せず、平叙文で *can* と *not* が隣接するときは *cannot* と綴ります。
+[短縮形](#短縮形を展開する)は直線のアポストロフィ `'` と曲線の `’` のどちらでも入力できます。
 候補がない場合だけ、大文字・小文字を区別せずに未知語を調べます。
 語彙にない語があれば `unknown-word`、すべての語が既知でも解析できなければ `rejected` を返します。
 例えば *John enjoys reading.* は自然な英文ですが、ここでは *read* の自動詞用法が未登録なので候補がありません。
 VP や名詞句の内部に再帰するときは、上位の述語や主要部を少なくとも1語消費しています。
 そのため入力の語数から探索の深さの上限を決められます。
+
+### 短縮形を展開する
+
+ビューアの「’s の2つの読み」で *He's left.* を開き、**He is** と **He has** を切り替えてください。
+構文木には展開した語が並び、右側には元の英文、短縮した箇所と展開形、展開した英文が出ます。
+
+| 入力 | 展開形 | 読み分けの手掛かり |
+|---|---|---|
+| *I'll read this book.* | *I will read this book.* | *will* の後は原形 |
+| *I’ve read this book.* | *I have read this book.* | 完了の *have* の後は過去分詞 |
+| *He's happy.* | *He is happy.* | 形容詞が補語 |
+| *He's reading a book.* | *He is reading a book.* | *be* と現在分詞で進行形 |
+| *He's read this book.* | *He has read this book.* | *read* が目的語 *this book* を取る。この受動の語義では目的語をもう一つ取れない |
+| *He's left.* | *He is left.* / *He has left.* | 他動詞の受動と自動詞の完了。どちらの木も残す |
+| *John's reading books is fun.* | *John's reading books is fun.* | 動名詞の意味上の主語を表す所有格 |
+| *John's reading books.* | *John is reading books.* | *John* が進行形の主語 |
+
+*He's left.* で優先する読みは文脈によります。この断片での受動は、場所を離れる *leave* の他動詞の枠から機械的に作っています。
+この語義で人を目的語にする自然さや、残された状態を表す形容詞の読みは扱いません。
+
+否定も短縮できます。*He's not happy.* と *He isn't happy.* はどちらも *He is not happy.* と同じ木になります。
+*He can't read it.* の展開形は *He cannot read it.* です。倒置があると、展開後の *not* は主語全体の後ろに来ます。
+
+| 入力 | 展開形 |
+|---|---|
+| *Can't he read it?* | *Can he not read it?* |
+| *Aren't I tired?* | *Am I not tired?* |
+| *Which book doesn't John read?* | *Which book does John not read?* |
+| *Who doesn't read this book?* | *Who does not read this book?* |
+| *Aren't the boys who don't read books tired?* | *Are the boys who do not read books not tired?* |
+
+[短縮形の表](src/English/Contractions.agda)には *'m / 're / 's / 've / 'll* と、*be / do / have*、一部の法助動詞の否定形があります。
+所有を表す一般動詞 *have* の短縮や *I'd*、*shouldn't* は未対応です。*'d* の *had / would* は第18段階で扱います。
+
+Agda では `parse "He's left."` の各候補 `a` に対して、次の値を比較できます。
+
+- `reproduce a` は元の綴りを、`reproduce (expanded a)` は展開形を生成します。`wording a` で各語の対応を確認できます。
+- `Analysis.edits a` には短縮位置と種類、アポストロフィの形を記録します。所有格の曲線のアポストロフィも復元します。
+- `expanded` は綴りの指定だけを外します。構文木と `ClauseForm` が保たれ、意味と作用域が変わらないことを [Positive.agda](test/Positive.agda) で検査しています。
 
 ### 解析が止まった位置を読む
 
@@ -137,7 +177,8 @@ rejected (stopped ("This" ∷ []) ("are" ∷ "a" ∷ "book" ∷ [])
 *She examines.* は文末で目的語が必要な `required-object`、*John is easy to persuade him.* は
 目的語がすでに埋まり空所を作れない `required-gap` です。ビューアでは「倒置の誤り」も試せます。
 
-表記の確認後、同じ文法で最も先まで進んだ候補の一つを示します。同じ位置に複数の期待があれば探索順の先頭を採ります。
+短縮した語は入力どおりに数えます。`I’ll reads this book.` なら2語目の *reads* に原形が必要です。`They’s happy.` のように短縮した部分で一致に失敗すると1語目全体を示します。
+表記の確認後、同じ文法で最も先まで進んだ候補の一つを示します。同じ位置では否定疑問文の主語と助動詞の一致に関する情報を優先し、それ以外は探索順の先頭を採ります。
 この位置は誤りの原因と一致するとは限りません。例えば第17段階で扱う *It is easy to persuade John.* でも、今は Tough の読みを試して
 `required-gap` になります。既知語で構文が成立しなかったことだけを検査するには `known-rejection (parse s) ≡ true` を使います。
 未知語はこの検査を通りません。名詞句専用の `parse-np` は従来どおり候補のリストだけを返します。
@@ -963,6 +1004,7 @@ HPSG の主語要求の共有や結合価を、依存型のインデックスと
 | [Clause](src/English/Clause.agda) | 定形節、文の種類、節の前置と省略の条件、定形・非定形で共有する助動詞の順序と語形の要求 |
 | [Morphology](src/English/Morphology.agda) | 名詞の単複、冠詞、代名詞の格変化、定形・原形・分詞 |
 | [Linearize](src/English/Linearize.agda) | 助動詞の配置、語順、文頭の大文字化と句読点 |
+| [Contractions](src/English/Contractions.agda) | 語の分割、助動詞の位置に応じた短縮形、元の綴りの復元 |
 | [Parse](src/English/Parse.agda) | 語形と語順に合う構文木の列挙、未知語と解析が止まった位置の報告 |
 | [Patterns](src/English/Patterns.agda) | 節ごとの基本五文型、目的語と補語の種類の表示 |
 | [DSL](src/English/DSL.agda) | 前置・中置・後置と mixfix 記法による例文の組み立て |

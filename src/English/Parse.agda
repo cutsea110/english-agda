@@ -8,19 +8,35 @@ open import Agda.Builtin.String using (String; primStringToList; primStringFromL
 open import English.Syntax
 open import English.Morphology
 open import English.Linearize
+open import English.Contractions public using (Apostrophe; ascii; curly; Spelling; unchanged; attach-aux;
+                                              contract-not; inverted-negative; curly-possessive; Segment)
+open import English.Contractions using (Reduction; reductions; short-form; words-of; tokens; word-parts; prepare;
+                                       at-verb; variants; spelling; spell-as; segments)
 
 record Analysis : Set where
-  constructor analysis
+  constructor written
   field
     tree : Sentence
     form : ClauseForm tree
+    edits : List Spelling
+
+pattern analysis s f = written s f []
+
+expanded : Analysis → Analysis
+expanded (written s f _) = analysis s f
+
+reproduce : Analysis → String
+reproduce (written s f edits) = spell-as s f edits
+
+wording : Analysis → List Segment
+wording (written s f edits) = segments s f edits
 
 -- A checkpoint describes one path through this grammar. It is not
 -- a judgment that the input is ungrammatical in English.
 data Expectation : Set where
   final-punctuation single-space initial-capital : Expectation
   subject-np object-np noun-tail be-complement : Expectation
-  finite-verb : Agreement → Expectation
+  finite-verb negative-agreement : Agreement → Expectation
   selected-verb : VerbForm → Expectation
   required-object required-gap infinitive-to to-or-for gerund-start embedded-order clause-end : Expectation
   relative-marker : HeadClass → Expectation
@@ -51,20 +67,6 @@ private
   concatMap : ∀ {A B : Set} → (A → List B) → List A → List B
   concatMap f [] = []
   concatMap f (x ∷ xs) = f x ++ concatMap f xs
-
-  -- Keep the final punctuation as a token. Extra spaces leave empty tokens.
-  split : List Char → List (List Char)
-  split [] = []
-  split (' ' ∷ cs) = [] ∷ split cs
-  split (',' ∷ ' ' ∷ cs) = [] ∷ (',' ∷ []) ∷ split cs
-  split ('.' ∷ cs) = [] ∷ ('.' ∷ []) ∷ split cs
-  split ('?' ∷ cs) = [] ∷ ('?' ∷ []) ∷ split cs
-  split (c ∷ cs) with split cs
-  ... | [] = (c ∷ []) ∷ []
-  ... | w ∷ ws = (c ∷ w) ∷ ws
-
-  tokens : String → List String
-  tokens s = map primStringFromList (split (primStringToList s))
 
   -- Continue with the unconsumed tokens for every matching lexical entry.
   consume : ∀ {B : Set} → List String → List String → (List String → List B) → List B
@@ -105,9 +107,11 @@ private
     ... | false = consume (adjective-form a ∷ []) ws (λ _ → with-determiners (build (modified a)))
 
     possessives : PersonalRef → List (NP referential)
-    possessives p with primStringEquality (lower w) (lower (possessive-form p))
-    ... | true = map (possessed p) (nouns count)
-    ... | false = []
+    possessives p with tokens (possessive-form p)
+    ... | [] = []
+    ... | owner ∷ _ with primStringEquality (lower w) (lower owner)
+    ...   | true = map (possessed p) (nouns count)
+    ...   | false = []
 
   -- A single participle can start a bare NP or follow a determiner.
   -- Only expand its noun inventory if the participle is actually present.
@@ -308,27 +312,43 @@ module Search (Result : Set) (note : Note Result) where
     event-subject read start input next
 
   -- Separate the finite predicate from the decision to pronounce a subject.
-  finite-at : ∀ {k} → Grammar → (Inflection → Head → Agreement → Layout) → Concord →
+  finite-at : ∀ {k} → List Reduction → Grammar → (Inflection → Head → Agreement → Layout) → Concord →
               List String → List String → Inflection → FinishVP k → List Result
-  finite-at {k} read order a front rest i next = concatMap match heads
+  finite-at {k} choices read order a front rest i next = concatMap match heads
     where
-    match : Head → List Result
-    match h with order i h (verb-agr a)
-    ... | layout before after f = consume before front λ where
+    check : Head → Layout → List Result
+    check h (layout before after f) = consume before front λ where
       [] → consume after rest λ tail →
         vp read k (Inflection.tense i) a h f tail next
       (_ ∷ _) → []
 
+    match : Head → List Result
+    match h = concatMap (check h) (variants choices (order i h (verb-agr a)))
+
   finite-vp : ∀ {k} → Grammar → (Inflection → Head → Agreement → Layout) → Concord →
               List String → List String → (Inflection → FinishVP k) → List Result
-  finite-vp read order a front rest next =
-    concatMap (λ i → finite-at read order a front rest i (next i)) inflections
+  finite-vp read order a front rest next = search (at-verb front rest)
+    where
+    search : List Reduction → List Result
+    search choices = concatMap (λ i → finite-at choices read order a front rest i (next i)) inflections
+
+  -- A fronted negative auxiliary can fail to agree even when we
+  -- recognize the subject. Keep that checkpoint on its first word.
+  finite-subject : Grammar → List String → (String → String) → List String →
+                   (∀ {k} → NP k → Next) → List Result
+  finite-subject read front start input next =
+    subject read start input (λ x tail → next x tail ++ agreement-note (agreement x)) ++
+    note subject-np input
+    where
+    agreement-note : Agreement → List Result
+    agreement-note a with at-verb front []
+    ... | [] = []
+    ... | _ ∷ _ = note (negative-agreement a) input
 
   finite-clause : Grammar → Mood → List String → (String → String) →
                   List String → FinishClause → List Result
   finite-clause read m front start input next =
-    note subject-np input ++
-    subject read start input (λ x rest →
+    finite-subject read front start input (λ x rest →
       finite-vp read (verb-layout m) (subject-concord x) front rest (next x))
 
   -- A subject dependency has no overt NP in the clause and no VP gap.
@@ -340,7 +360,7 @@ module Search (Result : Set) (note : Note Result) where
       (λ i → closed-only (λ v → next i (subject-site v))) ++ with-subject m input
     where
     overt : List String → List String → List Result
-    overt front rest = note subject-np rest ++ subject read medial rest λ x tail →
+    overt front rest = finite-subject read front medial rest λ x tail →
       finite-vp read (body-layout m) (subject-concord x) front tail
         (λ i → open-only (λ e v → next i (object-site e x v)))
 
@@ -584,7 +604,8 @@ module Sentences (Result : Set) (note : Note Result) (accept : Analysis → List
   module _ (read : Grammar) {k : SubjectKind} (x : NP k) (v : VP k closed) where
     shared : Inflection → Connector → Next
     shared i@(infl t positive no-modal simple-aspect) (coordinate c) rest =
-      finite-at read (body-layout declarative) (subject-concord x) [] rest i
+      -- A shared subject is not adjacent to the second verb.
+      finite-at [] read (body-layout declarative) (subject-concord x) [] rest i
         (closed-only (λ w → finish (linked x v (coordinate c) x i w) (share-subject t)))
     shared _ _ _ = []
 
@@ -665,7 +686,7 @@ private
   vocabulary : List (List String)
   vocabulary = map (λ phrase → map lower (tokens phrase))
     ("who" ∷ "what" ∷ "which" ∷ "to" ∷ "for" ∷ "by" ∷ "not" ∷ "cannot" ∷ "that" ∷ "too" ∷ "there" ∷ "admitted" ∷ "in this class" ∷
-      "with" ∷ "home" ∷ (map possessive-form personal-refs ++ map activity-form activity-nouns ++
+      "with" ∷ "home" ∷ (map short-form reductions ++ map possessive-form personal-refs ++ map activity-form activity-nouns ++
        map marker-form polar-markers ++ map adverb-form adverbs ++ map connector-form connectors ++
        concatMap (λ c → map (comparison-form c) adjectives) comparisons ++
        map tough-form tough-adjectives ++ map gradable-form gradables ++ map clause-adjective-form clause-adjectives ++
@@ -686,16 +707,24 @@ private
   data Checkpoint : Set where
     at : Expectation → List String → Checkpoint
 
-  -- Keep the furthest checkpoint. Ties use the order of alternatives
+  -- Keep the furthest checkpoint. Most ties use the order of alternatives
   -- in the grammar. Positions count tokens, excluding final punctuation.
   shorter : List String → List String → Bool
   shorter [] (_ ∷ _) = true
   shorter _ [] = false
   shorter (_ ∷ xs) (_ ∷ ys) = shorter xs ys
 
+  -- For an object question, recognizing an overt subject gives more
+  -- guidance than the competing subject question at the same position.
+  prefer : Expectation → List String → List String → Bool
+  prefer (negative-agreement _) xs ys with shorter ys xs
+  ... | true = false
+  ... | false = true
+  prefer _ xs ys = shorter xs ys
+
   furthest : Checkpoint → List Checkpoint → Checkpoint
   furthest best [] = best
-  furthest best@(at _ xs) (p@(at _ ys) ∷ ps) with shorter ys xs
+  furthest best@(at _ xs) (p@(at e ys) ∷ ps) with prefer e ys xs
   ... | true = furthest p ps
   ... | false = furthest best ps
 
@@ -709,8 +738,20 @@ private
   trace e rest = at e rest ∷ []
 
   explain : Mood → List String → Diagnostic
-  explain mood input = locate input []
-    (furthest (at subject-np input) (Sentences.candidates Checkpoint trace (λ _ → []) mood input))
+  explain mood input = restore input [] (locate parts []
+    (furthest (at subject-np parts) (Sentences.candidates Checkpoint trace (λ _ → []) mood parts)))
+    where
+    parts = prepare input
+
+    -- Only completed source words count. If agreement fails at 's,
+    -- highlight the whole word, including the subject it attaches to.
+    restore : List String → List String → Diagnostic → Diagnostic
+    restore [] rev (stopped _ _ e) = stopped (reverse rev []) [] e
+    restore xs@(_ ∷ _) rev (stopped [] _ e) = stopped (reverse rev []) xs e
+    restore xs@(w ∷ ws) rev (stopped (_ ∷ used) rest e) with word-parts w [] | used
+    ... | _ ∷ _ ∷ _ | [] = stopped (reverse rev []) xs e
+    ... | _ ∷ _ ∷ _ | _ ∷ tail = restore ws (w ∷ rev) (stopped tail rest e)
+    ... | _ | _ = restore ws (w ∷ rev) (stopped used rest e)
 
   check-format : List String → List String → Diagnostic
   check-format [] acc = stopped (reverse acc []) [] final-punctuation
@@ -725,20 +766,29 @@ private
   ... | true = check-format input []
   ... | false = stopped [] input initial-capital
 
+  known : List String → Bool
+  known [] = true
+  known (w ∷ ws) with matches (matches (primStringEquality (lower w))) vocabulary
+  ... | true = known ws
+  ... | false = false
+
   diagnose : List String → List String → ParseResult
   diagnose input [] = rejected (syntax-error input)
   diagnose input ("?" ∷ ws) = diagnose input ws
   diagnose input ("." ∷ ws) = diagnose input ws
   diagnose input ("," ∷ ws) = diagnose input ws
   diagnose input ("" ∷ ws) = diagnose input ws
-  diagnose input (w ∷ ws) with matches (matches (primStringEquality (lower w))) vocabulary
+  diagnose input (w ∷ ws) with known (word-parts w [])
   ... | true = diagnose input ws
   ... | false = unknown-word w
 
   result : List String → List Analysis → ParseResult
   result input [] = diagnose input input
-  result _ (a ∷ as) = analyses (a ∷ as)
+  result input (a ∷ as) = analyses (map retain (a ∷ as))
+    where
+    retain : Analysis → Analysis
+    retain (written s f _) = written s f (spelling input s f)
 
 parse : String → ParseResult
-parse s = result input (Sentences.sentences Analysis ignore (λ x → x ∷ []) input [])
-  where input = tokens s
+parse s = result input (Sentences.sentences Analysis ignore (λ x → x ∷ []) (prepare input) [])
+  where input = words-of s

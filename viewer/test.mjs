@@ -10,7 +10,7 @@ function unique(sentence, pattern) {
   assert.equal(candidates.length, 1, sentence);
   const analysis = candidates[0];
   assert.equal(mainPattern(analysis), pattern, sentence);
-  assert.equal(L.linearize(analysis[1])(analysis[2]), sentence);
+  assert.equal(P.reproduce(analysis), sentence);
   return analysis;
 }
 
@@ -30,6 +30,81 @@ function checkTree(sentence, pattern, expected) {
   }
 }
 
+// Exercise every contraction entry with both apostrophes. The expanded
+// inputs must recover precisely the same trees and inflections.
+const shortForms = [
+  ["I'm tired.", "I am tired."],
+  ["We're happy.", "We are happy."],
+  ["I'll read this book.", "I will read this book."],
+  ["I've read this book.", "I have read this book."],
+  ["He's happy.", "He is happy."],
+  ["He's reading a book.", "He is reading a book."],
+  ["He's read this book.", "He has read this book."],
+  ["He's been examined by Mary.", "He has been examined by Mary."],
+  ["He's left his office tired.", "He has left his office tired."],
+  ["The boy's happy.", "The boy is happy."],
+  ["Who's read this book?", "Who has read this book?"],
+  ["She isn't happy.", "She is not happy."],
+  ["Aren't I tired?", "Am I not tired?"],
+  ["They aren't happy.", "They are not happy."],
+  ["He wasn't reading a book.", "He was not reading a book."],
+  ["They weren't happy.", "They were not happy."],
+  ["We don't read this book.", "We do not read this book."],
+  ["John doesn't read it.", "John does not read it."],
+  ["Didn't she read this book?", "Did she not read this book?"],
+  ["We haven't read this book.", "We have not read this book."],
+  ["He hasn't read this book.", "He has not read this book."],
+  ["He hadn't read this book.", "He had not read this book."],
+  ["He can't read it.", "He cannot read it."],
+  ["Can't he read it?", "Can he not read it?"],
+  ["She couldn't read it.", "She could not read it."],
+  ["He won't read it.", "He will not read it."],
+  ["Wouldn't he read it?", "Would he not read it?"],
+  ["They mightn't read it.", "They might not read it."],
+  ["He's not happy.", "He is not happy."],
+  ["Who doesn't read this book?", "Who does not read this book?"],
+  ["Which book doesn't John read?", "Which book does John not read?"],
+  ["Aren't the boys who don't read books tired?", "Are the boys who do not read books not tired?"],
+  ["Mary knows he's read this book.", "Mary knows he has read this book."],
+  ["If he's tired, he'll go home.", "If he is tired, he will go home."],
+  ["John's office isn't old.", "John's office is not old."],
+];
+for (const [short, full] of shortForms) {
+  const [tag, fullAnalyses] = P.parse(full);
+  assert.equal(tag, "analyses", full);
+  assert.equal(fullAnalyses.length, 1, full);
+  for (const input of [short, short.replaceAll("'", "’")]) {
+    const [result, analyses] = P.parse(input);
+    assert.equal(result, "analyses", input);
+    assert.deepEqual(analyses.map(P.expanded), fullAnalyses, input);
+    const a = analyses[0];
+    const spelling = viewer.spellings(a);
+    assert.equal(spelling.original, input);
+    assert.equal(spelling.expanded, full);
+    assert.ok(spelling.changes.length, input);
+    assert.deepEqual(view(a), view(fullAnalyses[0]), input);
+  }
+}
+console.log(`Checked ${shortForms.length} expansions with both apostrophes.`);
+
+const [leftTag, left] = P.parse("He's left.");
+assert.equal(leftTag, "analyses");
+assert.deepEqual(left.map((a) => viewer.spellings(a).changes), [[["He's", "He is"]], [["He's", "He has"]]]);
+assert.deepEqual(left.map(P.reproduce), ["He's left.", "He's left."]);
+assert.deepEqual(left.map((a) => viewer.spellings(a).expanded), ["He is left.", "He has left."]);
+assert.deepEqual(viewer.spellings(unique("John’s reading books is fun.", "SVC")), {
+  original: "John’s reading books is fun.",
+  expanded: "John's reading books is fun.",
+  changes: [],
+  possessive: true,
+});
+assert.deepEqual(viewer.spellings(unique("Can't John read the book Mary’s written?", "SVO")).changes,
+  [["Can't", "Can … not"], ["Mary’s", "Mary has"]]);
+checkTree("Doesn't he read this book?", "SVO", [
+  ["前置した定形動詞", "Does"],
+  ["主語 S・人称代名詞", "he"],
+  ["助動詞・否定", "not"],
+]);
 checkTree("Reading books is fun.", "SVC", [
   ["主語 S・動名詞節", ""],
   ["動詞 V", "Reading"],
@@ -288,6 +363,13 @@ for (const [subject, object, be] of forms) {
 console.log(`Checked ${forms.length} NP forms in 8 positions.`);
 
 for (const [sentence, prefix, kind, tip] of [
+  ["I’ll reads this book.", "I’ll", "selected-verb", "原形"],
+  ["I've reading this book.", "I've", "selected-verb", "過去分詞"],
+  ["Doesn’t he reads this book?", "Doesn’t he", "selected-verb", "原形"],
+  ["They’s happy.", "", "finite-verb", "三人称複数"],
+  ["Don't he read this book?", "Don't", "negative-agreement", "三人称単数"],
+  ["Which book doesn't they read?", "Which book doesn't", "negative-agreement", "三人称複数"],
+  ["He don't read this book.", "He", "finite-verb", "三人称単数"],
   ["Reading books are fun.", "Reading books", "finite-verb", "なら is"],
   ["I do not mind he reading books.", "I do not mind", "gerund-start", "him reading"],
   ["John sleeps", "John sleeps", "final-punctuation", "ピリオド"],
@@ -333,7 +415,8 @@ for (const sentence of sentences) {
   assert.equal(tag, "analyses", sentence);
   assert.ok(candidates.length, sentence);
   for (const analysis of candidates) {
-    assert.equal(L.linearize(analysis[1])(analysis[2]), sentence);
+    assert.equal(P.reproduce(analysis), sentence);
+    assert.equal(viewer.spellings(analysis).original, sentence);
     const tree = view(analysis);
     assert.doesNotMatch(JSON.stringify(tree), /undefined/, sentence);
     count++;

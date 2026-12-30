@@ -44,6 +44,8 @@
 | *persuade* の目的語 | `transitive` / `control-o` / `object-gap` | `persuade-object` / `persuade-control` / `persuade-tough` | 往復 | `no-doubled-patient` | `persuade-roles` / `no-book-patient` |
 | SVOO・与格交替 | `double-object` / `to-dative` | `show-text` / `show-to-text` | 往復 | `no-double-explain` | `same-dative-roles` |
 | 疑問・否定・相・態 | `ClauseForm` / `passive-by` | `reading-negative` / `passive-question` | 往復 | `no-finite-after-do` / `no-past-after-passive` | `negative-content` / `passive-roles` |
+| [主語と助動詞の短縮](README.md#短縮形を展開する) | `written` / `attach-aux` | `short-will` / `short-have` / `short-has` | `ShortPair` で両表記を往復。曖昧性は `two-expansions`、所有格は `curly-owner` | `no-short-agreement` / `short-modal-detail` / `short-perfect-detail` | `left-meanings` / `same-contraction-content` / `short-odd-literal` |
+| 否定の短縮と倒置 | `contract-not` / `inverted-negative` | `short-negative` / `short-cannot` | `inverted-do` / `inverted-cannot` / `wh-negative-contraction` / `first-person-inversion` | `no-first-person-arent` / `no-double-not` | `same-contraction-scope` |
 | Raising・Control | `raise-s` / `control-o` など | `raised-weather-text` / `object-controller-text` | 往復 | `no-weather-control` | `raising-voice` / `control-voice-differs` |
 | Tough・Degree | `be-tough` / `be-degree` | `combined-text` / `degree-object` | 往復。修飾位置による複数候補も検査 | `no-tough-passive` | `tough-preserved` / `degree-preserved` |
 
@@ -94,7 +96,7 @@
 | [分詞の形容詞用法](README.md#分詞による名詞修飾) | 語彙で指定した前置修飾、普通名詞に続く能動・受動・完了の分詞句 | 分詞と他の修飾語の重なり、形容詞化した分詞、非制限用法 |
 | 準動詞（15〜16） | 主語・目的語・補語の動名詞と名詞を修飾する分詞 | 分詞構文、知覚・使役の原形、進行形の動名詞 |
 | 二次述語 | 移動時の主語を説明する形容詞と名詞句 | 目的語を説明する付加詞、結果を表す構文 |
-| [短縮形（14.5）](plan.md#145-短縮形を展開して読みを比べる) | *I will / I have / He is / He has* の展開形 | *I'll / I've / He's* の解析、否定短縮形、展開候補の表示 |
+| [短縮形](README.md#短縮形を展開する) | *'m / 're / 's / 've / 'll* と否定短縮形。構文木ごとに展開 | *'d* の *had / would*（18）、追加の法助動詞（17.5） |
 | 形式主語・形式目的語（17） | 天候の *it* と指示代名詞の *it* | 外置した節を受ける *it* |
 | [法助動詞（17.5）](plan.md#175-法助動詞と準助動詞) | *can / could*、*will / would*、*may / might* の語形と助動詞の順序 | *must / shall / should / ought to* など、義務・推量と否定の作用域 |
 | 条件・倒置（18〜19） | *if* 節の前置、疑問文の倒置 | 反実仮想、否定句前置の倒置、強調・分裂文 |

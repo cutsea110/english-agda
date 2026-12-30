@@ -2,7 +2,7 @@
 module English.Patterns where
 
 open import English.Syntax
-open import English.Parse using (Analysis; analysis)
+open import English.Parse using (Analysis; written)
 
 -- A teaching view of a clause after parsing. Source categories survive
 -- in the tree, even when two clauses share the same five-pattern label.
@@ -57,7 +57,7 @@ pattern-of _ = other
 -- A linked sentence has two local patterns. Select the main/first
 -- clause here, irrespective of whether a subordinate clause is fronted.
 main-pattern : Analysis → Pattern
-main-pattern (analysis (simple _ v) _) = pattern-of v
-main-pattern (analysis (wh _ (subject-site v)) _) = pattern-of v
-main-pattern (analysis (wh _ (object-site _ _ v)) _) = pattern-of v
-main-pattern (analysis (linked _ v _ _ _ _) _) = pattern-of v
+main-pattern (written (simple _ v) _ _) = pattern-of v
+main-pattern (written (wh _ (subject-site v)) _ _) = pattern-of v
+main-pattern (written (wh _ (object-site _ _ v)) _ _) = pattern-of v
+main-pattern (written (linked _ v _ _ _ _) _ _) = pattern-of v

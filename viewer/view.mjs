@@ -365,6 +365,18 @@ function predicate(v, b, t, f, fill, subject, subjectNP = null) {
       throw Error(k);
   }
 }
+// The tree always shows the finite chain in its full form. A choice
+// of spelling is local to one analysis, including each reading of 's.
+function spellings(a) {
+  const words = P.wording(a);
+  return {
+    original: P.reproduce(a),
+    expanded: L.linearize(a[1])(a[2]),
+    changes: words.filter((w) => tag(w) === "contraction").map(([, short, full]) => [short, full]),
+    possessive: words.some((w) => tag(w) === "plain-word" && /['’]s$/.test(w[1])),
+  };
+}
+
 function view([_, tree, form]) {
   const k = tag(tree);
   if (k === "wh") return dependency("直接疑問文", tree[1], form.at(-1), tree[2], true);
@@ -424,9 +436,12 @@ function explain([, consumed, remaining, expectation]) {
       return "名詞句が完成していません。限定詞と名詞の単複や、a と an の使い分けを確認してください。";
     case "be-complement":
       return "be の後に続く補語を探しました。形容詞や名詞句などを続けられます。";
+    case "negative-agreement":
     case "finite-verb": {
       const person = { first: "一", second: "二", third: "三" }[tag(detail[1])];
       const number = tag(detail[2]) === "plural" ? "複数" : "単数";
+      if (kind === "negative-agreement")
+        return "主語は" + person + "人称" + number + "です。主語の前の否定短縮形が人称と数に合うか確認してください。";
       const tense = ["was", "were"].includes(remaining[0]) ? "past" : "present";
       const be = M["be-form"]([tense])(detail)(["finite"]);
       const example = ["is", "are", "am", "was", "were"].includes(remaining[0])
@@ -463,4 +478,4 @@ function explain([, consumed, remaining, expectation]) {
   }
 }
 
-export default { P, L, view, mainPattern, explain };
+export default { P, L, view, mainPattern, explain, spellings };

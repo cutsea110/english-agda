@@ -140,6 +140,16 @@
       font-family: Georgia, serif;
       font-size: 19px;
     }
+    .expansions {
+      display: grid;
+      grid-template-columns: max-content auto 1fr;
+      align-items: baseline;
+      gap: 4px 9px;
+      margin-bottom: 1em;
+    }
+    .expansions b {
+      color: #125b42;
+    }
     .muted,
     footer {
       font-size: 13px;
@@ -401,7 +411,14 @@
         .querySelectorAll("button")
         .forEach((e, i) => e.setAttribute("aria-pressed", String(i === n)));
       const aside = get("notes");
-      aside.replaceChildren(el("h2", "構文木から復元した英文"), el("p", L.linearize(a[1])(a[2]), "s"));
+      const { original, expanded, changes, possessive } = spellings(a);
+      aside.replaceChildren(el("h2", "構文木から復元した英文"), el("p", original, "s"));
+      if (changes.length) {
+        const pairs = el("div", "", "expansions");
+        for (const [short, full] of changes)
+          pairs.append(el("b", short), el("span", "→"), el("span", full));
+        aside.append(pairs, el("h2", "短縮形を展開した英文"), el("p", expanded, "s"));
+      }
       const nodes = [],
         visit = (x) => {
           nodes.push(x);
@@ -417,6 +434,14 @@
         SVOO: "最初の目的語 O₁ は受け手、次の O₂ は渡したり見せたりするものです。",
         SVOC: "補語 C が説明するのは目的語 O です。O と C の関係を be 動詞で結んでみましょう。",
       }[mainPattern(a)];
+      if (changes.some(([, full]) => full.includes("… not")))
+        tips.push("否定疑問文で短縮を解くと、主語全体が助動詞と not の間に入ります。");
+      if (changes.some(([short, full]) => /['’]s$/.test(short) && full.endsWith(" has")))
+        tips.push("この ’s は完了の has です。後ろに過去分詞が続きます。");
+      if (changes.some(([short, full]) => /['’]s$/.test(short) && full.endsWith(" is")))
+        tips.push("この ’s は is です。補語が続く場合のほか、進行形や受動態を作る場合もあります。");
+      if (possessive)
+        tips.push("名詞や動名詞の前の所有格の ’s はそのまま残ります。所有格の枝で誰を表すか確認しましょう。");
       if (patternTip) tips.push(patternTip);
       if (has("名詞的用法"))
         tips.push("不定詞節全体が、文の中で主語 S・目的語 O・補語 C のいずれかを担います。");
@@ -525,7 +550,8 @@
         get("status").textContent = "構文木　" + items.length + " 件";
         if (items.length > 1)
           items.forEach((a, i) => {
-            const btn = el("button", "候補 " + (i + 1));
+            const values = spellings(a).changes.map(([, full]) => full);
+            const btn = el("button", "候補 " + (i + 1) + (values.length ? " · " + values.join(" / ") : ""));
             btn.onclick = () => show(a, i, items.length);
             get("tabs").append(btn);
           });
@@ -580,6 +606,13 @@
       ["二次述語・名詞句", "She came home a famous singer."],
       ["二次述語・形容詞", "Tom left his office tired."],
       ["目的格補語との対比", "Tom made Mary tired."],
+      ["短縮形 ’ll", "I'll read this book."],
+      ["短縮形 ’ve", "I’ve read this book."],
+      ["’s と進行形", "He's reading a book."],
+      ["’s と完了形", "He's read this book."],
+      ["’s の2つの読み", "He's left."],
+      ["所有格の ’s", "John’s reading books is fun."],
+      ["否定疑問文の短縮", "Which book doesn't John read?"],
       ["倒置の誤り", "Does John know which book did Mary read?"],
     ]) {
       const button = el("button", label);
