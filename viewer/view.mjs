@@ -20,7 +20,7 @@ const sub = ["nominative"],
   decl = ["declarative"],
   question = ["interrogative"];
 const npText = (x, c = obj) => L["np-form"](null)(c)(x);
-const head = (v) => L.head(null)(null)(v);
+const head = (v) => Syntax.head(null)(null)(v);
 const conc = (x) => M["subject-concord"](null)(x);
 const cap = (s, isInitial) => (isInitial ? L.capitalize(s) : s);
 const inflName = (i) =>
@@ -35,7 +35,7 @@ function np(label, x, c = obj, first = false, owner = "一般の人") {
   if (tag(x) === "to-subject") return nominalTo(label + "・名詞的用法", x[1], first);
   const name = cap(M["np-head"](null)(c)(x), first),
     parts = [];
-  if (["common", "relativized", "with-noun", "to-modified"].includes(tag(x))) {
+  if (["common", "relativized", "with-noun", "to-modified", "pre-modified", "post-modified"].includes(tag(x))) {
     const words = name.split(" "),
       d = tag(x[3]);
     label += "・名詞句";
@@ -44,6 +44,15 @@ function np(label, x, c = obj, first = false, owner = "一般の人") {
       parts.push(node(article ? "冠詞" : "限定詞", words.shift()));
     }
     if (tag(x[4]) === "modified") parts.push(node("形容詞", words.shift()));
+    if (tag(x) === "pre-modified") {
+      const source = tag(Lexicon["pre-source"](x[4]));
+      const labels = {
+        "active-ing": "現在分詞・前置修飾",
+        "passive-en": "過去分詞・前置修飾（受動）",
+        "result-en": "過去分詞・前置修飾（自動詞）",
+      };
+      parts.push(node(labels[source], words.shift(), [], "verb"));
+    }
     parts.push(
       node(
         tag(x[1]) === "mass" ? "不可算名詞" : tag(x[2]) === "plural" ? "名詞・複数" : "名詞・単数",
@@ -55,6 +64,23 @@ function np(label, x, c = obj, first = false, owner = "一般の人") {
     const marker = M["relative-prefix"](null)(x[7]).join("");
     const site = Syntax["relative-dependency"](x[7]);
     parts.push(dependency("関係節", marker, x[6], site, false, name, conc(x)));
+  }
+  if (tag(x) === "post-modified") {
+    const modifier = x[6];
+    if (tag(modifier) === "ing-modifier") {
+      const [, form, vp] = modifier;
+      const label = tag(form) === "perfect-ing" ? "完了分詞" : "現在分詞";
+      const voice = tag(head(vp)) === "passive-head" ? "受動" : "能動";
+      parts.push(nonfinite(label + "・後置修飾（" + voice + "）", form, vp, conc(x), name, { ing: true }));
+    } else {
+      // A reduced passive has no pronounced form of be.
+      const passive = modifier[1];
+      const children = [
+        node("意味上の主語", name, [], "implicit"),
+        ...predicate(passive, conc(x), ["present"], ["participle"], "", name),
+      ];
+      parts.push(node("過去分詞・後置修飾（受動）", "", children, "clause"));
+    }
   }
   if (tag(x) === "to-modified") {
     const modifier = x[6],
@@ -136,16 +162,16 @@ function nonfinite(
   vp,
   who,
   ref,
-  { gerund = false, gapWord = "", first = false, explicit = null } = {},
+  { ing = false, gapWord = "", first = false, explicit = null } = {},
 ) {
-  const nf = [gerund ? "gerundive" : "infinitive", aspect],
+  const nf = [ing ? "ing-form" : "infinitive", aspect],
     [, aux, form] = L["nonfinite-group"](nf)(head(vp));
   const parts = explicit
     ? [np("意味上の主語", explicit), node("不定詞の標識", "to")]
     : [node("意味上の主語", ref, [], "implicit")];
   if (aux.length) parts.push(node("助動詞・be", aux.join(" "), [], "verb"));
   parts.push(...predicate(vp, who, ["present"], form, gapWord, ref));
-  return node(label, gerund ? "" : cap(explicit ? "for" : "to", first), parts, "clause");
+  return node(label, ing ? "" : cap(explicit ? "for" : "to", first), parts, "clause");
 }
 
 function predicate(v, b, t, f, fill, subject) {
@@ -244,7 +270,7 @@ function predicate(v, b, t, f, fill, subject) {
     case "gerund-clause":
       return [
         comp(v[2]),
-        nonfinite("目的語 O・動名詞節", v[3], end, b, subject, { gerund: true, gapWord: fill }),
+        nonfinite("目的語 O・動名詞節", v[3], end, b, subject, { ing: true, gapWord: fill }),
       ];
     case "raise-s-with":
       return [

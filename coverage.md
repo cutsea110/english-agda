@@ -24,8 +24,8 @@
 
 - **V の選択**　SV の *sleep*、SVC の *be*、SVO の *persuade*、SVOO の *give*、SVOC の *make* などを登録しています。
   *give Mary a book* と *make Mary a teacher* は語順が同じでも、動詞が選ぶ枠によって O₂ と C に分かれます。*become* など他の連結動詞は未登録です。
-- **位置を変えた検査**　`make test-viewer` は[名詞句13種類](viewer/test.mjs)を SV・SVC の S、SVO の O、SVOO の O₁・O₂、SVOC の O、SVC・SVOC の C に入れます。
-  計104件で文型、元の名詞句の復元、再生成した綴りを照合します。意味的に奇妙な組み合わせも含む統語の検査です。
+- **位置を変えた検査**　`make test-viewer` は分詞の前置・後置修飾を含む[名詞句16種類](viewer/test.mjs)を SV・SVC の S、SVO の O、SVOO の O₁・O₂、SVOC の O、SVC・SVOC の C に入れます。
+  計128件で文型、元の名詞句の復元、再生成した綴りを照合します。意味的に奇妙な組み合わせも含む統語の検査です。
 - **分類の限界**　[文型の表示](src/English/Patterns.agda)では平叙・疑問・動名詞の補文と *want / try* の不定詞補文を O として表示し、*give a book to Mary* は SVO に受け手の句が続くと分析します。
   Raising、目的語 Control、受動、前置詞を選ぶ動詞などは個別の構造を表示します。*it* と *there* の非指示用法は主語要求が合う位置に限られます。
   名詞を修飾する不定詞、目的を示す不定詞は下の[補文と依存関係](#補文と依存関係)を参照してください。
@@ -71,6 +71,10 @@
 | 項目 | 構文木 | 生成 | 解析 | 不適格例 | 意味 |
 |---|---|---|---|---|---|
 | *with* 句の付加先 | `with-instrument` / `with-noun` | `tool-text` / `owner-text` | `pp-ambiguity` で2件 | `bad-prepositional-case` | `distinct-attachments` |
+| 分詞の前置修飾 | `pre-modified` | `sleeping-boy` / `broken-chair` / `fallen-tree` | 往復 | `no-pre-object` / `no-pre-agent` | `pre-participle-roles` / `fallen-intransitive` / `broken-passive` |
+| 現在分詞の後置修飾 | `post-modified` / `ing-modifier` | `boy-reading-text` / `reading-complement-text` | 往復。進行形と関係節も比較 | `boys-reading-agreement` / `no-participle-escape` | `participle-subject` / `participle-and-infinitive` / `no-literal-participle` |
+| 過去分詞の後置修飾 | `post-modified` / `past-modifier` | `written-book-text` / `admitted-boy` | 往復。Tough との組み合わせは `written-book-tough` | `participle-by-case` / `no-active-past-modifier` | `passive-participle-roles` / `written-book-roles` |
+| 分詞の完了・受動 | `ing-modifier` / `passive-by` | `being-fixed` / `completed-reading` / `completed-exam-text` | 往復 | [完了の後の語形](test/negative/IngAfterPerfect.agda) | `completed-exam-roles` |
 | 様態副詞・比較 | `manner` / `compare-to` | `careful-reading` / `as-old` | 往復 | `no-split-object` / `wrong-equative` | `comparison-roles` |
 | 条件節・従属節 | `linked` / `fronted` | `initial-condition` / `final-condition` | 往復 | `no-conditional-inversion` | `conditional-roles` |
 | 主語共有・VP 省略 | `share-subject` / `elide-vp` | `shared-text` / `parallel-text` | 往復 | `wrong-auxiliary` | `ellipsis-preserves-meaning` |
@@ -81,12 +85,19 @@
 
 | 分野 | 今の範囲 | 次に検査する対比 |
 |---|---|---|
-| 関係節 | 人と人以外に分けた制限用法。目的格の関係詞を省略可能 | 所有格、非制限用法、前置詞を関係詞と一緒に前置する場合 |
-| 平叙補文 | *think / say / know* の後で接続詞 *that* を省略可能 | 主語になる節や名詞を補う節での接続詞の要否 |
+| 関係節 | 人と人以外に分けた制限用法。目的格の関係詞を省略可能 | 複合関係詞（22）、所有格・非制限用法・前置詞の前置（26） |
+| 平叙補文 | *think / say / know* の後で接続詞 *that* を省略可能 | 直接話法と間接話法の対応（23）、名詞の内容を表す同格節（25） |
 | [不定詞](README.md#不定詞の各用法) | 主語・補語・選択された補文、名詞修飾、移動の目的 | 文頭の目的句、理由・結果、否定不定詞、文脈から決まる主語 |
-| 準動詞（13〜16） | 述語が選ぶ動名詞と助動詞が要求する分詞 | 名詞を修飾する分詞、主語になる動名詞、分詞構文、知覚・使役の原形 |
+| [分詞の形容詞用法](README.md#分詞による名詞修飾) | 語彙で指定した前置修飾、普通名詞に続く能動・受動・完了の分詞句 | 分詞と他の修飾語の重なり、形容詞化した分詞、非制限用法 |
+| 準動詞（14〜16） | 述語が選ぶ動名詞と名詞を修飾する分詞 | 主語になる動名詞、分詞構文、知覚・使役の原形 |
+| [短縮形（14.5）](plan.md#145-短縮形を展開して読みを比べる) | *I will / I have / He is / He has* の展開形 | *I'll / I've / He's* の解析、否定短縮形、展開候補の表示 |
 | 形式主語・形式目的語（17） | 天候の *it* と指示代名詞の *it* | 外置した節を受ける *it* |
+| [法助動詞（17.5）](plan.md#175-法助動詞と準助動詞) | *can / could*、*will / would*、*may / might* の語形と助動詞の順序 | *must / shall / should / ought to* など、義務・推量と否定の作用域 |
 | 条件・倒置（18〜19） | *if* 節の前置、疑問文の倒置 | 反実仮想、否定句前置の倒置、強調・分裂文 |
+| [程度・冠詞（18.5）](plan.md#185-程度表現と冠詞の位置) | *too difficult to ...*、限定詞と名詞の数・可算性 | *old enough to ...*、*such a ...*、*so ... a ...*、定冠詞の前に出る語 |
+| [比較（20）](plan.md#20-原級比較級最上級) | 形容詞の比較級・同等比較と名詞句 | 最上級、副詞・数量の比較、比較節と省略、相関比較 |
+| 文の種類（21） | 平叙文・疑問文 | *what / how* の感嘆文 |
+| 名詞句の働き（24〜25） | 主語・目的語・補語、前置詞の目的語 | 副詞的目的格、名詞句どうしの同格 |
 | 意味解釈 | 単文の一部で量化と否定・様相の作用域を列挙 | 埋め込み節や関係節における量化子の作用域。現在の `scope` は `outside-fragment` を返す |
 
 例文を試す方法は [README](README.md#英文から構文木を探す) を参照してください。

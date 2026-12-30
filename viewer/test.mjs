@@ -107,6 +107,42 @@ checkTree("Who did John come to see?", "SV", [
   ["目的語 O の空所", "← who"],
 ]);
 
+checkTree("The sleeping boy is John.", "SVC", [
+  ["現在分詞・前置修飾", "sleeping"],
+  ["名詞・単数", "boy"],
+]);
+checkTree("The fallen tree is old.", "SVC", [["過去分詞・前置修飾（自動詞）", "fallen"]]);
+checkTree("A broken chair is old.", "SVC", [["過去分詞・前置修飾（受動）", "broken"]]);
+checkTree("The boy reading a book is John.", "SVC", [
+  ["現在分詞・後置修飾（能動）", ""],
+  ["意味上の主語", "The boy"],
+  ["動詞 V", "reading"],
+  ["目的語 O・名詞句", "a book"],
+  ["動詞 V・be", "is"],
+  ["主格補語 C", "John"],
+]);
+checkTree("The boy is reading a book.", "SVO", [
+  ["助動詞・否定", "is"],
+  ["動詞 V", "reading"],
+]);
+checkTree("The book written by Mary is old.", "SVC", [
+  ["過去分詞・後置修飾（受動）", ""],
+  ["意味上の主語", "The book"],
+  ["受動・過去分詞", "written"],
+  ["動作主", "by"],
+  ["前置詞の目的語", "Mary"],
+]);
+checkTree("The chairs being fixed by John are old.", "SVC", [
+  ["現在分詞・後置修飾（受動）", ""],
+  ["助動詞・be", "being"],
+  ["受動・過去分詞", "fixed"],
+]);
+checkTree("The students having been examined by Mary left.", "SV", [
+  ["完了分詞・後置修飾（受動）", ""],
+  ["助動詞・be", "having been"],
+  ["受動・過去分詞", "examined"],
+]);
+
 // Check form selection independently of how plausible an aspect is
 // in a given context, including the rare perfect progressive passive.
 const sites = [
@@ -152,6 +188,9 @@ const forms = [
   ["books", "books", "are"],
   ["water", "water", "is"],
   ["the book that Mary read", "the book that Mary read", "is"],
+  ["a sleeping boy", "a sleeping boy", "is"],
+  ["the boys reading a book", "the boys reading a book", "are"],
+  ["the book written by Mary", "the book written by Mary", "is"],
 ];
 for (const [subject, object, be] of forms) {
   const s = subject[0].toUpperCase() + subject.slice(1);
@@ -188,6 +227,9 @@ for (const [sentence, prefix, kind, tip] of [
   ["For he to leave is important.", "For", "object-np", "目的格"],
   ["I have a book for him to read it.", "I have a book for him to read it", "required-gap", "空所"],
   ["The student which sleeps is happy.", "The student", "relative-marker", "who"],
+  ["The book written by she is old.", "The book written by", "object-np", "目的格"],
+  ["The boy examining is happy.", "The boy examining", "required-object", "目的語"],
+  ["The boys reading a book is happy.", "The boys reading a book", "finite-verb", "なら are"],
   ["Does John know which book did Mary read?", "Does John know which book", "embedded-order", "間接疑問文"],
 ]) {
   const [tag, detail] = P.parse(sentence);

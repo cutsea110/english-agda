@@ -45,6 +45,7 @@ generic = concord (agr third singular) (self-form (pronoun-concord theyP))
 private
   noun-concord : ∀ {c} → Number → Noun c → Concord
   noun-concord plural _ = pronoun-concord theyP
+  noun-concord singular boyN = pronoun-concord heP
   noun-concord singular manN = pronoun-concord heP
   noun-concord singular personN = generic
   noun-concord singular studentN = generic
@@ -61,6 +62,8 @@ subject-concord (fixed maryName) = pronoun-concord sheP
 subject-concord (fixed patName) = generic
 subject-concord (fixed colorRed) = pronoun-concord itP
 subject-concord (common {n = n} _ _ x) = noun-concord n x
+subject-concord (pre-modified {n = n} _ _ x) = noun-concord n x
+subject-concord (post-modified {n = n} _ _ x _) = noun-concord n x
 subject-concord (with-noun {n = n} _ _ x _) = noun-concord n x
 subject-concord (relativized {n = n} _ _ x _ _) = noun-concord n x
 subject-concord (to-modified {n = n} _ _ x _) = noun-concord n x
@@ -120,6 +123,8 @@ private
   stem teacherN = "teacher"
   stem penN = "pen"
   stem goalN = "goal"
+  stem boyN = "boy"
+  stem treeN = "tree"
   stem manN = "man"
   stem telescopeN = "telescope"
   stem riverN = "river"
@@ -144,34 +149,20 @@ private
   modifier plain = ""
   modifier (modified a) = adjective-form a ++ " "
 
-  nominal : ∀ {c n} → Determiner c n → Modifier → Noun c → String
-  nominal thisD m x = "this " ++ modifier m ++ stem x
-  nominal thatD m x = "that " ++ modifier m ++ stem x
-  nominal theD m x = "the " ++ modifier m ++ stem x
-  nominal everyD m x = "every " ++ modifier m ++ stem x
-  nominal aD m x = article m x ++ modifier m ++ stem x
-  nominal theseD m x = "these " ++ modifier m ++ plural-form x
-  nominal thoseD m x = "those " ++ modifier m ++ plural-form x
-  nominal thePluralD m x = "the " ++ modifier m ++ plural-form x
-  nominal barePlural m x = modifier m ++ plural-form x
-  nominal bareMass m x = modifier m ++ stem x
+  determined-noun : ∀ {c n} → Determiner c n → (Noun count → String) → String → Noun c → String
+  determined-noun thisD art m x = "this " ++ m ++ stem x
+  determined-noun thatD art m x = "that " ++ m ++ stem x
+  determined-noun theD art m x = "the " ++ m ++ stem x
+  determined-noun everyD art m x = "every " ++ m ++ stem x
+  determined-noun aD art m x = art x ++ m ++ stem x
+  determined-noun theseD art m x = "these " ++ m ++ plural-form x
+  determined-noun thoseD art m x = "those " ++ m ++ plural-form x
+  determined-noun thePluralD art m x = "the " ++ m ++ plural-form x
+  determined-noun barePlural art m x = m ++ plural-form x
+  determined-noun bareMass art m x = m ++ stem x
 
-np-head : ∀ {k} → Case → NP k → String
-np-head _ it = "it"
-np-head _ there = "there"
-np-head nominative (pro p) = Paradigm.subject (paradigm p)
-np-head accusative (pro p) = Paradigm.object (paradigm p)
-np-head _ (fixed johnName) = "John"
-np-head _ (fixed maryName) = "Mary"
-np-head _ (fixed benName) = "Ben"
-np-head _ (fixed patName) = "Pat"
-np-head _ (fixed colorRed) = "the color red"
-np-head _ (common d m x) = nominal d m x
-np-head _ (with-noun d m x _) = nominal d m x
-np-head _ (relativized d m x _ _) = nominal d m x
-np-head _ (to-modified d m x _) = nominal d m x
-np-head _ (to-subject (to-clause implicit-subject _ _)) = "to"
-np-head _ (to-subject (to-clause (for-subject _) _ _)) = "for"
+  nominal : ∀ {c n} → Determiner c n → Modifier → Noun c → String
+  nominal d m = determined-noun d (article m) (modifier m)
 
 relative-form : ∀ {h} → Relativizer h → String
 relative-form whoR = "who"
@@ -231,6 +222,8 @@ module _ (t : Tense) (a : Agreement) (f : VerbForm) where
   unary-form goV = word "go" "goes" "went" "going" "gone"
   unary-form liveV = word "live" "lives" "lived" "living" "lived"
   unary-form learnV = word "learn" "learns" "learned" "learning" "learned"
+  unary-form runV = word "run" "runs" "ran" "running" "run"
+  unary-form fallV = word "fall" "falls" "fell" "falling" "fallen"
   unary-form sleepV = word "sleep" "sleeps" "slept" "sleeping" "slept"
   unary-form favoriteColorV = "his favorite color"
 
@@ -243,6 +236,8 @@ module _ (t : Tense) (a : Agreement) (f : VerbForm) where
   binary-form mentionV = word "mention" "mentions" "mentioned" "mentioning" "mentioned"
   binary-form readV = word "read" "reads" "read" "reading" "read"
   binary-form examineV = word "examine" "examines" "examined" "examining" "examined"
+  binary-form writeV = word "write" "writes" "wrote" "writing" "written"
+  binary-form breakV = word "break" "breaks" "broke" "breaking" "broken"
   binary-form fixV = word "fix" "fixes" "fixed" "fixing" "fixed"
   binary-form thankV = word "thank" "thanks" "thanked" "thanking" "thanked"
   binary-form eatV = word "eat" "eats" "ate" "eating" "eaten"
@@ -287,6 +282,32 @@ module _ (t : Tense) (a : Agreement) (f : VerbForm) where
   object-controller-form : ObjectController → String
   object-controller-form persuadeV = binary-form persuadeNPV
   object-controller-form tellV = word "tell" "tells" "told" "telling" "told"
+
+pre-form : PreParticiple → String
+pre-form p with pre-source p
+... | active-ing v = unary-form present (agr third singular) ing v
+... | result-en v = unary-form present (agr third singular) participle v
+... | passive-en v = binary-form present (agr third singular) participle v
+
+np-head : ∀ {k} → Case → NP k → String
+np-head _ it = "it"
+np-head _ there = "there"
+np-head nominative (pro p) = Paradigm.subject (paradigm p)
+np-head accusative (pro p) = Paradigm.object (paradigm p)
+np-head _ (fixed johnName) = "John"
+np-head _ (fixed maryName) = "Mary"
+np-head _ (fixed benName) = "Ben"
+np-head _ (fixed patName) = "Pat"
+np-head _ (fixed colorRed) = "the color red"
+np-head _ (common d m x) = nominal d m x
+-- All currently licensed pre-nominal participles start with a consonant.
+np-head _ (pre-modified d p x) = determined-noun d (λ _ → "a ") (pre-form p ++ " ") x
+np-head _ (post-modified d m x _) = nominal d m x
+np-head _ (with-noun d m x _) = nominal d m x
+np-head _ (relativized d m x _ _) = nominal d m x
+np-head _ (to-modified d m x _) = nominal d m x
+np-head _ (to-subject (to-clause implicit-subject _ _)) = "to"
+np-head _ (to-subject (to-clause (for-subject _) _ _)) = "for"
 
 tough-form : ToughAdjective → String
 tough-form difficultA = "difficult"

@@ -11,6 +11,7 @@ open _×_
 data Proposition : Set where
   queried : WhPhrase → Proposition → Proposition
   restricted : Entity → Inflection → Proposition → Proposition → Proposition
+  participle-restriction : Entity → Proposition → Proposition → Proposition
   infinitive-restriction : Entity → Proposition → Proposition → Proposition
   evaluates : ClauseAdjective → Proposition → Proposition
   goal-of : Entity → Proposition → Proposition
@@ -37,7 +38,7 @@ data Proposition : Set where
   classroom : Proposition → Proposition
   reported : ComplementPredicate finite-that → Entity → Inflection → Proposition → Proposition
   inquiry : ComplementPredicate finite-question → Entity → Inflection → Proposition → Proposition
-  activity : ComplementPredicate gerund → Entity → GerundAspect → Proposition → Proposition
+  activity : ComplementPredicate gerund → Entity → IngAspect → Proposition → Proposition
   aspectual : Aspect → Proposition → Proposition
   sr : SubjectRaiser → Proposition → Proposition
   sc : SubjectController → Entity → Proposition → Proposition
@@ -60,6 +61,7 @@ record ClauseMeaning : Set where
 Appropriate : Proposition → Set
 Appropriate (queried w p) = Appropriate p
 Appropriate (restricted x i condition p) = Appropriate condition × Appropriate p
+Appropriate (participle-restriction _ condition p) = Appropriate condition × Appropriate p
 Appropriate (infinitive-restriction _ condition p) = Appropriate condition × Appropriate p
 Appropriate (evaluates _ p) = Appropriate p
 Appropriate (goal-of _ p) = Appropriate p
@@ -116,6 +118,8 @@ noun-entity dentistN = dentistE
 noun-entity personN = personE
 noun-entity thingN = thingE
 noun-entity manN = manE
+noun-entity boyN = boyE
+noun-entity treeN = treeE
 noun-entity studentN = studentE
 noun-entity teacherN = teacherE
 noun-entity penN = penE
@@ -133,6 +137,7 @@ noun-entity waterN = waterE
 data NPMeaning : SubjectKind → Set where
   ordinary : Entity → NPMeaning referential
   qualified : Entity → Inflection → Proposition → NPMeaning referential
+  part-qualified : Entity → Proposition → NPMeaning referential
   -- The containing predicate may supply an implicit reader, etc.
   to-qualified : Entity → (Entity → Proposition) → NPMeaning referential
   clause-value : Proposition → NPMeaning infinitival
@@ -143,12 +148,14 @@ data NPMeaning : SubjectKind → Set where
 referent : NPMeaning referential → Entity
 referent (ordinary x) = x
 referent (qualified x _ _) = x
+referent (part-qualified x _) = x
 referent (to-qualified x _) = x
 referent (possessing x _) = x
 
 add-modifiers : NPMeaning referential → Proposition → Proposition
 add-modifiers (ordinary _) p = p
 add-modifiers (qualified x i condition) p = restricted x i condition p
+add-modifiers (part-qualified x condition) p = participle-restriction x condition p
 add-modifiers (to-qualified x condition) p = infinitive-restriction x (condition personE) p
 add-modifiers (possessing x y) p = add-modifiers y (possession x (referent y) p)
 
@@ -178,6 +185,12 @@ infinitive-meaning : Aspect → Proposition → Proposition
 infinitive-meaning simple-aspect p = p
 infinitive-meaning a p = aspectual a p
 
+pre-meaning : Entity → PreParticiple → Proposition
+pre-meaning x p with pre-source p
+... | active-ing v = one v x
+... | result-en v = one v x
+... | passive-en v = two v personE x
+
 module _ (ρ : Context) where
   denote : ∀ {k} → NP k → NPMeaning k
   body : NPMeaning referential → Dependency → Proposition
@@ -185,6 +198,7 @@ module _ (ρ : Context) where
   actor : ∀ {k} → InfinitiveSubject k → Entity → NPMeaning k
   to-meaning : ToClause → Proposition
   modifier-meaning : NPMeaning referential → ToModifier → Entity → Proposition
+  participle-meaning : Entity → PostParticiple → Proposition
   read-vp : ∀ {k g} → NPMeaning k → VP k g → Filler g → Proposition
 
   denote (fixed johnName) = ordinary johnE
@@ -202,6 +216,14 @@ module _ (ρ : Context) where
   denote (to-subject c) = clause-value (to-meaning c)
   denote (to-modified _ _ n m) = to-qualified x (modifier-meaning (ordinary x) m)
     where x = noun-entity n
+  denote (pre-modified _ p n) = part-qualified x (pre-meaning x p)
+    where x = noun-entity n
+  denote (post-modified _ _ n p) = part-qualified x (participle-meaning x p)
+    where x = noun-entity n
+
+  participle-meaning x (ing-modifier simple-ing v) = read-vp (ordinary x) v tt
+  participle-meaning x (ing-modifier perfect-ing v) = aspectual perfect (read-vp (ordinary x) v tt)
+  participle-meaning x (past-modifier v _) = read-vp (ordinary x) v tt
 
   actor implicit-subject x = ordinary x
   actor (for-subject y) _ = denote y
@@ -229,6 +251,10 @@ module _ (ρ : Context) where
       restricted x i (relative-body (ordinary x) r) (nominal-property x d m n)
     describe x (to-modified d m n r) =
       infinitive-restriction x (modifier-meaning (ordinary x) r personE) (nominal-property x d m n)
+    describe x (pre-modified d p n) =
+      participle-restriction x (pre-meaning x p) (nominal-property x d plain n)
+    describe x (post-modified d m n p) =
+      participle-restriction x (participle-meaning x p) (nominal-property x d m n)
     describe x y = identified-as x (referent (denote y))
 
     wh-meaning : WhPhrase → Dependency → Proposition

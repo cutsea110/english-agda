@@ -2301,3 +2301,187 @@ perfect-passive-subject = refl , refl
 
 no-have-finite : known-rejection (parse "The goal is to have reads this book.") ≡ true
 no-have-finite = refl
+
+-- Participles describe the nominal head. The modifier is outside
+-- the finite auxiliary chain and carries no tense of its own.
+reading-boy : NP referential
+reading-boy = post-modified theD plain boyN (ing-modifier simple-ing (read-book a-book))
+
+boy-reading-text : RoundTrip (reading-boy does (copular-np john)) present-affirmative
+  "The boy reading a book is John."
+boy-reading-text = refl , refl
+
+boy-reading-roles : ∀ ρ → meaning ρ (reading-boy does (copular-np john)) ≡
+  participle-restriction boyE (two readV boyE bookE) (identified-as boyE johnE)
+boy-reading-roles ρ = refl
+
+boy-reading-literal : ∀ ρ → Literal ρ (reading-boy does (copular-np john))
+boy-reading-literal ρ = (refl , refl) , tt
+
+boy-reading-question : RoundTrip (reading-boy does (copular happyA)) (question (clause present-simple))
+  "Is the boy reading a book happy?"
+boy-reading-question = refl , refl
+
+finite-reading : RoundTrip (common theD plain boyN does (read-book a-book))
+  (statement (clause (infl present positive no-modal progressive))) "The boy is reading a book."
+finite-reading = refl , refl
+
+boys-reading-text : RoundTrip (post-modified thePluralD plain boyN
+  (ing-modifier simple-ing (read-book a-book)) does (copular happyA)) present-affirmative
+  "The boys reading a book are happy."
+boys-reading-text = refl , refl
+
+boys-reading-agreement : known-rejection (parse "The boys reading a book is happy.") ≡ true
+boys-reading-agreement = refl
+
+reading-object : RoundTrip (mary does (thank reading-boy)) past-affirmative
+  "Mary thanked the boy reading a book."
+reading-object = refl , refl
+
+reading-complement : Sentence
+reading-complement = john does (copular-np
+  (post-modified aD plain boyN (ing-modifier simple-ing (read-book a-book))))
+
+reading-complement-text : RoundTrip reading-complement present-affirmative "John is a boy reading a book."
+reading-complement-text = refl , refl
+
+-- In a predicate nominal the reader is the individual being described.
+reading-complement-roles : ∀ ρ → meaning ρ reading-complement ≡
+  participle-restriction johnE (two readV johnE bookE) (nominal-property johnE aD plain boyN)
+reading-complement-roles ρ = refl
+
+-- The head noun supplies the subject of the same VP in a relative.
+participle-subject : ∀ ρ {h} (r : Relativizer h) x v → participle-meaning ρ x (ing-modifier simple-ing v) ≡
+  relative-body ρ (ordinary x) (marked r (subject-site v))
+participle-subject ρ r x v = refl
+
+-- Compare the assigned arguments, without equating the tense or
+-- the purpose of the full modifiers.
+participle-and-infinitive : ∀ ρ x v y → participle-meaning ρ x (ing-modifier simple-ing v) ≡
+  modifier-meaning ρ (ordinary x) (head-subject simple-aspect v) y
+participle-and-infinitive ρ x v y = refl
+
+reading-relative-text : RoundTrip (relativized theD plain boyN (infl present positive no-modal progressive)
+  (marked whoR (subject-site (read-book a-book))) does (copular-np john))
+  present-affirmative "The boy who is reading a book is John."
+reading-relative-text = refl , refl
+
+participle-self : RoundTrip (post-modified theD plain boyN (ing-modifier simple-ing self-exam)
+  does (copular-np john)) present-affirmative "The boy examining himself is John."
+participle-self = refl , refl
+
+participle-misbinding : known-rejection (parse "The boy examining herself is John.") ≡ true
+participle-misbinding = refl
+
+missing-participle-object : known-rejection (parse "The boy examining is happy.") ≡ true
+missing-participle-object = refl
+
+-- No object can escape from a participial modifier.
+no-participle-escape : known-rejection (parse "Which book did the boy reading sleep?") ≡ true
+no-participle-escape = refl
+
+-- Active, reduced passive, ongoing passive and perfect forms.
+written-book : NP referential
+written-book = post-modified theD plain bookN (past-modifier (passive-by writeV mary) refl)
+
+written-book-text : RoundTrip (written-book does (copular oldA)) present-affirmative
+  "The book written by Mary is old."
+written-book-text = refl , refl
+
+written-book-roles : ∀ ρ → meaning ρ (written-book does (copular oldA)) ≡
+  participle-restriction bookE (two writeV maryE bookE) (property oldA bookE)
+written-book-roles ρ = refl
+
+written-book-literal : ∀ ρ → Literal ρ (written-book does (copular oldA))
+written-book-literal ρ = (refl , refl) , refl
+
+passive-participle-roles : ∀ ρ x v y → participle-meaning ρ x (past-modifier (passive-by v y) refl) ≡
+  add-modifiers (denote ρ y) (two v (entity ρ y) x)
+passive-participle-roles ρ x v y = refl
+
+written-book-tough : RoundTrip (written-book is-easy-to read-gap) present-affirmative
+  "The book written by Mary is easy to read."
+written-book-tough = refl , refl
+
+being-fixed : RoundTrip (post-modified thePluralD plain chairN
+  (ing-modifier simple-ing (passive-by fixV john)) does (copular oldA)) present-affirmative
+  "The chairs being fixed by John are old."
+being-fixed = refl , refl
+
+admitted-boy : RoundTrip (post-modified theD plain boyN
+  (past-modifier (admitted-to hospital) refl) does (copular-np john)) present-affirmative
+  "The boy admitted to the hospital is John."
+admitted-boy = refl , refl
+
+completed-reading : RoundTrip (post-modified thePluralD plain studentN
+  (ing-modifier perfect-ing (read-book this-book)) does leave) past-affirmative
+  "The students having read this book left."
+completed-reading = refl , refl
+
+completed-exam : Sentence
+completed-exam = post-modified thePluralD plain studentN
+  (ing-modifier perfect-ing (passive-by examineV mary)) does leave
+
+completed-exam-text : RoundTrip completed-exam past-affirmative
+  "The students having been examined by Mary left."
+completed-exam-text = refl , refl
+
+completed-exam-roles : ∀ ρ → meaning ρ completed-exam ≡
+  participle-restriction studentE (aspectual perfect (two examineV maryE studentE)) (one leaveV studentE)
+completed-exam-roles ρ = refl
+
+no-finite-passive-modifier : known-rejection (parse "The book wrote by Mary is old.") ≡ true
+no-finite-passive-modifier = refl
+
+no-active-past-modifier : known-rejection (parse "The boy slept is John.") ≡ true
+no-active-past-modifier = refl
+
+participle-by-case : known-rejection (parse "The book written by she is old.") ≡ true
+participle-by-case = refl
+
+-- A single word before the noun has a lexical license and still
+-- has the argument structure of the corresponding verb.
+pre-participle-roles : ∀ ρ x p → pre-meaning x p ≡ read-vp ρ (ordinary x) (pre-vp p) tt
+pre-participle-roles ρ x p with pre-source p
+... | active-ing v = refl
+... | result-en v = refl
+... | passive-en v = refl
+
+sleeping-boy : RoundTrip (pre-modified theD sleepingP boyN does (copular-np john))
+  present-affirmative "The sleeping boy is John."
+sleeping-boy = refl , refl
+
+running-boy : RoundTrip (post-modified theD plain boyN
+  (ing-modifier simple-ing (manner (unary runV) quicklyAdv)) does (copular-np john))
+  present-affirmative "The boy running quickly is John."
+running-boy = refl , refl
+
+broken-chair : RoundTrip (pre-modified aD brokenP chairN does (copular oldA))
+  present-affirmative "A broken chair is old."
+broken-chair = refl , refl
+
+fallen-tree : RoundTrip (pre-modified theD fallenP treeN does (copular oldA))
+  present-affirmative "The fallen tree is old."
+fallen-tree = refl , refl
+
+fallen-intransitive : pre-meaning treeE fallenP ≡ one fallV treeE
+fallen-intransitive = refl
+
+broken-passive : pre-meaning chairE brokenP ≡ two breakV personE chairE
+broken-passive = refl
+
+no-pre-object : known-rejection (parse "The reading a book boy is John.") ≡ true
+no-pre-object = refl
+
+no-pre-agent : known-rejection (parse "The written by Mary book is old.") ≡ true
+no-pre-agent = refl
+
+odd-participle : Sentence
+odd-participle = post-modified theD plain bookN
+  (ing-modifier simple-ing (read-book (ref boyE))) does (copular oldA)
+
+odd-participle-text : RoundTrip odd-participle present-affirmative "The book reading a boy is old."
+odd-participle-text = refl , refl
+
+no-literal-participle : ∀ ρ → Literal ρ odd-participle → ⊥
+no-literal-participle ρ ((() , _) , _)

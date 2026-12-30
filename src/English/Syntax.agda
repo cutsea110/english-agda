@@ -9,9 +9,10 @@ data Dependency : Set
 data Relative : HeadClass → Set
 data ToClause : Set
 data ToModifier : Set
+data PostParticiple : Set
 
 NP : SubjectKind → Set
-NP = NounPhrase Relative ToClause ToModifier
+NP = NounPhrase Relative ToClause ToModifier PostParticiple
 
 data InfinitiveSubject : SubjectKind → Set where
   implicit-subject : InfinitiveSubject referential
@@ -74,7 +75,7 @@ data VP : SubjectKind → Gap → Set where
                  NP k → Inflection → VP k closed → VP referential closed
   wh-clause : ComplementPredicate finite-question → WhPhrase → Inflection →
               Dependency → VP referential closed
-  gerund-clause : ∀ {g} → ComplementPredicate gerund → GerundAspect →
+  gerund-clause : ∀ {g} → ComplementPredicate gerund → IngAspect →
                   VP referential g → VP referential g
 
   -- Infinitives preserve outstanding dependencies. A raiser shares the
@@ -91,6 +92,45 @@ data VP : SubjectKind → Gap → Set where
   manner : ∀ {k g} → VP k g → Adverb → VP k g
   with-instrument : ∀ {k g} → VP k g → NP referential → VP k g
   in-class : ∀ {k g} → VP k g → VP k g
+
+data Head : Set where
+  lexical linking passive-head : Head
+
+head : ∀ {k g} → VP k g → Head
+head (unary favoriteColorV) = linking
+head (copular _) = linking
+head (copular-np _) = linking
+head (copular-to _) = linking
+head (clause-property _) = linking
+head (equate-clauses _) = linking
+head (compare-to _ _ _) = linking
+head be-a-problem = linking
+head (raise-s-with likelyA _ _) = linking
+head (control-s-with eagerA _ _) = linking
+head (control-s-with readyA _ _) = linking
+head (tough-with _ _ _ _ _) = linking
+head (degree-with _ _) = linking
+head (passive _) = passive-head
+head (passive-by _ _) = passive-head
+head (admitted-to _) = passive-head
+head admitted-to-gap = passive-head
+head (manner v _) = head v
+head (with-instrument v _) = head v
+head (in-class v) = head v
+head _ = lexical
+
+-- A bare -en modifier omits passive be. The head test excludes
+-- perfects and ordinary finite pasts, including intransitive slept.
+-- Both forms bind the noun as subject and leave no open object.
+data PostParticiple where
+  ing-modifier : IngAspect → VP referential closed → PostParticiple
+  past-modifier : (v : VP referential closed) → head v ≡ passive-head → PostParticiple
+
+pre-vp : PreParticiple → VP referential closed
+pre-vp p with pre-source p
+... | active-ing v = unary v
+... | result-en v = unary v
+... | passive-en v = passive v
 
 -- Nominal infinitives are saturated. In a noun modifier or a degree
 -- construction the head can fill either a subject or an object slot.

@@ -37,8 +37,8 @@ instance
 -- A tiny domain, not an exhaustive ontology. personE models the
 -- generic human participant used in the examples.
 data Entity : Set where
-  johnE maryE benE dentistE patE personE manE studentE teacherE : Entity
-  penE goalE : Entity
+  johnE maryE benE dentistE patE personE manE boyE studentE teacherE : Entity
+  treeE penE goalE : Entity
   problemE bookE computerE hospitalE chairE riverE redE appleE telescopeE thingE : Entity
   deerE throneE castleE waterE : Entity
 
@@ -72,13 +72,20 @@ record Inflection : Set where
     modality : Modality
     aspect : Aspect
 
--- A gerund may have perfect have before its predicate.
-data GerundAspect : Set where
-  simple-ing perfect-ing : GerundAspect
+-- Gerunds and present participles share the -ing auxiliary chain.
+data IngAspect : Set where
+  simple-ing perfect-ing : IngAspect
+
+ing-aspect : IngAspect → Aspect
+ing-aspect simple-ing = simple-aspect
+ing-aspect perfect-ing = perfect
+
+-- Keep the gerund-specific names available to existing clients.
+GerundAspect : Set
+GerundAspect = IngAspect
 
 gerund-aspect : GerundAspect → Aspect
-gerund-aspect simple-ing = simple-aspect
-gerund-aspect perfect-ing = perfect
+gerund-aspect = ing-aspect
 
 data Countability : Set where
   count mass : Countability
@@ -133,6 +140,8 @@ properties dentistE = human-profile
 properties patE = human-profile
 properties personE = human-profile
 properties manE = human-profile
+properties boyE = human-profile
+properties treeE = object-profile
 properties studentE = human-profile
 properties teacherE = human-profile
 properties penE = object-profile

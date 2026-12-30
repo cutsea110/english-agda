@@ -7,6 +7,7 @@
 |---|---|
 | *This is a book.* | [基本五文型](#名詞句と基本五文型)の SVC。*This* は単独で主語になり、*a book* は主語を説明する |
 | *I have a book to read.* | [不定詞の形容詞的用法](#不定詞の各用法)。読む人は I、読む対象は a book |
+| *The boy reading a book is John.* | [分詞による名詞修飾](#分詞による名詞修飾)。*reading a book* が *boy* を説明し、主節の動詞は *is* |
 | *John is easy to persuade.* | [Tough 構文](#主語要求と空所)で John は説得される側になる |
 | *Which book did Mary read?* | 直接疑問文では *did* が Mary の前に出る |
 | *Does John know which book Mary read?* | [間接疑問文](#間接疑問文)を含むときは主節だけが倒置する |
@@ -38,7 +39,7 @@ Agda が PATH にあれば、以下のコマンドを直接実行できます。
 | コマンド | 内容 |
 |---|---|
 | `make` または `make build` | `test/Positive.agda` と依存するモジュールを `--safe` で型検査 |
-| `make test` | ビルドと38件の失敗例の検査をまとめて実行 |
+| `make test` | ビルドと41件の失敗例の検査をまとめて実行 |
 | `make viewer` | ブラウザで開ける `_build/tree-demo.html` を生成 |
 | `make test-viewer` | ビューアを生成し、構文木の表示と名詞句の位置を検査 |
 | `make clean` | ビューアの生成物と各バージョンの Agda のキャッシュを含む `_build/` を削除 |
@@ -112,7 +113,8 @@ roles ρ = refl
 | *She glorps him.* | 語彙にない最初の単語を `unknown-word "glorps"` として返す |
 
 解析器は文頭の大文字、単語間の空白1個、末尾のピリオドまたは疑問符を含めて生成時の表記を要求します。
-否定は短縮せず、平叙文で *can* と *not* が隣接するときは *cannot* と綴ります。
+現在は *I'll / I've / He's* などを *I will / I have / He is / He has* と展開して入力してください。[短縮形は第14.5段階](plan.md#145-短縮形を展開して読みを比べる)で扱います。
+否定も短縮せず、平叙文で *can* と *not* が隣接するときは *cannot* と綴ります。
 候補がない場合だけ、大文字・小文字を区別せずに未知語を調べます。
 語彙にない語があれば `unknown-word`、すべての語が既知でも解析できなければ `rejected` を返します。
 例えば *John enjoys reading.* は自然な英文ですが、ここでは *read* の自動詞用法が未登録なので候補がありません。
@@ -385,8 +387,8 @@ Raising と Control の不定詞は単純形・進行形・完了形・完了進
 | `gerund-clause enjoyV simple-ing (passive-by examineV mary)` | He enjoys being examined by Mary. |
 | `gerund-clause enjoyV perfect-ing (passive thankV)` | Mary enjoyed having been thanked. |
 
-ここでの *being examined* は受動の動名詞です。進行形の動名詞、独立した主語を伴う動名詞、
-分詞による名詞修飾は未実装です。平叙補文、不定詞、動名詞の目的語も [wh 疑問文と関係節](#wh-疑問文と関係節) の空所にできます。
+ここでの *being examined* は受動の動名詞です。名詞の後ろに置くと[分詞による名詞修飾](#分詞による名詞修飾)にも使えます。
+進行形の動名詞、独立した主語を伴う動名詞は未実装です。平叙補文、不定詞、動名詞の目的語も [wh 疑問文と関係節](#wh-疑問文と関係節) の空所にできます。
 
 ## 不定詞の各用法
 
@@ -687,6 +689,42 @@ no-double-inversion = refl
 
 ## 修飾と比較
 
+### 分詞による名詞修飾
+
+*The boy reading a book is John.* では、*reading a book* をいったん外すと *The boy is John.* が残ります。
+ビューアの「現在分詞の後置修飾」を開き、主語の枝を折りたたむと、主節の *is* と補語 *John* を確認できます。
+
+| 英文 | 主節 | *reading* の働き |
+|---|---|---|
+| *The boy is reading a book.* | SVO | *is reading* が進行形の述語 |
+| *The boy reading a book is John.* | SVC | *reading a book* が *boy* の後置修飾 |
+| *The boy who is reading a book is John.* | SVC | *who* を主語とする関係節の中の進行形 |
+
+どれも少年が本を読んでいます。*The boys reading a book are happy.* では、主節の *are* は複数の *boys* に一致します。
+*The boy examining himself is John.* の再帰代名詞も、分詞句が説明する *boy* に合わせます。
+
+| 名詞句 | 分詞の位置と形 | 名詞の役割 |
+|---|---|---|
+| *the sleeping boy* | 前置・現在分詞 | 少年が眠っている |
+| *a broken chair* | 前置・過去分詞 | 椅子が壊されたとする読み |
+| *the fallen tree* | 前置・自動詞の過去分詞 | 木自体が倒れた |
+| *the book written by Mary* | 後置・過去分詞 | Mary が本を書いた |
+| *the chairs being fixed by John* | 後置・現在分詞の受動形 | John が椅子を修理している |
+| *the students having read this book* | 後置・完了形 | 学生たちがすでに本を読んだ |
+| *the students having been examined by Mary* | 後置・完了受動形 | 学生たちがすでに Mary の診察を受けた |
+
+**この断片での扱い**
+
+- 前置は `pre-modified` で *sleeping / running / broken / written / fallen* の5語を扱います。
+  目的語や *by* 句を伴う分詞句は後ろに置きます。*the written by Mary book* は解析できません。
+- 後置の `ing-modifier` と `past-modifier` はどちらも `VP referential closed` を取ります。
+  *a book to read* の *book* は *read* の目的語の空所に対応します。*a boy reading a book* の *boy* は *reading* の主語で、目的語はすでに *a book* です。
+  `past-modifier` は受動の VP を要求し、*the boy slept* を「眠った少年」という名詞句にはしません。
+- `meaning` は項の対応と完了を残します。*written* と *being written* の時間的な違いや、*broken* の結果状態の読みは意味表示で区別しません。
+  *The book reading a boy is old.* も構文木は作れますが、本が読者になるため `Literal` は成立しません。
+- *having ...* による後置修飾は硬い表現で、文脈や話者によって容認度が変わります。この断片では構造を検査するために許しています。
+  普通の言い方には *the students who have read this book* もあります。文頭の *Having read ...,* などの分詞構文は第15段階で扱います。
+
 ### 同じ with 句の二つの読み
 
 *I saw a man with a telescope.* を解析すると、次の2件が返ります。
@@ -866,7 +904,7 @@ HPSG の主語要求の共有や結合価を、依存型のインデックスと
 | ファイル | 担当 |
 |---|---|
 | [Features](src/English/Features.agda) | 主語の種類、空所、人称・数・格、時制・極性・法助動詞・相、可算性、個体、意味素性 |
-| [Nominal](src/English/Nominal.agda) | 名詞句の構造、限定詞と名詞の組み合わせ、形容詞・前置詞句・関係節・不定詞による修飾 |
+| [Nominal](src/English/Nominal.agda) | 名詞句の構造、限定詞と名詞の組み合わせ、形容詞・前置詞句・関係節・不定詞・分詞による修飾 |
 | [Lexicon](src/English/Lexicon.agda) | 語彙クラス、項ごとの役割と選択制限 |
 | [Syntax](src/English/Syntax.agda) | VP の結合、空所の伝播、wh 疑問文・関係節に共通する依存、文の形成 |
 | [Semantics](src/English/Semantics.agda) | 代名詞の解釈、引数の対応、態の正規化、選択制限の検査 |

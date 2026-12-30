@@ -152,13 +152,23 @@ Raising・Control の不定詞48件、動名詞6件の計246件で綴りと解�
 | 11（完了） | [関係詞の拡充と省略](README.md#制限用法の関係詞と省略) | *The book Mary read is old.* | *who / which / that* の選択、制限用法で目的格の関係詞を省略できる位置と主格で残す位置 |
 | 11（完了） | [接続詞 *that* の省略](README.md#間接疑問文) | *Which book does John know Mary read?* | 平叙補文の標識の有無と長距離の目的語依存。関係詞の省略とは独立に扱う |
 | 12（完了） | [不定詞の各用法](README.md#不定詞の各用法) | *I have a book to read.* | 名詞的・形容詞的・副詞的用法、暗黙の主語と *for* で示す主語、目的語の空所、完了・進行・受動の組み合わせ |
-| 13 | 分詞の形容詞用法 | *The boy reading a book is John.* | 前置・後置修飾の条件、現在分詞と過去分詞で主要部が担う意味役割 |
+| 13（完了） | [分詞の形容詞用法](README.md#分詞による名詞修飾) | *The boy reading a book is John.* | 前置・後置修飾の条件、現在分詞と過去分詞で主要部が担う意味役割 |
 | 14 | 動名詞と分詞の区別 | *Reading books is fun.* | 主語・補語になる -ing 節と名詞を修飾する -ing 節、明示した意味上の主語 |
+| 14.5 | [短縮形](#145-短縮形を展開して読みを比べる) | *I'll read this book.* / *I've read this book.* / *He's reading a book.* | 主語と助動詞の短縮、*'s* の *is / has* の判別、否定短縮形、元の綴りと展開形の表示 |
 | 15 | 分詞構文と独立分詞構文 | *Weather permitting, we will go.* | 主節と主語を共有する場合と独自の主語を持つ場合、完了・受動の組み合わせ |
 | 16 | 知覚・使役構文と判断を表す目的格補語 | *I saw him cross the street.* / *They make Mary see it.* / *Mary finds the book easy.* | 述語による原形・分詞・to 不定詞の選択、目的格、受動化に伴う形の変化、判断を表す *find O C* と *see O as C* |
 | 17 | 形式主語と形式目的語 | *I found it difficult to leave.* | 天候・指示・外置の *it* の区別、外置される節と補語の関係 |
+| 17.5 | 法助動詞と準助動詞 | *Mary should have left.* | 語形と時の解釈、義務・推量・許可などの読み、否定の作用域 |
 | 18 | 仮定法と条件文 | *If I were you, I would leave.* | 条件節と帰結節の時制・法助動詞の組み合わせ、過去と反実仮想の読み |
+| 18.5 | 程度表現と冠詞の位置 | *old enough to read* / *too difficult a book* / *such a good book* | 程度と不定詞の主語、形容詞・冠詞・名詞の語順、数と可算性 |
 | 19 | 倒置・強調・分裂文 | *Never have I seen such a thing.* | 否定句前置による倒置、強調の *do*、分裂文の焦点と空所の対応 |
+| 20 | 原級・比較級・最上級 | *John is the oldest boy in this class.* | 形容詞・副詞の語形、比較の基準と範囲、比較節の省略 |
+| 21 | 感嘆文 | *What a good book this is!* / *How good this book is!* | 文頭に出る句の種類、主語と定形動詞の順序、感嘆符 |
+| 22 | 複合関係詞と譲歩節 | *I will read whatever you recommend.* | 名詞句としての働き、節内の空所、時・場所・様態と譲歩の読み |
+| 23 | 直接話法と間接話法 | *Mary said, "I am happy."* / *Mary said that she was happy.* | 引用の境界、発話者と指示対象、時制、疑問・命令の伝達 |
+| 24 | 副詞的目的格 | *Mary reads a book every day.* | 時・期間・距離・程度を表す名詞句の修飾先と、動詞が要求する項の区別 |
+| 25 | 同格 | *my friend John* / *the news that Mary left* | 同じものを指す名詞句、名詞の内容を表す節と関係節の区別 |
+| 26 | 関係詞の非制限用法 | *John, who lives here, is a teacher.* | 先行詞の特定と補足情報の区別、コンマの範囲、前の節全体を受ける場合 |
 
 10〜11では主語位置と非主語の空所の区別を共有する。12〜16では補文・名詞修飾・副詞修飾の位置と、
 動詞の語形、意味上の主語、残る空所を別々に検査する。17〜19では既存の節と助動詞の規則を組み合わせる。
@@ -196,6 +206,26 @@ Raising・Control の不定詞48件、動名詞6件の計246件で綴りと解�
 - **Tough・Degree**　*John is difficult for Mary to see.* で *see* の主語が Mary、目的語が John になることを検査した。*for her* の格、前置詞の目的語の空所、繰り上げや *too difficult* との組み合わせも検査した。形式主語を使う *It is difficult for Mary to see John.* は第17段階で扱う。
 - **検査範囲**　[代表例](coverage.md#補文と依存関係)と38件のコンパイル失敗例を両版で検査した。ビューアでは6か所で相4通りと態2通りを組み合わせた48件を確認した。第13段階では名詞が分詞のどの項に対応するかを不定詞の名詞修飾と比較する。
 
+### 13. 分詞と名詞の関係を調べる（完了）
+
+- **位置と形**　前置は語彙で許可した単独の分詞に限る。後置では *the boy reading a book* と *the book written by Mary* の目的語や動作主を含めて解析する。*The boy is reading a book.* の進行形と区別した。
+- **項の対応**　名詞が分詞の主語になる。受動では動作を受ける側になる。*a fallen tree* では自動詞の主語になる。関係節や不定詞節と共有する項の対応も [Positive.agda](test/Positive.agda) で検査した。
+- **組み合わせ**　主節の数の一致、分詞句内の再帰形、完了・受動、Tough 構文との組み合わせを検査した。名詞句16種類を8か所に置く128件をビューアで確認し、コンパイル失敗例は41件になった。
+
+### 14.5. 短縮形を展開して読みを比べる
+
+| 入力 | 展開した英文 | 判定の手掛かり |
+|---|---|---|
+| *I'll read this book.* | *I will read this book.* | *will* の後は原形 |
+| *I've read this book.* | *I have read this book.* | 完了の *have* の後は過去分詞 |
+| *He's happy.* | *He is happy.* | 形容詞補語を取る *be* |
+| *He's reading a book.* | *He is reading a book.* | 進行の *be* の後は現在分詞 |
+| *He's read this book.* | *He has read this book.* | 完了の *has* と、目的語を取る *read* |
+
+- *'m / 're / 's / 've / 'll* の展開候補を、既存の主語の一致・助動詞の語形選択・動詞の項の検査に渡す。*'s* は後ろの一語だけでは確定せず、複数の読みが成立すれば候補を残す。所有を表す *'s* との区別も記録する。
+- *isn't / don't / can't* などの否定短縮形は、平叙文と疑問文で *not* の位置を確認する。*I'd* の *had / would* は第18段階の *would* と合わせて検査する。
+- 直線のアポストロフィ `'` と曲線の `’` を受け付ける。入力の綴りを保持して再生成し、展開形との構文・意味の一致を検査する。ビューアでは短縮した箇所と展開形を並べ、失敗位置は元の入力に対応させる。
+
 ### 第16段階で確認する使役の対比例
 
 *They make Mary happy.* は形容詞補語、*They make Mary see it.* は原形不定詞を取る。後者では Mary が *see* の主語、*it* が目的語になる。
@@ -206,6 +236,61 @@ Raising・Control の不定詞48件、動名詞6件の計246件で綴りと解�
 - *The book is easy.* と *Mary finds the book easy.* で、単独の形容詞 *easy* が主格補語にも目的格補語にもなることを確認する。後者では Mary が判断する人、the book が評価の対象になる。
 - *Mary saw the book.* の「見た」と *Mary saw the book as easy.* の「簡単だとみなした」を別の語義として扱う。判断の読みで *find* は形容詞を直接取り、*see* は *as* を伴う。*Mary saw the book easy.* をこの読みで受理しないことも検査する。
 - *Mary finds the book easy to read.* では *the book* が *read* の目的語の空所に対応する。第17段階で *Mary finds it easy to read the book.* と比べて、形式目的語の *it* と *the book* の位置を区別する。
+
+### 17.5. 法助動詞と準助動詞
+
+現在は [定形節の助動詞](README.md#定形節助動詞態) として *can / could*、*will / would*、*may / might* を扱う。*Mary might have read this book.* の語順と語形を検査できる。過去形を使った依頼や控えめな推量を、過去の出来事から区別する作業が残る。
+
+- *must / shall / should* を加え、*Should Mary leave?* と *Does Mary have to leave?* で倒置と *do* の要否を比べる。*ought to / have to / be able to* や *need / dare* の助動詞用法と一般動詞用法も確認する。
+- *must leave / must have left / should have left* で、義務・推量・後悔などの読みと、完了が表す時の関係を調べる。語形だけで意味を一つに決められない場合は候補を残す。
+- *must not leave* の禁止と *need not leave / do not have to leave* の不要を比べる。第14.5段階の短縮形、第18段階の仮定法、第23段階の話法と組み合わせる。
+
+### 18.5. 程度表現と冠詞の位置
+
+- *John is too young to read this book.* と *John is old enough to read this book.* で、形容詞の前の *too* と後ろの *enough* を比較する。*The book is easy enough for Mary to read.* では Mary が読む人、本が読む対象になる。*John has enough books to read.* の *enough* は名詞の前に置く。
+- *such a good book / what a good book*、*so good a book / as good a book as this one / too difficult a book* の語順を比較する。*a / an* は直後の発音に合わせる。*such good books / such good news* で数と可算性も検査する。
+- *all the books / both the books / half the book* では定冠詞の前の語がどこまでを修飾するかを調べる。*no books / no such book* と、比較表現を修飾する *no taller than Mary / no less a scientist than John* の *no* を分ける。
+- *how difficult a problem* と *however difficult a problem* はそれぞれ第21・22段階の節と組み合わせる。これらの語順を一律に全ての形容詞・冠詞へ広げず、語ごとに許す形を検査する。
+
+### 20〜22. 比較・感嘆・複合関係詞
+
+#### 20. 原級・比較級・最上級
+
+- [現在の比較](README.md#副詞と形容詞の比較) は *older than Mary / more careful than Mary / as old as Mary* のような形容詞と名詞句の組み合わせを扱う。*not as ... as / less ... than*、副詞の *faster / more carefully*、数量の *more / fewer / less* に広げる。
+- *good / better / best* などの不規則変化、*the oldest boy in this class / the oldest of the three / one of the oldest books* の比較範囲・限定詞・単複を検査する。*John runs fastest.* のような副詞の最上級も比べる。
+- *John reads more books than Mary does.* で比較節の省略を復元する。*much older / two years older / twice as old*、*more and more difficult*、*The more I read, the more I learn.* の二つの程度の対応も扱う。
+
+#### 21. 感嘆文
+
+- *What a good book this is!* と *How good this book is!* で前置される名詞句と形容詞句を区別する。*What beautiful flowers!*、*What good news!*、*How carefully she reads!* で複数・不可算・副詞も比べる。
+- *How difficult a problem is it?* と *How difficult a problem it is!* で疑問と感嘆の語順を比べる。感嘆符、述語を伴わない感嘆表現、*I know how difficult it is.* のような埋め込みも検討する。
+
+#### 22. 複合関係詞と譲歩節
+
+- *Whoever comes first wins.* と *I will read whatever you recommend.* で、節全体の主語・目的語としての働きと節内での役割を別々に検査する。*whichever book you choose* のように名詞を伴う場合も扱う。
+- *Whatever happens, I will stay.* と *No matter what happens, I will stay.* を比較する。*whenever / wherever / however* の時・場所・様態・譲歩の読みと、*However difficult a problem he faces, he never gives up.* の語順を検査する。
+
+### 23〜26. 話法・名詞句の働き・補足情報
+
+#### 23. 直接話法と間接話法
+
+- 既存の *Mary said (that) she was happy.* と直接引用を対応させる。引用符と句読点、発話者・聞き手、時や場所に依存する *I / you / here / now* の解釈を分ける。報告時にも内容が成り立つ場合など、時制を維持できる条件も扱う。
+- *Mary asked, "Did John leave?"* と *Mary asked whether John had left.* で、間接疑問文の語順を再利用する。命令や依頼の伝達では *Mary told John to leave.* の目的語と不定詞の主語の対応を確認する。
+
+#### 24. 副詞的目的格
+
+- *Mary reads a book every day.* の目的語 *a book* と時を表す *every day* を区別する。*John slept three hours.* と *John slept for three hours.* で前置詞の有無を比べる。
+- *John walked three miles.* の距離、*The river is ten meters wide.* の程度、*two years older* の差を扱う。*The book costs ten dollars.* のように述語が求める数量表現との違いも検査する。
+
+#### 25. 同格
+
+- *my friend John* と *John, my brother, lives here.* で、名詞句どうしの同一指示とコンマによる補足の範囲を調べる。
+- *the news that Mary left* の *that* 節は内容を示し、*the news that Mary heard* の関係節には *heard* の目的語の空所がある。どの名詞が内容節を取れるか、*that* を省ける条件も検査する。
+
+#### 26. 関係詞の非制限用法
+
+- *The students who read the book passed.* と *The students, who read the book, passed.* で、どの学生を指すかと補足情報の範囲を比較する。主節の途中と文末でコンマの位置を確認する。
+- *John, whom Mary knows, lives here.* で目的格の関係詞を省略する形や *that* に替えた形を標準的な書き言葉でどう扱うか検査する。*John left, which surprised Mary.* では先行する出来事全体を受ける。*whose / where / when* や前置詞を伴う形も検討する。
 
 ## 規模が大きくなったときの判断
 

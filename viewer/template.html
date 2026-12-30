@@ -426,6 +426,15 @@
         tips.push("不定詞の主語は直前の名詞です。受動態なら、その名詞は動作を受ける側です。");
       if (has("副詞的用法・目的"))
         tips.push("何のために移動したのかを表す不定詞です。移動した人が不定詞の意味上の主語になります。");
+      if (has("分詞・前置修飾")) tips.push("名詞の前に置かれた分詞が、その名詞の動作や状態を表します。");
+      if (has("分詞・前置修飾（自動詞）"))
+        tips.push("fallen は自動詞 fall の過去分詞です。名詞が指すもの自体が落ちたり倒れたりしたと読みます。");
+      if (has("分詞・後置修飾"))
+        tips.push("分詞句は直前の名詞を説明します。分詞句をいったん外すと、主節の主語と動詞を見つけやすくなります。");
+      if (has("分詞・後置修飾（受動）") || has("分詞・前置修飾（受動）"))
+        tips.push("修飾される名詞は動作を受ける側です。by が動作主を導いていれば、誰が何をしたかを確認しましょう。");
+      if (has("完了分詞"))
+        tips.push("having に続く過去分詞は、基準となる時点より前の出来事を表します。この後置修飾は硬い表現で、関係節を使う方が自然なこともあります。");
       if (has("Tough 構文"))
         tips.push(
           "Tough 構文の主語 S は、不定詞の中の動詞や前置詞の目的語に対応します。矢印で示した空所に戻してみましょう。",
@@ -551,6 +560,11 @@
       ["for と意味上の主語", "I have a book for him to read."],
       ["目的の不定詞", "John came to see Mary."],
       ["完了受動不定詞", "To have been examined by Mary is important."],
+      ["分詞の前置修飾", "The sleeping boy is John."],
+      ["現在分詞の後置修飾", "The boy reading a book is John."],
+      ["過去分詞の後置修飾", "The book written by Mary is old."],
+      ["受動の being", "The chairs being fixed by John are old."],
+      ["自動詞の過去分詞", "The fallen tree is old."],
       ["倒置の誤り", "Does John know which book did Mary read?"],
     ]) {
       const button = el("button", label);

@@ -2,6 +2,7 @@
 module English.Clause where
 
 open import English.Features public
+open import English.Syntax public using (Head; lexical; linking; passive-head)
 open import English.Syntax
 
 data Mood : Set where
@@ -48,9 +49,6 @@ data Chain : VerbForm → Set where
   _▹_ : ∀ {f g} → Auxiliary f g → Chain g → Chain f
 
 infixr 5 _▹_
-
-data Head : Set where
-  lexical linking passive-head : Head
 
 private
   core : Head → (f : VerbForm) → Chain f

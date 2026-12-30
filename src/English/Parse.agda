@@ -83,12 +83,31 @@ private
   determined {c} d = concatMap (λ m → map (common d m) (nouns c))
                                (plain ∷ map modified adjectives)
 
+  with-determiners : (∀ {c n} → Determiner c n → List (NP referential)) → List (NP referential)
+  with-determiners build =
+    build (thisD {count}) ++ build (thatD {count}) ++ build (theD {count}) ++
+    build aD ++ build everyD ++ build theseD ++ build thoseD ++ build thePluralD ++ build barePlural ++
+    build (thisD {mass}) ++ build (thatD {mass}) ++ build (theD {mass}) ++ build bareMass
+
   nominals : List (NP referential)
-  nominals = atomic-nominals ++
-    determined (thisD {count}) ++ determined (thatD {count}) ++ determined (theD {count}) ++
-    determined aD ++ determined everyD ++
-    determined theseD ++ determined thoseD ++ determined thePluralD ++ determined barePlural ++
-    determined (thisD {mass}) ++ determined (thatD {mass}) ++ determined (theD {mass}) ++ determined bareMass
+  nominals = atomic-nominals ++ with-determiners determined
+
+  lower : String → String
+  lower w = primStringFromList (map primToLower (primStringToList w))
+
+  -- A single participle can start a bare NP or follow a determiner.
+  -- Only expand its noun inventory if the participle is actually present.
+  pre-nominals : List String → List (NP referential)
+  pre-nominals [] = []
+  pre-nominals (w ∷ ws) = concatMap candidates pre-participles
+    where
+    build : PreParticiple → ∀ {c n} → Determiner c n → List (NP referential)
+    build p {c} d = map (pre-modified d p) (nouns c)
+
+    candidates : PreParticiple → List (NP referential)
+    candidates p with primStringEquality (lower w) (pre-form p)
+    ... | true = with-determiners (build p)
+    ... | false = consume (pre-form p ∷ []) ws (λ _ → with-determiners (build p))
 
   binaries : List Binary
   binaries = binary-lexicon ++ map transfer (transfers alternating) ++
@@ -285,11 +304,24 @@ module Search (Result : Set) (note : Note Result) where
     with-subject interrogative [] = []
     with-subject interrogative (aux ∷ rest) = overt (aux ∷ []) rest
 
+  -- Only the bare passive omits be. The -ing chain covers both
+  -- "reading a book" and "being read by Mary", including perfects.
+  post-participle : Grammar → Concord → List String → (PostParticiple → Next) → List Result
+  post-participle read b input next =
+    concatMap (λ a → nonfinite read b (ing-form a) referential input
+      (closed-only (λ v → next (ing-modifier a v)))) (simple-ing ∷ perfect-ing ∷ []) ++
+    vp read referential present b passive-head participle input (closed-only reduced)
+    where
+    reduced : VP referential closed → Next
+    reduced v with head v in eq
+    ... | passive-head = next (past-modifier v eq)
+    ... | _ = λ _ → []
+
   -- Pass on the unmodified NP as well. In particular, a following
   -- with-phrase may belong to the VP instead.
   read-np : Grammar → (NP referential → String) → List String → FinishNP → List Result
   read-np read spell [] next = []
-  read-np read spell input next = concatMap match nominals
+  read-np read spell input next = concatMap match nominals ++ concatMap match (pre-nominals input)
     where
     marker-check : HeadClass → Next
     marker-check personal rest@("which" ∷ _) = note (relative-marker personal) rest
@@ -303,6 +335,7 @@ module Search (Result : Set) (note : Note Result) where
         (λ r tail → dependency read declarative (subject-concord x) tail
           (λ i dep → next (relativized d m n i (marked r dep)))) ++
       modifier-to read (subject-concord x) rest (λ r → next (to-modified d m n r)) ++
+      post-participle read (subject-concord x) rest (λ p → next (post-modified d m n p)) ++
       finite-clause read declarative [] medial rest
         (λ y i → open-only (λ e v → next (relativized d m n i (contact e y v)))) ++
       consume ("with" ∷ []) rest (λ tail → object read tail (λ y → next (with-noun d m n y)))
@@ -358,7 +391,7 @@ module Search (Result : Set) (note : Note Result) where
             (λ y i v → next (declarative-clause c m y i v))) (thatC ∷ zeroC ∷ [])) ++
       choose question-verbs (complement-form t a f) input indirect ++
       choose gerund-verbs (complement-form t a f) input
-        (λ c rest → concatMap (λ b → nonfinite read binder (gerundive b) referential rest
+        (λ c rest → concatMap (λ b → nonfinite read binder (ing-form b) referential rest
           (λ v → next (gerund-clause c b v))) (simple-ing ∷ perfect-ing ∷ [])) ++
       control control-verbs input ++
       choose object-raisers (object-raiser-form t a f) input
@@ -528,9 +561,6 @@ module Sentences (Result : Set) (note : Note Result) (accept : Analysis → List
 
 private
   -- Diagnose unknown words independently of case, position and agreement.
-  lower : String → String
-  lower w = primStringFromList (map primToLower (primStringToList w))
-
   verb-forms : Tense → Agreement → VerbForm → List String
   verb-forms t a f = be-form t a f ∷ have-form t a f ∷
     rain-form t a f ∷

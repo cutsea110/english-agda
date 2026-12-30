@@ -59,11 +59,13 @@ verb-layout m i h a with body-layout m i h a
 -- immaterial to spell and to the final lexical verb.
 data Nonfinite : Set where
   infinitive : Aspect → Nonfinite
-  gerundive : GerundAspect → Nonfinite
+  ing-form : IngAspect → Nonfinite
+
+pattern gerundive a = ing-form a
 
 nonfinite-group : Nonfinite → Head → Group
 nonfinite-group (infinitive a) h = spell present (agr third singular) (aspect-chain h a bare)
-nonfinite-group (gerundive a) h = spell present (agr third singular) (aspect-chain h (gerund-aspect a) ing)
+nonfinite-group (ing-form a) h = spell present (agr third singular) (aspect-chain h (ing-aspect a) ing)
 
 punctuation : Mood → String
 punctuation declarative = "."
@@ -73,29 +75,6 @@ private
   prefix : List String → String → String
   prefix [] s = s
   prefix (w ∷ ws) s = w ++ " " ++ prefix ws s
-
-  head : ∀ {k g} → VP k g → Head
-  head (unary favoriteColorV) = linking
-  head (copular _) = linking
-  head (copular-np _) = linking
-  head (copular-to _) = linking
-  head (clause-property _) = linking
-  head (equate-clauses _) = linking
-  head (compare-to _ _ _) = linking
-  head be-a-problem = linking
-  head (raise-s-with likelyA _ _) = linking
-  head (control-s-with eagerA _ _) = linking
-  head (control-s-with readyA _ _) = linking
-  head (tough-with _ _ _ _ _) = linking
-  head (degree-with _ _) = linking
-  head (passive _) = passive-head
-  head (passive-by _ _) = passive-head
-  head (admitted-to _) = passive-head
-  head admitted-to-gap = passive-head
-  head (manner v _) = head v
-  head (with-instrument v _) = head v
-  head (in-class v) = head v
-  head _ = lexical
 
   finite-text : String → Layout → (VerbForm → String) → String
   finite-text subject (layout before after f) render =
@@ -139,6 +118,10 @@ private
   modifier-text b (head-subject a v) = "to " ++ nonfinite-text b (infinitive a) v
   modifier-text _ (head-object _ s a v) = to-text s a v
 
+  participle-text : Concord → PostParticiple → String
+  participle-text b (ing-modifier a v) = nonfinite-text b (ing-form a) v
+  participle-text b (past-modifier v _) = predicate present b v participle
+
   predicate t a (unary v) f = unary-form t (verb-agr a) f v
   predicate t a (purpose m b v) f =
     unary-form t (verb-agr a) f (motion-verb m) ++ " to " ++ nonfinite-text a (infinitive b) v
@@ -177,7 +160,7 @@ private
     complement-form t (verb-agr a) f c ++ " " ++ wh-form w ++ " " ++
     dependency-text declarative (wh-concord w) i d
   predicate t a (gerund-clause c b v) f =
-    complement-form t (verb-agr a) f c ++ " " ++ nonfinite-text a (gerundive b) v
+    complement-form t (verb-agr a) f c ++ " " ++ nonfinite-text a (ing-form b) v
   predicate t a (raise-s-with r b v) f =
     raiser-form t (verb-agr a) f r ++ " to " ++ nonfinite-text a (infinitive b) v
   predicate t a (control-s-with c b v) f =
@@ -199,6 +182,8 @@ np-form c x@(relativized _ _ _ i r) =
   np-head c x ++ " " ++ relative-text (subject-concord x) i r
 np-form c x@(to-modified _ _ _ m) =
   np-head c x ++ " " ++ modifier-text (subject-concord x) m
+np-form c x@(post-modified _ _ _ p) =
+  np-head c x ++ " " ++ participle-text (subject-concord x) p
 np-form c (to-subject (to-clause s a v)) = to-text s a v
 np-form c x = np-head c x
 

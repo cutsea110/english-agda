@@ -7,7 +7,7 @@ open import English.Nominal public
 -- Lexical classes encode syntactic subcategorization; semantic frames are
 -- separate from those classes. Adding a word typically extends a class.
 data Unary : Set where
-  leaveV arriveV comeV goV sleepV liveV learnV favoriteColorV : Unary
+  leaveV arriveV comeV goV sleepV runV fallV liveV learnV favoriteColorV : Unary
 
 -- Purpose adjuncts initially attach to motion verbs. A controller
 -- selecting an infinitive has a different lexical frame.
@@ -39,8 +39,24 @@ data Transfer : DativeFrame → Set where
   explainV : Transfer to-only
 
 data Binary : Set where
-  mentionV readV examineV fixV thankV eatV seeV persuadeNPV : Binary
+  mentionV readV examineV fixV writeV breakV thankV eatV seeV persuadeNPV : Binary
   transfer : ∀ {f} → Transfer f → Binary
+
+-- The -en form in "a fallen tree" is intransitive. It does not
+-- introduce the implicit agent of a passive such as "a broken chair".
+data ParticipleSource : Set where
+  active-ing result-en : Unary → ParticipleSource
+  passive-en : Binary → ParticipleSource
+
+pre-source : PreParticiple → ParticipleSource
+pre-source sleepingP = active-ing sleepV
+pre-source runningP = active-ing runV
+pre-source brokenP = passive-en breakV
+pre-source writtenP = passive-en writeV
+pre-source fallenP = result-en fallV
+
+pre-participles : List PreParticiple
+pre-participles = sleepingP ∷ runningP ∷ brokenP ∷ writtenP ∷ fallenP ∷ []
 
 -- The result complement is selected by the verb, independently of the
 -- case and semantic role of the preceding object.
@@ -69,7 +85,7 @@ data Connector : Set where
   subordinate : Subordinator → Connector
 
 -- Finite inventories for generation and parsing.
-atomic-nominals : ∀ {R I M} → List (NounPhrase R I M referential)
+atomic-nominals : ∀ {R I M P} → List (NounPhrase R I M P referential)
 atomic-nominals =
   pro iP ∷ pro youSgP ∷ pro heP ∷ pro sheP ∷ pro itP ∷ pro weP ∷ pro youPlP ∷ pro theyP ∷
   pro thisP ∷ pro thatP ∷ pro theseP ∷ pro thoseP ∷
@@ -78,7 +94,7 @@ atomic-nominals =
 nouns : (c : Countability) → List (Noun c)
 nouns count = bookN ∷ problemN ∷ appleN ∷ computerN ∷ chairN ∷ hospitalN ∷ dentistN ∷
               personN ∷ riverN ∷ deerN ∷ throneN ∷ castleN ∷ manN ∷ telescopeN ∷
-              studentN ∷ teacherN ∷ penN ∷ goalN ∷ thingN ∷ []
+              boyN ∷ treeN ∷ studentN ∷ teacherN ∷ penN ∷ goalN ∷ thingN ∷ []
 nouns mass = waterN ∷ []
 
 relativizers : (h : HeadClass) → List (Relativizer h)
@@ -101,11 +117,11 @@ subordinators : List Subordinator
 subordinators = becauseC ∷ whenC ∷ ifC ∷ []
 
 intransitives fixed-complements : List Unary
-intransitives = leaveV ∷ arriveV ∷ comeV ∷ goV ∷ sleepV ∷ liveV ∷ learnV ∷ []
+intransitives = leaveV ∷ arriveV ∷ comeV ∷ goV ∷ sleepV ∷ runV ∷ fallV ∷ liveV ∷ learnV ∷ []
 fixed-complements = favoriteColorV ∷ []
 
 binary-lexicon : List Binary
-binary-lexicon = mentionV ∷ readV ∷ examineV ∷ fixV ∷ thankV ∷ eatV ∷ seeV ∷ persuadeNPV ∷ []
+binary-lexicon = mentionV ∷ readV ∷ examineV ∷ fixV ∷ writeV ∷ breakV ∷ thankV ∷ eatV ∷ seeV ∷ persuadeNPV ∷ []
 
 transfers : (f : DativeFrame) → List (Transfer f)
 transfers alternating = showV ∷ giveV ∷ []
@@ -186,6 +202,8 @@ unaryFrame comeV = arg theme physical
 unaryFrame goV = arg agent physical
 unaryFrame liveV = arg experiencer animate
 unaryFrame learnV = arg experiencer sentient
+unaryFrame runV = arg agent animate
+unaryFrame fallV = arg theme physical
 unaryFrame sleepV = arg experiencer animate
 unaryFrame favoriteColorV = arg theme any
 
@@ -199,6 +217,7 @@ adjectiveFrame happyA = arg experiencer sentient
 -- check compatibility, not whether a person really is a teacher.
 nounFrame : ∀ {c} → Noun c → Argument
 nounFrame personN = arg theme human
+nounFrame boyN = arg theme human
 nounFrame manN = arg theme human
 nounFrame studentN = arg theme human
 nounFrame teacherN = arg theme human
@@ -212,6 +231,8 @@ binaryFrame : Binary → Argument × Argument
 binaryFrame mentionV = arg agent sentient , arg theme any
 binaryFrame readV = arg agent sentient , arg theme physical
 binaryFrame examineV = arg agent sentient , arg patient any
+binaryFrame writeV = arg agent sentient , arg theme physical
+binaryFrame breakV = arg agent physical , arg patient physical
 binaryFrame fixV = arg agent sentient , arg patient physical
 binaryFrame thankV = arg experiencer human , arg recipient animate
 binaryFrame eatV = arg agent animate , arg theme edible
