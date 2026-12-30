@@ -49,6 +49,16 @@ checkTree("Which book does John know that Mary read?", "SVO", [
   ["接続詞", "that"],
   ["目的語 O の空所", "← which book"],
 ]);
+checkTree("Which book does John know Mary read?", "SVO", [
+  ["接続詞省略", "∅ (that)"],
+  ["目的語 O の空所", "← which book"],
+]);
+checkTree("The student who reads this book is happy.", "SVC", [["関係詞・主語", "who"]]);
+checkTree("The book which Mary read is old.", "SVC", [["関係詞・目的語", "which"]]);
+checkTree("The book Mary read is old.", "SVC", [
+  ["関係詞省略・目的語", "∅"],
+  ["目的語 O の空所", "← The book"],
+]);
 checkTree("They gave Mary a book.", "SVOO", [
   ["間接目的語 O₁", "Mary"],
   ["直接目的語 O₂・名詞句", "a book"],
@@ -94,6 +104,26 @@ for (const [subject, object, be] of forms) {
 }
 console.log(`Checked ${forms.length} NP forms in 8 positions.`);
 
+for (const [sentence, prefix, kind, tip] of [
+  ["John sleeps", "John sleeps", "final-punctuation", "ピリオド"],
+  ["she examines him.", "", "initial-capital", "大文字"],
+  ["She  examines him.", "She", "single-space", "スペース"],
+  ["This are a book.", "This", "finite-verb", "なら is"],
+  ["This is a books.", "This is a", "noun-tail", "単複"],
+  ["Does John reads this book?", "Does John", "selected-verb", "原形"],
+  ["She examines.", "She examines", "required-object", "目的語"],
+  ["John is easy to persuade him.", "John is easy to persuade him", "required-gap", "空所"],
+  ["The student which sleeps is happy.", "The student", "relative-marker", "who"],
+  ["Does John know which book did Mary read?", "Does John know which book", "embedded-order", "間接疑問文"],
+]) {
+  const [tag, detail] = P.parse(sentence);
+  assert.equal(tag, "rejected", sentence);
+  assert.equal(detail[1].join(" "), prefix, sentence);
+  assert.equal(detail[3][0], kind, sentence);
+  assert.ok(viewer.explain(detail).includes(tip), sentence);
+}
+assert.deepEqual(P.parse("She glorps him."), ["unknown-word", "glorps"]);
+
 // Exercise the adapter for every analysis of the quoted examples,
 // including readings that are ambiguous or semantically implausible.
 const examples = readFileSync(new URL("../test/Positive.agda", import.meta.url), "utf8");
@@ -101,7 +131,13 @@ const sentences = new Set([...examples.matchAll(/"([A-Z][^"\n]+[.?])"/g)].map((m
 let count = 0;
 for (const sentence of sentences) {
   const [tag, candidates] = P.parse(sentence);
-  if (tag !== "analyses") continue;
+  if (tag === "unknown-word") continue;
+  if (tag === "rejected") {
+    assert.doesNotMatch(viewer.explain(candidates), /undefined/, sentence);
+    continue;
+  }
+  assert.equal(tag, "analyses", sentence);
+  assert.ok(candidates.length, sentence);
   for (const analysis of candidates) {
     assert.equal(L.linearize(analysis[1])(analysis[2]), sentence);
     const tree = view(analysis);

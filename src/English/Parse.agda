@@ -15,9 +15,28 @@ record Analysis : Set where
     tree : Sentence
     form : ClauseForm tree
 
+-- A checkpoint describes one path through this grammar. It is not
+-- a judgment that the input is ungrammatical in English.
+data Expectation : Set where
+  final-punctuation single-space initial-capital : Expectation
+  subject-np object-np noun-tail be-complement : Expectation
+  finite-verb : Agreement → Expectation
+  selected-verb : VerbForm → Expectation
+  required-object required-gap infinitive-to embedded-order clause-end : Expectation
+  relative-marker : HeadClass → Expectation
+
+data Diagnostic : Set where
+  stopped : (consumed remaining : List String) → Expectation → Diagnostic
+
 data ParseResult : Set where
   analyses : List Analysis → ParseResult
   unknown-word : String → ParseResult
+  rejected : Diagnostic → ParseResult
+
+-- Tests for syntactic rejection must not pass for vocabulary failures.
+known-rejection : ParseResult → Bool
+known-rejection (rejected _) = true
+known-rejection _ = false
 
 private
   infixr 5 _++_
@@ -99,11 +118,24 @@ private
       (positive ∷ negative ∷ []))
     (present ∷ past ∷ [])
 
+  reverse : List String → List String → List String
+  reverse [] acc = acc
+  reverse (w ∷ ws) acc = reverse ws (w ∷ acc)
+
   length : List String → Nat
   length [] = zero
   length (_ ∷ ws) = suc (length ws)
 
-module Search (Result : Set) where
+-- The successful search never builds a trace. On failure, the same
+-- grammar is run with checkpoints instead of accepting analyses.
+Note : Set → Set
+Note A = Expectation → List String → List A
+
+private
+  ignore : ∀ {A} → Note A
+  ignore _ _ = []
+
+module Search (Result : Set) (note : Note Result) where
   Next : Set
   Next = List String → List Result
 
@@ -129,15 +161,15 @@ module Search (Result : Set) where
   open Grammar
 
   object : Grammar → List String → FinishNP → List Result
-  object read = np read (np-form accusative)
+  object read input next = note object-np input ++ np read (np-form accusative) input next
 
   closed-only : ∀ {k} → (VP k closed → Next) → FinishVP k
   closed-only next {closed} v = next v
-  closed-only next {direct-object} v = λ _ → []
-  closed-only next {prep-object} v = λ _ → []
+  closed-only next {direct-object} v = note required-object
+  closed-only next {prep-object} v = note required-object
 
   open-only : ∀ {k} → (∀ {g} → NonSubject g → VP k g → Next) → FinishVP k
-  open-only next {closed} v = λ _ → []
+  open-only next {closed} v = note required-gap
   open-only next {direct-object} v = next direct v
   open-only next {prep-object} v = next prep v
 
@@ -185,8 +217,9 @@ module Search (Result : Set) where
   finite-clause : Grammar → Mood → List String → (∀ {k} → NP k → String) →
                   List String → FinishClause → List Result
   finite-clause read m front spell input next =
-    argument read spell input λ x rest →
-      finite-vp read (verb-layout m) (subject-concord x) front rest (next x)
+    note subject-np input ++
+    argument read spell input (λ x rest →
+      finite-vp read (verb-layout m) (subject-concord x) front rest (next x))
 
   -- A subject dependency has no overt NP in the clause and no VP gap.
   -- A non-subject dependency needs both an overt subject and a gap.
@@ -197,7 +230,7 @@ module Search (Result : Set) where
       (λ i → closed-only (λ v → next i (subject-site v))) ++ with-subject m input
     where
     overt : List String → List String → List Result
-    overt front rest = argument read (np-form nominative) rest λ x tail →
+    overt front rest = note subject-np rest ++ argument read (np-form nominative) rest λ x tail →
       finite-vp read (body-layout m) (subject-concord x) front tail
         (λ i → open-only (λ e v → next i (object-site e x v)))
 
@@ -210,15 +243,34 @@ module Search (Result : Set) where
   -- with-phrase may belong to the VP instead.
   read-np : Grammar → (NP referential → String) → List String → FinishNP → List Result
   read-np read spell [] next = []
-  read-np read spell input next = choose nominals spell input extend
+  read-np read spell input next = concatMap match nominals
     where
+    marker-check : HeadClass → Next
+    marker-check personal rest@("which" ∷ _) = note (relative-marker personal) rest
+    marker-check nonpersonal rest@("who" ∷ _) = note (relative-marker nonpersonal) rest
+    marker-check _ _ = []
+
     extend : FinishNP
-    extend x@(common d m n) ("that" ∷ rest) =
-      next x ("that" ∷ rest) ++ dependency read declarative (subject-concord x) rest
-        (λ i dep → next (relative d m n i dep))
-    extend x@(common d m n) ("with" ∷ rest) =
-      next x ("with" ∷ rest) ++ object read rest (λ y → next (with-noun d m n y))
+    extend x@(common d m n) rest@(_ ∷ _) =
+      marker-check (head-class n) rest ++ next x rest ++
+      choose (relativizers (head-class n)) relative-form rest
+        (λ r tail → dependency read declarative (subject-concord x) tail
+          (λ i dep → next (relativized d m n i (marked r dep)))) ++
+      finite-clause read declarative [] (np-form nominative) rest
+        (λ y i → open-only (λ e v → next (relativized d m n i (contact e y v)))) ++
+      consume ("with" ∷ []) rest (λ tail → object read tail (λ y → next (with-noun d m n y)))
     extend x rest = next x rest
+
+    -- A matched article or modifier is useful even if no entire NP
+    -- matches. Do not treat the first word alone as a complete NP.
+    tail-np : NP referential → List String → Next
+    tail-np x [] rest = extend x rest
+    tail-np x (w ∷ ws) rest = note noun-tail rest ++ consume (w ∷ []) rest (tail-np x ws)
+
+    match : NP referential → List Result
+    match x with tokens (spell x)
+    ... | [] = []
+    ... | w ∷ ws = consume (w ∷ []) input (tail-np x ws)
 
   nonfinite : Grammar → Concord → Nonfinite → (k : SubjectKind) → List String → FinishVP k → List Result
   nonfinite read b form k input next = concatMap match heads
@@ -229,11 +281,11 @@ module Search (Result : Set) where
       vp read k present b h f tail next
 
   to-vp : Grammar → Concord → (k : SubjectKind) → List String → (Aspect → FinishVP k) → List Result
-  to-vp read b k input next = consume ("to" ∷ []) input λ rest →
+  to-vp read b k input next = note infinitive-to input ++ consume ("to" ∷ []) input λ rest →
     concatMap (λ a → nonfinite read b (infinitive a) k rest (next a)) aspects
 
   simple-to : Grammar → Concord → List String → FinishVP referential → List Result
-  simple-to read b input next = consume ("to" ∷ []) input λ rest →
+  simple-to read b input next = note infinitive-to input ++ consume ("to" ∷ []) input λ rest →
     nonfinite read b (infinitive simple-aspect) referential rest next
 
   module _ (read : Grammar) (t : Tense) (binder : Concord) (f : VerbForm)
@@ -263,16 +315,16 @@ module Search (Result : Set) where
       choose polar-markers marker-form input (λ m rest →
         finite-clause read declarative [] (np-form nominative) rest
           (λ y i → closed-only (λ v → next (polar-clause c m y i v)))) ++
-      choose wh-phrases wh-form input (λ w rest →
+      choose wh-phrases wh-form input (λ w rest → note embedded-order rest ++
         dependency read declarative (wh-concord w) rest
           (λ i d → next (wh-clause c w i d)))
 
     complements : Next
     complements input =
       choose that-verbs (complement-form t a f) input
-        (λ c rest → consume ("that" ∷ []) rest λ tail →
+        (λ c rest → concatMap (λ m → consume (declarative-prefix m) rest λ tail →
           finite-clause read declarative [] (np-form nominative) tail
-            (λ y i v → next (that-clause c y i v))) ++
+            (λ y i v → next (declarative-clause c m y i v))) (thatC ∷ zeroC ∷ [])) ++
       choose question-verbs (complement-form t a f) input indirect ++
       choose gerund-verbs (complement-form t a f) input
         (λ c rest → concatMap (λ b → nonfinite read binder (gerundive b) referential rest
@@ -338,8 +390,14 @@ module Search (Result : Set) where
 
   read-vp : Grammar → ReadVP
   read-vp read k t a h f input next =
+    note (expected h f) input ++
     local-vp read k t a h f input (attach read next) ++
     raising read k t a h f input (attach read next)
+    where
+    expected : Head → VerbForm → Expectation
+    expected linking _ = be-complement
+    expected _ finite = finite-verb (verb-agr a)
+    expected _ form = selected-verb form
 
   -- A recursive call follows at least one word of the containing predicate
   -- or nominal. Siblings each receive the same remaining depth.
@@ -350,22 +408,22 @@ module Search (Result : Set) where
 
 -- A standalone nominative phrase has no initial capitalization or punctuation.
 parse-np : String → List (NP referential)
-parse-np s = Search.Grammar.np (Search.readers (NP referential) (length input)) (np-form nominative) input finish
+parse-np s = Search.Grammar.np (Search.readers (NP referential) ignore (length input)) (np-form nominative) input finish
   where
   input = tokens s
   finish : NP referential → List String → List (NP referential)
   finish x [] = x ∷ []
   finish x (_ ∷ _) = []
 
-private
-  open Search Analysis
+module Sentences (Result : Set) (note : Note Result) (accept : Analysis → List Result) where
+  open Search Result note
 
   finish : (s : Sentence) → ClauseForm s → Next
-  finish s form [] = analysis s form ∷ []
-  finish _ _ (_ ∷ _) = []
+  finish s form [] = accept (analysis s form)
+  finish _ _ rest@(_ ∷ _) = note clause-end rest
 
   -- VP ellipsis supplies a new subject of the antecedent's required kind.
-  subject-of-kind : Grammar → (k : SubjectKind) → List String → (NP k → Next) → List Analysis
+  subject-of-kind : Grammar → (k : SubjectKind) → List String → (NP k → Next) → List Result
   subject-of-kind read referential = Grammar.np read (np-form nominative)
   subject-of-kind read weather = choose (it ∷ []) (np-form nominative)
   subject-of-kind read existential = choose (there ∷ []) (np-form nominative)
@@ -404,13 +462,12 @@ private
           finite-clause read declarative [] (np-form nominative) main-words λ x i →
             closed-only λ v → finish (linked x v (subordinate c) y j w) (fronted i)
 
-  wh-candidates : Grammar → List String → List Analysis
+  wh-candidates : Grammar → List String → List Result
   wh-candidates read input = choose wh-phrases (λ w → capitalize (wh-form w)) input λ w rest →
     dependency read interrogative (wh-concord w) rest λ where
-      i d [] → analysis (wh w d) (ask i) ∷ []
-      i d (_ ∷ _) → []
+      i d tail → finish (wh w d) (ask i) tail
 
-  candidates : Mood → List String → List Analysis
+  candidates : Mood → List String → List Result
   candidates declarative input =
     finite-clause read declarative [] (subject-form declarative)
       input (complete read declarative) ++ preposed read input
@@ -421,17 +478,14 @@ private
       input (complete read interrogative) ++ wh-candidates read (aux ∷ input)
     where read = readers (length input)
 
-  reverse : List String → List String → List String
-  reverse [] acc = acc
-  reverse (w ∷ ws) acc = reverse ws (w ∷ acc)
-
   -- Separate the final punctuation before looking for a complete clause.
-  sentences : List String → List String → List Analysis
+  sentences : List String → List String → List Result
   sentences [] _ = []
   sentences ("." ∷ []) rev = candidates declarative (reverse rev [])
   sentences ("?" ∷ []) rev = candidates interrogative (reverse rev [])
   sentences (w ∷ ws) rev = sentences ws (w ∷ rev)
 
+private
   -- Diagnose unknown words independently of case, position and agreement.
   lower : String → String
   lower w = primStringFromList (map primToLower (primStringToList w))
@@ -475,20 +529,62 @@ private
   ... | true = true
   ... | false = matches p xs
 
-  diagnose : List String → ParseResult
-  diagnose [] = analyses []
-  diagnose ("?" ∷ ws) = diagnose ws
-  diagnose ("." ∷ ws) = diagnose ws
-  diagnose ("," ∷ ws) = diagnose ws
-  diagnose ("" ∷ ws) = diagnose ws
-  diagnose (w ∷ ws) with matches (matches (primStringEquality (lower w))) vocabulary
-  ... | true = diagnose ws
+  data Checkpoint : Set where
+    at : Expectation → List String → Checkpoint
+
+  -- Keep the furthest checkpoint. Ties use the order of alternatives
+  -- in the grammar. Positions count tokens, excluding final punctuation.
+  shorter : List String → List String → Bool
+  shorter [] (_ ∷ _) = true
+  shorter _ [] = false
+  shorter (_ ∷ xs) (_ ∷ ys) = shorter xs ys
+
+  furthest : Checkpoint → List Checkpoint → Checkpoint
+  furthest best [] = best
+  furthest best@(at _ xs) (p@(at _ ys) ∷ ps) with shorter ys xs
+  ... | true = furthest p ps
+  ... | false = furthest best ps
+
+  locate : List String → List String → Checkpoint → Diagnostic
+  locate [] acc (at e rest) = stopped (reverse acc []) rest e
+  locate xs@(w ∷ ws) acc p@(at e rest) with shorter rest xs
+  ... | false = stopped (reverse acc []) rest e
+  ... | true = locate ws (w ∷ acc) p
+
+  trace : Note Checkpoint
+  trace e rest = at e rest ∷ []
+
+  explain : Mood → List String → Diagnostic
+  explain mood input = locate input []
+    (furthest (at subject-np input) (Sentences.candidates Checkpoint trace (λ _ → []) mood input))
+
+  check-format : List String → List String → Diagnostic
+  check-format [] acc = stopped (reverse acc []) [] final-punctuation
+  check-format ("." ∷ []) acc = explain declarative (reverse acc [])
+  check-format ("?" ∷ []) acc = explain interrogative (reverse acc [])
+  check-format rest@("" ∷ _) acc = stopped (reverse acc []) rest single-space
+  check-format (w ∷ ws) acc = check-format ws (w ∷ acc)
+
+  syntax-error : List String → Diagnostic
+  syntax-error [] = stopped [] [] subject-np
+  syntax-error input@(w ∷ _) with primStringEquality (capitalize w) w
+  ... | true = check-format input []
+  ... | false = stopped [] input initial-capital
+
+  diagnose : List String → List String → ParseResult
+  diagnose input [] = rejected (syntax-error input)
+  diagnose input ("?" ∷ ws) = diagnose input ws
+  diagnose input ("." ∷ ws) = diagnose input ws
+  diagnose input ("," ∷ ws) = diagnose input ws
+  diagnose input ("" ∷ ws) = diagnose input ws
+  diagnose input (w ∷ ws) with matches (matches (primStringEquality (lower w))) vocabulary
+  ... | true = diagnose input ws
   ... | false = unknown-word w
 
   result : List String → List Analysis → ParseResult
-  result input [] = diagnose input
+  result input [] = diagnose input input
   result _ (a ∷ as) = analyses (a ∷ as)
 
 parse : String → ParseResult
-parse s = result input (sentences input [])
+parse s = result input (Sentences.sentences Analysis ignore (λ x → x ∷ []) input [])
   where input = tokens s

@@ -3,6 +3,7 @@ import P from "../_build/tree-demo/jAgda.English.Parse.mjs";
 import M from "../_build/tree-demo/jAgda.English.Morphology.mjs";
 import L from "../_build/tree-demo/jAgda.English.Linearize.mjs";
 import Patterns from "../_build/tree-demo/jAgda.English.Patterns.mjs";
+import Syntax from "../_build/tree-demo/jAgda.English.Syntax.mjs";
 
 const mainPattern = (analysis) => Patterns["main-pattern"](analysis)[0];
 const F = Object.values(M).find((x) => x["binary-form"]);
@@ -32,7 +33,7 @@ const inflName = (i) =>
 function np(label, x, c = obj, first = false) {
   const name = cap(M["np-head"](null)(c)(x), first),
     parts = [];
-  if (["common", "relative", "with-noun"].includes(tag(x))) {
+  if (["common", "relativized", "with-noun"].includes(tag(x))) {
     const words = name.split(" "),
       d = tag(x[3]);
     label += "・名詞句";
@@ -48,7 +49,11 @@ function np(label, x, c = obj, first = false) {
       ),
     );
   }
-  if (tag(x) === "relative") parts.push(dependency("関係節", "that", x[6], x[7], false, name, conc(x)));
+  if (tag(x) === "relativized") {
+    const marker = M["relative-prefix"](null)(x[7]).join("");
+    const site = Syntax["relative-dependency"](x[7]);
+    parts.push(dependency("関係節", marker, x[6], site, false, name, conc(x)));
+  }
   if (tag(x) === "with-noun") parts.push(node("名詞を修飾", "with", [np("前置詞の目的語", x[6])], "phrase"));
   if (tag(x) === "pro") {
     const demonstrative = ["thisP", "thatP", "theseP", "thoseP"].includes(tag(x[1]));
@@ -85,10 +90,10 @@ function clauseLabel(title, v) {
 function dependency(title, w, i, d, direct = false, relative = "", binder = null) {
   const isSub = tag(d) === "subject-site",
     label = isSub ? "主語" : tag(d[2]) === "prep-object" ? "前置詞の目的語" : "目的語";
-  const word = relative ? "that" : M["wh-form"](w),
+  const word = relative ? w : M["wh-form"](w),
     fill = relative || word;
   const intro = relative
-    ? node("関係詞", word, [], "gap")
+    ? node((word ? "関係詞・" : "関係詞省略・") + label, word || "∅", [], word ? "gap" : "implicit")
     : node("疑問句・" + label, cap(word, direct), [], "gap");
   const body = isSub
     ? finite(null, d[1], i, false, false, fill, false, binder || M["wh-concord"](w))
@@ -169,17 +174,18 @@ function predicate(v, b, t, f, fill, subject) {
     case "wh-clause":
       return [comp(v[1]), dependency("目的語 O・間接疑問文", v[2], v[3], v[4])];
     case "polar-clause":
-    case "that-clause": {
-      const polar = k === "polar-clause",
-        i = v[5];
+    case "declarative-clause": {
+      const polar = k === "polar-clause";
+      const [verb, marker, x, i, vp] = v.slice(-5);
+      const connective = polar ? M["marker-form"](marker) : M["declarative-prefix"](marker).join("");
       return [
-        comp(v[polar ? 2 : 3]),
+        comp(verb),
         node(
-          clauseLabel(polar ? "目的語 O・間接疑問文" : "目的語 O・平叙の補文", v[6]),
+          clauseLabel(polar ? "目的語 O・間接疑問文" : "目的語 O・平叙の補文", vp),
           inflName(i),
           [
-            node("接続詞", polar ? M["marker-form"](v[3]) : "that"),
-            ...finite(v[4], v[6], i, false, false, polar ? "" : fill),
+            connective ? node("接続詞", connective) : node("接続詞省略", "∅ (that)", [], "implicit"),
+            ...finite(x, vp, i, false, false, polar ? "" : fill),
           ],
           "clause",
         ),
@@ -277,4 +283,58 @@ function view([_, tree, form]) {
   return node(coord ? "等位接続" : "複文", "", front ? [link, z, a] : [a, link, z], "clause");
 }
 
-export default { P, L, view, mainPattern };
+// Explain one path through the grammar. A longer prefix is not evidence
+// that another analysis, or another variety of English, is impossible.
+function explain([, consumed, remaining, expectation]) {
+  const [kind, detail] = expectation;
+  switch (kind) {
+    case "final-punctuation":
+      return "平叙文の末尾にはピリオド、疑問文の末尾には疑問符が必要です。";
+    case "initial-capital":
+      return "文頭の文字を大文字にしてください。";
+    case "single-space":
+      return "単語の間の半角スペースは1つにしてください。";
+    case "subject-np":
+      return "ここから主語になる名詞句を探しました。人称代名詞なら主格を使います。";
+    case "object-np":
+      return "ここから名詞句を探しました。人称代名詞なら目的格を使います。";
+    case "noun-tail":
+      return "名詞句が完成していません。限定詞と名詞の単複や、a と an の使い分けを確認してください。";
+    case "be-complement":
+      return "be の後に続く補語を探しました。形容詞や名詞句などを続けられます。";
+    case "finite-verb": {
+      const person = { first: "一", second: "二", third: "三" }[tag(detail[1])];
+      const number = tag(detail[2]) === "plural" ? "複数" : "単数";
+      const tense = ["was", "were"].includes(remaining[0]) ? "past" : "present";
+      const be = M["be-form"]([tense])(detail)(["finite"]);
+      const example = ["is", "are", "am", "was", "were"].includes(remaining[0])
+        ? " この時制の be 動詞なら " + be + " です。"
+        : "";
+      return (
+        "主語は" + person + "人称" + number + "です。主語と時制に合う動詞の形を確認してください。" + example
+      );
+    }
+    case "selected-verb": {
+      const form = { bare: "原形", participle: "過去分詞", ing: "ing 形" }[tag(detail)];
+      return "この位置で動詞の" + form + "を探しました。直前の語と組み合わせられる形を確認してください。";
+    }
+    case "required-object":
+      return "動詞または前置詞の目的語が必要です。人称代名詞なら目的格を使います。";
+    case "required-gap":
+      return "この読みでは動詞や前置詞の目的語に空所が必要です。すでに目的語を置いていないか確認してください。";
+    case "infinitive-to":
+      return "この読みでは to に続く不定詞が必要です。";
+    case "embedded-order":
+      return "間接疑問文では疑問句の後を平叙文の語順にします。疑問句が主語なら、続けて動詞を置きます。";
+    case "clause-end":
+      return "ここまでで節が完成しました。後ろに残った語を結び付けられませんでした。";
+    case "relative-marker":
+      return tag(detail) === "personal"
+        ? "人を表す先行詞に対して、この文法では who または that を使います。"
+        : "この先行詞に対して、この文法では which または that を使います。";
+    default:
+      throw Error("Unknown expectation " + kind);
+  }
+}
+
+export default { P, L, view, mainPattern, explain };

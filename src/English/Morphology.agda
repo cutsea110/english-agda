@@ -2,6 +2,7 @@
 module English.Morphology where
 
 open import Agda.Builtin.String using (String) renaming (primStringAppend to infixr 5 _++_)
+open import Agda.Builtin.List using (List; []; _∷_)
 open import English.Syntax
 open import English.Clause
 
@@ -61,7 +62,7 @@ subject-concord (fixed patName) = generic
 subject-concord (fixed colorRed) = pronoun-concord itP
 subject-concord (common {n = n} _ _ x) = noun-concord n x
 subject-concord (with-noun {n = n} _ _ x _) = noun-concord n x
-subject-concord (relative {n = n} _ _ x _ _) = noun-concord n x
+subject-concord (relativized {n = n} _ _ x _ _) = noun-concord n x
 subject-concord (pro p) = pronoun-concord p
 
 wh-concord : WhPhrase → Concord
@@ -170,7 +171,20 @@ np-head _ (fixed patName) = "Pat"
 np-head _ (fixed colorRed) = "the color red"
 np-head _ (common d m x) = nominal d m x
 np-head _ (with-noun d m x _) = nominal d m x
-np-head _ (relative d m x _ _) = nominal d m x
+np-head _ (relativized d m x _ _) = nominal d m x
+
+relative-form : ∀ {h} → Relativizer h → String
+relative-form whoR = "who"
+relative-form whichR = "which"
+relative-form thatR = "that"
+
+relative-prefix : ∀ {h} → Relative h → List String
+relative-prefix (marked r _) = relative-form r ∷ []
+relative-prefix (contact _ _ _) = []
+
+declarative-prefix : DeclarativeMarker → List String
+declarative-prefix thatC = "that" ∷ []
+declarative-prefix zeroC = []
 
 wh-agreement : WhPhrase → Agreement
 wh-agreement w = verb-agr (wh-concord w)

@@ -156,6 +156,7 @@ infinitive-meaning a p = aspectual a p
 module _ (ρ : Context) where
   denote : ∀ {k} → NP k → NPMeaning k
   body : NPMeaning referential → Dependency → Proposition
+  relative-body : ∀ {h} → NPMeaning referential → Relative h → Proposition
   read-vp : ∀ {k g} → NPMeaning k → VP k g → Filler g → Proposition
 
   denote (fixed johnName) = ordinary johnE
@@ -168,11 +169,14 @@ module _ (ρ : Context) where
   denote (pro p) = ordinary (ρ p)
   denote it = weather-it
   denote there = existential-there
-  denote (relative _ _ n i d) = qualified x i (body (ordinary x) d)
+  denote (relativized _ _ n i r) = qualified x i (relative-body (ordinary x) r)
     where x = noun-entity n
 
   body x (subject-site v) = read-vp x v tt
   body x (object-site e y v) = read-vp (denote y) v (supply e x)
+
+  relative-body x (marked _ d) = body x d
+  relative-body x (contact e y v) = body x (object-site e y v)
 
   private
     -- A predicate nominal describes its bearer. A modifying clause or
@@ -181,8 +185,8 @@ module _ (ρ : Context) where
     describe x (common d m n) = nominal-property x d m n
     describe x (with-noun d m n y) =
       add-modifiers (possessing x (denote y)) (nominal-property x d m n)
-    describe x (relative d m n i dep) =
-      restricted x i (body (ordinary x) dep) (nominal-property x d m n)
+    describe x (relativized d m n i r) =
+      restricted x i (relative-body (ordinary x) r) (nominal-property x d m n)
     describe x y = identified-as x (referent (denote y))
 
     wh-meaning : WhPhrase → Dependency → Proposition
@@ -227,7 +231,7 @@ module _ (ρ : Context) where
   read-vp x (object-gap v) y = binary v x y
   read-vp x (prep-gap v) y = prepositional v x y
   read-vp x admitted-to-gap y = admitted x y
-  read-vp x (that-clause c y i v) z =
+  read-vp x (declarative-clause c _ y i v) z =
     add-modifiers x (reported c (referent x) i (read-vp (denote y) v z))
   read-vp x (polar-clause c _ y i v) _ =
     add-modifiers x (inquiry c (referent x) i (read-vp (denote y) v tt))
@@ -261,7 +265,7 @@ module _ (ρ : Context) where
   fill-meaning s direct x (object-gap v) = refl
   fill-meaning s prep x (prep-gap v) = refl
   fill-meaning s prep x admitted-to-gap = refl
-  fill-meaning s e x (that-clause c y i v) rewrite fill-meaning y e x v = refl
+  fill-meaning s e x (declarative-clause c m y i v) rewrite fill-meaning y e x v = refl
   fill-meaning s e x (gerund-clause c a v) rewrite fill-meaning s e x v = refl
   fill-meaning s e x (raise-s-with r a v) rewrite fill-meaning s e x v = refl
   fill-meaning s e x (control-s-with c a v) rewrite fill-meaning s e x v = refl

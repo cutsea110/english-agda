@@ -4,7 +4,7 @@
 [開発計画](plan.md#第二期の開発順序) には、ここから広げる範囲と例文があります。
 
 - **生成・解析**　「往復」は `RoundTrip` による綴りの照合と、解析候補が元の木と形式の1件になることの検査です。曖昧な例は候補を列挙します。
-- **不適格例**　入力の候補が0件になる例を載せます。[型検査で失敗する項](test/negative/)は別に検査します。未登録の語を含む入力は `unknown-word` に分けます。
+- **不適格例**　入力の候補が0件になる例を載せます。[型検査で失敗する項](test/negative/)は別に検査します。未登録の語は `unknown-word`、既知語の失敗は `rejected` です。[失敗位置と期待した形](README.md#解析が止まった位置を読む)は `agreement-detail`、`relative-detail`、`embedded-order-detail` などで検査します。
 - **意味**　主に項の対応、節の指定、選択制限を検査します。真偽を計算する範囲は [量化と作用域](README.md#量化と作用域) に限ります。
 
 ## 五文型の各位置
@@ -54,6 +54,9 @@
 | 不定詞・動名詞補文 | `control-s-with` / `gerund-clause` | `perfect-infinitive` / `perfect-gerund` | 往復 | `no-enjoy-infinitive` / `no-bare-gerund` | `perfect-infinitive-meaning` / `enjoy-roles` |
 | 直接 wh 疑問文 | `wh` / `Dependency` | `book-question-text` / `direct-what` | 往復 | `no-missing-inversion` | `question-roles` |
 | 制限用法の *that* 関係節 | `relative` | `relative-text` | `relative-parse` / `relative-ambiguity` | `no-relative-escape` | `relative-roles` |
+| *who / which* 関係節 | `relativized` / `marked` | `who-relative-text` / `which-relative-text` | 往復。主格・目的格、複数も検査 | `no-personal-which` / `no-book-who` / `no-wrong-relative-agreement` | `who-relative-roles` |
+| 目的格の関係詞の省略 | `contact` | `contact-text` / `contact-preposition` | 往復。時制の曖昧さは `contact-ambiguity` | `no-subject-omission` / `no-contact-resumptive` | `same-relative-body` |
+| 接続詞 *that* の省略 | `declarative-clause` / `zeroC` | `known-book-text` / `known-bare-text` / `bare-declarative` | 往復。関係詞も省略する `two-omissions` | `no-inverted-report` / `no-double-report-object` | `same-report` / `same-known-question` |
 | 長距離の目的語依存 | `object-site` | `long-question` / `long-control` | 往復 | `no-lower-inversion` | `object-site-meaning` |
 | *whether / if* の間接疑問文 | `polar-clause` | `whether-text` / `if-text` | 往復 | `no-inverted-whether` / `no-open-polar` | `same-polar-content` / `whether-roles` |
 | *who / what / which* の間接疑問文 | `wh-clause` | `matrix-inversion` / `embedded-prep` | 往復。時制の曖昧さは `indirect-ambiguity` | `no-double-inversion` / `no-second-binding` | `same-wh-content` / `no-indirect-sleeper` |
@@ -73,8 +76,8 @@
 
 | 分野 | 今の範囲 | 次に検査する対比 |
 |---|---|---|
-| 関係節（11） | *the book that Mary read* | 目的格を省略した *the book Mary read* と、主格に関係詞が必要な場合 |
-| 平叙補文の接続詞（11） | *Which book does John know that Mary read?* | 接続詞を省く *Which book does John know Mary read?*。関係詞の省略と別に検査 |
+| 関係節 | 人と人以外に分けた制限用法。目的格の関係詞を省略可能 | 所有格、非制限用法、前置詞を関係詞と一緒に前置する場合 |
+| 平叙補文 | *think / say / know* の後で接続詞 *that* を省略可能 | 主語になる節や名詞を補う節での接続詞の要否 |
 | 準動詞（12〜16） | 述語が選ぶ不定詞・動名詞と助動詞が要求する分詞 | 名詞を修飾する不定詞・分詞、主語になる動名詞、分詞構文、知覚・使役の原形 |
 | 形式主語・形式目的語（17） | 天候の *it* と指示代名詞の *it* | 外置した節を受ける *it* |
 | 条件・倒置（18〜19） | *if* 節の前置、疑問文の倒置 | 反実仮想、否定句前置の倒置、強調・分裂文 |

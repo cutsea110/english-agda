@@ -61,6 +61,10 @@ nouns count = bookN ∷ problemN ∷ appleN ∷ computerN ∷ chairN ∷ hospita
               studentN ∷ teacherN ∷ penN ∷ thingN ∷ []
 nouns mass = waterN ∷ []
 
+relativizers : (h : HeadClass) → List (Relativizer h)
+relativizers personal = thatR ∷ whoR ∷ []
+relativizers nonpersonal = thatR ∷ whichR ∷ []
+
 adjectives : List Adjective
 adjectives = redA ∷ oldA ∷ carefulA ∷ happyA ∷ []
 

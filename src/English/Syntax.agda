@@ -6,9 +6,10 @@ open import English.Lexicon public
 -- Questions and restrictive relatives bind exactly one dependency.
 -- Subject extraction uses the ordinary subject slot, never a VP gap.
 data Dependency : Set
+data Relative : HeadClass → Set
 
 NP : SubjectKind → Set
-NP = NounPhrase Dependency
+NP = NounPhrase Relative
 
 data WhPhrase : Set where
   who what : WhPhrase
@@ -17,6 +18,11 @@ data WhPhrase : Set where
 -- Complement "if" and conditional "if" have different distributions.
 data PolarMarker : Set where
   whether ifQ : PolarMarker
+
+-- A declarative complement may lack an overt complementizer even
+-- when it contains no gap. This is independent of relative markers.
+data DeclarativeMarker : Set where
+  thatC zeroC : DeclarativeMarker
 
 -- A VP has an unsatisfied subject of kind k and at most one residual
 -- non-subject complement. The indices are a small HPSG-inspired VAL model.
@@ -45,8 +51,8 @@ data VP : SubjectKind → Gap → Set where
 
   -- In this fragment selected complements can pass on a non-subject gap.
   -- A relative inside an NP has already bound its own dependency.
-  that-clause : ∀ {k g} → ComplementPredicate finite-that → NP k → Inflection →
-                VP k g → VP referential g
+  declarative-clause : ∀ {k g} → ComplementPredicate finite-that → DeclarativeMarker →
+                       NP k → Inflection → VP k g → VP referential g
   -- A polar question must be complete. An embedded wh question binds
   -- its own dependency. Neither passes a gap to the matrix predicate.
   polar-clause : ∀ {k} → ComplementPredicate finite-question → PolarMarker →
@@ -74,6 +80,20 @@ data Dependency where
   subject-site : VP referential closed → Dependency
   object-site : ∀ {k g} → NonSubject g → NP k → VP k g → Dependency
 
+-- An overt marker permits either site. A contact relative needs its
+-- own subject and an unfilled object of a verb or preposition.
+data Relative where
+  marked : ∀ {h} → Relativizer h → Dependency → Relative h
+  contact : ∀ {h k g} → NonSubject g → NP k → VP k g → Relative h
+
+relative-dependency : ∀ {h} → Relative h → Dependency
+relative-dependency (marked _ d) = d
+relative-dependency (contact e y v) = object-site e y v
+
+-- Retain the original notation for the overt that forms.
+pattern relative d m x i dep = relativized d m x i (marked thatR dep)
+pattern that-clause c y i v = declarative-clause c thatC y i v
+
 -- Short forms for simple infinitives.
 raise-s : ∀ {k g} → SubjectRaiser → VP k g → VP k g
 raise-s r = raise-s-with r simple-aspect
@@ -92,7 +112,7 @@ fill-gap : ∀ {k g} → NonSubject g → NP referential → VP k g → VP k clo
 fill-gap _ x (object-gap v) = transitive v x
 fill-gap _ x (prep-gap v) = with-prep v x
 fill-gap _ x admitted-to-gap = admitted-to x
-fill-gap e x (that-clause c y i v) = that-clause c y i (fill-gap e x v)
+fill-gap e x (declarative-clause c m y i v) = declarative-clause c m y i (fill-gap e x v)
 fill-gap e x (gerund-clause c a v) = gerund-clause c a (fill-gap e x v)
 fill-gap e x (raise-s-with r a v) = raise-s-with r a (fill-gap e x v)
 fill-gap e x (control-s-with c a v) = control-s-with c a (fill-gap e x v)

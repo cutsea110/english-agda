@@ -50,7 +50,8 @@ for source in test/negative/*.agda; do
     ObjectControlExpletive) reject_unequal "$name" existential referential SubjectKind ;;
     ObjectRaisingMismatch) reject_unequal "$name" weather existential SubjectKind ;;
     UnfilledGap|RelativeEscape|UnfilledAdjunct|UnfilledPolar) reject_unequal "$name" direct-object closed Gap ;;
-    RaisedToughSaturated|WhResumptive|QuestionEscape) reject_unequal "$name" closed direct-object Gap ;;
+    RaisedToughSaturated|WhResumptive|QuestionEscape|ContactClosed) reject_unequal "$name" closed direct-object Gap ;;
+    WhoBook) reject_unequal "$name" personal nonpersonal HeadClass ;;
     WhWrongGap) reject_unequal "$name" prep-object direct-object Gap ;;
     FrontedCoordinate) reject_unequal "$name" 'subordinate ifC' 'coordinate andC' Connector ;;
     EllipsisMismatch) reject_unequal "$name" sleepV leaveV Unary ;;

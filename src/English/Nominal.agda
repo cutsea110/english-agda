@@ -25,15 +25,32 @@ data Modifier : Set where
   plain : Modifier
   modified : Adjective → Modifier
 
--- R is the clause attached to a common nominal. Syntax supplies the
--- recursive type, so lexical entries need no knowledge of VP structure.
-data NounPhrase (R : Set) : SubjectKind → Set where
+-- Lexical antecedent classes for restrictive relatives. This choice
+-- depends on the head noun, independently of a context's referents.
+data HeadClass : Set where
+  personal nonpersonal : HeadClass
+
+head-class : ∀ {c} → Noun c → HeadClass
+head-class personN = personal
+head-class manN = personal
+head-class dentistN = personal
+head-class studentN = personal
+head-class teacherN = personal
+head-class _ = nonpersonal
+
+data Relativizer : HeadClass → Set where
+  thatR : ∀ {h} → Relativizer h
+  whoR : Relativizer personal
+  whichR : Relativizer nonpersonal
+
+-- Syntax supplies the recursive type of the relative clause.
+data NounPhrase (R : HeadClass → Set) : SubjectKind → Set where
   fixed : Fixed → NounPhrase R referential
   common : ∀ {c n} → Determiner c n → Modifier → Noun c → NounPhrase R referential
   with-noun : ∀ {c n} → Determiner c n → Modifier → Noun c →
               NounPhrase R referential → NounPhrase R referential
-  relative : ∀ {c n} → Determiner c n → Modifier → Noun c → Inflection → R →
-             NounPhrase R referential
+  relativized : ∀ {c n} → Determiner c n → Modifier → (x : Noun c) → Inflection →
+                R (head-class x) → NounPhrase R referential
   pro : Pronoun → NounPhrase R referential
   it : NounPhrase R weather
   there : NounPhrase R existential

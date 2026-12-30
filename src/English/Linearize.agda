@@ -102,6 +102,7 @@ np-form : ∀ {k} → Case → NP k → String
 
 private
   dependency-text : Mood → Concord → Inflection → Dependency → String
+  relative-text : ∀ {h} → Concord → Inflection → Relative h → String
   predicate : ∀ {k g} → Tense → Concord → VP k g → VerbForm → String
 
   -- An uninverted predicate may follow an overt, extracted or shared subject.
@@ -118,6 +119,9 @@ private
   dependency-text m _ i (object-site e x v) =
     finite-text (np-form nominative x) (body-layout m i (head v) (agreement x))
       (predicate (Inflection.tense i) (subject-concord x) v)
+
+  relative-text a i (marked r d) = relative-form r ++ " " ++ dependency-text declarative a i d
+  relative-text a i (contact e y v) = dependency-text declarative a i (object-site e y v)
 
   nonfinite-text : ∀ {k g} → Concord → Nonfinite → VP k g → String
   nonfinite-text a form v with nonfinite-group form (head v)
@@ -146,8 +150,8 @@ private
   predicate t a (prep-gap v) f = prep-form t (verb-agr a) f v
   predicate t a (admitted-to y) f = "admitted to " ++ np-form accusative y
   predicate t a admitted-to-gap f = "admitted to"
-  predicate t a (that-clause c y i v) f =
-    complement-form t (verb-agr a) f c ++ " that " ++ clause-text y i v
+  predicate t a (declarative-clause c m y i v) f =
+    complement-form t (verb-agr a) f c ++ " " ++ prefix (declarative-prefix m) (clause-text y i v)
   predicate t a (polar-clause c m y i v) f =
     complement-form t (verb-agr a) f c ++ " " ++ marker-form m ++ " " ++ clause-text y i v
   predicate t a (wh-clause c w i d) f =
@@ -174,8 +178,8 @@ private
   predicate t a (in-class v) f = predicate t a v f ++ " in this class"
 
 np-form c x@(with-noun _ _ _ y) = np-head c x ++ " with " ++ np-form accusative y
-np-form c x@(relative _ _ _ i d) =
-  np-head c x ++ " that " ++ dependency-text declarative (subject-concord x) i d
+np-form c x@(relativized _ _ _ i r) =
+  np-head c x ++ " " ++ relative-text (subject-concord x) i r
 np-form c x = np-head c x
 
 subject-form : ∀ {k} → Mood → NP k → String

@@ -37,7 +37,7 @@ Agda が PATH にあれば、以下のコマンドを直接実行できます。
 | コマンド | 内容 |
 |---|---|
 | `make` または `make build` | `test/Positive.agda` と依存するモジュールを `--safe` で型検査 |
-| `make test` | ビルドと32件の失敗例の検査をまとめて実行 |
+| `make test` | ビルドと34件の失敗例の検査をまとめて実行 |
 | `make viewer` | ブラウザで開ける `_build/tree-demo.html` を生成 |
 | `make test-viewer` | ビューアを生成し、構文木の表示と名詞句の位置を検査 |
 | `make clean` | ビューアの生成物と各バージョンの Agda のキャッシュを含む `_build/` を削除 |
@@ -105,18 +105,39 @@ roles ρ = refl
 | *She examines him.* / *I examine him.* / *They examine him.* | それぞれ元の構文木を1件復元 |
 | *You examine him.* | 主語の単数・複数の2件 |
 | *I read these books.* | 現在と過去の綴りが同じため2件 |
-| `*They examines him.` / `*She examine him.` | 主語と動詞が一致せず `analyses []` |
-| `*Her examines him.` / `*She examines he.` | それぞれ主格・目的格を満たさず `analyses []` |
+| `*They examines him.` / `*She examine him.` | 主語と動詞が一致せず `rejected`。主語の人称・数を表示 |
+| `*Her examines him.` / `*She examines he.` | それぞれ主格・目的格を満たさず `rejected` |
 | *This book sleeps.* | 解析は1件。文字どおりの読みは `Literal` が排除 |
 | *She glorps him.* | 語彙にない最初の単語を `unknown-word "glorps"` として返す |
 
 解析器は文頭の大文字、単語間の空白1個、末尾のピリオドまたは疑問符を含めて生成時の表記を要求します。
 否定は短縮せず、平叙文で *can* と *not* が隣接するときは *cannot* と綴ります。
 候補がない場合だけ、大文字・小文字を区別せずに未知語を調べます。
-`analyses []` はこの語彙と構文の範囲で候補がないことを表します。
+語彙にない語があれば `unknown-word`、すべての語が既知でも解析できなければ `rejected` を返します。
 例えば *John enjoys reading.* は自然な英文ですが、ここでは *read* の自動詞用法が未登録なので候補がありません。
 VP や名詞句の内部に再帰するときは、上位の述語や主要部を少なくとも1語消費しています。
 そのため入力の語数から探索の深さの上限を決められます。
+
+### 解析が止まった位置を読む
+
+失敗時の `ParseResult` を従来の `analyses []` から `rejected (stopped 読めた部分 残り 期待したもの)` に変更しました。
+例えば `parse "This are a book."` は次の値になります。
+
+```text
+rejected (stopped ("This" ∷ []) ("are" ∷ "a" ∷ "book" ∷ [])
+                  (finite-verb (agr third singular)))
+```
+
+*This* まで読んだところで三人称単数に合う動詞を探しています。現在形の *be* なら *is* です。
+*She examines.* は文末で目的語が必要な `required-object`、*John is easy to persuade him.* は
+目的語がすでに埋まり空所を作れない `required-gap` です。ビューアでは「倒置の誤り」も試せます。
+
+表記の確認後、同じ文法で最も先まで進んだ候補の一つを示します。同じ位置に複数の期待があれば探索順の先頭を採ります。
+この位置は誤りの原因と一致するとは限りません。例えば第17段階で扱う *It is easy to persuade John.* でも、今は Tough の読みを試して
+`required-gap` になります。既知語で構文が成立しなかったことだけを検査するには `known-rejection (parse s) ≡ true` を使います。
+未知語はこの検査を通りません。名詞句専用の `parse-np` は従来どおり候補のリストだけを返します。
+
+### 代名詞の解釈
 
 指示対象は解釈時に `ρ : Pronoun → Entity` で与えます。例えば `ρ sheP = maryE`、`ρ heP = johnE` なら、
 *She examines him.* の意味は `two examineV maryE johnE` です。*It sleeps.* の `pro itP` は天候の `it` と区別します。
@@ -364,7 +385,7 @@ Raising と Control の不定詞は単純形・進行形・完了形・完了進
 | `gerund-clause enjoyV perfect-ing (passive thankV)` | Mary enjoyed having been thanked. |
 
 ここでの *being examined* は受動の動名詞です。進行形の動名詞、独立した主語を伴う動名詞、
-分詞による名詞修飾、*that* の省略は未実装です。ここで扱う平叙の *that* 節や不定詞、動名詞の目的語も [wh 疑問文と関係節](#wh-疑問文と関係節) の空所にできます。
+分詞による名詞修飾は未実装です。平叙補文、不定詞、動名詞の目的語も [wh 疑問文と関係節](#wh-疑問文と関係節) の空所にできます。
 
 ## 主語要求と空所
 
@@ -503,6 +524,29 @@ recovered = refl
 代表個体は *who* で `personE`、*what* で物理的な物を表す `thingE`、*which* で主要部の名詞から決めます。疑問文や関係節では答えの集合や限定詞の作用域は計算しません。
 *Which book sleeps?* と *The book that sleeps is old.* は構文を復元できますが、どちらも `Literal` が成立しません。
 
+### 制限用法の関係詞と省略
+
+関係節内で先行詞がどの役割を持つかを調べます。次の ∅ は発音しない箇所で、入力には何も書きません。
+
+| 関係節内の役割 | 使える形 | 空所を埋めたときの対応 |
+|---|---|---|
+| 主語 | the student **who / that** reads this book | The student reads this book. |
+| 主語 | the book **which / that** is old | The book is old. |
+| 動詞の目的語 | the book **which / that / ∅** Mary read | Mary read the book. |
+| 前置詞の目的語 | the teacher **who / that / ∅** John talked to | John talked to the teacher. |
+
+*The book Mary read is old.* では関係節内の主語が Mary で、主節の主語が *the book Mary read* です。
+一方、*the student who reads this book* から *who* を省くと、*the student reads this book* は独立した文として読めますが、この名詞句の読みは失われます。
+`contact` は節内の主語と非主語の空所を要求します。[空所のない VP](test/negative/ContactClosed.agda) は型検査で失敗します。
+
+`relativized theD plain bookN past-simple (marked whichR mary-read)` の末尾を
+`(contact direct mary read-gap)` に替えると、目的格の関係詞を省けます。
+従来の `relative` は `marked thatR` を使う略記です。`same-relative-body` は同じ非主語の空所について関係詞の有無で意味表示が変わらないことを示します。
+
+この断片では先行詞の名詞によって *who* は人、*which* は人以外、*that* は両方に使い分けます。
+[book に who を結び付ける項](test/negative/WhoBook.agda)は型検査で失敗します。
+動物を人のように扱う読みなどは区別せず、*deer* は人以外に分類します。目的格でも口語の *who* を許しています。
+
 ### 長距離依存と関係節の島
 
 この断片では、平叙の *that* 節や不定詞にある非主語の空所を上位の述語に渡せます。
@@ -544,7 +588,7 @@ generated = refl
 parsed : parse (linearize s form) ≡ analyses (analysis s form ∷ [])
 parsed = refl
 
-no-double-inversion : parse "Does John know which book did Mary read?" ≡ analyses []
+no-double-inversion : known-rejection (parse "Does John know which book did Mary read?") ≡ true
 no-double-inversion = refl
 ```
 
@@ -560,7 +604,12 @@ no-double-inversion = refl
 *Does John know which book Mary read?* は本を特定できるかをジョンについて尋ねる Yes/No 疑問文です。
 *Which book does John know that Mary read?* では、発話者が本の名前を尋ねています。
 *which book* は主節の先頭にあり、*that* 節内の *read* の目的語に対応します。
-接続詞 *that* を省略した *Which book does John know Mary read?* も可能ですが、現在は明示した形だけを解析します。
+接続詞 *that* を省略した *Which book does John know Mary read?* も同じ意味表示になります。
+
+ここで省略するのは平叙補文を導く接続詞です。*John knows Mary read this book.* のように空所がない場合も省略できます。
+`declarative-clause` は接続詞があれば `thatC`、なければ `zeroC` を記録します。`that-clause` は `thatC` を使う略記です。
+対象は登録済みの *think / say / know* の動詞補文です。*The book John knows Mary read is old.* では、
+*book* の後ろの関係詞と *knows* の後ろの接続詞が両方省略されています。
 
 ここでは *wonder* を疑問を抱く語義、*think* を平叙の *that* 節を取る語義に限っています。
 この仮定では `*John wonders that Mary left.` と `*John thinks whether Mary left.` に候補はありません。
@@ -761,15 +810,15 @@ HPSG の主語要求の共有や結合価を、依存型のインデックスと
 | [Clause](src/English/Clause.agda) | 定形節、文の種類、節の前置と省略の条件、定形・非定形で共有する助動詞の順序と語形の要求 |
 | [Morphology](src/English/Morphology.agda) | 名詞の単複、冠詞、代名詞の格変化、定形・原形・分詞 |
 | [Linearize](src/English/Linearize.agda) | 助動詞の配置、語順、文頭の大文字化と句読点 |
-| [Parse](src/English/Parse.agda) | 語形と語順に合う構文木の列挙、未知語の報告 |
+| [Parse](src/English/Parse.agda) | 語形と語順に合う構文木の列挙、未知語と解析が止まった位置の報告 |
 | [Patterns](src/English/Patterns.agda) | 節ごとの基本五文型、目的語と補語の種類の表示 |
 | [DSL](src/English/DSL.agda) | 前置・中置・後置と mixfix 記法による例文の組み立て |
 
 ## 実装の範囲
 
 - HPSG の素性構造の一部を型で近似しています。1つの VP が保持する非主語の空所は最大1個です。
-- wh 句は *who*、*what*、*which* ＋可算名詞、関係節は普通名詞を修飾する制限用法の *that* 節を扱います。
-  *where* や *why* などの疑問副詞、関係代名詞の省略、前置詞を伴う wh 句の前置、定形補文を越える主語の取り出しは未実装です。
+- wh 句は *who*、*what*、*which* ＋可算名詞、関係節は普通名詞を修飾する制限用法を扱います。
+  *where* や *why* などの疑問副詞、非制限用法、*whose / whom*、前置詞を伴う wh 句の前置、定形補文を越える主語の取り出しは未実装です。
 - `meaning` は暗黙の一般人と省略された動作主を暫定的に `personE` で代表させています。`scope` は節をまたぐ量化や程度の閾値を扱いません。
 - 有生性などは小さな固定の語彙表で与えています。擬人化、比喩、語義や文脈による違いは今後の課題です。
 - 証明の対象はこの断片に明記した仮定から導かれる性質です。自然言語としての容認度は例文と照らし合わせて改善していきます。

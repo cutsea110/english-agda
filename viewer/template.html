@@ -423,7 +423,9 @@
       if (has("間接疑問文"))
         tips.push("間接疑問文では主語と動詞を倒置しません。主節と埋め込み節の時制を別々に見てみましょう。");
       if (t.name.startsWith("直接疑問文") && has("平叙の補文") && has("の空所"))
-        tips.push("文頭の疑問句が何を尋ねているか、that 節の中の空所までたどってみましょう。");
+        tips.push("文頭の疑問句が何を尋ねているか、平叙の補文の中の空所までたどってみましょう。");
+      if (has("接続詞省略"))
+        tips.push("∅ は発音されない部分です。ここには平叙の補文を導く接続詞 that を入れられます。");
       if (has("の空所"))
         tips.push(
           "オレンジの矢印は空所と対応する句を示します。矢印の先の語句を空所に戻すと、動詞や前置詞との関係が見えます。",
@@ -431,8 +433,10 @@
       if (has("動詞句を修飾")) tips.push("with 句が動詞句に付いています。動作に何を使ったかを示す読みです。");
       if (has("名詞を修飾"))
         tips.push("with 句が名詞句の内側にあります。その人や物が何を持つかを示す読みです。");
-      if (has("関係節"))
-        tips.push("関係節は直前の名詞を説明します。that が節内のどの役割を担うかを確認しましょう。");
+      if (has("関係詞省略"))
+        tips.push("関係節内に主語があり、先行詞が動詞や前置詞の目的語になるとき、関係詞を省略できます。");
+      else if (has("関係節"))
+        tips.push("関係節は直前の名詞を説明します。関係詞が節内で主語になるときは省略できません。");
       if (has("繰り上げ") || has("コントロール") || has("不定詞節"))
         tips.push("破線は発音されない主語の解釈です。下の動詞の主語が誰になるかを確認しましょう。");
       if (has("再帰")) tips.push("再帰代名詞はその動詞の主語と同じものを指します。");
@@ -465,11 +469,28 @@
         raw.hidden = false;
         if (result[0] === "unknown-word")
           return problem("未登録の語　" + items, "語彙にない語があるので、構文を判定できませんでした。");
-        if (!items.length)
-          return problem(
-            "解析候補なし",
-            "英語として正しい文でも、単語の用法や構文が未対応なら候補は出ません。語順・語形・大文字・句読点も確認してください。",
+        if (result[0] === "rejected") {
+          const [, prefix, rest] = items;
+          const position = rest.length ? prefix.length + 1 + " 語目付近" : "文末";
+          const line = el("p", "", "s");
+          line.append(
+            prefix.join(" ") + " ",
+            el("mark", rest.length ? rest[0] || "空白" : "∅"),
+            " " + rest.slice(1).join(" "),
           );
+          get("status").textContent = "解析候補なし　" + position;
+          get("notes").replaceChildren(
+            el("h2", "解析が止まった位置"),
+            line,
+            el("p", explain(items)),
+            el(
+              "p",
+              "最も先まで読めた候補の一つを示しています。正しい英文でも未対応の語法や構文があると解析できません。",
+              "muted",
+            ),
+          );
+          return;
+        }
         get("status").textContent = "構文木　" + items.length + " 件";
         if (items.length > 1)
           items.forEach((a, i) => {
@@ -503,9 +524,13 @@
       ["再帰代名詞", "John persuades Mary to examine herself."],
       ["間接疑問文", "Does John know which book Mary read?"],
       ["長距離の疑問文", "Which book does John know that Mary read?"],
+      ["接続詞の省略", "Which book does John know Mary read?"],
       ["直接疑問文", "Which book did Mary read?"],
       ["2つの読み", "I saw a man with a telescope."],
       ["関係節", "The book that Mary read is old."],
+      ["主格の who", "The student who reads this book is happy."],
+      ["目的格の which", "The book which Mary read is old."],
+      ["関係詞の省略", "The book Mary read is old."],
       ["倒置の誤り", "Does John know which book did Mary read?"],
     ]) {
       const button = el("button", label);

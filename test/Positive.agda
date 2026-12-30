@@ -128,28 +128,28 @@ ambiguous-you : parse "You examine him." ≡ analyses
 ambiguous-you = refl
 
 -- Each minimal change leaves only known words but no matching tree.
-plural-mismatch : parse "They examines him." ≡ analyses []
+plural-mismatch : known-rejection (parse "They examines him.") ≡ true
 plural-mismatch = refl
 
-singular-mismatch : parse "She examine him." ≡ analyses []
+singular-mismatch : known-rejection (parse "She examine him.") ≡ true
 singular-mismatch = refl
 
-subject-case-mismatch : parse "Her examines him." ≡ analyses []
+subject-case-mismatch : known-rejection (parse "Her examines him.") ≡ true
 subject-case-mismatch = refl
 
-object-case-mismatch : parse "She examines he." ≡ analyses []
+object-case-mismatch : known-rejection (parse "She examines he.") ≡ true
 object-case-mismatch = refl
 
 unknown-verb : parse "She glorps him." ≡ unknown-word "glorps"
 unknown-verb = refl
 
-missing-object : parse "She examines." ≡ analyses []
+missing-object : known-rejection (parse "She examines.") ≡ true
 missing-object = refl
 
-extra-object : parse "She sleeps him." ≡ analyses []
+extra-object : known-rejection (parse "She sleeps him.") ≡ true
 extra-object = refl
 
-missing-period : parse "She examines him" ≡ analyses []
+missing-period : known-rejection (parse "She examines him") ≡ true
 missing-period = refl
 
 -- Check spelling as well as the complete tree recovered by the parser.
@@ -168,10 +168,10 @@ plural-verb : RoundTrip (common theseD (modified oldA) personN does sleep)
               present-affirmative "These old people sleep."
 plural-verb = refl , refl
 
-wrong-determiner : parse "These book is old." ≡ analyses []
+wrong-determiner : known-rejection (parse "These book is old.") ≡ true
 wrong-determiner = refl
 
-wrong-agreement : parse "These books is old." ≡ analyses []
+wrong-agreement : known-rejection (parse "These books is old.") ≡ true
 wrong-agreement = refl
 
 past-plural : RoundTrip (these-books does (copular oldA)) past-affirmative
@@ -194,7 +194,7 @@ indefinite-apple : RoundTrip (mary does (eat (common aD (modified redA) appleN))
                    present-affirmative "Mary eats a red apple."
 indefinite-apple = refl , refl
 
-wrong-article : parse "Mary eats an red apple." ≡ analyses []
+wrong-article : known-rejection (parse "Mary eats an red apple.") ≡ true
 wrong-article = refl
 
 mass-subject : RoundTrip (common thisD plain waterN does (copular redA))
@@ -204,7 +204,7 @@ mass-subject = refl , refl
 no-mass-plural : Determiner mass plural → ⊥
 no-mass-plural ()
 
-no-indefinite-water : parse "A water is red." ≡ analyses []
+no-indefinite-water : known-rejection (parse "A water is red.") ≡ true
 no-indefinite-water = refl
 
 -- SVOO and the to-dative have different word orders and the same roles.
@@ -222,14 +222,14 @@ show-to-text = refl , refl
 explain-text : RoundTrip explain-example past-affirmative "John explained the problem to Mary."
 explain-text = refl , refl
 
-no-double-explain : parse "John explained Mary the problem." ≡ analyses []
+no-double-explain : known-rejection (parse "John explained Mary the problem.") ≡ true
 no-double-explain = refl
 
 give-text : RoundTrip (pro sheP does (double-object giveV (pro heP) these-books))
             past-affirmative "She gave him these books."
 give-text = refl , refl
 
-no-nominative-recipient : parse "She gave he these books." ≡ analyses []
+no-nominative-recipient : known-rejection (parse "She gave he these books.") ≡ true
 no-nominative-recipient = refl
 
 show-roles : ∀ ρ → meaning ρ show-example ≡ three showV johnE maryE problemE
@@ -269,7 +269,7 @@ keep-text : RoundTrip (mary does (object-predicate keepV (pro heP) happyA))
             past-affirmative "Mary kept him happy."
 keep-text = refl , refl
 
-no-object-complement : parse "John made Mary." ≡ analyses []
+no-object-complement : known-rejection (parse "John made Mary.") ≡ true
 no-object-complement = refl
 
 odd-object : RoundTrip (john does (object-predicate makeV this-book happyA))
@@ -373,31 +373,31 @@ stacked-text : RoundTrip passive-reading (statement (clause stacked))
 stacked-text = refl , refl
 
 -- Each word belongs to the vocabulary. The dependency or order is wrong.
-no-finite-after-do : parse "Does John reads this book?" ≡ analyses []
+no-finite-after-do : known-rejection (parse "Does John reads this book?") ≡ true
 no-finite-after-do = refl
 
-no-do-with-be : parse "Did these books be old?" ≡ analyses []
+no-do-with-be : known-rejection (parse "Did these books be old?") ≡ true
 no-do-with-be = refl
 
-no-double-auxiliary : parse "Does John can read this book?" ≡ analyses []
+no-double-auxiliary : known-rejection (parse "Does John can read this book?") ≡ true
 no-double-auxiliary = refl
 
-no-finite-after-modal : parse "John can reads this book." ≡ analyses []
+no-finite-after-modal : known-rejection (parse "John can reads this book.") ≡ true
 no-finite-after-modal = refl
 
-no-past-after-have : parse "John has ate the apple." ≡ analyses []
+no-past-after-have : known-rejection (parse "John has ate the apple.") ≡ true
 no-past-after-have = refl
 
-no-bare-after-progressive : parse "Mary was sleep." ≡ analyses []
+no-bare-after-progressive : known-rejection (parse "Mary was sleep.") ≡ true
 no-bare-after-progressive = refl
 
-no-past-after-passive : parse "The apple was ate by John." ≡ analyses []
+no-past-after-passive : known-rejection (parse "The apple was ate by John.") ≡ true
 no-past-after-passive = refl
 
-no-nominative-agent : parse "He is being examined by she." ≡ analyses []
+no-nominative-agent : known-rejection (parse "He is being examined by she.") ≡ true
 no-nominative-agent = refl
 
-no-wrong-order : parse "John is having read this book." ≡ analyses []
+no-wrong-order : known-rejection (parse "John is having read this book.") ≡ true
 no-wrong-order = refl
 
 subject-control-example : Sentence
@@ -560,13 +560,13 @@ embedded-weather : RoundTrip
   past-affirmative "Mary said that it will rain."
 embedded-weather = refl , refl
 
-embedded-case : parse "Does she think that him did not read this book?" ≡ analyses []
+embedded-case : known-rejection (parse "Does she think that him did not read this book?") ≡ true
 embedded-case = refl
 
-embedded-inversion : parse "Does she think that did he not read this book?" ≡ analyses []
+embedded-inversion : known-rejection (parse "Does she think that did he not read this book?") ≡ true
 embedded-inversion = refl
 
-embedded-agreement : parse "Mary thinks that they reads this book." ≡ analyses []
+embedded-agreement : known-rejection (parse "Mary thinks that they reads this book.") ≡ true
 embedded-agreement = refl
 
 embedded-unknown : parse "Mary thinks that John glorps this book." ≡ unknown-word "glorps"
@@ -603,10 +603,10 @@ reported-roles : ∀ ρ → meaning ρ reported-activity ≡
   reported thinkV maryE present-simple (meaning ρ enjoy-reading)
 reported-roles ρ = refl
 
-no-enjoy-infinitive : parse "John enjoys to read this book." ≡ analyses []
+no-enjoy-infinitive : known-rejection (parse "John enjoys to read this book.") ≡ true
 no-enjoy-infinitive = refl
 
-no-enjoy-that : parse "John enjoys that Mary reads this book." ≡ analyses []
+no-enjoy-that : known-rejection (parse "John enjoys that Mary reads this book.") ≡ true
 no-enjoy-that = refl
 
 try-reading : RoundTrip (john does (gerund-clause try-ingV simple-ing (read-book this-book)))
@@ -640,14 +640,14 @@ perfect-gerund : RoundTrip (mary does (gerund-clause enjoyV perfect-ing (passive
   past-affirmative "Mary enjoyed having been thanked."
 perfect-gerund = refl , refl
 
-no-finite-infinitive : parse "John seems to has left." ≡ analyses []
+no-finite-infinitive : known-rejection (parse "John seems to has left.") ≡ true
 no-finite-infinitive = refl
 
-no-bare-gerund : parse "John enjoys read this book." ≡ analyses []
+no-bare-gerund : known-rejection (parse "John enjoys read this book.") ≡ true
 no-bare-gerund = refl
 
 -- A grammatical reading outside this lexicon: readV requires a direct object.
-unregistered-intransitive-read : parse "John enjoys reading." ≡ analyses []
+unregistered-intransitive-read : known-rejection (parse "John enjoys reading.") ≡ true
 unregistered-intransitive-read = refl
 
 -- Only raisers share an expletive requirement. Raised pronouns take object case.
@@ -672,13 +672,13 @@ object-controller-text : RoundTrip (mary persuades pro heP to leave)
   past-affirmative "Mary persuaded him to leave."
 object-controller-text = refl , refl
 
-no-raised-nominative : parse "Mary expects he to leave." ≡ analyses []
+no-raised-nominative : known-rejection (parse "Mary expects he to leave.") ≡ true
 no-raised-nominative = refl
 
-no-weather-control : parse "It tries to rain." ≡ analyses []
+no-weather-control : known-rejection (parse "It tries to rain.") ≡ true
 no-weather-control = refl
 
-no-object-weather-control : parse "Mary persuades it to rain." ≡ analyses []
+no-object-weather-control : known-rejection (parse "Mary persuades it to rain.") ≡ true
 no-object-weather-control = refl
 
 odd-control-text : RoundTrip strange-but-grammatical present-affirmative
@@ -713,10 +713,10 @@ combined-question : RoundTrip (these-books seems-to (be-tough easyA direct read-
   (question (clause present-simple)) "Do these books seem to be easy to read?"
 combined-question = refl , refl
 
-combined-mismatch : parse "Does these books seem to be easy to read?" ≡ analyses []
+combined-mismatch : known-rejection (parse "Does these books seem to be easy to read?") ≡ true
 combined-mismatch = refl
 
-no-saturated-tough : parse "This book seems to be easy to read it." ≡ analyses []
+no-saturated-tough : known-rejection (parse "This book seems to be easy to read it.") ≡ true
 no-saturated-tough = refl
 
 nested-text : RoundTrip nested present-affirmative "This book is hard to persuade John to read."
@@ -750,11 +750,10 @@ degree-object : RoundTrip (this-book seems-to (be-degree difficultG read-gap))
   present-affirmative "This book seems to be too difficult to read."
 degree-object = refl , refl
 
-no-tough-passive : parse "This problem seems to be difficult to be mentioned." ≡ analyses []
+no-tough-passive : known-rejection (parse "This problem seems to be difficult to be mentioned.") ≡ true
 no-tough-passive = refl
 
-no-tough-passive-in-class : parse "This problem is difficult to be mentioned in this class." ≡
-  analyses []
+no-tough-passive-in-class : known-rejection (parse "This problem is difficult to be mentioned in this class.") ≡ true
 no-tough-passive-in-class = refl
 
 -- Both the matrix predicate and its infinitive can host the modifier.
@@ -829,7 +828,7 @@ relative-literal : ∀ ρ → Literal ρ (john does (read-book book-relative))
 relative-literal ρ = (refl , refl) , (refl , refl)
 
 -- A resumptive object would close the VP too soon. A relative never inverts.
-no-resumptive-question : parse "Which book did Mary read it?" ≡ analyses []
+no-resumptive-question : known-rejection (parse "Which book did Mary read it?") ≡ true
 no-resumptive-question = refl
 
 no-resumptive-relative : parse-np "the book that Mary read it" ≡ []
@@ -838,13 +837,13 @@ no-resumptive-relative = refl
 no-inverted-relative : parse-np "the book that did Mary read" ≡ []
 no-inverted-relative = refl
 
-no-missing-inversion : parse "Which book Mary read?" ≡ analyses []
+no-missing-inversion : known-rejection (parse "Which book Mary read?") ≡ true
 no-missing-inversion = refl
 
-no-inflected-after-did : parse "Which book did Mary reads?" ≡ analyses []
+no-inflected-after-did : known-rejection (parse "Which book did Mary reads?") ≡ true
 no-inflected-after-did = refl
 
-no-medial-capital : parse "Which book Did Mary read?" ≡ analyses []
+no-medial-capital : known-rejection (parse "Which book Did Mary read?") ≡ true
 no-medial-capital = refl
 
 -- The subject supplies agreement directly. Objects keep their ordinary case.
@@ -861,10 +860,10 @@ plural-wh : RoundTrip (wh (which plural plain personN) (subject-site (examine (p
   (ask present-simple) "Which people examine him?"
 plural-wh = refl , refl
 
-wrong-wh-number : parse "Which people examines him?" ≡ analyses []
+wrong-wh-number : known-rejection (parse "Which people examines him?") ≡ true
 wrong-wh-number = refl
 
-wrong-wh-case : parse "Which people examine he?" ≡ analyses []
+wrong-wh-case : known-rejection (parse "Which people examine he?") ≡ true
 wrong-wh-case = refl
 
 wh-subject-negative : RoundTrip who-reads (ask (infl present negative no-modal simple-aspect))
@@ -875,7 +874,7 @@ wh-object-perfect : RoundTrip (wh which-book (object-site direct (pro sheP) read
   (ask (infl present positive no-modal perfect)) "Which book has she read?"
 wh-object-perfect = refl , refl
 
-wh-object-subject-case : parse "Which book has her read?" ≡ analyses []
+wh-object-subject-case : known-rejection (parse "Which book has her read?") ≡ true
 wh-object-subject-case = refl
 
 plural-relative : NP referential
@@ -885,10 +884,10 @@ plural-relative-text : RoundTrip (plural-relative does sleep)
   present-affirmative "The people that examine John sleep."
 plural-relative-text = refl , refl
 
-bad-inner-number : parse "The people that examines John sleep." ≡ analyses []
+bad-inner-number : known-rejection (parse "The people that examines John sleep.") ≡ true
 bad-inner-number = refl
 
-bad-outer-number : parse "The people that examine John sleeps." ≡ analyses []
+bad-outer-number : known-rejection (parse "The people that examine John sleeps.") ≡ true
 bad-outer-number = refl
 
 -- A stranded preposition selects the filler just as a direct object does.
@@ -913,10 +912,10 @@ chair-roles : ∀ ρ → meaning ρ chair-question ≡
   queried (which singular plain chairN) (pp sitOnV maryE chairE)
 chair-roles ρ = refl
 
-missing-preposition : parse "Which chair did Mary sit?" ≡ analyses []
+missing-preposition : known-rejection (parse "Which chair did Mary sit?") ≡ true
 missing-preposition = refl
 
-double-prep-object : parse "Which chair did Mary sit on it?" ≡ analyses []
+double-prep-object : known-rejection (parse "Which chair did Mary sit on it?") ≡ true
 double-prep-object = refl
 
 -- Dependency interpretation agrees with explicit saturation for all frames.
@@ -940,7 +939,7 @@ long-roles : ∀ ρ → meaning ρ (wh which-book reported-reading) ≡
   queried which-book (reported sayV johnE past-simple (two readV maryE bookE))
 long-roles ρ = refl
 
-no-lower-inversion : parse "Which book did John say that did Mary read?" ≡ analyses []
+no-lower-inversion : known-rejection (parse "Which book did John say that did Mary read?") ≡ true
 no-lower-inversion = refl
 
 long-control : RoundTrip
@@ -970,7 +969,7 @@ outside-island : RoundTrip (wh which-book (object-site direct (common theD plain
   (object-gap examineV))) (ask past-simple) "Which book did the person examine?"
 outside-island = refl , refl
 
-no-relative-escape : parse "Which book did John thank the person that examined?" ≡ analyses []
+no-relative-escape : known-rejection (parse "Which book did John thank the person that examined?") ≡ true
 no-relative-escape = refl
 
 -- The relative can contain another, independently bound relative.
@@ -1048,7 +1047,7 @@ modifier-agreement : RoundTrip
   "A man with these books sleeps."
 modifier-agreement = refl , refl
 
-no-modifier-agreement : parse "A man with these books sleep." ≡ analyses []
+no-modifier-agreement : known-rejection (parse "A man with these books sleep.") ≡ true
 no-modifier-agreement = refl
 
 prepositional-case : parse-np "the men with her" ≡ with-noun thePluralD plain manN (pro sheP) ∷ []
@@ -1073,10 +1072,10 @@ careful-reading : RoundTrip (john does (manner (read-book this-book) carefullyAd
   present-affirmative "John reads this book carefully."
 careful-reading = refl , refl
 
-no-split-object : parse "John reads carefully this book." ≡ analyses []
+no-split-object : known-rejection (parse "John reads carefully this book.") ≡ true
 no-split-object = refl
 
-no-adjective-for-adverb : parse "John reads this book careful." ≡ analyses []
+no-adjective-for-adverb : known-rejection (parse "John reads this book careful.") ≡ true
 no-adjective-for-adverb = refl
 
 modified-passive : RoundTrip (this-book does (manner (passive readV) slowlyAdv))
@@ -1118,13 +1117,13 @@ comparison-roles : ∀ ρ → meaning ρ (john does (compare-to greater oldA mar
   comparison greater oldA johnE maryE
 comparison-roles ρ = refl
 
-wrong-marker : parse "John is older as Mary." ≡ analyses []
+wrong-marker : known-rejection (parse "John is older as Mary.") ≡ true
 wrong-marker = refl
 
-wrong-equative : parse "John is as old than Mary." ≡ analyses []
+wrong-equative : known-rejection (parse "John is as old than Mary.") ≡ true
 wrong-equative = refl
 
-double-comparative : parse "John is more older than Mary." ≡ analyses []
+double-comparative : known-rejection (parse "John is more older than Mary.") ≡ true
 double-comparative = refl
 
 odd-comparison : RoundTrip (mary does (compare-to greater happyA this-book))
@@ -1169,13 +1168,13 @@ temporal-text : RoundTrip (linked (pro theyP) (manner leave quicklyAdv)
   (fronted past-simple) "When John arrived, they left quickly."
 temporal-text = refl , refl
 
-bad-condition-agreement : parse "If it rain, Mary will leave." ≡ analyses []
+bad-condition-agreement : known-rejection (parse "If it rain, Mary will leave.") ≡ true
 bad-condition-agreement = refl
 
-no-conditional-inversion : parse "If does it rain, Mary will leave." ≡ analyses []
+no-conditional-inversion : known-rejection (parse "If does it rain, Mary will leave.") ≡ true
 no-conditional-inversion = refl
 
-no-dangling-because : parse "He left because." ≡ analyses []
+no-dangling-because : known-rejection (parse "He left because.") ≡ true
 no-dangling-because = refl
 
 -- Full clauses have independent subjects. Under subject sharing, both
@@ -1201,10 +1200,10 @@ disjunctive-text : RoundTrip
   (share-subject present) "They arrive or leave."
 disjunctive-text = refl , refl
 
-no-second-agreement : parse "John reads this book and sleep." ≡ analyses []
+no-second-agreement : known-rejection (parse "John reads this book and sleep.") ≡ true
 no-second-agreement = refl
 
-no-second-case : parse "John sleeps and her sleeps." ≡ analyses []
+no-second-case : known-rejection (parse "John sleeps and her sleeps.") ≡ true
 no-second-case = refl
 
 -- In parallel VP ellipsis, the second subject supplies agreement and
@@ -1242,13 +1241,13 @@ ellipsis-modal : RoundTrip
   (elide-vp present (with-modal willM) simple-aspect) "John will leave quickly and Mary will too."
 ellipsis-modal = refl , refl
 
-bad-ellipsis-agreement : parse "John reads this book and they does too." ≡ analyses []
+bad-ellipsis-agreement : known-rejection (parse "John reads this book and they does too.") ≡ true
 bad-ellipsis-agreement = refl
 
-wrong-auxiliary : parse "I am happy and Mary does too." ≡ analyses []
+wrong-auxiliary : known-rejection (parse "I am happy and Mary does too.") ≡ true
 wrong-auxiliary = refl
 
-no-antecedent : parse "Mary does too." ≡ analyses []
+no-antecedent : known-rejection (parse "Mary does too.") ≡ true
 no-antecedent = refl
 
 odd-ellipsis : Sentence
@@ -1276,13 +1275,13 @@ quantified-past = refl , refl
 quantified-present : RoundTrip students-read present-affirmative "Every student reads a book."
 quantified-present = refl , refl
 
-no-every-plural : parse "Every students read a book." ≡ analyses []
+no-every-plural : known-rejection (parse "Every students read a book.") ≡ true
 no-every-plural = refl
 
-no-every-mass : parse "Every water is red." ≡ analyses []
+no-every-mass : known-rejection (parse "Every water is red.") ≡ true
 no-every-mass = refl
 
-no-every-agreement : parse "Every student have read a book." ≡ analyses []
+no-every-agreement : known-rejection (parse "Every student have read a book.") ≡ true
 no-every-agreement = refl
 
 quantified-literal : ∀ ρ → Literal ρ students-read
@@ -1389,10 +1388,10 @@ contextual-object ρ = refl
 local-text : RoundTrip (john does self-exam) present-affirmative "John examines himself."
 local-text = refl , refl
 
-wrong-self : parse "John examines herself." ≡ analyses []
+wrong-self : known-rejection (parse "John examines herself.") ≡ true
 wrong-self = refl
 
-no-free-self : parse "Himself examines John." ≡ analyses []
+no-free-self : known-rejection (parse "Himself examines John.") ≡ true
 no-free-self = refl
 
 you-singular-self : RoundTrip (pro youSgP does self-exam) present-affirmative "You examine yourself."
@@ -1409,7 +1408,7 @@ wh-self : RoundTrip (wh (which plural plain studentN) (subject-site self-exam))
   (ask present-simple) "Which students examine themselves?"
 wh-self = refl , refl
 
-no-resumptive-self : parse "Which student does Mary examine herself?" ≡ analyses []
+no-resumptive-self : known-rejection (parse "Which student does Mary examine herself?") ≡ true
 no-resumptive-self = refl
 
 object-control-self : RoundTrip (john persuades mary to self-exam) present-affirmative
@@ -1420,14 +1419,14 @@ control-binder : ∀ ρ → meaning ρ (john persuades mary to self-exam) ≡
   oc persuadeV johnE maryE (two examineV maryE maryE)
 control-binder ρ = refl
 
-no-matrix-binder : parse "John persuades Mary to examine himself." ≡ analyses []
+no-matrix-binder : known-rejection (parse "John persuades Mary to examine himself.") ≡ true
 no-matrix-binder = refl
 
 embedded-self : RoundTrip (john does (that-clause thinkV mary present-simple self-exam))
   present-affirmative "John thinks that Mary examines herself."
 embedded-self = refl , refl
 
-no-distant-self : parse "John thinks that Mary examines himself." ≡ analyses []
+no-distant-self : known-rejection (parse "John thinks that Mary examines himself.") ≡ true
 no-distant-self = refl
 
 elided-self : Sentence
@@ -1530,13 +1529,13 @@ matrix-inversion : RoundTrip knows-which (question (clause present-simple))
   "Does John know which book Mary read?"
 matrix-inversion = refl , refl
 
-no-indirect-inversion : parse "John knows which book did Mary read." ≡ analyses []
+no-indirect-inversion : known-rejection (parse "John knows which book did Mary read.") ≡ true
 no-indirect-inversion = refl
 
-no-double-inversion : parse "Does John know which book did Mary read?" ≡ analyses []
+no-double-inversion : known-rejection (parse "Does John know which book did Mary read?") ≡ true
 no-double-inversion = refl
 
-no-indirect-resumption : parse "John knows which book Mary read it." ≡ analyses []
+no-indirect-resumption : known-rejection (parse "John knows which book Mary read it.") ≡ true
 no-indirect-resumption = refl
 
 embedded-wh-roles : ∀ ρ → interpret ρ knows-which (question (clause present-simple)) ≡
@@ -1578,19 +1577,19 @@ same-polar-content : ∀ ρ c x {k} (y : NP k) i v →
   meaning ρ (x does (polar-clause c ifQ y i v))
 same-polar-content ρ c x y i v = refl
 
-no-inverted-whether : parse "I wonder whether will he come." ≡ analyses []
+no-inverted-whether : known-rejection (parse "I wonder whether will he come.") ≡ true
 no-inverted-whether = refl
 
-no-inverted-if : parse "I wonder if will he come." ≡ analyses []
+no-inverted-if : known-rejection (parse "I wonder if will he come.") ≡ true
 no-inverted-if = refl
 
-no-bare-polar : parse "I wonder he will come." ≡ analyses []
+no-bare-polar : known-rejection (parse "I wonder he will come.") ≡ true
 no-bare-polar = refl
 
-no-open-polar : parse "Which book does John wonder whether Mary read?" ≡ analyses []
+no-open-polar : known-rejection (parse "Which book does John wonder whether Mary read?") ≡ true
 no-open-polar = refl
 
-no-second-binding : parse "Which book does John know what Mary read?" ≡ analyses []
+no-second-binding : known-rejection (parse "Which book does John know what Mary read?") ≡ true
 no-second-binding = refl
 
 -- Know has both frames. The registered senses of wonder and think each
@@ -1616,13 +1615,13 @@ known-book-roles : ∀ ρ → meaning ρ which-known-book ≡
   queried which-book (reported know-thatV johnE past-simple (two readV maryE bookE))
 known-book-roles ρ = refl
 
-no-wonder-that : parse "John wonders that Mary left." ≡ analyses []
+no-wonder-that : known-rejection (parse "John wonders that Mary left.") ≡ true
 no-wonder-that = refl
 
-no-think-whether : parse "John thinks whether Mary left." ≡ analyses []
+no-think-whether : known-rejection (parse "John thinks whether Mary left.") ≡ true
 no-think-whether = refl
 
-no-think-wh : parse "John thinks which book Mary read." ≡ analyses []
+no-think-wh : known-rejection (parse "John thinks which book Mary read.") ≡ true
 no-think-wh = refl
 
 -- An embedded subject supplies its own agreement, including when the
@@ -1636,10 +1635,10 @@ embedded-plural : RoundTrip (john does (wh-clause knowV (which plural plain stud
   "John knows which students come."
 embedded-plural = refl , refl
 
-no-embedded-plural-agreement : parse "John knows which students comes." ≡ analyses []
+no-embedded-plural-agreement : known-rejection (parse "John knows which students comes.") ≡ true
 no-embedded-plural-agreement = refl
 
-no-indirect-object-case : parse "John knows which book her read." ≡ analyses []
+no-indirect-object-case : known-rejection (parse "John knows which book her read.") ≡ true
 no-indirect-object-case = refl
 
 -- Unlike "Mary read", "I read" is compatible with both tenses.
@@ -1751,19 +1750,19 @@ student-text : RoundTrip (john does (copular-np (common aD plain studentN)))
   present-affirmative "John is a student."
 student-text = refl , refl
 
-this-agreement : parse "This are a book." ≡ analyses []
+this-agreement : known-rejection (parse "This are a book.") ≡ true
 this-agreement = refl
 
-these-agreement : parse "These is books." ≡ analyses []
+these-agreement : known-rejection (parse "These is books.") ≡ true
 these-agreement = refl
 
-no-bare-book : parse "This is book." ≡ analyses []
+no-bare-book : known-rejection (parse "This is book.") ≡ true
 no-bare-book = refl
 
-no-plural-indefinite : parse "This is a books." ≡ analyses []
+no-plural-indefinite : known-rejection (parse "This is a books.") ≡ true
 no-plural-indefinite = refl
 
-no-wrong-article : parse "This is an book." ≡ analyses []
+no-wrong-article : known-rejection (parse "This is an book.") ≡ true
 no-wrong-article = refl
 
 -- Predication targets the subject, including in a modifying relative.
@@ -1811,10 +1810,10 @@ teacher-text = refl , refl
 naming-text : RoundTrip naming present-affirmative "They call him Ben."
 naming-text = refl , refl
 
-naming-case : parse "They call he Ben." ≡ analyses []
+naming-case : known-rejection (parse "They call he Ben.") ≡ true
 naming-case = refl
 
-keep-frame : parse "They kept Mary a teacher." ≡ analyses []
+keep-frame : known-rejection (parse "They kept Mary a teacher.") ≡ true
 keep-frame = refl
 
 teacher-roles : ∀ ρ → meaning ρ object-and-noun ≡
@@ -1845,7 +1844,7 @@ persuade-roles ρ = refl
 persuade-literal : ∀ ρ → Literal ρ easy-to-persuade
 persuade-literal ρ = refl , refl
 
-no-doubled-patient : parse "John is easy to persuade him." ≡ analyses []
+no-doubled-patient : known-rejection (parse "John is easy to persuade him.") ≡ true
 no-doubled-patient = refl
 
 odd-persuasion : RoundTrip (this-book is-easy-to (object-gap persuadeNPV))
@@ -1882,3 +1881,153 @@ clause-patterns :
   (main-pattern (analysis knows-which present-affirmative) ≡ SVO question-O) ×
   (main-pattern (analysis enjoy-reading present-affirmative) ≡ SVO gerund-O)
 clause-patterns = refl , (refl , refl)
+
+-- Restrictive relatives. Overt who/which and that share a dependency.
+-- A contact relative has its own subject and a non-subject gap.
+which-relative contact-book : NP referential
+which-relative = relativized theD plain bookN past-simple (marked whichR mary-read)
+contact-book = relativized theD plain bookN past-simple (contact direct mary read-gap)
+
+which-relative-text : RoundTrip (which-relative does (copular oldA))
+  present-affirmative "The book which Mary read is old."
+which-relative-text = refl , refl
+
+contact-text : RoundTrip (contact-book does (copular oldA))
+  present-affirmative "The book Mary read is old."
+contact-text = refl , refl
+
+contact-object : RoundTrip (john does (read-book contact-book))
+  present-affirmative "John reads the book Mary read."
+contact-object = refl , refl
+
+contact-ambiguity : parse-np "the book I read" ≡
+  relativized theD plain bookN present-simple (contact direct (pro iP) read-gap) ∷
+  relativized theD plain bookN past-simple (contact direct (pro iP) read-gap) ∷ []
+contact-ambiguity = refl
+
+who-relative : NP referential
+who-relative = relativized theD plain studentN present-simple
+  (marked whoR (subject-site (read-book this-book)))
+
+who-relative-text : RoundTrip (who-relative does (copular happyA))
+  present-affirmative "The student who reads this book is happy."
+who-relative-text = refl , refl
+
+who-relative-roles : ∀ ρ → meaning ρ (who-relative does (copular happyA)) ≡
+  restricted studentE present-simple (two readV studentE bookE) (property happyA studentE)
+who-relative-roles ρ = refl
+
+who-plural : RoundTrip
+  (relativized thePluralD plain studentN present-simple (marked whoR (subject-site sleep))
+    does (copular happyA)) present-affirmative "The students who sleep are happy."
+who-plural = refl , refl
+
+who-object : RoundTrip
+  (relativized theD plain studentN past-simple
+    (marked whoR (object-site direct mary (object-gap persuadeNPV))) does leave)
+  past-affirmative "The student who Mary persuaded left."
+who-object = refl , refl
+
+which-subject : RoundTrip
+  (relativized theD plain bookN present-simple (marked whichR (subject-site (copular oldA)))
+    does (copular redA)) present-affirmative "The book which is old is red."
+which-subject = refl , refl
+
+contact-preposition : RoundTrip
+  (relativized theD plain teacherN past-simple (contact prep john talk-to-gap)
+    does (copular happyA)) present-affirmative "The teacher John talked to is happy."
+contact-preposition = refl , refl
+
+-- Marking and omission preserve the semantics of every object site,
+-- including a stranded preposition and dependencies passing through clauses.
+same-relative-body : ∀ ρ {h k g} (r : Relativizer h) x (e : NonSubject g) (y : NP k) (v : VP k g) →
+  relative-body ρ x (marked r (object-site e y v)) ≡
+  relative-body ρ x (contact {h} e y v)
+same-relative-body ρ r x e y v = refl
+
+no-subject-omission : parse-np "the student reads this book" ≡ []
+no-subject-omission = refl
+
+no-contact-subject : known-rejection (parse "The student reads this book is happy.") ≡ true
+no-contact-subject = refl
+
+no-personal-which : parse-np "the student which sleeps" ≡ []
+no-personal-which = refl
+
+no-book-who : parse-np "the book who Mary read" ≡ []
+no-book-who = refl
+
+no-wrong-relative-agreement : parse-np "the students who sleeps" ≡ []
+no-wrong-relative-agreement = refl
+
+no-contact-resumptive : parse-np "the book Mary read it" ≡ []
+no-contact-resumptive = refl
+
+no-contact-inversion : parse-np "the book did Mary read" ≡ []
+no-contact-inversion = refl
+
+-- Omission of complementizer that is independent of relativization.
+bare-report : VP referential direct-object
+bare-report = declarative-clause know-thatV zeroC mary past-simple read-gap
+
+which-known-bare : Sentence
+which-known-bare = wh which-book (object-site direct john bare-report)
+
+known-bare-text : RoundTrip which-known-bare (ask present-simple)
+  "Which book does John know Mary read?"
+known-bare-text = refl , refl
+
+same-known-question : ∀ ρ → meaning ρ which-known-bare ≡ meaning ρ which-known-book
+same-known-question ρ = refl
+
+bare-declarative : RoundTrip
+  (john does (declarative-clause know-thatV zeroC mary past-simple (read-book this-book)))
+  present-affirmative "John knows Mary read this book."
+bare-declarative = refl , refl
+
+demonstrative-after-know : RoundTrip
+  (john does (declarative-clause know-thatV zeroC (pro thatP) present-simple (copular oldA)))
+  present-affirmative "John knows that is old."
+demonstrative-after-know = refl , refl
+
+two-omissions : RoundTrip
+  (relativized theD plain bookN present-simple (contact direct john bare-report) does (copular oldA))
+  present-affirmative "The book John knows Mary read is old."
+two-omissions = refl , refl
+
+same-report : ∀ ρ {k g} x c (y : NP k) i (v : VP k g) z →
+  read-vp ρ x (declarative-clause c zeroC y i v) z ≡ read-vp ρ x (that-clause c y i v) z
+same-report ρ x c y i v z = refl
+
+no-inverted-report : known-rejection (parse "Which book does John know did Mary read?") ≡ true
+no-inverted-report = refl
+
+no-double-report-object : known-rejection (parse "Which book does John know Mary read it?") ≡ true
+no-double-report-object = refl
+
+-- A failed search retains a prefix and a local expectation. These
+-- checks also ensure that loss of lexical coverage is not a syntax error.
+missing-stop-detail : parse "John sleeps" ≡
+  rejected (stopped ("John" ∷ "sleeps" ∷ []) [] final-punctuation)
+missing-stop-detail = refl
+
+missing-object-detail : parse "She examines." ≡
+  rejected (stopped ("She" ∷ "examines" ∷ []) [] required-object)
+missing-object-detail = refl
+
+agreement-detail : parse "This are a book." ≡
+  rejected (stopped ("This" ∷ []) ("are" ∷ "a" ∷ "book" ∷ []) (finite-verb (agr third singular)))
+agreement-detail = refl
+
+relative-detail : parse "The book who Mary read is old." ≡
+  rejected (stopped ("The" ∷ "book" ∷ []) ("who" ∷ "Mary" ∷ "read" ∷ "is" ∷ "old" ∷ [])
+    (relative-marker nonpersonal))
+relative-detail = refl
+
+embedded-order-detail : parse "Does John know which book did Mary read?" ≡
+  rejected (stopped ("Does" ∷ "John" ∷ "know" ∷ "which" ∷ "book" ∷ [])
+    ("did" ∷ "Mary" ∷ "read" ∷ []) embedded-order)
+embedded-order-detail = refl
+
+unknown-is-distinct : known-rejection (parse "She glorps him.") ≡ false
+unknown-is-distinct = refl
