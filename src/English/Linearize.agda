@@ -122,7 +122,18 @@ private
   participle-text b (ing-modifier a v) = nonfinite-text b (ing-form a) v
   participle-text b (past-modifier v _) = predicate present b v participle
 
+  ing-actor-text : IngActor → String
+  ing-actor-text (genitive p) = possessive-form p
+  ing-actor-text (objective p) = np-head accusative (personal-np p)
+
+  gerund-text : Concord → Gerund → String
+  gerund-text b (bare-ing a v) = nonfinite-text b (ing-form a) v
+  gerund-text _ (explicit-ing s a v) =
+    ing-actor-text s ++ " " ++ nonfinite-text (ing-concord s) (ing-form a) v
+
   predicate t a (unary v) f = unary-form t (verb-agr a) f v
+  predicate t a (homeward m) f = unary-form t (verb-agr a) f (home-verb m) ++ " home"
+  predicate t a (depictive v d) f = predicate t a v f ++ " " ++ secondary-form d
   predicate t a (purpose m b v) f =
     unary-form t (verb-agr a) f (motion-verb m) ++ " to " ++ nonfinite-text a (infinitive b) v
   predicate t a (possess y) f = have-form t (verb-agr a) f ++ " " ++ np-form accusative y
@@ -132,6 +143,7 @@ private
   predicate t a (copular-to (to-clause s b v)) f = to-text s b v
   predicate t a (clause-property c) f = clause-adjective-form c
   predicate t a (equate-clauses (to-clause s b v)) f = to-text s b v
+  predicate t a (equate-ing c) f = gerund-text a c
   predicate t a (compare-to c adj y) f = comparison-form c adj ++ " " ++ np-form accusative y
   predicate t a rain f = rain-form t (verb-agr a) f
   predicate t a be-a-problem f = "a problem"
@@ -161,6 +173,8 @@ private
     dependency-text declarative (wh-concord w) i d
   predicate t a (gerund-clause c b v) f =
     complement-form t (verb-agr a) f c ++ " " ++ nonfinite-text a (ing-form b) v
+  predicate t a (overt-gerund c _ s b v) f =
+    complement-form t (verb-agr a) f c ++ " " ++ gerund-text a (explicit-ing s b v)
   predicate t a (raise-s-with r b v) f =
     raiser-form t (verb-agr a) f r ++ " to " ++ nonfinite-text a (infinitive b) v
   predicate t a (control-s-with c b v) f =
@@ -185,6 +199,7 @@ np-form c x@(to-modified _ _ _ m) =
 np-form c x@(post-modified _ _ _ p) =
   np-head c x ++ " " ++ participle-text (subject-concord x) p
 np-form c (to-subject (to-clause s a v)) = to-text s a v
+np-form c (ing-subject g) = gerund-text generic g
 np-form c x = np-head c x
 
 subject-form : ∀ {k} → Mood → NP k → String

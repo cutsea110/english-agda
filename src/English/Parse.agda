@@ -22,7 +22,7 @@ data Expectation : Set where
   subject-np object-np noun-tail be-complement : Expectation
   finite-verb : Agreement → Expectation
   selected-verb : VerbForm → Expectation
-  required-object required-gap infinitive-to to-or-for embedded-order clause-end : Expectation
+  required-object required-gap infinitive-to to-or-for gerund-start embedded-order clause-end : Expectation
   relative-marker : HeadClass → Expectation
 
 data Diagnostic : Set where
@@ -79,21 +79,35 @@ private
   choose entries spell input next =
     concatMap (λ x → consume (tokens (spell x)) input (next x)) entries
 
-  determined : ∀ {c n} → Determiner c n → List (NP referential)
-  determined {c} d = concatMap (λ m → map (common d m) (nouns c))
-                               (plain ∷ map modified adjectives)
-
   with-determiners : (∀ {c n} → Determiner c n → List (NP referential)) → List (NP referential)
   with-determiners build =
     build (thisD {count}) ++ build (thatD {count}) ++ build (theD {count}) ++
     build aD ++ build everyD ++ build theseD ++ build thoseD ++ build thePluralD ++ build barePlural ++
     build (thisD {mass}) ++ build (thatD {mass}) ++ build (theD {mass}) ++ build bareMass
 
-  nominals : List (NP referential)
-  nominals = atomic-nominals ++ with-determiners determined
-
   lower : String → String
   lower w = primStringFromList (map primToLower (primStringToList w))
+
+  -- Only expand an adjective or a possessor when its word is present.
+  -- The complete spelling is checked below, including case and a/an.
+  nominal-candidates : List String → List (NP referential)
+  nominal-candidates [] = []
+  nominal-candidates (w ∷ ws) = atomic-nominals ++
+    with-determiners (build plain) ++ concatMap modified-nps adjectives ++
+    concatMap possessives personal-refs
+    where
+    build : Modifier → ∀ {c n} → Determiner c n → List (NP referential)
+    build m {c} d = map (common d m) (nouns c)
+
+    modified-nps : Adjective → List (NP referential)
+    modified-nps a with primStringEquality (lower w) (adjective-form a)
+    ... | true = with-determiners (build (modified a))
+    ... | false = consume (adjective-form a ∷ []) ws (λ _ → with-determiners (build (modified a)))
+
+    possessives : PersonalRef → List (NP referential)
+    possessives p with primStringEquality (lower w) (lower (possessive-form p))
+    ... | true = map (possessed p) (nouns count)
+    ... | false = []
 
   -- A single participle can start a bare NP or follow a determiner.
   -- Only expand its noun inventory if the participle is actually present.
@@ -235,6 +249,30 @@ module Search (Result : Set) (note : Note Result) where
   medial : String → String
   medial w = w
 
+  -- At sentence start undo only the capitalization the generator
+  -- applied to the first verb. Keep all following tokens intact.
+  ing-vp : Grammar → (String → String) → Concord → List String →
+           (IngAspect → FinishVP referential) → List Result
+  ing-vp read start b [] next = []
+  ing-vp read start b (w ∷ ws) next with primStringEquality (start (lower w)) w
+  ... | false = []
+  ... | true = concatMap (λ a → nonfinite read b (ing-form a) referential
+    (lower w ∷ ws) (next a)) (simple-ing ∷ perfect-ing ∷ [])
+
+  overt-ing : Grammar → (String → String) → List String →
+             (IngActor → IngAspect → VP referential closed → Next) → List Result
+  overt-ing read start input next =
+    choose personal-refs (λ p → start (possessive-form p)) input (λ p → finish (genitive p)) ++
+    choose personal-refs (λ p → start (np-form accusative (personal-np p))) input (λ p → finish (objective p))
+    where
+    finish : IngActor → Next
+    finish s rest = ing-vp read medial (ing-concord s) rest (λ a → closed-only (next s a))
+
+  nominal-ing : Grammar → (String → String) → Concord → List String → (Gerund → Next) → List Result
+  nominal-ing read start b input next =
+    ing-vp read start b input (λ a → closed-only (λ v → next (bare-ing a v))) ++
+    overt-ing read start input (λ s a v → next (explicit-ing s a v))
+
   -- At the start of a statement the first word is To or For. The
   -- subject after for has objective case regardless of the outer role.
   to-phrase : Grammar → (String → String) → List String →
@@ -257,10 +295,17 @@ module Search (Result : Set) (note : Note Result) where
     to-phrase read medial input
       (λ s a → open-only (λ e v → next (head-object e s a v)))
 
+  event-subject : Grammar → (String → String) → List String → (NP eventive → Next) → List Result
+  event-subject read start input next =
+    nominal-to read start input (λ c → next (to-subject c)) ++
+    nominal-ing read start generic input (λ g → next (ing-subject g)) ++
+    choose personal-refs (λ p → start (possessive-form p)) input
+      (λ p rest → choose activity-nouns activity-form rest (λ n → next (activity-name p n)))
+
   subject : Grammar → (String → String) → List String → (∀ {k} → NP k → Next) → List Result
   subject read start input next =
     argument read (λ x → start (np-form nominative x)) input next ++
-    nominal-to read start input (λ c → next (to-subject c))
+    event-subject read start input next
 
   -- Separate the finite predicate from the decision to pronounce a subject.
   finite-at : ∀ {k} → Grammar → (Inflection → Head → Agreement → Layout) → Concord →
@@ -308,8 +353,7 @@ module Search (Result : Set) (note : Note Result) where
   -- "reading a book" and "being read by Mary", including perfects.
   post-participle : Grammar → Concord → List String → (PostParticiple → Next) → List Result
   post-participle read b input next =
-    concatMap (λ a → nonfinite read b (ing-form a) referential input
-      (closed-only (λ v → next (ing-modifier a v)))) (simple-ing ∷ perfect-ing ∷ []) ++
+    ing-vp read medial b input (λ a → closed-only (λ v → next (ing-modifier a v))) ++
     vp read referential present b passive-head participle input (closed-only reduced)
     where
     reduced : VP referential closed → Next
@@ -321,7 +365,7 @@ module Search (Result : Set) (note : Note Result) where
   -- with-phrase may belong to the VP instead.
   read-np : Grammar → (NP referential → String) → List String → FinishNP → List Result
   read-np read spell [] next = []
-  read-np read spell input next = concatMap match nominals ++ concatMap match (pre-nominals input)
+  read-np read spell input next = concatMap match (nominal-candidates input) ++ concatMap match (pre-nominals input)
     where
     marker-check : HeadClass → Next
     marker-check personal rest@("which" ∷ _) = note (relative-marker personal) rest
@@ -336,8 +380,11 @@ module Search (Result : Set) (note : Note Result) where
           (λ i dep → next (relativized d m n i (marked r dep)))) ++
       modifier-to read (subject-concord x) rest (λ r → next (to-modified d m n r)) ++
       post-participle read (subject-concord x) rest (λ p → next (post-modified d m n p)) ++
-      finite-clause read declarative [] medial rest
-        (λ y i → open-only (λ e v → next (relativized d m n i (contact e y v)))) ++
+      -- In this fragment the predicates of eventive subjects have
+      -- no open object. Do not misread a participle as their subject.
+      argument read (np-form nominative) rest (λ y tail →
+        finite-vp read (body-layout declarative) (subject-concord y) [] tail
+          (λ i → open-only (λ e v → next (relativized d m n i (contact e y v))))) ++
       consume ("with" ∷ []) rest (λ tail → object read tail (λ y → next (with-noun d m n y)))
     extend x rest = next x rest
 
@@ -383,6 +430,15 @@ module Search (Result : Set) (note : Note Result) where
         dependency read declarative (wh-concord w) rest
           (λ i d → next (wh-clause c w i d)))
 
+    with-actor : (c : ComplementPredicate gerund) → AllowsOvert c → Next
+    with-actor c e rest = note gerund-start rest ++
+      overt-ing read medial rest (λ s b v → next (overt-gerund c e s b v))
+
+    independent : (c : ComplementPredicate gerund) → Next
+    independent enjoyV = with-actor enjoyV enjoy-overt
+    independent mindV = with-actor mindV mind-overt
+    independent try-ingV _ = []
+
     complements : Next
     complements input =
       choose that-verbs (complement-form t a f) input
@@ -391,8 +447,8 @@ module Search (Result : Set) (note : Note Result) where
             (λ y i v → next (declarative-clause c m y i v))) (thatC ∷ zeroC ∷ [])) ++
       choose question-verbs (complement-form t a f) input indirect ++
       choose gerund-verbs (complement-form t a f) input
-        (λ c rest → concatMap (λ b → nonfinite read binder (ing-form b) referential rest
-          (λ v → next (gerund-clause c b v))) (simple-ing ∷ perfect-ing ∷ [])) ++
+        (λ c rest → independent c rest ++
+          ing-vp read medial binder rest (λ b v → next (gerund-clause c b v))) ++
       control control-verbs input ++
       choose object-raisers (object-raiser-form t a f) input
         (λ r rest → argument read (np-form accusative) rest λ y tail →
@@ -401,18 +457,40 @@ module Search (Result : Set) (note : Note Result) where
         (λ c rest → object read rest λ y tail →
           to-vp read (subject-concord y) referential tail (λ b v → next (control-o-with c y b v)))
 
+    -- An adjunct takes a projection, not the last NP in its yield.
+    -- Start with motion predicates. In the transitive departure
+    -- frame, keep the same state reading across an object dependency.
+    state : FinishVP referential
+    state v rest = choose state-predicates secondary-form rest (λ d → next (depictive v d))
+
+    departure-state : Binary → FinishVP referential
+    departure-state leavePlaceV v rest = next v rest ++ state v rest
+    departure-state _ v rest = next v rest
+
+    description : VP referential closed → Next
+    description v rest = state v rest ++ choose descriptions secondary-form rest (λ d → next (depictive v d))
+      where
+      descriptions = concatMap (λ m → map (secondary-noun (Agreement.number a) m) (nouns count))
+        (plain ∷ map modified adjectives)
+
+    directional : HomeMotion → Next
+    directional m input = consume ("home" ∷ []) input λ rest →
+      next (homeward m) rest ++ description (homeward m) rest
+
     predicate : Head → Next
     predicate lexical input =
       choose intransitives (unary-form t a f) input (λ v → next (unary v)) ++
+      choose home-motions (λ m → unary-form t a f (home-verb m)) input directional ++
       choose motions (λ m → unary-form t a f (motion-verb m)) input
-        (λ m rest → to-vp read binder referential rest (λ b v → next (purpose m b v))) ++
+        (λ m rest → description (unary (motion-verb m)) rest ++
+          to-vp read binder referential rest (λ b v → next (purpose m b v))) ++
       consume (have-form t a f ∷ []) input
         (λ rest → next possess-gap rest ++ object read rest (λ y → next (possess y))) ++
       choose binaries (binary-form t a f) input
-        (λ v rest → next (object-gap v) rest ++
+        (λ v rest → departure-state v (object-gap v) rest ++
           consume (self-form binder ∷ []) rest (next (reflexive v)) ++
           object read rest (λ y tail →
-            next (transitive v y) tail ++ recipient-phrase v y tail)) ++
+            departure-state v (transitive v y) tail ++ recipient-phrase v y tail)) ++
       choose prep-verbs (prep-form t a f) input (λ v rest →
         next (prep-gap v) rest ++ object read rest (λ y → next (with-prep v y))) ++
       choose (object-predicators adjective-C) (predicator-form t a f) input
@@ -447,9 +525,10 @@ module Search (Result : Set) (note : Note Result) where
   local-vp read weather t a lexical f input next = consume (rain-form t (verb-agr a) f ∷ []) input (next rain)
   local-vp read existential t a linking f input next =
     consume ("a" ∷ "problem" ∷ []) input (next be-a-problem)
-  local-vp read infinitival t a linking f input next =
+  local-vp read eventive t a linking f input next =
     choose clause-adjectives clause-adjective-form input (λ c → next (clause-property c)) ++
-    nominal-to read medial input (λ c → next (equate-clauses c))
+    nominal-to read medial input (λ c → next (equate-clauses c)) ++
+    nominal-ing read medial a input (λ g → next (equate-ing g))
   local-vp _ _ _ _ _ _ _ _ = []
 
   raising : Grammar → ReadVP
@@ -500,7 +579,7 @@ module Sentences (Result : Set) (note : Note Result) (accept : Analysis → List
   subject-of-kind read referential = Grammar.np read (np-form nominative)
   subject-of-kind read weather = choose (it ∷ []) (np-form nominative)
   subject-of-kind read existential = choose (there ∷ []) (np-form nominative)
-  subject-of-kind read infinitival = λ input next → nominal-to read medial input (λ c → next (to-subject c))
+  subject-of-kind read eventive = event-subject read medial
 
   module _ (read : Grammar) {k : SubjectKind} (x : NP k) (v : VP k closed) where
     shared : Inflection → Connector → Next
@@ -586,10 +665,14 @@ private
   vocabulary : List (List String)
   vocabulary = map (λ phrase → map lower (tokens phrase))
     ("who" ∷ "what" ∷ "which" ∷ "to" ∷ "for" ∷ "by" ∷ "not" ∷ "cannot" ∷ "that" ∷ "too" ∷ "there" ∷ "admitted" ∷ "in this class" ∷
-      "with" ∷ (map marker-form polar-markers ++ map adverb-form adverbs ++ map connector-form connectors ++
+      "with" ∷ "home" ∷ (map possessive-form personal-refs ++ map activity-form activity-nouns ++
+       map marker-form polar-markers ++ map adverb-form adverbs ++ map connector-form connectors ++
        concatMap (λ c → map (comparison-form c) adjectives) comparisons ++
        map tough-form tough-adjectives ++ map gradable-form gradables ++ map clause-adjective-form clause-adjectives ++
-       map (np-form nominative) nominals ++ map (np-form accusative) atomic-nominals ++
+       map adjective-form adjectives ++ map pre-form pre-participles ++
+       map (np-form nominative) (atomic-nominals ++
+         with-determiners (λ {c} d → map (common d plain) (nouns c))) ++
+       map (np-form accusative) atomic-nominals ++
        map (λ x → self-form (subject-concord x)) atomic-nominals ++
        finite-forms present ++ finite-forms past ++
        concatMap (verb-forms present (agr third singular)) (bare ∷ ing ∷ participle ∷ [])))

@@ -153,7 +153,8 @@ Raising・Control の不定詞48件、動名詞6件の計246件で綴りと解�
 | 11（完了） | [接続詞 *that* の省略](README.md#間接疑問文) | *Which book does John know Mary read?* | 平叙補文の標識の有無と長距離の目的語依存。関係詞の省略とは独立に扱う |
 | 12（完了） | [不定詞の各用法](README.md#不定詞の各用法) | *I have a book to read.* | 名詞的・形容詞的・副詞的用法、暗黙の主語と *for* で示す主語、目的語の空所、完了・進行・受動の組み合わせ |
 | 13（完了） | [分詞の形容詞用法](README.md#分詞による名詞修飾) | *The boy reading a book is John.* | 前置・後置修飾の条件、現在分詞と過去分詞で主要部が担う意味役割 |
-| 14 | 動名詞と分詞の区別 | *Reading books is fun.* | 主語・補語になる -ing 節と名詞を修飾する -ing 節、明示した意味上の主語 |
+| 14（完了） | [動名詞と分詞の区別](README.md#動名詞と分詞の見分け方) | *Reading books is fun.* | 主語・補語になる -ing 節と名詞を修飾する -ing 節、明示した意味上の主語 |
+| 14 追加（完了） | [主語を説明する二次述語](README.md#主語を説明する二次述語) | *She came home a famous singer.* / *Tom left his office tired.* | 移動の際の主語の状態・身分を表す付加詞、目的格補語との区別 |
 | 14.5 | [短縮形](#145-短縮形を展開して読みを比べる) | *I'll read this book.* / *I've read this book.* / *He's reading a book.* | 主語と助動詞の短縮、*'s* の *is / has* の判別、否定短縮形、元の綴りと展開形の表示 |
 | 15 | 分詞構文と独立分詞構文 | *Weather permitting, we will go.* | 主節と主語を共有する場合と独自の主語を持つ場合、完了・受動の組み合わせ |
 | 16 | 知覚・使役構文と判断を表す目的格補語 | *I saw him cross the street.* / *They make Mary see it.* / *Mary finds the book easy.* | 述語による原形・分詞・to 不定詞の選択、目的格、受動化に伴う形の変化、判断を表す *find O C* と *see O as C* |
@@ -211,6 +212,18 @@ Raising・Control の不定詞48件、動名詞6件の計246件で綴りと解�
 - **位置と形**　前置は語彙で許可した単独の分詞に限る。後置では *the boy reading a book* と *the book written by Mary* の目的語や動作主を含めて解析する。*The boy is reading a book.* の進行形と区別した。
 - **項の対応**　名詞が分詞の主語になる。受動では動作を受ける側になる。*a fallen tree* では自動詞の主語になる。関係節や不定詞節と共有する項の対応も [Positive.agda](test/Positive.agda) で検査した。
 - **組み合わせ**　主節の数の一致、分詞句内の再帰形、完了・受動、Tough 構文との組み合わせを検査した。名詞句16種類を8か所に置く128件をビューアで確認し、コンパイル失敗例は41件になった。
+
+### 14. 動名詞と分詞を文中での働きから区別する（完了）
+
+- *Reading books is fun.* と *My hobby is reading books.* は SVC、*John is reading books.* は進行形の SVO。*The boy reading books is John.* では *reading books* が *boy* を修飾する。内部の項の対応を `same-ing-roles` で検査した。
+- *John does not mind his / him reading books.* は所有格でも目的格でも読む人が同じ。*Her reading books is fun.* は格を区別した2件の木になる。*try* の動名詞では上位の主語を引き継ぐ。
+- 主語・補語に置く動名詞節と、意味上の主語を明示する動名詞補文は閉じた VP を要求する。単純・完了と能動・受動を組み合わせた4形を6か所に置き、ビューアで検査した。
+
+### 第14段階の追加　主語を説明する二次述語（完了）
+
+- 移動動詞の VP に付く二次述語は主語を共有する。*She came home a famous singer.* の SV と *Tom left his office tired.* の SVO で、付加詞を外したときの文型を保つ。*Tom made Mary tired.* は目的格補語を持つ SVOC として区別する。
+- *Which office did Tom leave tired?* の目的語に空所があっても、疲れていたのは Tom。*his office* の所有者は文脈で決める。指示対象を持たない天候の *it* にこの付加詞は使えない。第14段階と合わせてコンパイル失敗例は47件になった。
+- 今後は *Mary ate the apple raw.* など目的語を説明する付加詞や、結果状態を導く構文を、動詞が選ぶ目的格補語と比べる。第16段階の使役・知覚・判断の分析でもこの区別を使う。
 
 ### 14.5. 短縮形を展開して読みを比べる
 

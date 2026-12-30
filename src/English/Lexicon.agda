@@ -23,6 +23,18 @@ motion-verb going = goV
 motions : List Motion
 motions = departure ∷ arrival ∷ coming ∷ going ∷ []
 
+-- Directional home needs no preposition and is not a direct object.
+data HomeMotion : Set where
+  comeHome goHome runHome : HomeMotion
+
+home-verb : HomeMotion → Unary
+home-verb comeHome = comeV
+home-verb goHome = goV
+home-verb runHome = runV
+
+home-motions : List HomeMotion
+home-motions = comeHome ∷ goHome ∷ runHome ∷ []
+
 data ClauseAdjective : Set where
   funA importantA easyClause difficultClause hardClause : ClauseAdjective
 
@@ -39,7 +51,7 @@ data Transfer : DativeFrame → Set where
   explainV : Transfer to-only
 
 data Binary : Set where
-  mentionV readV examineV fixV writeV breakV thankV eatV seeV persuadeNPV : Binary
+  mentionV readV examineV fixV writeV breakV thankV eatV seeV persuadeNPV leavePlaceV : Binary
   transfer : ∀ {f} → Transfer f → Binary
 
 -- The -en form in "a fallen tree" is intransitive. It does not
@@ -61,12 +73,30 @@ pre-participles = sleepingP ∷ runningP ∷ brokenP ∷ writtenP ∷ fallenP �
 -- The result complement is selected by the verb, independently of the
 -- case and semantic role of the preceding object.
 data ComplementCategory : Set where
-  adjective-C noun-C infinitive-C : ComplementCategory
+  adjective-C noun-C infinitive-C gerund-C : ComplementCategory
 
 data ObjectPredicator : ComplementCategory → Set where
   makeV : ∀ {c} → ObjectPredicator c
   keepV : ObjectPredicator adjective-C
   callV : ObjectPredicator noun-C
+
+-- Secondary predicates have no overt subject of their own. The
+-- initial AP inventory licenses temporary states, not manner readings.
+data AsState : Adjective → Set where
+  tired-state : AsState tiredA
+  happy-state : AsState happyA
+
+data Secondary : Set where
+  secondary-adj : (a : Adjective) → AsState a → Secondary
+  secondary-noun : Number → Modifier → Noun count → Secondary
+
+-- The first nominal reading is distributive, one role per subject.
+indefinite : (n : Number) → Determiner count n
+indefinite singular = aD
+indefinite plural = barePlural
+
+state-predicates : List Secondary
+state-predicates = secondary-adj tiredA tired-state ∷ secondary-adj happyA happy-state ∷ []
 
 data Adverb : Set where
   carefullyAdv quicklyAdv slowlyAdv : Adverb
@@ -85,16 +115,23 @@ data Connector : Set where
   subordinate : Subordinator → Connector
 
 -- Finite inventories for generation and parsing.
-atomic-nominals : ∀ {R I M P} → List (NounPhrase R I M P referential)
+atomic-nominals : ∀ {R I M P G} → List (NounPhrase R I M P G referential)
 atomic-nominals =
   pro iP ∷ pro youSgP ∷ pro heP ∷ pro sheP ∷ pro itP ∷ pro weP ∷ pro youPlP ∷ pro theyP ∷
   pro thisP ∷ pro thatP ∷ pro theseP ∷ pro thoseP ∷
-  fixed johnName ∷ fixed maryName ∷ fixed benName ∷ fixed patName ∷ fixed colorRed ∷ []
+  fixed johnName ∷ fixed maryName ∷ fixed benName ∷ fixed patName ∷ fixed tomName ∷ fixed colorRed ∷ []
+
+personal-refs : List PersonalRef
+personal-refs = iRef ∷ youSgRef ∷ youPlRef ∷ heRef ∷ sheRef ∷ itRef ∷ weRef ∷ theyRef ∷
+             name-ref johnName ∷ name-ref maryName ∷ name-ref benName ∷ name-ref patName ∷ name-ref tomName ∷ []
+
+activity-nouns : List ActivityNoun
+activity-nouns = hobbyN ∷ jobN ∷ []
 
 nouns : (c : Countability) → List (Noun c)
 nouns count = bookN ∷ problemN ∷ appleN ∷ computerN ∷ chairN ∷ hospitalN ∷ dentistN ∷
               personN ∷ riverN ∷ deerN ∷ throneN ∷ castleN ∷ manN ∷ telescopeN ∷
-              boyN ∷ treeN ∷ studentN ∷ teacherN ∷ penN ∷ goalN ∷ thingN ∷ []
+              boyN ∷ treeN ∷ studentN ∷ teacherN ∷ penN ∷ goalN ∷ thingN ∷ officeN ∷ singerN ∷ []
 nouns mass = waterN ∷ []
 
 relativizers : (h : HeadClass) → List (Relativizer h)
@@ -102,7 +139,7 @@ relativizers personal = thatR ∷ whoR ∷ []
 relativizers nonpersonal = thatR ∷ whichR ∷ []
 
 adjectives : List Adjective
-adjectives = redA ∷ oldA ∷ carefulA ∷ happyA ∷ []
+adjectives = redA ∷ oldA ∷ carefulA ∷ happyA ∷ tiredA ∷ famousA ∷ []
 
 adverbs : List Adverb
 adverbs = carefullyAdv ∷ quicklyAdv ∷ slowlyAdv ∷ []
@@ -121,7 +158,7 @@ intransitives = leaveV ∷ arriveV ∷ comeV ∷ goV ∷ sleepV ∷ runV ∷ fal
 fixed-complements = favoriteColorV ∷ []
 
 binary-lexicon : List Binary
-binary-lexicon = mentionV ∷ readV ∷ examineV ∷ fixV ∷ writeV ∷ breakV ∷ thankV ∷ eatV ∷ seeV ∷ persuadeNPV ∷ []
+binary-lexicon = mentionV ∷ readV ∷ examineV ∷ fixV ∷ writeV ∷ breakV ∷ thankV ∷ eatV ∷ seeV ∷ persuadeNPV ∷ leavePlaceV ∷ []
 
 transfers : (f : DativeFrame) → List (Transfer f)
 transfers alternating = showV ∷ giveV ∷ []
@@ -131,6 +168,7 @@ object-predicators : (c : ComplementCategory) → List (ObjectPredicator c)
 object-predicators adjective-C = makeV ∷ keepV ∷ []
 object-predicators noun-C = makeV ∷ callV ∷ []
 object-predicators infinitive-C = []
+object-predicators gerund-C = []
 
 data PrepVerb : Set where
   talkToV sitOnV swimInV : PrepVerb
@@ -146,7 +184,12 @@ data ComplementPredicate : ComplementForm → Set where
   thinkV sayV know-thatV : ComplementPredicate finite-that
   wonderV knowV : ComplementPredicate finite-question
   tryV wantV eagerA readyA : ComplementPredicate to-infinitive
-  enjoyV try-ingV : ComplementPredicate gerund
+  enjoyV mindV try-ingV : ComplementPredicate gerund
+
+-- The experimental sense of try controls its complement's subject.
+data AllowsOvert : ComplementPredicate gerund → Set where
+  enjoy-overt : AllowsOvert enjoyV
+  mind-overt : AllowsOvert mindV
 
 SubjectController : Set
 SubjectController = ComplementPredicate to-infinitive
@@ -173,7 +216,7 @@ question-verbs : List (ComplementPredicate finite-question)
 question-verbs = wonderV ∷ knowV ∷ []
 
 gerund-verbs : List (ComplementPredicate gerund)
-gerund-verbs = enjoyV ∷ try-ingV ∷ []
+gerund-verbs = enjoyV ∷ mindV ∷ try-ingV ∷ []
 
 raising-verbs raising-adjectives : List SubjectRaiser
 raising-verbs = seemV ∷ []
@@ -212,6 +255,8 @@ adjectiveFrame redA = arg theme physical
 adjectiveFrame oldA = arg theme any
 adjectiveFrame carefulA = arg experiencer sentient
 adjectiveFrame happyA = arg experiencer sentient
+adjectiveFrame tiredA = arg experiencer sentient
+adjectiveFrame famousA = arg theme any
 
 -- Coarse restrictions on the bearer of a predicative noun. These
 -- check compatibility, not whether a person really is a teacher.
@@ -221,6 +266,7 @@ nounFrame boyN = arg theme human
 nounFrame manN = arg theme human
 nounFrame studentN = arg theme human
 nounFrame teacherN = arg theme human
+nounFrame singerN = arg theme human
 nounFrame dentistN = arg theme human
 nounFrame deerN = arg theme animate
 nounFrame thingN = arg theme any
@@ -229,6 +275,7 @@ nounFrame _ = arg theme inanimate
 
 binaryFrame : Binary → Argument × Argument
 binaryFrame mentionV = arg agent sentient , arg theme any
+binaryFrame leavePlaceV = arg agent physical , arg location physical
 binaryFrame readV = arg agent sentient , arg theme physical
 binaryFrame examineV = arg agent sentient , arg patient any
 binaryFrame writeV = arg agent sentient , arg theme physical
@@ -272,6 +319,7 @@ complementFrame tryV = arg agent sentient
 complementFrame wantV = arg experiencer sentient
 complementFrame eagerA = arg experiencer sentient
 complementFrame readyA = arg experiencer any
+complementFrame mindV = arg experiencer sentient
 complementFrame enjoyV = arg experiencer sentient
 complementFrame try-ingV = arg agent sentient
 

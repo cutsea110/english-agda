@@ -49,26 +49,41 @@ private
   noun-concord singular manN = pronoun-concord heP
   noun-concord singular personN = generic
   noun-concord singular studentN = generic
+  noun-concord singular singerN = generic
   noun-concord singular teacherN = generic
   noun-concord singular dentistN = generic
   noun-concord singular _ = pronoun-concord itP
 
+referential-concord : NP referential → Concord
+referential-concord (fixed johnName) = pronoun-concord heP
+referential-concord (fixed benName) = pronoun-concord heP
+referential-concord (fixed maryName) = pronoun-concord sheP
+referential-concord (fixed tomName) = pronoun-concord heP
+referential-concord (possessed _ n) = noun-concord singular n
+referential-concord (fixed patName) = generic
+referential-concord (fixed colorRed) = pronoun-concord itP
+referential-concord (common {n = n} _ _ x) = noun-concord n x
+referential-concord (pre-modified {n = n} _ _ x) = noun-concord n x
+referential-concord (post-modified {n = n} _ _ x _) = noun-concord n x
+referential-concord (with-noun {n = n} _ _ x _) = noun-concord n x
+referential-concord (relativized {n = n} _ _ x _ _) = noun-concord n x
+referential-concord (to-modified {n = n} _ _ x _) = noun-concord n x
+referential-concord (pro p) = pronoun-concord p
+
 subject-concord : ∀ {k} → NP k → Concord
 subject-concord it = pronoun-concord itP
 subject-concord there = pronoun-concord itP
-subject-concord (fixed johnName) = pronoun-concord heP
-subject-concord (fixed benName) = pronoun-concord heP
-subject-concord (fixed maryName) = pronoun-concord sheP
-subject-concord (fixed patName) = generic
-subject-concord (fixed colorRed) = pronoun-concord itP
-subject-concord (common {n = n} _ _ x) = noun-concord n x
-subject-concord (pre-modified {n = n} _ _ x) = noun-concord n x
-subject-concord (post-modified {n = n} _ _ x _) = noun-concord n x
-subject-concord (with-noun {n = n} _ _ x _) = noun-concord n x
-subject-concord (relativized {n = n} _ _ x _ _) = noun-concord n x
-subject-concord (to-modified {n = n} _ _ x _) = noun-concord n x
-subject-concord (to-subject _) = pronoun-concord itP
-subject-concord (pro p) = pronoun-concord p
+subject-concord (to-subject _) = generic
+subject-concord (ing-subject _) = generic
+-- The whole phrase is singular. A reflexive inside its gerund can
+-- still refer to the owner (e.g. "My hobby is filming myself").
+subject-concord (activity-name p _) =
+  concord (agr third singular) (self-form (referential-concord (personal-np p)))
+subject-concord {referential} x = referential-concord x
+
+ing-concord : IngActor → Concord
+ing-concord (genitive p) = referential-concord (personal-np p)
+ing-concord (objective p) = referential-concord (personal-np p)
 
 wh-concord : WhPhrase → Concord
 wh-concord who = generic
@@ -83,6 +98,8 @@ adjective-form redA = "red"
 adjective-form oldA = "old"
 adjective-form carefulA = "careful"
 adjective-form happyA = "happy"
+adjective-form tiredA = "tired"
+adjective-form famousA = "famous"
 
 adverb-form : Adverb → String
 adverb-form carefullyAdv = "carefully"
@@ -93,7 +110,7 @@ comparison-form : Comparison → Adjective → String
 comparison-form greater oldA = "older than"
 comparison-form greater happyA = "happier than"
 comparison-form greater redA = "redder than"
-comparison-form greater carefulA = "more careful than"
+comparison-form greater a = "more " ++ adjective-form a ++ " than"
 comparison-form equal-degree a = "as " ++ adjective-form a ++ " as"
 
 connector-form : Connector → String
@@ -120,6 +137,8 @@ private
   stem personN = "person"
   stem thingN = "thing"
   stem studentN = "student"
+  stem officeN = "office"
+  stem singerN = "singer"
   stem teacherN = "teacher"
   stem penN = "pen"
   stem goalN = "goal"
@@ -142,6 +161,7 @@ private
   -- The first pronounced word after the article determines a/an.
   article : Modifier → Noun count → String
   article (modified oldA) _ = "an "
+  article plain officeN = "an "
   article plain appleN = "an "
   article _ _ = "a "
 
@@ -233,6 +253,7 @@ module _ (t : Tense) (a : Agreement) (f : VerbForm) where
   transfer-form explainV = word "explain" "explains" "explained" "explaining" "explained"
 
   binary-form : Binary → String
+  binary-form leavePlaceV = unary-form leaveV
   binary-form mentionV = word "mention" "mentions" "mentioned" "mentioning" "mentioned"
   binary-form readV = word "read" "reads" "read" "reading" "read"
   binary-form examineV = word "examine" "examines" "examined" "examining" "examined"
@@ -273,6 +294,7 @@ module _ (t : Tense) (a : Agreement) (f : VerbForm) where
   complement-form wantV = word "want" "wants" "wanted" "wanting" "wanted"
   complement-form eagerA = "eager"
   complement-form readyA = "ready"
+  complement-form mindV = word "mind" "minds" "minded" "minding" "minded"
   complement-form enjoyV = word "enjoy" "enjoys" "enjoyed" "enjoying" "enjoyed"
 
   object-raiser-form : ObjectRaiser → String
@@ -289,16 +311,36 @@ pre-form p with pre-source p
 ... | result-en v = unary-form present (agr third singular) participle v
 ... | passive-en v = binary-form present (agr third singular) participle v
 
+fixed-form : Fixed → String
+fixed-form johnName = "John"
+fixed-form maryName = "Mary"
+fixed-form benName = "Ben"
+fixed-form tomName = "Tom"
+fixed-form patName = "Pat"
+fixed-form colorRed = "the color red"
+
+possessive-form : PersonalRef → String
+possessive-form iRef = "my"
+possessive-form youSgRef = "your"
+possessive-form youPlRef = "your"
+possessive-form heRef = "his"
+possessive-form sheRef = "her"
+possessive-form itRef = "its"
+possessive-form weRef = "our"
+possessive-form theyRef = "their"
+possessive-form (name-ref n) = fixed-form n ++ "'s"
+
+activity-form : ActivityNoun → String
+activity-form hobbyN = "hobby"
+activity-form jobN = "job"
+
 np-head : ∀ {k} → Case → NP k → String
 np-head _ it = "it"
 np-head _ there = "there"
 np-head nominative (pro p) = Paradigm.subject (paradigm p)
 np-head accusative (pro p) = Paradigm.object (paradigm p)
-np-head _ (fixed johnName) = "John"
-np-head _ (fixed maryName) = "Mary"
-np-head _ (fixed benName) = "Ben"
-np-head _ (fixed patName) = "Pat"
-np-head _ (fixed colorRed) = "the color red"
+np-head _ (fixed n) = fixed-form n
+np-head _ (possessed p n) = possessive-form p ++ " " ++ stem n
 np-head _ (common d m x) = nominal d m x
 -- All currently licensed pre-nominal participles start with a consonant.
 np-head _ (pre-modified d p x) = determined-noun d (λ _ → "a ") (pre-form p ++ " ") x
@@ -306,8 +348,15 @@ np-head _ (post-modified d m x _) = nominal d m x
 np-head _ (with-noun d m x _) = nominal d m x
 np-head _ (relativized d m x _ _) = nominal d m x
 np-head _ (to-modified d m x _) = nominal d m x
+np-head _ (activity-name p n) = possessive-form p ++ " " ++ activity-form n
+-- A gerund has no separate introductory marker.
+np-head _ (ing-subject _) = ""
 np-head _ (to-subject (to-clause implicit-subject _ _)) = "to"
 np-head _ (to-subject (to-clause (for-subject _) _ _)) = "for"
+
+secondary-form : Secondary → String
+secondary-form (secondary-adj a _) = adjective-form a
+secondary-form (secondary-noun num m n) = np-head accusative (secondary-np num m n)
 
 tough-form : ToughAdjective → String
 tough-form difficultA = "difficult"

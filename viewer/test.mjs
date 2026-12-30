@@ -14,11 +14,14 @@ function unique(sentence, pattern) {
   return analysis;
 }
 
+function labelsOf(tree) {
+  return [[tree.name, tree.word], ...tree.children.flatMap(labelsOf)];
+}
+
 function checkTree(sentence, pattern, expected) {
   const tree = view(unique(sentence, pattern));
   assert.ok(tree.name.endsWith(pattern), sentence);
-  const visit = (node) => [[node.name, node.word], ...node.children.flatMap(visit)];
-  const labels = visit(tree);
+  const labels = labelsOf(tree);
   for (const [label, word] of expected) {
     assert.ok(
       labels.some(([l, w]) => l === label && w === word),
@@ -26,6 +29,79 @@ function checkTree(sentence, pattern, expected) {
     );
   }
 }
+
+checkTree("Reading books is fun.", "SVC", [
+  ["主語 S・動名詞節", ""],
+  ["動詞 V", "Reading"],
+  ["目的語 O・名詞句", "books"],
+  ["主格補語 C・形容詞", "fun"],
+]);
+checkTree("Is reading books fun?", "SVC", [["動詞 V", "reading"]]);
+checkTree("My hobby is reading books.", "SVC", [
+  ["所有格", "My"],
+  ["主格補語 C・動名詞節", ""],
+  ["意味上の主語", "I"],
+]);
+checkTree("John is reading books.", "SVO", [["助動詞・否定", "is"], ["動詞 V", "reading"]]);
+checkTree("Having been examined by Mary is important.", "SVC", [
+  ["助動詞・be", "Having been"],
+  ["受動・過去分詞", "examined"],
+]);
+checkTree("John does not mind him reading books.", "SVO", [
+  ["目的語 O・動名詞節", ""],
+  ["意味上の主語・目的格", "him"],
+]);
+checkTree("John's examining himself is important.", "SVC", [
+  ["意味上の主語・所有格", "John's"],
+  ["再帰目的語 O", "himself ← John"],
+]);
+const [herTag, herAnalyses] = P.parse("Her reading books is fun.");
+assert.equal(herTag, "analyses");
+assert.deepEqual(
+  herAnalyses.map((a) => labelsOf(view(a)).find(([, word]) => word === "Her")[0]),
+  ["意味上の主語・所有格", "意味上の主語・目的格"],
+);
+
+checkTree("She came home a famous singer.", "SV", [
+  ["動詞 V", "came"],
+  ["方向を表す副詞", "home"],
+  ["二次述語・名詞句", "a famous singer"],
+  ["冠詞", "a"],
+  ["形容詞", "famous"],
+  ["名詞・単数", "singer"],
+  ["意味上の主語", "she"],
+]);
+checkTree("They came home famous singers.", "SV", [
+  ["二次述語・名詞句", "famous singers"],
+  ["名詞・複数", "singers"],
+]);
+checkTree("Tom left his office tired.", "SVO", [
+  ["動詞 V", "left"],
+  ["目的語 O・名詞句", "his office"],
+  ["所有格", "his"],
+  ["二次述語・形容詞", "tired"],
+  ["意味上の主語", "Tom"],
+]);
+checkTree("Which office did Tom leave tired?", "SVO", [
+  ["目的語 O の空所", "← which office"],
+  ["意味上の主語", "Tom"],
+]);
+checkTree("Tom made Mary tired.", "SVOC", [["目的格補語 C・形容詞", "tired"]]);
+checkTree("Mary went home happy.", "SV", [["意味上の主語", "Mary"]]);
+checkTree("John left the hospital tired.", "SVO", [["意味上の主語", "John"]]);
+
+// Test simple and perfect, active and passive in each environment.
+const ingForms = ["reading books", "having read books", "being examined", "having been examined"];
+for (const phrase of ingForms) {
+  const initial = L.capitalize(phrase);
+  unique(initial + " is important.", "SVC");
+  unique("My hobby is " + phrase + ".", "SVC");
+  unique("Mary enjoys " + phrase + ".", "SVO");
+  unique("John does not mind his " + phrase + ".", "SVO");
+  unique("John does not mind him " + phrase + ".", "SVO");
+  unique("The boy " + phrase + " is John.", "SVC");
+}
+console.log(`Checked ${ingForms.length} -ing forms in 6 positions.`);
 
 checkTree("This is a book.", "SVC", [
   ["主語 S・指示代名詞・単数", "This"],
@@ -212,6 +288,8 @@ for (const [subject, object, be] of forms) {
 console.log(`Checked ${forms.length} NP forms in 8 positions.`);
 
 for (const [sentence, prefix, kind, tip] of [
+  ["Reading books are fun.", "Reading books", "finite-verb", "なら is"],
+  ["I do not mind he reading books.", "I do not mind", "gerund-start", "him reading"],
   ["John sleeps", "John sleeps", "final-punctuation", "ピリオド"],
   ["she examines him.", "", "initial-capital", "大文字"],
   ["She  examines him.", "She", "single-space", "スペース"],

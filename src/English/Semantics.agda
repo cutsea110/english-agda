@@ -15,7 +15,10 @@ data Proposition : Set where
   infinitive-restriction : Entity → Proposition → Proposition → Proposition
   evaluates : ClauseAdjective → Proposition → Proposition
   goal-of : Entity → Proposition → Proposition
+  named-activity : ActivityNoun → Entity → Proposition
   equates : Proposition → Proposition → Proposition
+  toward-home : Proposition → Proposition
+  simultaneous : Proposition → Proposition → Proposition
   with-purpose : Proposition → Proposition → Proposition
   owns : Entity → Entity → Proposition
   instrument : Entity → Proposition → Proposition
@@ -65,7 +68,10 @@ Appropriate (participle-restriction _ condition p) = Appropriate condition × Ap
 Appropriate (infinitive-restriction _ condition p) = Appropriate condition × Appropriate p
 Appropriate (evaluates _ p) = Appropriate p
 Appropriate (goal-of _ p) = Appropriate p
+Appropriate (named-activity _ x) = Meets x (fst possessionFrame)
 Appropriate (equates p q) = Appropriate p × Appropriate q
+Appropriate (toward-home p) = Appropriate p
+Appropriate (simultaneous p q) = Appropriate p × Appropriate q
 Appropriate (with-purpose p q) = Appropriate p × Appropriate q
 Appropriate (owns x y) = Meets x (fst possessionFrame) × Meets y (snd possessionFrame)
 Appropriate (instrument y p) = Meets y instrumentFrame × Appropriate p
@@ -106,8 +112,23 @@ Appropriate (excessive a x p) = Appropriate p
 Context : Set
 Context = Pronoun → Entity
 
+fixed-entity : Fixed → Entity
+fixed-entity johnName = johnE
+fixed-entity maryName = maryE
+fixed-entity benName = benE
+fixed-entity tomName = tomE
+fixed-entity patName = patE
+fixed-entity colorRed = redE
+
+-- In "my hobby is reading books", the possessor supplies the reader.
+default-actor : Proposition → Entity
+default-actor (named-activity _ x) = x
+default-actor _ = personE
+
 -- Representatives for role and selection checks. English.Scope binds quantified NPs.
 noun-entity : ∀ {c} → Noun c → Entity
+noun-entity officeN = officeE
+noun-entity singerN = singerE
 noun-entity bookN = bookE
 noun-entity problemN = problemE
 noun-entity appleN = appleE
@@ -140,7 +161,8 @@ data NPMeaning : SubjectKind → Set where
   part-qualified : Entity → Proposition → NPMeaning referential
   -- The containing predicate may supply an implicit reader, etc.
   to-qualified : Entity → (Entity → Proposition) → NPMeaning referential
-  clause-value : Proposition → NPMeaning infinitival
+  clause-value : Proposition → NPMeaning eventive
+  owned : Entity → Entity → NPMeaning referential
   possessing : Entity → NPMeaning referential → NPMeaning referential
   weather-it : NPMeaning weather
   existential-there : NPMeaning existential
@@ -150,6 +172,7 @@ referent (ordinary x) = x
 referent (qualified x _ _) = x
 referent (part-qualified x _) = x
 referent (to-qualified x _) = x
+referent (owned x _) = x
 referent (possessing x _) = x
 
 add-modifiers : NPMeaning referential → Proposition → Proposition
@@ -157,6 +180,7 @@ add-modifiers (ordinary _) p = p
 add-modifiers (qualified x i condition) p = restricted x i condition p
 add-modifiers (part-qualified x condition) p = participle-restriction x condition p
 add-modifiers (to-qualified x condition) p = infinitive-restriction x (condition personE) p
+add-modifiers (owned x owner) p = possession owner x p
 add-modifiers (possessing x y) p = add-modifiers y (possession x (referent y) p)
 
 -- In the possessive reading of "have a book to read", the possessor
@@ -181,9 +205,12 @@ supply : ∀ {g} → NonSubject g → NPMeaning referential → Filler g
 supply direct x = x
 supply prep x = x
 
+nonfinite-meaning : Aspect → Proposition → Proposition
+nonfinite-meaning simple-aspect p = p
+nonfinite-meaning a p = aspectual a p
+
 infinitive-meaning : Aspect → Proposition → Proposition
-infinitive-meaning simple-aspect p = p
-infinitive-meaning a p = aspectual a p
+infinitive-meaning = nonfinite-meaning
 
 pre-meaning : Entity → PreParticiple → Proposition
 pre-meaning x p with pre-source p
@@ -191,21 +218,30 @@ pre-meaning x p with pre-source p
 ... | result-en v = one v x
 ... | passive-en v = two v personE x
 
+secondary-meaning : Entity → Secondary → Proposition
+secondary-meaning x (secondary-adj a _) = property a x
+secondary-meaning x (secondary-noun num m n) = nominal-property x (indefinite num) m n
+
 module _ (ρ : Context) where
+  personal-entity : PersonalRef → Entity
+  personal-entity = resolve-personal ρ fixed-entity
+
+  ing-actor : IngActor → Entity
+  ing-actor (genitive p) = personal-entity p
+  ing-actor (objective p) = personal-entity p
+
   denote : ∀ {k} → NP k → NPMeaning k
   body : NPMeaning referential → Dependency → Proposition
   relative-body : ∀ {h} → NPMeaning referential → Relative h → Proposition
   actor : ∀ {k} → InfinitiveSubject k → Entity → NPMeaning k
   to-meaning : ToClause → Proposition
+  gerund-meaning : Entity → Gerund → Proposition
   modifier-meaning : NPMeaning referential → ToModifier → Entity → Proposition
   participle-meaning : Entity → PostParticiple → Proposition
   read-vp : ∀ {k g} → NPMeaning k → VP k g → Filler g → Proposition
 
-  denote (fixed johnName) = ordinary johnE
-  denote (fixed maryName) = ordinary maryE
-  denote (fixed benName) = ordinary benE
-  denote (fixed patName) = ordinary patE
-  denote (fixed colorRed) = ordinary redE
+  denote (fixed n) = ordinary (fixed-entity n)
+  denote (possessed p n) = owned (noun-entity n) (personal-entity p)
   denote (common _ _ noun) = ordinary (noun-entity noun)
   denote (with-noun _ _ n y) = possessing (noun-entity n) (denote y)
   denote (pro p) = ordinary (ρ p)
@@ -214,6 +250,8 @@ module _ (ρ : Context) where
   denote (relativized _ _ n i r) = qualified x i (relative-body (ordinary x) r)
     where x = noun-entity n
   denote (to-subject c) = clause-value (to-meaning c)
+  denote (ing-subject g) = clause-value (gerund-meaning personE g)
+  denote (activity-name p n) = clause-value (named-activity n (personal-entity p))
   denote (to-modified _ _ n m) = to-qualified x (modifier-meaning (ordinary x) m)
     where x = noun-entity n
   denote (pre-modified _ p n) = part-qualified x (pre-meaning x p)
@@ -221,14 +259,17 @@ module _ (ρ : Context) where
   denote (post-modified _ _ n p) = part-qualified x (participle-meaning x p)
     where x = noun-entity n
 
-  participle-meaning x (ing-modifier simple-ing v) = read-vp (ordinary x) v tt
-  participle-meaning x (ing-modifier perfect-ing v) = aspectual perfect (read-vp (ordinary x) v tt)
+  participle-meaning x (ing-modifier a v) = nonfinite-meaning (ing-aspect a) (read-vp (ordinary x) v tt)
   participle-meaning x (past-modifier v _) = read-vp (ordinary x) v tt
 
   actor implicit-subject x = ordinary x
   actor (for-subject y) _ = denote y
 
   to-meaning (to-clause s a v) = infinitive-meaning a (read-vp (actor s personE) v tt)
+
+  gerund-meaning x (bare-ing a v) = nonfinite-meaning (ing-aspect a) (read-vp (ordinary x) v tt)
+  gerund-meaning _ (explicit-ing s a v) =
+    nonfinite-meaning (ing-aspect a) (read-vp (ordinary (ing-actor s)) v tt)
 
   modifier-meaning x (head-subject a v) _ = infinitive-meaning a (read-vp x v tt)
   modifier-meaning x (head-object e s a v) y =
@@ -276,6 +317,8 @@ module _ (ρ : Context) where
     admitted x y = add-modifiers x (add-modifiers y (admission (referent x) (referent y)))
 
   read-vp x (unary v) _ = add-modifiers x (one v (referent x))
+  read-vp x (homeward m) _ = add-modifiers x (toward-home (one (home-verb m) (referent x)))
+  read-vp x (depictive v d) z = simultaneous (read-vp x v z) (secondary-meaning (referent x) d)
   read-vp x (possess y) _ = possess-meaning x (denote y)
   read-vp x possess-gap y = possess-meaning x y
   read-vp x (purpose m a v) z = add-modifiers x
@@ -286,6 +329,7 @@ module _ (ρ : Context) where
   read-vp x (copular-to c) _ = add-modifiers x (goal-of (referent x) (to-meaning c))
   read-vp (clause-value p) (clause-property a) _ = evaluates a p
   read-vp (clause-value p) (equate-clauses c) _ = equates p (to-meaning c)
+  read-vp (clause-value p) (equate-ing g) _ = equates p (gerund-meaning (default-actor p) g)
   read-vp x (compare-to c a y) _ =
     add-modifiers x (add-modifiers (denote y) (comparison c a (referent x) (referent (denote y))))
   read-vp weather-it rain _ = raining
@@ -314,6 +358,8 @@ module _ (ρ : Context) where
   read-vp x (wh-clause c w i d) _ =
     add-modifiers x (inquiry c (referent x) i (wh-meaning w d))
   read-vp x (gerund-clause c a v) z = activity c (referent x) a (read-vp x v z)
+  read-vp x (overt-gerund c _ s a v) _ =
+    add-modifiers x (activity c (referent x) a (read-vp (ordinary (ing-actor s)) v tt))
   read-vp x (raise-s-with r a v) z = sr r (infinitive-meaning a (read-vp x v z))
   read-vp x (control-s-with c a v) z = sc c (referent x) (infinitive-meaning a (read-vp x v z))
   read-vp x (raise-o-with r y a v) z =
@@ -339,6 +385,7 @@ module _ (ρ : Context) where
   -- the matrix NP's modifiers, so prove this for any subject meaning.
   fill-value : ∀ {k g} (s : NPMeaning k) (e : NonSubject g) x (v : VP k g) →
     read-vp s v (supply e (denote x)) ≡ read-vp s (fill-gap e x v) tt
+  fill-value s e x (depictive v d) rewrite fill-value s e x v = refl
   fill-value s e x (purpose m a v) rewrite fill-value (ordinary (referent s)) e x v = refl
   fill-value s direct x (object-gap v) = refl
   fill-value s direct x possess-gap = refl

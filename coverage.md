@@ -14,8 +14,8 @@
 
 | 文型と位置 | 固有名・人称代名詞・指示代名詞 | 普通名詞句・修飾を含む名詞句 | 形容詞句 | 前置詞句 | 平叙節・疑問節 | to 不定詞 | 動名詞 | 原形・分詞 |
 |---|---|---|---|---|---|---|---|---|
-| S | 可・主格 | 可・数の一致 | — | — | 未 | 可・SVC の主語 | 未（14） | — |
-| SVC の C | 可・同定 | 可・分類 | 可・比較や Tough も | 未 | 未 | 可・目標の内容など | 未（14） | 別・進行と受動 |
+| S | 可・主格 | 可・数の一致 | — | — | 未 | 可・SVC の主語 | 可・節全体で単数 | — |
+| SVC の C | 可・同定 | 可・分類 | 可・比較や Tough も | 未 | 未 | 可・目標の内容など | 可・趣味の内容など | 別・進行と受動 |
 | SVO の O | 可・目的格 | 可 | — | 別・前置詞の目的語 | 可・述語が選択 | 可・want / try | 可・enjoy など | — |
 | SVOO の O₁ | 可・目的格 | 可・受け手 | — | 別・to 与格 | — | — | — | — |
 | SVOO の O₂ | 可・目的格 | 可・対象 | — | — | 未 | 未 | 未 | — |
@@ -38,6 +38,7 @@
 | 人称・数・格 | `pro` | `she-text` | `she-round-trip` / `ambiguous-you` | `subject-case-mismatch` / `plural-mismatch` | `pronoun-roles` |
 | 限定詞・可算性 | `common` | `indefinite-apple` | 往復 | `wrong-article` / `no-indefinite-water` | 代表個体。*every* と *a/an* は後述 |
 | 形容詞の SVC・SVOC | `copular` / `object-predicate` | `singular-book` / `make-text` | 往復 | `no-object-complement` | `happy-mary` / `make-roles` |
+| [主語を説明する二次述語](README.md#主語を説明する二次述語) | `depictive` / `homeward` / `possessed` | `home-as-singer-text` / `left-tired-text` | 往復。空所は `office-question-text`、複数は `plural-singers` | `no-weather-depictive` / `no-singular-role` | `home-as-singer-roles` / `left-tired-roles` / `no-literal-depictive` |
 | 指示代名詞・名詞句の SVC | `pro` / `copular-np` | `this-text` / `these-text` / `relative-complement-text` | 往復。疑問・否定も検査 | `this-agreement` / `no-bare-book` | `this-meaning` / `this-scope` / `no-literal-book` |
 | SVOO と名詞句の SVOC | `double-object` / `object-nominal` | `two-objects-text` / `teacher-text` / `naming-text` | 往復。文型は `svoo-pattern` / `svoc-pattern` | `naming-case` / `keep-frame` | `teacher-roles` / `naming-roles` |
 | *persuade* の目的語 | `transitive` / `control-o` / `object-gap` | `persuade-object` / `persuade-control` / `persuade-tough` | 往復 | `no-doubled-patient` | `persuade-roles` / `no-book-patient` |
@@ -52,6 +53,8 @@
 |---|---|---|---|---|---|
 | 平叙の *that* 節 | `that-clause` | `thought-question` | 往復 | `embedded-inversion` | `thought-content` |
 | 不定詞・動名詞補文 | `control-s-with` / `gerund-clause` | `perfect-infinitive` / `perfect-gerund` | 往復 | `no-enjoy-infinitive` / `no-bare-gerund` | `perfect-infinitive-meaning` / `enjoy-roles` |
+| [動名詞の主語・補語](README.md#動名詞と分詞の見分け方) | `ing-subject` / `equate-ing` | `gerund-subject-text` / `gerund-complement-text` | 往復。進行形は `reading-progressive`、名詞修飾は `reading-postmodifier` | `gerund-agreement` | `same-ing-roles` / `hobby-roles` / `no-literal-gerund` |
+| 動名詞の意味上の主語 | `explicit-ing` / `overt-gerund` | `named-reader` / `mind-genitive` / `mind-objective` | 往復。曖昧な格は `two-forms-of-her` | `no-nominative-ing` / `no-overt-try` / `no-wrong-ing-reflexive` | `overt-ing-roles` / `mind-roles` |
 | 不定詞の主語・補語 | `to-subject` / `copular-to` / `equate-clauses` | `infinitive-subject-text` / `infinitive-complement-text` / `equative-actions` | 往復。完了受動は `perfect-passive-subject` | `infinitive-subject-agreement` / `infinitive-subject-open` | `infinitive-subject-roles` / `infinitive-complement-roles` |
 | *for* と意味上の主語 | `for-subject` / `to-clause` | `for-subject-text` / `for-weather` | 往復。再帰形は `for-reflexive` | `no-for-nominative` / `no-for-misbinding` | `for-subject-roles` |
 | [Tough・Degree の *for*](README.md#tough-構文で見る人を明示する) | `tough-with` / `degree-with` | `tough-for-text` / `degree-for-text` | 往復。前置詞の空所は `tough-for-prep` | `tough-for-filled` / `tough-for-nominative` / `tough-no-for` | `tough-for-roles` / `tough-for-reading` / `tough-for-inanimate` |
@@ -89,7 +92,8 @@
 | 平叙補文 | *think / say / know* の後で接続詞 *that* を省略可能 | 直接話法と間接話法の対応（23）、名詞の内容を表す同格節（25） |
 | [不定詞](README.md#不定詞の各用法) | 主語・補語・選択された補文、名詞修飾、移動の目的 | 文頭の目的句、理由・結果、否定不定詞、文脈から決まる主語 |
 | [分詞の形容詞用法](README.md#分詞による名詞修飾) | 語彙で指定した前置修飾、普通名詞に続く能動・受動・完了の分詞句 | 分詞と他の修飾語の重なり、形容詞化した分詞、非制限用法 |
-| 準動詞（14〜16） | 述語が選ぶ動名詞と名詞を修飾する分詞 | 主語になる動名詞、分詞構文、知覚・使役の原形 |
+| 準動詞（15〜16） | 主語・目的語・補語の動名詞と名詞を修飾する分詞 | 分詞構文、知覚・使役の原形、進行形の動名詞 |
+| 二次述語 | 移動時の主語を説明する形容詞と名詞句 | 目的語を説明する付加詞、結果を表す構文 |
 | [短縮形（14.5）](plan.md#145-短縮形を展開して読みを比べる) | *I will / I have / He is / He has* の展開形 | *I'll / I've / He's* の解析、否定短縮形、展開候補の表示 |
 | 形式主語・形式目的語（17） | 天候の *it* と指示代名詞の *it* | 外置した節を受ける *it* |
 | [法助動詞（17.5）](plan.md#175-法助動詞と準助動詞) | *can / could*、*will / would*、*may / might* の語形と助動詞の順序 | *must / shall / should / ought to* など、義務・推量と否定の作用域 |

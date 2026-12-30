@@ -8,6 +8,8 @@
 | *This is a book.* | [基本五文型](#名詞句と基本五文型)の SVC。*This* は単独で主語になり、*a book* は主語を説明する |
 | *I have a book to read.* | [不定詞の形容詞的用法](#不定詞の各用法)。読む人は I、読む対象は a book |
 | *The boy reading a book is John.* | [分詞による名詞修飾](#分詞による名詞修飾)。*reading a book* が *boy* を説明し、主節の動詞は *is* |
+| *Reading books is fun.* | [動名詞節](#動名詞と分詞の見分け方)全体が主語。*books* が複数でも *is* を使う |
+| *Tom left his office tired.* | [二次述語](#主語を説明する二次述語)の *tired* が、その場を離れたときの Tom の状態を表す |
 | *John is easy to persuade.* | [Tough 構文](#主語要求と空所)で John は説得される側になる |
 | *Which book did Mary read?* | 直接疑問文では *did* が Mary の前に出る |
 | *Does John know which book Mary read?* | [間接疑問文](#間接疑問文)を含むときは主節だけが倒置する |
@@ -39,7 +41,7 @@ Agda が PATH にあれば、以下のコマンドを直接実行できます。
 | コマンド | 内容 |
 |---|---|
 | `make` または `make build` | `test/Positive.agda` と依存するモジュールを `--safe` で型検査 |
-| `make test` | ビルドと41件の失敗例の検査をまとめて実行 |
+| `make test` | ビルドと47件の失敗例の検査をまとめて実行 |
 | `make viewer` | ブラウザで開ける `_build/tree-demo.html` を生成 |
 | `make test-viewer` | ビューアを生成し、構文木の表示と名詞句の位置を検査 |
 | `make clean` | ビューアの生成物と各バージョンの Agda のキャッシュを含む `_build/` を削除 |
@@ -250,7 +252,7 @@ reading-literal ρ = refl , refl
 [English.Patterns](src/English/Patterns.agda) の `main-pattern` は解析結果の木から文型を取り出します。
 複文では主節、等位接続では最初の節を選びます。対象外の構造は `other` です。[各位置に置ける句・節](coverage.md#五文型の各位置)も参照してください。
 
-SVC と SVOC の補語には形容詞と名詞句を、SVC では[不定詞節](#不定詞の各用法)も使えます。*Mary is happy.* と *John made Mary happy.* のどちらでも、
+SVC と SVOC の補語には形容詞と名詞句を、SVC では[不定詞節](#不定詞の各用法)や[動名詞節](#動名詞と分詞の見分け方)も使えます。*Mary is happy.* と *John made Mary happy.* のどちらでも、
 *happy* が表す性質は Mary に帰属します。*John made this book happy.* も構築・解析できますが、
 *happy* が感覚や意識を持つ対象を要求するため `Literal` は成立しません。
 名詞句では *John is a student.* と *John is a book.* の両方を解析し、後者を `nounFrame` の有生性の制限で除きます。
@@ -377,7 +379,7 @@ text = refl
 ```
 
 Raising と Control の不定詞は単純形・進行形・完了形・完了進行形を選べます。
-動名詞は直上の述語と主語を共有する単純形・完了形を扱います。どちらでも下位に受動の VP を置けます。
+動名詞は単純形と完了形を扱い、主語を共有する場合と、独自の主語を持つ場合を区別します。どちらでも下位に受動の VP を置けます。
 例えば *Mary thinks that John enjoys reading this book.* で読むのは John です。
 
 | VP | 生成例 |
@@ -388,7 +390,32 @@ Raising と Control の不定詞は単純形・進行形・完了形・完了進
 | `gerund-clause enjoyV perfect-ing (passive thankV)` | Mary enjoyed having been thanked. |
 
 ここでの *being examined* は受動の動名詞です。名詞の後ろに置くと[分詞による名詞修飾](#分詞による名詞修飾)にも使えます。
-進行形の動名詞、独立した主語を伴う動名詞は未実装です。平叙補文、不定詞、動名詞の目的語も [wh 疑問文と関係節](#wh-疑問文と関係節) の空所にできます。
+進行形の動名詞は未実装です。
+
+## 動名詞と分詞の見分け方
+
+*reading books* の形は同じでも、文中の位置によって役割が変わります。まず文の主語と定形動詞を探してみてください。
+
+| 英文 | *reading books* の働き | 誰が読むか |
+|---|---|---|
+| *Reading books is fun.* | 動名詞節が主語 S。節全体で単数扱い | 一般の人 |
+| *Mary enjoys reading books.* | 動名詞節が目的語 O | Mary |
+| *My hobby is reading books.* | 動名詞節が主格補語 C。趣味の内容を説明 | この読みでは私 |
+| *John is reading books.* | *is reading* で進行形。主節は SVO | John |
+| *The boy reading books is John.* | 分詞句が名詞 *boy* を後ろから修飾 | その少年 |
+
+`ing-subject` や `to-subject`、*my hobby / his job* のような活動名を `eventive` に分類し、`equate-ing` で動名詞節を補語にできます。
+この区別により、*John is reading books.* には進行形の木が1件だけ残ります。
+完了と受動を組み合わせた *Having been examined by Mary is important.* では、診察したのが Mary です。
+
+*John does not mind **his** reading books.* と *John does not mind **him** reading books.* では、読む人を所有格と目的格でそれぞれ明示しています。
+この断片では両方を許し、文体や話者による好みの違いは扱いません。*Her reading books is fun.* は二つの格が同じ綴りになるので、ビューアで2件を切り替えて比べられます。
+*John's reading books is fun.* の *'s* は所有格です。
+
+- *enjoy / mind* では動名詞の主語を明示できます。試しに何かをする *try* は主語を共有する語義だけを登録しています。
+- *Which book did Mary enjoy reading?* のように、主語を共有する動名詞補文は目的語の空所を上位へ渡せます。
+  主語・補語に置く動名詞節と独自の主語を持つ動名詞補文は、内部に空所を残せません。
+- *Eating books is fun.* には構文木があります。この語彙では本は食べ物に分類されず、`Literal` は成立しません。
 
 ## 不定詞の各用法
 
@@ -442,7 +469,7 @@ Raising と Control の不定詞は単純形・進行形・完了形・完了進
 
 | インデックス | 値 | 例 |
 |---|---|---|
-| `k : SubjectKind` | `referential`, `weather`, `existential`, `infinitival` | `john`, 天候の `it`, 存在文の `there`, 不定詞節の `to-subject` |
+| `k : SubjectKind` | `referential`, `weather`, `existential`, `eventive` | `john`, 天候の `it`, 存在文の `there`, 不定詞節・動名詞節や活動名 |
 | `g : Gap` | `closed`, `direct-object`, `prep-object` | `leave`, `mention-gap`, `sit-on-gap` |
 
 `closed` でも主語はまだ必要です。主語と非主語の要求を別々に扱うことで、受動形に前置詞の目的語の空所が残る分析も試せます。
@@ -625,7 +652,7 @@ recovered = refl
 [主語関係節の中に別の空所を残す項](test/negative/RelativeEscape.agda)も型検査に失敗します。
 
 これらはこの断片で採用した判断です。例えば *Which book did Mary enjoy reading?* は
-*enjoy* が選ぶ動名詞補文を通る読みを許しています。動名詞句を名詞句として解釈する場合や、
+*enjoy* と主語を共有する[動名詞補文](#動名詞と分詞の見分け方)を通る読みを許しています。
 関係節からの取り出しで話者・文脈によって容認度が揺れる場合は区別しません。
 島一般の理論や、英語で可能な全分析を証明したわけではありません。
 
@@ -724,6 +751,30 @@ no-double-inversion = refl
   *The book reading a boy is old.* も構文木は作れますが、本が読者になるため `Literal` は成立しません。
 - *having ...* による後置修飾は硬い表現で、文脈や話者によって容認度が変わります。この断片では構造を検査するために許しています。
   普通の言い方には *the students who have read this book* もあります。文頭の *Having read ...,* などの分詞構文は第15段階で扱います。
+
+### 主語を説明する二次述語
+
+文末の語句をいったん外し、次にその語句が誰の状態や身分を表すかを考えます。
+
+| 英文 | 動詞が作る文型 | 文末の語句が表す関係 |
+|---|---|---|
+| *She came home **a famous singer**.* | SV。*home* は方向を表す副詞 | 帰宅時に *She was a famous singer.* |
+| *Tom left his office **tired**.* | SVO。*his office* が *left* の目的語 | 退室時に *Tom was tired.* |
+| *Tom made Mary **tired**.* | SVOC。*make* が目的語と補語を取る | 結果として *Mary was tired.* |
+
+最初の2文では、主語を説明する**描写的二次述語**（subject-oriented depictive）を VP に付ける分析を採りました。
+1文目は帰宅時の身分を述べています。歌手になった時期や、帰宅によって有名になったという因果関係は表しません。
+3文目の *tired* は目的格補語です。これは *make* が選ぶ別の構文です。
+
+HPSG での付加詞の分析は Stefan Müller の [Depictive Secondary Predicates in German and English](https://hpsg.hu-berlin.de/~stefan/Pub/depiktiv-2006.html) を参考にしました。
+この断片では `depictive : ∀ {g} → VP referential g → Secondary → VP referential g` として、局所的な主語の指示対象を動詞と二次述語で共有します。
+`simultaneous` は出来事とその時の状態を組にします。[テスト](test/Positive.agda)の `depictive-pattern` と `depictive-roles` は文型の保存と項の対応を全ての対象 VP について検査します。
+
+- *Which office did Tom leave tired?* でも *tired* が指すのは Tom です。目的語の空所は *which office* が埋めます。*his office* の所有者は文脈 `ρ` で指定でき、Tom と同一とは限りません。
+- 解析では *come / go / leave / arrive* と *come / go / run home* の後に状態形容詞 *tired / happy* または不定の名詞句を置けます。個々の主語に身分を割り当てる読みを選び、複数なら *They came home famous singers.* とします。
+  他動詞の *leave* の後では形容詞を扱います。目的語指向の付加詞や結果を表す二次述語一般は今後の課題です。
+- 自動詞と他動詞の *leave* を登録したことで、*John seems to be too tired to leave.* には John が去る読みのほか、John を *leave* の目的語とする候補も残ります。後者の自然さはこの解析器では判断できません。
+- *This book came home tired.* は構文上は成立します。本は疲れを感じる主体になれないという語彙上の仮定から `Literal` が成立しないことを別に検査します。
 
 ### 同じ with 句の二つの読み
 

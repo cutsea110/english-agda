@@ -4,12 +4,12 @@ module English.Nominal where
 open import English.Features public
 
 data Fixed : Set where
-  johnName maryName benName patName colorRed : Fixed
+  johnName maryName benName patName tomName colorRed : Fixed
 
 data Noun : Countability → Set where
   bookN problemN appleN computerN chairN hospitalN dentistN personN : Noun count
   riverN deerN throneN castleN manN telescopeN studentN thingN : Noun count
-  boyN treeN teacherN penN goalN : Noun count
+  boyN treeN teacherN penN goalN officeN singerN : Noun count
   waterN : Noun mass
 
 data Determiner : Countability → Number → Set where
@@ -19,7 +19,7 @@ data Determiner : Countability → Number → Set where
   bareMass : Determiner mass singular
 
 data Adjective : Set where
-  redA oldA carefulA happyA : Adjective
+  redA oldA carefulA happyA tiredA famousA : Adjective
 
 data Modifier : Set where
   plain : Modifier
@@ -37,6 +37,7 @@ head-class manN = personal
 head-class dentistN = personal
 head-class studentN = personal
 head-class teacherN = personal
+head-class singerN = personal
 head-class _ = nonpersonal
 
 data Relativizer : HeadClass → Set where
@@ -49,24 +50,51 @@ data Relativizer : HeadClass → Set where
 data PreParticiple : Set where
   sleepingP runningP brokenP writtenP fallenP : PreParticiple
 
-data NounPhrase (R : HeadClass → Set) (I M P : Set) : SubjectKind → Set where
-  fixed : Fixed → NounPhrase R I M P referential
-  common : ∀ {c n} → Determiner c n → Modifier → Noun c → NounPhrase R I M P referential
-  pre-modified : ∀ {c n} → Determiner c n → PreParticiple → Noun c → NounPhrase R I M P referential
-  post-modified : ∀ {c n} → Determiner c n → Modifier → Noun c → P → NounPhrase R I M P referential
+-- The same personal pronouns and names have possessive and object
+-- forms. Demonstratives do not belong to this inventory.
+data PersonalRef : Set where
+  iRef youSgRef youPlRef heRef sheRef itRef weRef theyRef : PersonalRef
+  name-ref : Fixed → PersonalRef
+
+resolve-personal : ∀ {A : Set} → (Pronoun → A) → (Fixed → A) → PersonalRef → A
+resolve-personal p _ iRef = p iP
+resolve-personal p _ youSgRef = p youSgP
+resolve-personal p _ youPlRef = p youPlP
+resolve-personal p _ heRef = p heP
+resolve-personal p _ sheRef = p sheP
+resolve-personal p _ itRef = p itP
+resolve-personal p _ weRef = p weP
+resolve-personal p _ theyRef = p theyP
+resolve-personal _ f (name-ref n) = f n
+
+-- These nouns can name an activity expressed by a predicative gerund.
+data ActivityNoun : Set where
+  hobbyN jobN : ActivityNoun
+
+data NounPhrase (R : HeadClass → Set) (I M P G : Set) : SubjectKind → Set where
+  fixed : Fixed → NounPhrase R I M P G referential
+  possessed : PersonalRef → Noun count → NounPhrase R I M P G referential
+  common : ∀ {c n} → Determiner c n → Modifier → Noun c → NounPhrase R I M P G referential
+  pre-modified : ∀ {c n} → Determiner c n → PreParticiple → Noun c → NounPhrase R I M P G referential
+  post-modified : ∀ {c n} → Determiner c n → Modifier → Noun c → P → NounPhrase R I M P G referential
   with-noun : ∀ {c n} → Determiner c n → Modifier → Noun c →
-              NounPhrase R I M P referential → NounPhrase R I M P referential
+              NounPhrase R I M P G referential → NounPhrase R I M P G referential
   relativized : ∀ {c n} → Determiner c n → Modifier → (x : Noun c) → Inflection →
-                R (head-class x) → NounPhrase R I M P referential
-  to-modified : ∀ {c n} → Determiner c n → Modifier → Noun c → M → NounPhrase R I M P referential
-  to-subject : I → NounPhrase R I M P infinitival
-  pro : Pronoun → NounPhrase R I M P referential
-  it : NounPhrase R I M P weather
-  there : NounPhrase R I M P existential
+                R (head-class x) → NounPhrase R I M P G referential
+  to-modified : ∀ {c n} → Determiner c n → Modifier → Noun c → M → NounPhrase R I M P G referential
+  to-subject : I → NounPhrase R I M P G eventive
+  ing-subject : G → NounPhrase R I M P G eventive
+  activity-name : PersonalRef → ActivityNoun → NounPhrase R I M P G eventive
+  pro : Pronoun → NounPhrase R I M P G referential
+  it : NounPhrase R I M P G weather
+  there : NounPhrase R I M P G existential
 
 -- Canonical mentions used by the original examples.
-ref : ∀ {R I M P} → Entity → NounPhrase R I M P referential
+ref : ∀ {R I M P G} → Entity → NounPhrase R I M P G referential
 ref johnE = fixed johnName
+ref tomE = fixed tomName
+ref officeE = common theD plain officeN
+ref singerE = common aD plain singerN
 ref maryE = fixed maryName
 ref benE = fixed benName
 ref patE = fixed patName

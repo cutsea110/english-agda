@@ -44,13 +44,16 @@ for source in test/negative/*.agda; do
   case "$name" in
     ToughPassive|ToughIntransitive|ToughSaturated)
       reject "$name" InstanceNoCandidate 'No instance of type NonSubject closed was found in scope.' ;;
-    SubjectControlExpletive|RaisingMismatch|InstrumentExpletive|NominalExpletive|ParticipleWeather)
+    SubjectControlExpletive|RaisingMismatch|InstrumentExpletive|NominalExpletive|ParticipleWeather|DepictiveWeather)
       reject_unequal "$name" weather referential SubjectKind ;;
+    DepictiveManner) reject_unequal "$name" happyA carefulA Adjective ;;
     KeepNominal) reject_unequal "$name" adjective-C noun-C ComplementCategory ;;
     ObjectControlExpletive) reject_unequal "$name" existential referential SubjectKind ;;
     ObjectRaisingMismatch) reject_unequal "$name" weather existential SubjectKind ;;
-    UnfilledGap|RelativeEscape|UnfilledAdjunct|UnfilledPolar|NominalInfinitiveGap|PurposeGap|ParticipleGap)
+    UnfilledGap|RelativeEscape|UnfilledAdjunct|UnfilledPolar|NominalInfinitiveGap|PurposeGap|ParticipleGap|GerundSubjectGap|DepictiveGap)
       reject_unequal "$name" direct-object closed Gap ;;
+    GerundComplementSubject) reject_unequal "$name" eventive referential SubjectKind ;;
+    TryOvertGerund) reject_unequal "$name" enjoyV try-ingV '(ComplementPredicate gerund)' ;;
     PastParticipleActive) reject_unequal "$name" lexical passive-head Head ;;
     RaisedToughSaturated|WhResumptive|QuestionEscape|ContactClosed|InfinitiveObjectFilled)
       reject_unequal "$name" closed direct-object Gap ;;

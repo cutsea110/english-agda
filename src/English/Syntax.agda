@@ -8,11 +8,22 @@ open import English.Lexicon public
 data Dependency : Set
 data Relative : HeadClass → Set
 data ToClause : Set
+data Gerund : Set
 data ToModifier : Set
 data PostParticiple : Set
 
 NP : SubjectKind → Set
-NP = NounPhrase Relative ToClause ToModifier PostParticiple
+NP = NounPhrase Relative ToClause ToModifier PostParticiple Gerund
+
+personal-np : PersonalRef → NP referential
+personal-np = resolve-personal pro fixed
+
+secondary-np : Number → Modifier → Noun count → NP referential
+secondary-np n = common (indefinite n)
+
+data IngActor : Set where
+  genitive : PersonalRef → IngActor
+  objective : PersonalRef → IngActor
 
 data InfinitiveSubject : SubjectKind → Set where
   implicit-subject : InfinitiveSubject referential
@@ -35,11 +46,17 @@ data DeclarativeMarker : Set where
 -- non-subject complement. The indices are a small HPSG-inspired VAL model.
 data VP : SubjectKind → Gap → Set where
   unary       : Unary → VP referential closed
+  homeward    : HomeMotion → VP referential closed
+  -- Share the local referential subject and preserve the head's gap.
+  depictive   : ∀ {g} → VP referential g → Secondary → VP referential g
   copular     : Adjective → VP referential closed
   copular-np  : NP referential → VP referential closed
   copular-to  : ToClause → VP referential closed
-  clause-property : ClauseAdjective → VP infinitival closed
-  equate-clauses : ToClause → VP infinitival closed
+  clause-property : ClauseAdjective → VP eventive closed
+  equate-clauses : ToClause → VP eventive closed
+  -- An ordinary referential subject with be + V-ing takes the
+  -- progressive analysis. An activity description can take a gerund.
+  equate-ing : Gerund → VP eventive closed
   -- Possessive have does not alternate with the passive in this sense.
   possess : NP referential → VP referential closed
   possess-gap : VP referential direct-object
@@ -78,6 +95,9 @@ data VP : SubjectKind → Gap → Set where
   gerund-clause : ∀ {g} → ComplementPredicate gerund → IngAspect →
                   VP referential g → VP referential g
 
+  overt-gerund : (c : ComplementPredicate gerund) → AllowsOvert c →
+                 IngActor → IngAspect → VP referential closed → VP referential closed
+
   -- Infinitives preserve outstanding dependencies. A raiser shares the
   -- subject requirement k. A controller supplies a referential argument.
   raise-s-with : ∀ {k g} → SubjectRaiser → Aspect → VP k g → VP k g
@@ -103,6 +123,7 @@ head (copular-np _) = linking
 head (copular-to _) = linking
 head (clause-property _) = linking
 head (equate-clauses _) = linking
+head (equate-ing _) = linking
 head (compare-to _ _ _) = linking
 head be-a-problem = linking
 head (raise-s-with likelyA _ _) = linking
@@ -114,6 +135,7 @@ head (passive _) = passive-head
 head (passive-by _ _) = passive-head
 head (admitted-to _) = passive-head
 head admitted-to-gap = passive-head
+head (depictive v _) = head v
 head (manner v _) = head v
 head (with-instrument v _) = head v
 head (in-class v) = head v
@@ -131,6 +153,12 @@ pre-vp p with pre-source p
 ... | active-ing v = unary v
 ... | result-en v = unary v
 ... | passive-en v = passive v
+
+-- Clauses used as S or C cannot pass on an object dependency.
+-- The selected, controlled gerund-clause above can still do so.
+data Gerund where
+  bare-ing : IngAspect → VP referential closed → Gerund
+  explicit-ing : IngActor → IngAspect → VP referential closed → Gerund
 
 -- Nominal infinitives are saturated. In a noun modifier or a degree
 -- construction the head can fill either a subject or an object slot.
@@ -192,6 +220,7 @@ fill-gap e x (raise-s-with r a v) = raise-s-with r a (fill-gap e x v)
 fill-gap e x (control-s-with c a v) = control-s-with c a (fill-gap e x v)
 fill-gap e x (raise-o-with r y a v) = raise-o-with r y a (fill-gap e x v)
 fill-gap e x (control-o-with c y a v) = control-o-with c y a (fill-gap e x v)
+fill-gap e x (depictive v d) = depictive (fill-gap e x v) d
 fill-gap e x (manner v a) = manner (fill-gap e x v) a
 fill-gap e x (with-instrument v y) = with-instrument (fill-gap e x v) y
 fill-gap e x (in-class v) = in-class (fill-gap e x v)

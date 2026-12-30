@@ -426,6 +426,14 @@
         tips.push("不定詞の主語は直前の名詞です。受動態なら、その名詞は動作を受ける側です。");
       if (has("副詞的用法・目的"))
         tips.push("何のために移動したのかを表す不定詞です。移動した人が不定詞の意味上の主語になります。");
+      if (has("主語 S・動名詞節"))
+        tips.push("動名詞節全体が主語です。節の中に複数形の目的語があっても、節全体は単数として扱います。");
+      if (has("主格補語 C・動名詞節"))
+        tips.push("be の後の動名詞節が主語の内容を説明します。誰が何をしている途中かを表す進行形と比べてみましょう。");
+      if (has("意味上の主語・所有格") || has("意味上の主語・目的格"))
+        tips.push("動名詞の直前に動作をする人が明示されています。her のように所有格と目的格が同じ形になる語もあります。");
+      if (has("二次述語"))
+        tips.push("二次述語を外して主語と動詞を確認しましょう。ここでは、出来事の時点で主語がどんな状態・身分だったかを付け加えています。");
       if (has("分詞・前置修飾")) tips.push("名詞の前に置かれた分詞が、その名詞の動作や状態を表します。");
       if (has("分詞・前置修飾（自動詞）"))
         tips.push("fallen は自動詞 fall の過去分詞です。名詞が指すもの自体が落ちたり倒れたりしたと読みます。");
@@ -565,6 +573,13 @@
       ["過去分詞の後置修飾", "The book written by Mary is old."],
       ["受動の being", "The chairs being fixed by John are old."],
       ["自動詞の過去分詞", "The fallen tree is old."],
+      ["主語の動名詞", "Reading books is fun."],
+      ["補語の動名詞", "My hobby is reading books."],
+      ["進行形との対比", "John is reading books."],
+      ["動名詞の主語の格", "Her reading books is fun."],
+      ["二次述語・名詞句", "She came home a famous singer."],
+      ["二次述語・形容詞", "Tom left his office tired."],
+      ["目的格補語との対比", "Tom made Mary tired."],
       ["倒置の誤り", "Does John know which book did Mary read?"],
     ]) {
       const button = el("button", label);

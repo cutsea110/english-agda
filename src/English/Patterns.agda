@@ -20,6 +20,8 @@ data Pattern : Set where
 pattern-of : ∀ {k g} → VP k g → Pattern
 pattern-of (unary favoriteColorV) = SVC noun-C
 pattern-of (unary _) = SV
+pattern-of (homeward _) = SV
+pattern-of (depictive v _) = pattern-of v
 pattern-of (purpose _ _ _) = SV
 pattern-of rain = SV
 pattern-of (copular _) = SVC adjective-C
@@ -27,6 +29,7 @@ pattern-of (copular-np _) = SVC noun-C
 pattern-of (clause-property _) = SVC adjective-C
 pattern-of (copular-to _) = SVC infinitive-C
 pattern-of (equate-clauses _) = SVC infinitive-C
+pattern-of (equate-ing _) = SVC gerund-C
 pattern-of (possess _) = SVO noun-O
 pattern-of possess-gap = SVO noun-O
 pattern-of (compare-to _ _ _) = SVC adjective-C
@@ -39,6 +42,7 @@ pattern-of (declarative-clause _ _ _ _ _) = SVO that-O
 pattern-of (polar-clause _ _ _ _ _) = SVO question-O
 pattern-of (wh-clause _ _ _ _) = SVO question-O
 pattern-of (gerund-clause _ _ _) = SVO gerund-O
+pattern-of (overt-gerund _ _ _ _ _) = SVO gerund-O
 pattern-of (control-s-with wantV _ _) = SVO infinitive-O
 pattern-of (control-s-with tryV _ _) = SVO infinitive-O
 pattern-of (double-object _ _ _) = SVOO

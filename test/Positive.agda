@@ -742,9 +742,20 @@ raised-degree-roles : ∀ ρ → meaning ρ raised-degree ≡
   sr seemV (excessive difficultG problemE (two mentionV personE problemE))
 raised-degree-roles ρ = refl
 
-degree-subject : RoundTrip (john seems-to (be-degree tiredG leave))
-  present-affirmative "John seems to be too tired to leave."
-degree-subject = refl , refl
+-- With both frames of leave the infinitive can also have an object
+-- gap. The subject reading still comes first.
+degree-subject : linearize (john seems-to (be-degree tiredG leave)) present-affirmative ≡
+  "John seems to be too tired to leave."
+degree-subject = refl
+
+degree-leave-frames : parse "John seems to be too tired to leave." ≡ analyses
+  (analysis (john seems-to (be-degree tiredG leave)) present-affirmative ∷
+   analysis (john seems-to (be-degree tiredG (object-gap leavePlaceV))) present-affirmative ∷ [])
+degree-leave-frames = refl
+
+degree-subject-only : RoundTrip (john seems-to (be-degree tiredG (transitive leavePlaceV (ref officeE))))
+  present-affirmative "John seems to be too tired to leave the office."
+degree-subject-only = refl , refl
 
 degree-object : RoundTrip (this-book seems-to (be-degree difficultG read-gap))
   present-affirmative "This book seems to be too difficult to read."
@@ -2485,3 +2496,219 @@ odd-participle-text = refl , refl
 
 no-literal-participle : ∀ ρ → Literal ρ odd-participle → ⊥
 no-literal-participle ρ ((() , _) , _)
+
+-- The same -ing predicate in four environments. Its morphology and
+-- internal arguments do not decide its role in the containing clause.
+read-books : VP referential closed
+read-books = read-book (common barePlural plain bookN)
+
+reading-books : Gerund
+reading-books = bare-ing simple-ing read-books
+
+gerund-subject : Sentence
+gerund-subject = ing-subject reading-books does (clause-property funA)
+
+gerund-subject-text : RoundTrip gerund-subject present-affirmative "Reading books is fun."
+gerund-subject-text = refl , refl
+
+gerund-question : RoundTrip gerund-subject (question (clause present-simple)) "Is reading books fun?"
+gerund-question = refl , refl
+
+gerund-roles : ∀ ρ → meaning ρ gerund-subject ≡ evaluates funA (two readV personE bookE)
+gerund-roles ρ = refl
+
+gerund-literal : ∀ ρ → Literal ρ gerund-subject
+gerund-literal ρ = refl , refl
+
+gerund-agreement : known-rejection (parse "Reading books are fun.") ≡ true
+gerund-agreement = refl
+
+gerund-complement : Sentence
+gerund-complement = activity-name iRef hobbyN does (equate-ing reading-books)
+
+gerund-complement-text : RoundTrip gerund-complement present-affirmative "My hobby is reading books."
+gerund-complement-text = refl , refl
+
+hobby-roles : ∀ ρ → meaning ρ gerund-complement ≡
+  equates (named-activity hobbyN (ρ iP)) (two readV (ρ iP) bookE)
+hobby-roles ρ = refl
+
+hobby-reflexive : RoundTrip (activity-name iRef hobbyN does (equate-ing (bare-ing simple-ing self-exam)))
+  present-affirmative "My hobby is examining myself."
+hobby-reflexive = refl , refl
+
+reading-progressive : RoundTrip (john does read-books)
+  (statement (clause (infl present positive no-modal progressive))) "John is reading books."
+reading-progressive = refl , refl
+
+reading-postmodifier : RoundTrip (post-modified theD plain boyN
+  (ing-modifier simple-ing read-books) does (copular-np john))
+  present-affirmative "The boy reading books is John."
+reading-postmodifier = refl , refl
+
+same-ing-roles : ∀ ρ x a v →
+  gerund-meaning ρ x (bare-ing a v) ≡ participle-meaning ρ x (ing-modifier a v)
+same-ing-roles ρ x a v = refl
+
+perfect-passive-ing : Sentence
+perfect-passive-ing =
+  ing-subject (bare-ing perfect-ing (passive-by examineV mary)) does (clause-property importantA)
+
+perfect-passive-ing-text : RoundTrip perfect-passive-ing present-affirmative
+  "Having been examined by Mary is important."
+perfect-passive-ing-text = refl , refl
+
+perfect-passive-ing-roles : ∀ ρ → meaning ρ perfect-passive-ing ≡
+  evaluates importantA (aspectual perfect (two examineV maryE personE))
+perfect-passive-ing-roles ρ = refl
+
+embedded-ing-subject : RoundTrip
+  (john does (that-clause thinkV (ing-subject reading-books) present-simple (clause-property importantA)))
+  present-affirmative "John thinks that reading books is important."
+embedded-ing-subject = refl , refl
+
+-- An overt actor supplies its own index, regardless of the matrix
+-- subject or of whether the two case forms happen to sound alike.
+mind-reading : IngActor → Sentence
+mind-reading s = john does (overt-gerund mindV mind-overt s simple-ing read-books)
+
+mind-genitive : RoundTrip (mind-reading (genitive heRef))
+  (statement (clause (infl present negative no-modal simple-aspect))) "John does not mind his reading books."
+mind-genitive = refl , refl
+
+mind-objective : RoundTrip (mind-reading (objective heRef))
+  (statement (clause (infl present negative no-modal simple-aspect))) "John does not mind him reading books."
+mind-objective = refl , refl
+
+mind-roles : ∀ ρ → meaning ρ (mind-reading (objective heRef)) ≡
+  activity mindV johnE simple-ing (two readV (ρ heP) bookE)
+mind-roles ρ = refl
+
+overt-ing-roles : ∀ ρ x y p a v →
+  gerund-meaning ρ x (explicit-ing (genitive p) a v) ≡ gerund-meaning ρ y (explicit-ing (objective p) a v)
+overt-ing-roles ρ x y p a v = refl
+
+reading-by : IngActor → Sentence
+reading-by s = ing-subject (explicit-ing s simple-ing read-books) does (clause-property funA)
+
+named-reader : RoundTrip (reading-by (genitive (name-ref johnName))) present-affirmative
+  "John's reading books is fun."
+named-reader = refl , refl
+
+two-forms-of-her : parse "Her reading books is fun." ≡ analyses
+  (analysis (reading-by (genitive sheRef)) present-affirmative ∷
+   analysis (reading-by (objective sheRef)) present-affirmative ∷ [])
+two-forms-of-her = refl
+
+his-reflexive : RoundTrip (ing-subject (explicit-ing (genitive heRef) simple-ing self-exam)
+  does (clause-property importantA)) present-affirmative "His examining himself is important."
+his-reflexive = refl , refl
+
+no-wrong-ing-reflexive : known-rejection (parse "His examining herself is important.") ≡ true
+no-wrong-ing-reflexive = refl
+
+no-nominative-ing : known-rejection (parse "I do not mind he reading books.") ≡ true
+no-nominative-ing = refl
+
+no-overt-try : known-rejection (parse "John tries his reading books.") ≡ true
+no-overt-try = refl
+
+odd-gerund : Sentence
+odd-gerund = ing-subject (bare-ing simple-ing (eat (common barePlural plain bookN))) does (clause-property funA)
+
+odd-gerund-text : RoundTrip odd-gerund present-affirmative "Eating books is fun."
+odd-gerund-text = refl , refl
+
+no-literal-gerund : ∀ ρ → Literal ρ odd-gerund → ⊥
+no-literal-gerund ρ (_ , ())
+
+-- Subject-oriented depictives preserve valence and share the subject
+-- even if the verb takes an overt object or a distant filler.
+depictive-pattern : ∀ {g} (v : VP referential g) d → pattern-of (depictive v d) ≡ pattern-of v
+depictive-pattern v d = refl
+
+depictive-roles : ∀ ρ {g} x (v : VP referential g) d z →
+  read-vp ρ x (depictive v d) z ≡ simultaneous (read-vp ρ x v z) (secondary-meaning (referent x) d)
+depictive-roles ρ x v d z = refl
+
+tom his-office : NP referential
+tom = fixed tomName
+his-office = possessed heRef officeN
+
+famous-singer tired-description : Secondary
+famous-singer = secondary-noun singular (modified famousA) singerN
+tired-description = secondary-adj tiredA tired-state
+
+home-as-singer left-tired : Sentence
+home-as-singer = pro sheP does (depictive (homeward comeHome) famous-singer)
+left-tired = tom does (depictive (transitive leavePlaceV his-office) tired-description)
+
+came-home-text : RoundTrip (pro sheP does (homeward comeHome)) past-affirmative "She came home."
+came-home-text = refl , refl
+
+home-as-singer-text : RoundTrip home-as-singer past-affirmative "She came home a famous singer."
+home-as-singer-text = refl , refl
+
+plural-singers : RoundTrip
+  (pro theyP does (depictive (homeward comeHome) (secondary-noun plural (modified famousA) singerN)))
+  past-affirmative "They came home famous singers."
+plural-singers = refl , refl
+
+no-singular-role : known-rejection (parse "They came home a famous singer.") ≡ true
+no-singular-role = refl
+
+home-as-singer-roles : ∀ ρ → meaning ρ home-as-singer ≡ simultaneous
+  (toward-home (one comeV (ρ sheP))) (nominal-property (ρ sheP) aD (modified famousA) singerN)
+home-as-singer-roles ρ = refl
+
+left-office-text : RoundTrip (tom does (transitive leavePlaceV his-office)) past-affirmative
+  "Tom left his office."
+left-office-text = refl , refl
+
+left-tired-text : RoundTrip left-tired past-affirmative "Tom left his office tired."
+left-tired-text = refl , refl
+
+left-tired-roles : ∀ ρ → meaning ρ left-tired ≡ simultaneous
+  (possession (ρ heP) officeE (two leavePlaceV tomE officeE)) (property tiredA tomE)
+left-tired-roles ρ = refl
+
+office-possessor : ∀ ρ → meaning ρ (mary does (depictive (transitive leavePlaceV his-office) tired-description)) ≡
+  simultaneous (possession (ρ heP) officeE (two leavePlaceV maryE officeE)) (property tiredA maryE)
+office-possessor ρ = refl
+
+left-tired-literal : Literal (λ _ → tomE) left-tired
+left-tired-literal = (refl , (refl , (refl , refl))) , refl
+
+office-question : Sentence
+office-question = wh (which singular plain officeN)
+  (object-site direct tom (depictive (object-gap leavePlaceV) tired-description))
+
+office-question-text : RoundTrip office-question (ask past-simple) "Which office did Tom leave tired?"
+office-question-text = refl , refl
+
+office-question-roles : ∀ ρ → meaning ρ office-question ≡ queried (which singular plain officeN)
+  (simultaneous (two leavePlaceV tomE officeE) (property tiredA tomE))
+office-question-roles ρ = refl
+
+made-tired : RoundTrip (tom does (object-predicate makeV mary tiredA))
+  past-affirmative "Tom made Mary tired."
+made-tired = refl , refl
+
+made-tired-roles : ∀ ρ → meaning ρ (tom does (object-predicate makeV mary tiredA)) ≡
+  object-property makeV tomE maryE tiredA
+made-tired-roles ρ = refl
+
+no-depictive-object : known-rejection (parse "Tom examined tired.") ≡ true
+no-depictive-object = refl
+
+no-weather-depictive : known-rejection (parse "It rains tired.") ≡ true
+no-weather-depictive = refl
+
+odd-depictive : Sentence
+odd-depictive = this-book does (depictive (homeward comeHome) tired-description)
+
+odd-depictive-text : RoundTrip odd-depictive past-affirmative "This book came home tired."
+odd-depictive-text = refl , refl
+
+no-literal-depictive : ∀ ρ → Literal ρ odd-depictive → ⊥
+no-literal-depictive ρ (_ , ())
