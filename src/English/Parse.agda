@@ -66,9 +66,10 @@ private
 
   nominals : List (NP referential)
   nominals = atomic-nominals ++
-    determined (thisD {count}) ++ determined (theD {count}) ++ determined aD ++ determined everyD ++
-    determined theseD ++ determined thePluralD ++ determined barePlural ++
-    determined (thisD {mass}) ++ determined (theD {mass}) ++ determined bareMass
+    determined (thisD {count}) ++ determined (thatD {count}) ++ determined (theD {count}) ++
+    determined aD ++ determined everyD ++
+    determined theseD ++ determined thoseD ++ determined thePluralD ++ determined barePlural ++
+    determined (thisD {mass}) ++ determined (thatD {mass}) ++ determined (theD {mass}) ++ determined bareMass
 
   binaries : List Binary
   binaries = binary-lexicon ++ map transfer (transfers alternating) ++
@@ -82,6 +83,13 @@ private
 
   connectors : List Connector
   connectors = map coordinate coordinators ++ map subordinate subordinators
+
+  polar-markers : List PolarMarker
+  polar-markers = whether ∷ ifQ ∷ []
+
+  wh-phrases : List WhPhrase
+  wh-phrases = who ∷ what ∷ concatMap (λ n → concatMap (λ m → map (which n m) (nouns count))
+    (plain ∷ map modified adjectives)) (singular ∷ plural ∷ [])
 
   inflections : List Inflection
   inflections = concatMap (λ t →
@@ -248,12 +256,24 @@ module Search (Result : Set) where
     control entries input = choose entries (complement-form t a f) input
       (λ c rest → to-vp read binder referential rest (λ b v → next (control-s-with c b v)))
 
+    -- Keep the wh dependency local. A yes/no complement must already
+    -- have all its arguments when the outer VP is built.
+    indirect : ComplementPredicate finite-question → Next
+    indirect c input =
+      choose polar-markers marker-form input (λ m rest →
+        finite-clause read declarative [] (np-form nominative) rest
+          (λ y i → closed-only (λ v → next (polar-clause c m y i v)))) ++
+      choose wh-phrases wh-form input (λ w rest →
+        dependency read declarative (wh-concord w) rest
+          (λ i d → next (wh-clause c w i d)))
+
     complements : Next
     complements input =
       choose that-verbs (complement-form t a f) input
         (λ c rest → consume ("that" ∷ []) rest λ tail →
           finite-clause read declarative [] (np-form nominative) tail
             (λ y i v → next (that-clause c y i v))) ++
+      choose question-verbs (complement-form t a f) input indirect ++
       choose gerund-verbs (complement-form t a f) input
         (λ c rest → concatMap (λ b → nonfinite read binder (gerundive b) referential rest
           (λ v → next (gerund-clause c b v))) (simple-ing ∷ perfect-ing ∷ [])) ++
@@ -275,12 +295,16 @@ module Search (Result : Set) where
             next (transitive v y) tail ++ recipient-phrase v y tail)) ++
       choose prep-verbs (prep-form t a f) input (λ v rest →
         next (prep-gap v) rest ++ object read rest (λ y → next (with-prep v y))) ++
-      choose object-predicators (predicator-form t a f) input
+      choose (object-predicators adjective-C) (predicator-form t a f) input
         (λ v rest → object read rest (λ y tail → choose adjectives adjective-form tail
           (λ c → next (object-predicate v y c)))) ++
+      choose (object-predicators noun-C) (predicator-form t a f) input
+        (λ v rest → object read rest (λ y tail → object read tail
+          (λ z → next (object-nominal v y z)))) ++
       complements input
     predicate linking input =
       choose adjectives adjective-form input (λ c → next (copular c)) ++
+      object read input (λ y → next (copular-np y)) ++
       concatMap (λ c → choose adjectives (comparison-form c) input
         (λ adj rest → object read rest (λ y → next (compare-to c adj y)))) comparisons ++
       choose fixed-complements (unary-form t a f) input (λ v → next (unary v)) ++
@@ -380,10 +404,6 @@ private
           finite-clause read declarative [] (np-form nominative) main-words λ x i →
             closed-only λ v → finish (linked x v (subordinate c) y j w) (fronted i)
 
-  wh-phrases : List WhPhrase
-  wh-phrases = who ∷ concatMap (λ n → concatMap (λ m → map (which n m) (nouns count))
-    (plain ∷ map modified adjectives)) (singular ∷ plural ∷ [])
-
   wh-candidates : Grammar → List String → List Analysis
   wh-candidates read input = choose wh-phrases (λ w → capitalize (wh-form w)) input λ w rest →
     dependency read interrogative (wh-concord w) rest λ where
@@ -422,33 +442,38 @@ private
     (map (prep-form t a f) prep-verbs ++
      map (raiser-form t a f) (raising-verbs ++ raising-adjectives) ++
      map (complement-form t a f) that-verbs ++ map (complement-form t a f) gerund-verbs ++
+     map (complement-form t a f) question-verbs ++
      map (complement-form t a f) (control-verbs ++ control-adjectives) ++
      map (object-raiser-form t a f) object-raisers ++
      map (object-controller-form t a f) object-controllers ++
      map (unary-form t a f) (intransitives ++ fixed-complements) ++
-     map (binary-form t a f) binaries ++ map (predicator-form t a f) object-predicators)
+     map (binary-form t a f) binaries ++
+     map (predicator-form t a f) (object-predicators adjective-C) ++
+     map (predicator-form t a f) (object-predicators noun-C))
 
   finite-forms : Tense → List String
   finite-forms t = map (modal-form t) modals ++ concatMap
     (λ a → aux-form t a support ∷ verb-forms t a finite)
     (agr first singular ∷ agr third singular ∷ agr third plural ∷ [])
 
-  vocabulary : List String
-  vocabulary = map lower (concatMap tokens
-    ("who" ∷ "which" ∷ "to" ∷ "by" ∷ "not" ∷ "cannot" ∷ "that" ∷ "too" ∷ "there" ∷ "admitted" ∷ "in this class" ∷
-      "with" ∷ (map adverb-form adverbs ++ map connector-form connectors ++
+  -- Keep multi-word entries grouped. Flattening all inflected phrases
+  -- makes a failed membership check exhaust the JS backend's stack.
+  vocabulary : List (List String)
+  vocabulary = map (λ phrase → map lower (tokens phrase))
+    ("who" ∷ "what" ∷ "which" ∷ "to" ∷ "by" ∷ "not" ∷ "cannot" ∷ "that" ∷ "too" ∷ "there" ∷ "admitted" ∷ "in this class" ∷
+      "with" ∷ (map marker-form polar-markers ++ map adverb-form adverbs ++ map connector-form connectors ++
        concatMap (λ c → map (comparison-form c) adjectives) comparisons ++
        map tough-form tough-adjectives ++ map gradable-form gradables ++
        map (np-form nominative) nominals ++ map (np-form accusative) atomic-nominals ++
        map (λ x → self-form (subject-concord x)) atomic-nominals ++
        finite-forms present ++ finite-forms past ++
-       concatMap (verb-forms present (agr third singular)) (bare ∷ ing ∷ participle ∷ []))))
+       concatMap (verb-forms present (agr third singular)) (bare ∷ ing ∷ participle ∷ [])))
 
-  member : String → List String → Bool
-  member w [] = false
-  member w (x ∷ xs) with primStringEquality w x
+  matches : ∀ {A : Set} → (A → Bool) → List A → Bool
+  matches p [] = false
+  matches p (x ∷ xs) with p x
   ... | true = true
-  ... | false = member w xs
+  ... | false = matches p xs
 
   diagnose : List String → ParseResult
   diagnose [] = analyses []
@@ -456,7 +481,7 @@ private
   diagnose ("." ∷ ws) = diagnose ws
   diagnose ("," ∷ ws) = diagnose ws
   diagnose ("" ∷ ws) = diagnose ws
-  diagnose (w ∷ ws) with member (lower w) vocabulary
+  diagnose (w ∷ ws) with matches (matches (primStringEquality (lower w))) vocabulary
   ... | true = diagnose ws
   ... | false = unknown-word w
 

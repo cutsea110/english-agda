@@ -27,9 +27,10 @@ these-books the-problem : NP referential
 these-books = common theseD plain bookN
 the-problem = common theD plain problemN
 
-leave arrive sleep be-careful be-his-favorite-color : VP referential closed
+leave arrive come sleep be-careful be-his-favorite-color : VP referential closed
 leave = unary leaveV
 arrive = unary arriveV
+come = unary comeV
 sleep = unary sleepV
 be-careful = copular carefulA
 be-his-favorite-color = unary favoriteColorV
@@ -77,6 +78,10 @@ try-to = control-s tryV
 -- Reuse an inflected clause without its root mood or punctuation.
 embed-that : ∀ {s} → ComplementPredicate finite-that → Clause s → VP referential closed
 embed-that {simple y v} c (clause i) = that-clause c y i v
+
+embed-polar : ∀ {s} → ComplementPredicate finite-question → PolarMarker →
+              Clause s → VP referential closed
+embed-polar {simple y v} c m (clause i) = polar-clause c m y i v
 
 _does_ : ∀ {k} → NP k → VP k closed → Sentence
 _does_ = simple

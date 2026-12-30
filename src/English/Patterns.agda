@@ -1,0 +1,51 @@
+{-# OPTIONS --safe #-}
+module English.Patterns where
+
+open import English.Syntax
+open import English.Parse using (Analysis; analysis)
+
+-- A teaching view of a clause after parsing. Source categories survive
+-- in the tree, even when two clauses share the same five-pattern label.
+data ObjectForm : Set where
+  noun-O that-O question-O gerund-O : ObjectForm
+
+data Pattern : Set where
+  SV SVOO : Pattern
+  SVC SVOC : ComplementCategory → Pattern
+  SVO : ObjectForm → Pattern
+  other : Pattern
+
+-- Classify the valence of the local head. A wh object still occupies
+-- the O position, and adjuncts do not change a clause's pattern.
+pattern-of : ∀ {k g} → VP k g → Pattern
+pattern-of (unary favoriteColorV) = SVC noun-C
+pattern-of (unary _) = SV
+pattern-of rain = SV
+pattern-of (copular _) = SVC adjective-C
+pattern-of (copular-np _) = SVC noun-C
+pattern-of (compare-to _ _ _) = SVC adjective-C
+pattern-of (be-tough _ _ _) = SVC adjective-C
+pattern-of (be-degree _ _) = SVC adjective-C
+pattern-of (transitive _ _) = SVO noun-O
+pattern-of (object-gap _) = SVO noun-O
+pattern-of (reflexive _) = SVO noun-O
+pattern-of (that-clause _ _ _ _) = SVO that-O
+pattern-of (polar-clause _ _ _ _ _) = SVO question-O
+pattern-of (wh-clause _ _ _ _) = SVO question-O
+pattern-of (gerund-clause _ _ _) = SVO gerund-O
+pattern-of (double-object _ _ _) = SVOO
+pattern-of (to-dative _ _ _) = SVO noun-O
+pattern-of (object-predicate _ _ _) = SVOC adjective-C
+pattern-of (object-nominal _ _ _) = SVOC noun-C
+pattern-of (manner v _) = pattern-of v
+pattern-of (with-instrument v _) = pattern-of v
+pattern-of (in-class v) = pattern-of v
+pattern-of _ = other
+
+-- A linked sentence has two local patterns. Select the main/first
+-- clause here, irrespective of whether a subordinate clause is fronted.
+main-pattern : Analysis → Pattern
+main-pattern (analysis (simple _ v) _) = pattern-of v
+main-pattern (analysis (wh _ (subject-site v)) _) = pattern-of v
+main-pattern (analysis (wh _ (object-site _ _ v)) _) = pattern-of v
+main-pattern (analysis (linked _ v _ _ _ _) _) = pattern-of v

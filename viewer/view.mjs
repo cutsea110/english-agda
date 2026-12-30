@@ -1,0 +1,280 @@
+// A display adapter for the 2.9.0 JS representation of English.Parse.
+import P from "../_build/tree-demo/jAgda.English.Parse.mjs";
+import M from "../_build/tree-demo/jAgda.English.Morphology.mjs";
+import L from "../_build/tree-demo/jAgda.English.Linearize.mjs";
+import Patterns from "../_build/tree-demo/jAgda.English.Patterns.mjs";
+
+const mainPattern = (analysis) => Patterns["main-pattern"](analysis)[0];
+const F = Object.values(M).find((x) => x["binary-form"]);
+const tag = (x) => x?.[0],
+  node = (name, word = "", children = [], kind = "") => ({
+    name,
+    word,
+    children: children.filter(Boolean),
+    kind,
+  });
+const sub = ["nominative"],
+  obj = ["accusative"],
+  decl = ["declarative"],
+  question = ["interrogative"];
+const npText = (x, c = obj) => L["np-form"](null)(c)(x);
+const head = (v) => L.head(null)(null)(v);
+const conc = (x) => M["subject-concord"](null)(x);
+const cap = (s, isInitial) => (isInitial ? L.capitalize(s) : s);
+const inflName = (i) =>
+  [
+    tag(i[1]) === "past" ? "過去" : "現在",
+    tag(i[2]) === "negative" ? "否定" : "",
+    { progressive: "進行", perfect: "完了", "perfect-progressive": "完了進行" }[tag(i[4])],
+  ]
+    .filter(Boolean)
+    .join("・");
+function np(label, x, c = obj, first = false) {
+  const name = cap(M["np-head"](null)(c)(x), first),
+    parts = [];
+  if (["common", "relative", "with-noun"].includes(tag(x))) {
+    const words = name.split(" "),
+      d = tag(x[3]);
+    label += "・名詞句";
+    if (!["bareMass", "barePlural"].includes(d)) {
+      const article = ["aD", "theD", "thePluralD"].includes(d);
+      parts.push(node(article ? "冠詞" : "限定詞", words.shift()));
+    }
+    if (tag(x[4]) === "modified") parts.push(node("形容詞", words.shift()));
+    parts.push(
+      node(
+        tag(x[1]) === "mass" ? "不可算名詞" : tag(x[2]) === "plural" ? "名詞・複数" : "名詞・単数",
+        words.join(" "),
+      ),
+    );
+  }
+  if (tag(x) === "relative") parts.push(dependency("関係節", "that", x[6], x[7], false, name, conc(x)));
+  if (tag(x) === "with-noun") parts.push(node("名詞を修飾", "with", [np("前置詞の目的語", x[6])], "phrase"));
+  if (tag(x) === "pro") {
+    const demonstrative = ["thisP", "thatP", "theseP", "thoseP"].includes(tag(x[1]));
+    label += demonstrative ? "・指示代名詞" : "・人称代名詞";
+    if (demonstrative || /^you/i.test(name)) label += tag(conc(x)[1][2]) === "plural" ? "・複数" : "・単数";
+  }
+  if (["there", "it"].includes(tag(x))) label += "（形式主語）";
+  return node(label, name, parts, "noun");
+}
+function finite(subject, v, i, invert, first, fill = "", subjectNode = true, binder = null) {
+  const b = binder || conc(subject);
+  const [, front, after, f] = L["body-layout"](invert ? question : decl)(i)(head(v))(b[1]);
+  const children = [];
+  if (front.length) children.push(node("前置した定形動詞", cap(front.join(" "), first), [], "verb"));
+  if (subjectNode) children.push(np("主語 S", subject, sub, first && !front.length));
+  const group = [];
+  if (after.length)
+    group.push(
+      node(
+        tag(head(v)) === "linking" && !front.length ? "動詞 V・be" : "助動詞・否定",
+        after.join(" "),
+        [],
+        "verb",
+      ),
+    );
+  group.push(...predicate(v, b, i[1], f, fill, subject ? npText(subject, sub) : fill));
+  children.push(node("動詞句 VP", "", group, "phrase"));
+  return children;
+}
+function clauseLabel(title, v) {
+  const pattern = tag(Patterns["pattern-of"](null)(null)(v));
+  return pattern === "other" ? title : title + "・" + pattern;
+}
+function dependency(title, w, i, d, direct = false, relative = "", binder = null) {
+  const isSub = tag(d) === "subject-site",
+    label = isSub ? "主語" : tag(d[2]) === "prep-object" ? "前置詞の目的語" : "目的語";
+  const word = relative ? "that" : M["wh-form"](w),
+    fill = relative || word;
+  const intro = relative
+    ? node("関係詞", word, [], "gap")
+    : node("疑問句・" + label, cap(word, direct), [], "gap");
+  const body = isSub
+    ? finite(null, d[1], i, false, false, fill, false, binder || M["wh-concord"](w))
+    : finite(d[4], d[5], i, direct, false, fill);
+  return node(clauseLabel(title, d.at(-1)), inflName(i), [intro, ...body], "clause");
+}
+function predicate(v, b, t, f, fill, subject) {
+  const k = tag(v),
+    end = v.at(-1);
+  const word = (fn, x, implicit = false) => {
+    let g = F[fn + "-form"](t)(b[1])(f);
+    return (implicit ? g(null) : g)(x);
+  };
+  const verb = (s) => node("動詞 V", s, [], "verb");
+  const comp = (x) => verb(word("complement", x, true));
+  const gap = (label) => node(label + " の空所", "← " + (fill || "省略"), [], "gap");
+  const child = (vp) => predicate(vp, b, t, f, fill, subject);
+  function nonfinite(label, aspect, vp, who = b, ref = subject, gerund = false, gapWord = fill) {
+    const nf = [gerund ? "gerundive" : "infinitive", aspect],
+      [, aux, form] = L["nonfinite-group"](nf)(head(vp));
+    return node(
+      label,
+      gerund ? "" : "to",
+      [
+        node("意味上の主語", ref, [], "implicit"),
+        aux.length && node("助動詞・be", aux.join(" "), [], "verb"),
+        ...predicate(vp, who, ["present"], form, gapWord, ref),
+      ],
+      "clause",
+    );
+  }
+  switch (k) {
+    case "unary":
+      return tag(v[1]) === "favoriteColorV"
+        ? [node("主格補語 C", word("unary", v[1]))]
+        : [verb(word("unary", v[1]))];
+    case "transitive":
+      return [verb(word("binary", v[1])), np("目的語 O", v[2])];
+    case "reflexive":
+      return [verb(word("binary", v[1])), node("再帰目的語 O", b[2] + " ← " + subject, [], "gap")];
+    case "object-gap":
+      return [verb(word("binary", v[1])), gap("目的語 O")];
+    case "copular":
+      return [node("主格補語 C・形容詞", M["adjective-form"](v[1]))];
+    case "copular-np":
+      return [np("主格補語 C", v[1])];
+    case "compare-to":
+      return [node("比較表現", M["comparison-form"](v[1])(v[2]), [np("比較対象", v[3])])];
+    case "passive":
+    case "passive-by":
+      return [
+        node("受動・過去分詞", word("binary", v[1]), [], "verb"),
+        v[2] && node("動作主", "by", [np("前置詞の目的語", v[2])]),
+      ].filter(Boolean);
+    case "object-predicate":
+    case "object-nominal":
+      return [
+        verb(word("predicator", v[1], true)),
+        np("目的語 O", v[2]),
+        k === "object-nominal"
+          ? np("目的格補語 C", v[3])
+          : node("目的格補語 C・形容詞", M["adjective-form"](v[3])),
+      ];
+    case "double-object":
+      return [verb(word("transfer", v[1], true)), np("間接目的語 O₁", v[2]), np("直接目的語 O₂", v[3])];
+    case "to-dative":
+      return [
+        verb(word("transfer", v[2], true)),
+        np("直接目的語", v[3]),
+        node("受け手", "to", [np("前置詞の目的語", v[4])]),
+      ];
+    case "with-prep":
+    case "prep-gap":
+      return [verb(word("prep", v[1])), v[2] ? np("前置詞の目的語", v[2]) : gap("前置詞の目的語")];
+    case "admitted-to":
+    case "admitted-to-gap":
+      return [verb("admitted to"), v[1] ? np("前置詞の目的語", v[1]) : gap("前置詞の目的語")];
+    case "wh-clause":
+      return [comp(v[1]), dependency("目的語 O・間接疑問文", v[2], v[3], v[4])];
+    case "polar-clause":
+    case "that-clause": {
+      const polar = k === "polar-clause",
+        i = v[5];
+      return [
+        comp(v[polar ? 2 : 3]),
+        node(
+          clauseLabel(polar ? "目的語 O・間接疑問文" : "目的語 O・平叙の補文", v[6]),
+          inflName(i),
+          [
+            node("接続詞", polar ? M["marker-form"](v[3]) : "that"),
+            ...finite(v[4], v[6], i, false, false, polar ? "" : fill),
+          ],
+          "clause",
+        ),
+      ];
+    }
+    case "gerund-clause":
+      return [comp(v[2]), nonfinite("目的語 O・動名詞節", v[3], end, b, subject, true)];
+    case "raise-s-with":
+      return [verb(word("raiser", v[3])), nonfinite("主語繰り上げ", v[4], end)];
+    case "control-s-with":
+      return [comp(v[2]), nonfinite("主語コントロール", v[3], end)];
+    case "raise-o-with":
+    case "control-o-with": {
+      const raised = k === "raise-o-with",
+        x = v.at(-3);
+      return [
+        verb(word(raised ? "object-raiser" : "object-controller", v.at(-4))),
+        np(raised ? "繰り上げ目的語" : "目的語 O", x),
+        nonfinite(raised ? "目的語繰り上げ" : "目的語コントロール", v.at(-2), end, conc(x), npText(x)),
+      ];
+    }
+    case "be-tough":
+    case "be-degree": {
+      const tough = k === "be-tough",
+        open = tag(v[1]) !== "closed";
+      return [
+        node(
+          tough ? "主格補語 C・Tough 構文" : "主格補語 C・程度構文",
+          tough ? M["tough-form"](v[2]) : "too " + M["gradable-form"](v[2]),
+          [
+            nonfinite(
+              "不定詞節",
+              ["simple-aspect"],
+              end,
+              open ? M.generic : b,
+              open ? "一般の人" : subject,
+              false,
+              subject,
+            ),
+          ],
+        ),
+      ];
+    }
+    case "manner":
+      return [...child(v[3]), node("様態副詞", M["adverb-form"](v[4]))];
+    case "in-class":
+      return [...child(v[3]), node("場所", "in this class")];
+    case "with-instrument":
+      return [...child(v[3]), node("動詞句を修飾・道具", "with", [np("前置詞の目的語", v[4])], "phrase")];
+    case "rain":
+      return [verb(F["rain-form"](t)(b[1])(f))];
+    case "be-a-problem":
+      return [node("存在するもの", "a problem")];
+    default:
+      throw Error(k);
+  }
+}
+function view([_, tree, form]) {
+  const k = tag(tree);
+  if (k === "wh") return dependency("直接疑問文", tree[1], form.at(-1), tree[2], true);
+  if (k === "simple") {
+    const i = form[3].at(-1),
+      q = tag(form[2]) === "interrogative";
+    return node(
+      clauseLabel(q ? "疑問文" : "平叙文", tree[3]),
+      inflName(i),
+      finite(tree[2], tree[3], i, q, true),
+      "clause",
+    );
+  }
+  const [, , , x, v, c, y, j, w] = tree,
+    shared = tag(form) === "share-subject",
+    elided = tag(form) === "elide-vp";
+  const front = tag(form) === "fronted",
+    coord = tag(c) === "coordinate",
+    i = shared || elided ? j : form.at(-1);
+  const a = node(
+    clauseLabel(coord ? "第1節" : "主節", v),
+    inflName(i),
+    finite(x, v, i, false, !front),
+    "clause",
+  );
+  const link = node("接続詞", cap(M["connector-form"](c), front));
+  const other = finite(y, w, j, false, false);
+  if (shared) other[0] = node("共有する主語", npText(y, sub), [], "implicit");
+  if (elided)
+    other.splice(
+      1,
+      1,
+      node("VP 省略", L["ellipsis-text"](null)(conc(y)[1])(j)(v), [
+        node("復元した動詞句", "", other[1].children, "implicit"),
+      ]),
+    );
+  const z = node(clauseLabel(coord ? "第2節" : "従属節", w), inflName(j), other, "clause");
+  return node(coord ? "等位接続" : "複文", "", front ? [link, z, a] : [a, link, z], "clause");
+}
+
+export default { P, L, view, mainPattern };

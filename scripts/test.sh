@@ -2,7 +2,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 agda --version
-check=(agda --no-libraries --safe -i src -i test)
+# Use the same module roots as agda-mode, including test/negative.
+check=(agda --no-default-libraries --safe)
 "${check[@]}" test/Positive.agda
 
 # Match the message immediately after the fixture's source location.
@@ -19,7 +20,7 @@ matches_diagnostic() {
 reject() {
   local name=$1 source="test/negative/$1.agda" output status
   # Suppress progress lines so the first line identifies the failing file.
-  if output=$("${check[@]}" -v0 -i test/negative "$source" 2>&1); then
+  if output=$("${check[@]}" -v0 "$source" 2>&1); then
     echo "Unexpectedly accepted: $source" >&2
     exit 1
   else
@@ -43,17 +44,20 @@ for source in test/negative/*.agda; do
   case "$name" in
     ToughPassive|ToughIntransitive|ToughSaturated)
       reject "$name" InstanceNoCandidate 'No instance of type NonSubject closed was found in scope.' ;;
-    SubjectControlExpletive|RaisingMismatch|InstrumentExpletive)
+    SubjectControlExpletive|RaisingMismatch|InstrumentExpletive|NominalExpletive)
       reject_unequal "$name" weather referential SubjectKind ;;
+    KeepNominal) reject_unequal "$name" adjective-C noun-C ComplementCategory ;;
     ObjectControlExpletive) reject_unequal "$name" existential referential SubjectKind ;;
     ObjectRaisingMismatch) reject_unequal "$name" weather existential SubjectKind ;;
-    UnfilledGap|RelativeEscape|UnfilledAdjunct) reject_unequal "$name" direct-object closed Gap ;;
-    RaisedToughSaturated|WhResumptive) reject_unequal "$name" closed direct-object Gap ;;
+    UnfilledGap|RelativeEscape|UnfilledAdjunct|UnfilledPolar) reject_unequal "$name" direct-object closed Gap ;;
+    RaisedToughSaturated|WhResumptive|QuestionEscape) reject_unequal "$name" closed direct-object Gap ;;
     WhWrongGap) reject_unequal "$name" prep-object direct-object Gap ;;
     FrontedCoordinate) reject_unequal "$name" 'subordinate ifC' 'coordinate andC' Connector ;;
     EllipsisMismatch) reject_unequal "$name" sleepV leaveV Unary ;;
     EnjoyInfinitive) reject_unequal "$name" gerund to-infinitive ComplementForm ;;
     EnjoyThat) reject_unequal "$name" gerund finite-that ComplementForm ;;
+    ThinkQuestion) reject_unequal "$name" finite-that finite-question ComplementForm ;;
+    WonderThat) reject_unequal "$name" finite-question finite-that ComplementForm ;;
     ExplainDoubleObject) reject_unequal "$name" to-only alternating DativeFrame ;;
     IndefiniteMass) reject_unequal "$name" mass count Countability ;;
     EveryPlural) reject_unequal "$name" singular plural Number ;;

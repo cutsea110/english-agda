@@ -37,8 +37,9 @@ instance
 -- A tiny domain, not an exhaustive ontology. personE models the
 -- generic human participant used in the examples.
 data Entity : Set where
-  johnE maryE benE dentistE patE personE manE studentE : Entity
-  problemE bookE computerE hospitalE chairE riverE redE appleE telescopeE : Entity
+  johnE maryE benE dentistE patE personE manE studentE teacherE : Entity
+  penE : Entity
+  problemE bookE computerE hospitalE chairE riverE redE appleE telescopeE thingE : Entity
   deerE throneE castleE waterE : Entity
 
 data Person : Set where
@@ -94,13 +95,14 @@ data Case : Set where
 -- A pronoun lexeme has no case or fixed referent in the tree.
 data Pronoun : Set where
   iP youSgP heP sheP itP weP youPlP theyP : Pronoun
+  thisP thatP theseP thoseP : Pronoun
 
 data Role : Set where
   agent patient theme experiencer stimulus recipient goal location content : Role
   tool possessor : Role
 
 data Restriction : Set where
-  any human animate sentient physical edible : Restriction
+  any human animate inanimate sentient physical edible : Restriction
 
 record Argument : Set where
   constructor arg
@@ -132,6 +134,9 @@ properties patE = human-profile
 properties personE = human-profile
 properties manE = human-profile
 properties studentE = human-profile
+properties teacherE = human-profile
+properties penE = object-profile
+properties thingE = object-profile
 properties telescopeE = object-profile
 properties deerE = profile false true true true false
 properties appleE = profile false false false true true
@@ -150,6 +155,9 @@ satisfies : Entity → Restriction → Bool
 satisfies x any = true
 satisfies x human = Profile.isHuman (properties x)
 satisfies x animate = Profile.isAnimate (properties x)
+satisfies x inanimate with Profile.isAnimate (properties x)
+... | true = false
+... | false = true
 satisfies x sentient = Profile.isSentient (properties x)
 satisfies x physical = Profile.isPhysical (properties x)
 satisfies x edible = Profile.isEdible (properties x)

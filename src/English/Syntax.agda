@@ -10,11 +10,20 @@ data Dependency : Set
 NP : SubjectKind → Set
 NP = NounPhrase Dependency
 
+data WhPhrase : Set where
+  who what : WhPhrase
+  which : Number → Modifier → Noun count → WhPhrase
+
+-- Complement "if" and conditional "if" have different distributions.
+data PolarMarker : Set where
+  whether ifQ : PolarMarker
+
 -- A VP has an unsatisfied subject of kind k and at most one residual
 -- non-subject complement. The indices are a small HPSG-inspired VAL model.
 data VP : SubjectKind → Gap → Set where
   unary       : Unary → VP referential closed
   copular     : Adjective → VP referential closed
+  copular-np  : NP referential → VP referential closed
   compare-to  : Comparison → Adjective → NP referential → VP referential closed
   rain        : VP weather closed
   be-a-problem : VP existential closed
@@ -23,7 +32,8 @@ data VP : SubjectKind → Gap → Set where
   reflexive   : Binary → VP referential closed
   double-object : Transfer alternating → NP referential → NP referential → VP referential closed
   to-dative : ∀ {f} → Transfer f → NP referential → NP referential → VP referential closed
-  object-predicate : ObjectPredicator → NP referential → Adjective → VP referential closed
+  object-predicate : ObjectPredicator adjective-C → NP referential → Adjective → VP referential closed
+  object-nominal : ObjectPredicator noun-C → NP referential → NP referential → VP referential closed
   object-gap  : Binary → VP referential direct-object
   passive     : Binary → VP referential closed
   passive-by  : Binary → NP referential → VP referential closed
@@ -37,6 +47,12 @@ data VP : SubjectKind → Gap → Set where
   -- A relative inside an NP has already bound its own dependency.
   that-clause : ∀ {k g} → ComplementPredicate finite-that → NP k → Inflection →
                 VP k g → VP referential g
+  -- A polar question must be complete. An embedded wh question binds
+  -- its own dependency. Neither passes a gap to the matrix predicate.
+  polar-clause : ∀ {k} → ComplementPredicate finite-question → PolarMarker →
+                 NP k → Inflection → VP k closed → VP referential closed
+  wh-clause : ComplementPredicate finite-question → WhPhrase → Inflection →
+              Dependency → VP referential closed
   gerund-clause : ∀ {g} → ComplementPredicate gerund → GerundAspect →
                   VP referential g → VP referential g
 
@@ -57,10 +73,6 @@ data VP : SubjectKind → Gap → Set where
 data Dependency where
   subject-site : VP referential closed → Dependency
   object-site : ∀ {k g} → NonSubject g → NP k → VP k g → Dependency
-
-data WhPhrase : Set where
-  who : WhPhrase
-  which : Number → Modifier → Noun count → WhPhrase
 
 -- Short forms for simple infinitives.
 raise-s : ∀ {k g} → SubjectRaiser → VP k g → VP k g

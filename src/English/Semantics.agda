@@ -18,15 +18,19 @@ data Proposition : Set where
   connection : Connector → Proposition → Inflection → Proposition → Proposition
   one : Unary → Entity → Proposition
   property : Adjective → Entity → Proposition
+  nominal-property : ∀ {c n} → Entity → Determiner c n → Modifier → Noun c → Proposition
+  identified-as : Entity → Entity → Proposition
   two : Binary → Entity → Entity → Proposition
   -- Order is agent, recipient, theme in either dative construction.
   three : ∀ {f} → Transfer f → Entity → Entity → Entity → Proposition
-  object-property : ObjectPredicator → Entity → Entity → Adjective → Proposition
+  object-property : ObjectPredicator adjective-C → Entity → Entity → Adjective → Proposition
+  object-description : ObjectPredicator noun-C → Entity → Entity → Proposition → Proposition
   pp : PrepVerb → Entity → Entity → Proposition
   admission : Entity → Entity → Proposition
   raining existing-problem : Proposition
   classroom : Proposition → Proposition
   reported : ComplementPredicate finite-that → Entity → Inflection → Proposition → Proposition
+  inquiry : ComplementPredicate finite-question → Entity → Inflection → Proposition → Proposition
   activity : ComplementPredicate gerund → Entity → GerundAspect → Proposition → Proposition
   aspectual : Aspect → Proposition → Proposition
   sr : SubjectRaiser → Proposition → Proposition
@@ -58,16 +62,22 @@ Appropriate (comparison _ a x y) = Meets x (adjectiveFrame a) × Meets y (adject
 Appropriate (connection _ p _ q) = Appropriate p × Appropriate q
 Appropriate (one v x) = Meets x (unaryFrame v)
 Appropriate (property a x) = Meets x (adjectiveFrame a)
+Appropriate (nominal-property x _ plain n) = Meets x (nounFrame n)
+Appropriate (nominal-property x _ (modified a) n) = Meets x (nounFrame n) × Meets x (adjectiveFrame a)
+Appropriate (identified-as _ _) = ⊤
 Appropriate (two v x y) = Meets x (fst (binaryFrame v)) × Meets y (snd (binaryFrame v))
 Appropriate (three v x y z) = Appropriate (two (transfer v) x z) × Meets y (recipientFrame v)
 Appropriate (object-property v x y a) =
   Meets x (fst (objectPredicateFrame v)) × Meets y (snd (objectPredicateFrame v)) ×
   Appropriate (property a y)
+Appropriate (object-description v x y p) =
+  Meets x (fst (objectPredicateFrame v)) × Meets y (snd (objectPredicateFrame v)) × Appropriate p
 Appropriate (pp v x y) = Meets x (fst (prepFrame v)) × Meets y (snd (prepFrame v))
 Appropriate (admission x y) = Meets x (arg patient animate) × Meets y (arg goal physical)
 Appropriate raining = ⊤
 Appropriate (classroom p) = Appropriate p
 Appropriate (reported c x i p) = Meets x (complementFrame c) × Appropriate p
+Appropriate (inquiry c x i p) = Meets x (complementFrame c) × Appropriate p
 Appropriate (activity c x a p) = Meets x (complementFrame c) × Appropriate p
 Appropriate (aspectual a p) = Appropriate p
 Appropriate existing-problem = ⊤
@@ -92,8 +102,11 @@ noun-entity chairN = chairE
 noun-entity hospitalN = hospitalE
 noun-entity dentistN = dentistE
 noun-entity personN = personE
+noun-entity thingN = thingE
 noun-entity manN = manE
 noun-entity studentN = studentE
+noun-entity teacherN = teacherE
+noun-entity penN = penE
 noun-entity telescopeN = telescopeE
 noun-entity riverN = riverE
 noun-entity deerN = deerE
@@ -123,6 +136,7 @@ add-modifiers (possessing x y) p = add-modifiers y (possession x (referent y) p)
 
 representative : WhPhrase → Entity
 representative who = personE
+representative what = thingE
 representative (which _ _ n) = noun-entity n
 
 -- The filler follows the gap independently of the local subject.
@@ -161,6 +175,19 @@ module _ (ρ : Context) where
   body x (object-site e y v) = read-vp (denote y) v (supply e x)
 
   private
+    -- A predicate nominal describes its bearer. A modifying clause or
+    -- with-phrase therefore applies to that same participant.
+    describe : Entity → NP referential → Proposition
+    describe x (common d m n) = nominal-property x d m n
+    describe x (with-noun d m n y) =
+      add-modifiers (possessing x (denote y)) (nominal-property x d m n)
+    describe x (relative d m n i dep) =
+      restricted x i (body (ordinary x) dep) (nominal-property x d m n)
+    describe x y = identified-as x (referent (denote y))
+
+    wh-meaning : WhPhrase → Dependency → Proposition
+    wh-meaning w d = queried w (body (ordinary (representative w)) d)
+
     binary : Binary → NPMeaning referential → NPMeaning referential → Proposition
     binary v x y = add-modifiers x (add-modifiers y (two v (referent x) (referent y)))
 
@@ -178,6 +205,7 @@ module _ (ρ : Context) where
 
   read-vp x (unary v) _ = add-modifiers x (one v (referent x))
   read-vp x (copular a) _ = add-modifiers x (property a (referent x))
+  read-vp x (copular-np y) _ = add-modifiers x (describe (referent x) y)
   read-vp x (compare-to c a y) _ =
     add-modifiers x (add-modifiers (denote y) (comparison c a (referent x) (referent (denote y))))
   read-vp weather-it rain _ = raining
@@ -188,6 +216,10 @@ module _ (ρ : Context) where
   read-vp x (to-dative v z y) _ = dative v x (denote y) (denote z)
   read-vp x (object-predicate v y a) _ =
     add-modifiers x (add-modifiers (denote y) (object-property v (referent x) (referent (denote y)) a))
+  read-vp x (object-nominal v y z) _ =
+    let target = denote y
+    in add-modifiers x (add-modifiers target (object-description v (referent x) (referent target)
+      (describe (referent target) z)))
   read-vp x (passive v) _ = binary v (ordinary personE) x
   read-vp x (passive-by v y) _ = binary v (denote y) x
   read-vp x (with-prep v y) _ = prepositional v x (denote y)
@@ -197,6 +229,10 @@ module _ (ρ : Context) where
   read-vp x admitted-to-gap y = admitted x y
   read-vp x (that-clause c y i v) z =
     add-modifiers x (reported c (referent x) i (read-vp (denote y) v z))
+  read-vp x (polar-clause c _ y i v) _ =
+    add-modifiers x (inquiry c (referent x) i (read-vp (denote y) v tt))
+  read-vp x (wh-clause c w i d) _ =
+    add-modifiers x (inquiry c (referent x) i (wh-meaning w d))
   read-vp x (gerund-clause c a v) z = activity c (referent x) a (read-vp x v z)
   read-vp x (raise-s-with r a v) z = sr r (infinitive-meaning a (read-vp x v z))
   read-vp x (control-s-with c a v) z = sc c (referent x) (infinitive-meaning a (read-vp x v z))
@@ -246,7 +282,7 @@ module _ (ρ : Context) where
 
   meaning : Sentence → Proposition
   meaning (simple x v) = vp-meaning x v
-  meaning (wh w d) = queried w (body (ordinary (representative w)) d)
+  meaning (wh w d) = wh-meaning w d
   meaning (linked x v c y i w) = connection c (vp-meaning x v) i (vp-meaning y w)
 
   interpret : (s : Sentence) → ClauseForm s → ClauseMeaning

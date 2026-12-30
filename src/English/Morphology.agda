@@ -21,6 +21,10 @@ private
   paradigm weP    = forms (agr first  plural)   "we"   "us"   "ourselves"
   paradigm youPlP = forms (agr second plural)   "you"  "you"  "yourselves"
   paradigm theyP  = forms (agr third  plural)   "they" "them" "themselves"
+  paradigm thisP  = forms (agr third singular) "this"  "this"  "itself"
+  paradigm thatP  = forms (agr third singular) "that"  "that"  "itself"
+  paradigm theseP = forms (agr third plural)   "these" "these" "themselves"
+  paradigm thoseP = forms (agr third plural)   "those" "those" "themselves"
 
 -- Local binding and finite agreement travel together. In particular a
 -- singular gender-neutral human noun can select singular "themselves".
@@ -43,6 +47,7 @@ private
   noun-concord singular manN = pronoun-concord heP
   noun-concord singular personN = generic
   noun-concord singular studentN = generic
+  noun-concord singular teacherN = generic
   noun-concord singular dentistN = generic
   noun-concord singular _ = pronoun-concord itP
 
@@ -61,6 +66,7 @@ subject-concord (pro p) = pronoun-concord p
 
 wh-concord : WhPhrase → Concord
 wh-concord who = generic
+wh-concord what = pronoun-concord itP
 wh-concord (which n _ x) = noun-concord n x
 
 agreement : ∀ {k} → NP k → Agreement
@@ -98,6 +104,10 @@ connector-form (subordinate becauseC) = "because"
 connector-form (subordinate whenC) = "when"
 connector-form (subordinate ifC) = "if"
 
+marker-form : PolarMarker → String
+marker-form whether = "whether"
+marker-form ifQ = "if"
+
 private
   stem : ∀ {c} → Noun c → String
   stem bookN = "book"
@@ -108,7 +118,10 @@ private
   stem hospitalN = "hospital"
   stem dentistN = "dentist"
   stem personN = "person"
+  stem thingN = "thing"
   stem studentN = "student"
+  stem teacherN = "teacher"
+  stem penN = "pen"
   stem manN = "man"
   stem telescopeN = "telescope"
   stem riverN = "river"
@@ -135,10 +148,12 @@ private
 
   nominal : ∀ {c n} → Determiner c n → Modifier → Noun c → String
   nominal thisD m x = "this " ++ modifier m ++ stem x
+  nominal thatD m x = "that " ++ modifier m ++ stem x
   nominal theD m x = "the " ++ modifier m ++ stem x
   nominal everyD m x = "every " ++ modifier m ++ stem x
   nominal aD m x = article m x ++ modifier m ++ stem x
   nominal theseD m x = "these " ++ modifier m ++ plural-form x
+  nominal thoseD m x = "those " ++ modifier m ++ plural-form x
   nominal thePluralD m x = "the " ++ modifier m ++ plural-form x
   nominal barePlural m x = modifier m ++ plural-form x
   nominal bareMass m x = modifier m ++ stem x
@@ -162,6 +177,7 @@ wh-agreement w = verb-agr (wh-concord w)
 
 wh-form : WhPhrase → String
 wh-form who = "who"
+wh-form what = "what"
 wh-form (which singular m n) = "which " ++ modifier m ++ stem n
 wh-form (which plural m n) = "which " ++ modifier m ++ plural-form n
 
@@ -197,6 +213,7 @@ module _ (t : Tense) (a : Agreement) (f : VerbForm) where
   unary-form : Unary → String
   unary-form leaveV = word "leave" "leaves" "left" "leaving" "left"
   unary-form arriveV = word "arrive" "arrives" "arrived" "arriving" "arrived"
+  unary-form comeV = word "come" "comes" "came" "coming" "come"
   unary-form sleepV = word "sleep" "sleeps" "slept" "sleeping" "slept"
   unary-form favoriteColorV = "his favorite color"
 
@@ -213,11 +230,13 @@ module _ (t : Tense) (a : Agreement) (f : VerbForm) where
   binary-form thankV = word "thank" "thanks" "thanked" "thanking" "thanked"
   binary-form eatV = word "eat" "eats" "ate" "eating" "eaten"
   binary-form seeV = word "see" "sees" "saw" "seeing" "seen"
+  binary-form persuadeNPV = word "persuade" "persuades" "persuaded" "persuading" "persuaded"
   binary-form (transfer v) = transfer-form v
 
-  predicator-form : ObjectPredicator → String
+  predicator-form : ∀ {c} → ObjectPredicator c → String
   predicator-form makeV = word "make" "makes" "made" "making" "made"
   predicator-form keepV = word "keep" "keeps" "kept" "keeping" "kept"
+  predicator-form callV = word "call" "calls" "called" "calling" "called"
 
   rain-form : String
   rain-form = word "rain" "rains" "rained" "raining" "rained"
@@ -234,6 +253,9 @@ module _ (t : Tense) (a : Agreement) (f : VerbForm) where
   complement-form : ∀ {c} → ComplementPredicate c → String
   complement-form thinkV = word "think" "thinks" "thought" "thinking" "thought"
   complement-form sayV = word "say" "says" "said" "saying" "said"
+  complement-form knowV = word "know" "knows" "knew" "knowing" "known"
+  complement-form know-thatV = complement-form knowV
+  complement-form wonderV = word "wonder" "wonders" "wondered" "wondering" "wondered"
   complement-form tryV = word "try" "tries" "tried" "trying" "tried"
   complement-form try-ingV = complement-form tryV
   complement-form wantV = word "want" "wants" "wanted" "wanting" "wanted"
@@ -246,7 +268,7 @@ module _ (t : Tense) (a : Agreement) (f : VerbForm) where
   object-raiser-form believeV = word "believe" "believes" "believed" "believing" "believed"
 
   object-controller-form : ObjectController → String
-  object-controller-form persuadeV = word "persuade" "persuades" "persuaded" "persuading" "persuaded"
+  object-controller-form persuadeV = binary-form persuadeNPV
   object-controller-form tellV = word "tell" "tells" "told" "telling" "told"
 
 tough-form : ToughAdjective → String

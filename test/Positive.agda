@@ -6,6 +6,7 @@ open import Agda.Builtin.String using (String)
 open import English.DSL
 open import English.Linearize
 open import English.Parse
+open import English.Patterns
 open import English.Scope
 
 -- One tree determines both the word order and the semantic arguments.
@@ -1515,3 +1516,369 @@ module Classroom where
 
   modality-matters : (holds each-can separate ≡ true) × (holds all-can separate ≡ false)
   modality-matters = refl , refl
+
+-- A matrix question inverts only its own finite auxiliary. The same
+-- object dependency also occurs in the direct question book-question.
+knows-which : Sentence
+knows-which = john does (wh-clause knowV which-book past-simple mary-read)
+
+embedded-wh-text : RoundTrip knows-which present-affirmative
+  "John knows which book Mary read."
+embedded-wh-text = refl , refl
+
+matrix-inversion : RoundTrip knows-which (question (clause present-simple))
+  "Does John know which book Mary read?"
+matrix-inversion = refl , refl
+
+no-indirect-inversion : parse "John knows which book did Mary read." ≡ analyses []
+no-indirect-inversion = refl
+
+no-double-inversion : parse "Does John know which book did Mary read?" ≡ analyses []
+no-double-inversion = refl
+
+no-indirect-resumption : parse "John knows which book Mary read it." ≡ analyses []
+no-indirect-resumption = refl
+
+embedded-wh-roles : ∀ ρ → interpret ρ knows-which (question (clause present-simple)) ≡
+  clause-meaning interrogative present-simple
+    (inquiry knowV johnE past-simple (queried which-book (two readV maryE bookE)))
+embedded-wh-roles ρ = refl
+
+-- The lower question retains its content under any selecting predicate.
+same-wh-content : ∀ ρ x c w i d →
+  meaning ρ (x does (wh-clause c w i d)) ≡
+  add-modifiers (denote ρ x) (inquiry c (entity ρ x) i
+    (ClauseMeaning.proposition (interpret ρ (wh w d) (ask i))))
+same-wh-content ρ x c w i d = refl
+
+embedded-wh-literal : ∀ ρ → Literal ρ knows-which
+embedded-wh-literal ρ = refl , (refl , refl)
+
+-- Both interrogative markers introduce a complete yes/no question.
+will-come : Clause (pro heP does come)
+will-come = clause will-present
+
+wonder-coming : PolarMarker → Sentence
+wonder-coming m = pro iP does (embed-polar wonderV m will-come)
+
+whether-text : RoundTrip (wonder-coming whether) present-affirmative
+  "I wonder whether he will come."
+whether-text = refl , refl
+
+if-text : RoundTrip (wonder-coming ifQ) present-affirmative
+  "I wonder if he will come."
+if-text = refl , refl
+
+whether-roles : ∀ ρ → meaning ρ (wonder-coming whether) ≡
+  inquiry wonderV (ρ iP) will-present (one comeV (ρ heP))
+whether-roles ρ = refl
+
+same-polar-content : ∀ ρ c x {k} (y : NP k) i v →
+  meaning ρ (x does (polar-clause c whether y i v)) ≡
+  meaning ρ (x does (polar-clause c ifQ y i v))
+same-polar-content ρ c x y i v = refl
+
+no-inverted-whether : parse "I wonder whether will he come." ≡ analyses []
+no-inverted-whether = refl
+
+no-inverted-if : parse "I wonder if will he come." ≡ analyses []
+no-inverted-if = refl
+
+no-bare-polar : parse "I wonder he will come." ≡ analyses []
+no-bare-polar = refl
+
+no-open-polar : parse "Which book does John wonder whether Mary read?" ≡ analyses []
+no-open-polar = refl
+
+no-second-binding : parse "Which book does John know what Mary read?" ≡ analyses []
+no-second-binding = refl
+
+-- Know has both frames. The registered senses of wonder and think each
+-- select only one of the two types of finite complement.
+know-polar : RoundTrip (john does (polar-clause knowV whether mary past-simple leave))
+  present-affirmative "John knows whether Mary left."
+know-polar = refl , refl
+
+know-declarative : RoundTrip (john does (that-clause know-thatV mary past-simple leave))
+  present-affirmative "John knows that Mary left."
+know-declarative = refl , refl
+
+-- The main question asks for a book. Compare matrix-inversion, where
+-- the main question asks whether John knows the answer.
+which-known-book : Sentence
+which-known-book = wh which-book (object-site direct john (that-clause know-thatV mary past-simple read-gap))
+
+known-book-text : RoundTrip which-known-book (ask present-simple)
+  "Which book does John know that Mary read?"
+known-book-text = refl , refl
+
+known-book-roles : ∀ ρ → meaning ρ which-known-book ≡
+  queried which-book (reported know-thatV johnE past-simple (two readV maryE bookE))
+known-book-roles ρ = refl
+
+no-wonder-that : parse "John wonders that Mary left." ≡ analyses []
+no-wonder-that = refl
+
+no-think-whether : parse "John thinks whether Mary left." ≡ analyses []
+no-think-whether = refl
+
+no-think-wh : parse "John thinks which book Mary read." ≡ analyses []
+no-think-wh = refl
+
+-- An embedded subject supplies its own agreement, including when the
+-- matrix verb has an unrelated tense, polarity or number.
+embedded-who : RoundTrip (mary does (wh-clause knowV who present-simple (subject-site come)))
+  past-affirmative "Mary knew who comes."
+embedded-who = refl , refl
+
+embedded-plural : RoundTrip (john does (wh-clause knowV (which plural plain studentN)
+  present-simple (subject-site come))) present-affirmative
+  "John knows which students come."
+embedded-plural = refl , refl
+
+no-embedded-plural-agreement : parse "John knows which students comes." ≡ analyses []
+no-embedded-plural-agreement = refl
+
+no-indirect-object-case : parse "John knows which book her read." ≡ analyses []
+no-indirect-object-case = refl
+
+-- Unlike "Mary read", "I read" is compatible with both tenses.
+indirect-ambiguity : parse "John knows which book I read." ≡ analyses
+  (analysis (john does (wh-clause knowV which-book present-simple (object-site direct (pro iP) read-gap))) present-affirmative ∷
+   analysis (john does (wh-clause knowV which-book past-simple (object-site direct (pro iP) read-gap))) present-affirmative ∷ [])
+indirect-ambiguity = refl
+
+embedded-prep : RoundTrip (john does (wh-clause wonderV (which singular plain chairN)
+  past-simple mary-sat-on)) present-affirmative "John wonders which chair Mary sat on."
+embedded-prep = refl , refl
+
+direct-what : RoundTrip (wh what mary-read) (ask past-simple) "What did Mary read?"
+direct-what = refl , refl
+
+embedded-what : RoundTrip (john does (wh-clause knowV what embedded-negative mary-read))
+  (question (clause present-simple)) "Does John know what Mary did not read?"
+embedded-what = refl , refl
+
+embedded-what-roles : ∀ ρ → meaning ρ (john does (wh-clause knowV what embedded-negative mary-read)) ≡
+  inquiry knowV johnE embedded-negative (queried what (two readV maryE thingE))
+embedded-what-roles ρ = refl
+
+nested-questions : RoundTrip
+  (john does (polar-clause wonderV whether mary present-simple
+    (wh-clause knowV who past-simple (subject-site leave))))
+  present-affirmative "John wonders whether Mary knows who left."
+nested-questions = refl , refl
+
+indirect-long-distance : RoundTrip (mary does (wh-clause wonderV which-book past-simple reported-reading))
+  present-affirmative "Mary wonders which book John said that Mary read."
+indirect-long-distance = refl , refl
+
+indirect-weather : RoundTrip (john does (polar-clause wonderV whether it will-present rain))
+  present-affirmative "John wonders whether it will rain."
+indirect-weather = refl , refl
+
+-- Selection violations on either side of the clause boundary keep a tree.
+odd-inquirer : Sentence
+odd-inquirer = this-book does (polar-clause wonderV whether mary past-simple leave)
+
+odd-inquirer-text : RoundTrip odd-inquirer present-affirmative "This book wonders whether Mary left."
+odd-inquirer-text = refl , refl
+
+no-inanimate-inquirer : ∀ ρ → Literal ρ odd-inquirer → ⊥
+no-inanimate-inquirer ρ (() , _)
+
+odd-indirect : Sentence
+odd-indirect = john does (wh-clause knowV which-book present-simple (subject-site sleep))
+
+odd-indirect-text : RoundTrip odd-indirect present-affirmative "John knows which book sleeps."
+odd-indirect-text = refl , refl
+
+no-indirect-sleeper : ∀ ρ → Literal ρ odd-indirect → ⊥
+no-indirect-sleeper ρ (_ , ())
+
+indirect-scope-limit : ∀ ρ → scope ρ knows-which present-affirmative ≡ outside-fragment
+indirect-scope-limit ρ = refl
+
+-- A demonstrative can head a whole NP or determine a noun. Only the
+-- subject controls the finite verb. A noun inside C has its own number.
+this-is-a-book : Sentence
+this-is-a-book = pro thisP does (copular-np a-book)
+
+this-text : RoundTrip this-is-a-book present-affirmative "This is a book."
+this-text = refl , refl
+
+this-question : RoundTrip this-is-a-book (question (clause present-simple)) "Is this a book?"
+this-question = refl , refl
+
+this-negative : RoundTrip this-is-a-book
+  (statement (clause (infl present negative no-modal simple-aspect))) "This is not a book."
+this-negative = refl , refl
+
+pen-text : RoundTrip (pro thisP does (copular-np (common aD plain penN)))
+  present-affirmative "This is a pen."
+pen-text = refl , refl
+
+that-text : RoundTrip (pro thatP does (copular-np (common aD plain appleN)))
+  present-affirmative "That is an apple."
+that-text = refl , refl
+
+these-text : RoundTrip (pro theseP does (copular-np (common barePlural plain bookN)))
+  present-affirmative "These are books."
+these-text = refl , refl
+
+those-text : RoundTrip (pro thoseP does (copular-np (common barePlural plain studentN)))
+  present-affirmative "Those are students."
+those-text = refl , refl
+
+that-determiner : RoundTrip (common thatD plain bookN does (copular oldA))
+  present-affirmative "That book is old."
+that-determiner = refl , refl
+
+those-determiner : RoundTrip (common thoseD plain bookN does (copular oldA))
+  present-affirmative "Those books are old."
+those-determiner = refl , refl
+
+this-adjective : RoundTrip (pro thisP does (copular oldA)) present-affirmative "This is old."
+this-adjective = refl , refl
+
+this-object : RoundTrip (john does (read-book (pro thisP))) present-affirmative "John reads this."
+this-object = refl , refl
+
+pronoun-complement : RoundTrip (pro itP does (copular-np (pro iP))) present-affirmative "It is me."
+pronoun-complement = refl , refl
+
+student-text : RoundTrip (john does (copular-np (common aD plain studentN)))
+  present-affirmative "John is a student."
+student-text = refl , refl
+
+this-agreement : parse "This are a book." ≡ analyses []
+this-agreement = refl
+
+these-agreement : parse "These is books." ≡ analyses []
+these-agreement = refl
+
+no-bare-book : parse "This is book." ≡ analyses []
+no-bare-book = refl
+
+no-plural-indefinite : parse "This is a books." ≡ analyses []
+no-plural-indefinite = refl
+
+no-wrong-article : parse "This is an book." ≡ analyses []
+no-wrong-article = refl
+
+-- Predication targets the subject, including in a modifying relative.
+this-meaning : ∀ ρ → meaning ρ this-is-a-book ≡ nominal-property (ρ thisP) aD plain bookN
+this-meaning ρ = refl
+
+this-scope : ∀ ρ → scope ρ this-is-a-book present-affirmative ≡
+  readings (tensed present (has-noun plain bookN (constant (ρ thisP))) ∷ [])
+this-scope ρ = refl
+
+this-literal : Literal (λ _ → bookE) this-is-a-book
+this-literal = refl
+
+relative-complement : Sentence
+relative-complement = pro thatP does (copular-np book-relative)
+
+relative-complement-text : RoundTrip relative-complement present-affirmative
+  "That is the book that Mary read."
+relative-complement-text = refl , refl
+
+relative-complement-roles : ∀ ρ → meaning ρ relative-complement ≡
+  restricted (ρ thatP) past-simple (two readV maryE (ρ thatP))
+    (nominal-property (ρ thatP) theD plain bookN)
+relative-complement-roles ρ = refl
+
+odd-nominal : RoundTrip (john does (copular-np a-book)) present-affirmative "John is a book."
+odd-nominal = refl , refl
+
+no-literal-book : ∀ ρ → Literal ρ (john does (copular-np a-book)) → ⊥
+no-literal-book ρ ()
+
+-- Two postverbal NPs. In SVOO the recipient gets the theme. In SVOC
+-- the last NP describes or identifies the object.
+two-objects object-and-noun naming : Sentence
+two-objects = pro theyP does (double-object giveV mary a-book)
+object-and-noun = pro theyP does (object-nominal makeV mary (common aD plain teacherN))
+naming = pro theyP does (object-nominal callV (pro heP) ben)
+
+two-objects-text : RoundTrip two-objects past-affirmative "They gave Mary a book."
+two-objects-text = refl , refl
+
+teacher-text : RoundTrip object-and-noun past-affirmative "They made Mary a teacher."
+teacher-text = refl , refl
+
+naming-text : RoundTrip naming present-affirmative "They call him Ben."
+naming-text = refl , refl
+
+naming-case : parse "They call he Ben." ≡ analyses []
+naming-case = refl
+
+keep-frame : parse "They kept Mary a teacher." ≡ analyses []
+keep-frame = refl
+
+teacher-roles : ∀ ρ → meaning ρ object-and-noun ≡
+  object-description makeV (ρ theyP) maryE (nominal-property maryE aD plain teacherN)
+teacher-roles ρ = refl
+
+naming-roles : ∀ ρ → meaning ρ naming ≡
+  object-description callV (ρ theyP) (ρ heP) (identified-as (ρ heP) benE)
+naming-roles ρ = refl
+
+-- The direct-object frame licenses a gap without a controlled infinitive.
+easy-to-persuade : Sentence
+easy-to-persuade = john is-easy-to (object-gap persuadeNPV)
+
+persuade-object : RoundTrip (mary does (transitive persuadeNPV john))
+  past-affirmative "Mary persuaded John."
+persuade-object = refl , refl
+
+persuade-control : RoundTrip object-control-example past-affirmative "Mary persuaded John to leave."
+persuade-control = refl , refl
+
+persuade-tough : RoundTrip easy-to-persuade present-affirmative "John is easy to persuade."
+persuade-tough = refl , refl
+
+persuade-roles : ∀ ρ → meaning ρ easy-to-persuade ≡ difficulty easyA (two persuadeNPV personE johnE)
+persuade-roles ρ = refl
+
+persuade-literal : ∀ ρ → Literal ρ easy-to-persuade
+persuade-literal ρ = refl , refl
+
+no-doubled-patient : parse "John is easy to persuade him." ≡ analyses []
+no-doubled-patient = refl
+
+odd-persuasion : RoundTrip (this-book is-easy-to (object-gap persuadeNPV))
+  present-affirmative "This book is easy to persuade."
+odd-persuasion = refl , refl
+
+no-book-patient : ∀ ρ → Literal ρ (this-book is-easy-to (object-gap persuadeNPV)) → ⊥
+no-book-patient ρ (_ , ())
+
+-- The pattern is a projection of a recovered analysis, not a parser rule.
+sv-pattern : main-pattern (analysis (john does sleep) present-affirmative) ≡ SV
+sv-pattern = refl
+
+svc-pattern : main-pattern (analysis this-is-a-book (question (clause present-simple))) ≡ SVC noun-C
+svc-pattern = refl
+
+tough-pattern : main-pattern (analysis easy-to-persuade present-affirmative) ≡ SVC adjective-C
+tough-pattern = refl
+
+svo-pattern : main-pattern (analysis book-question (ask past-simple)) ≡ SVO noun-O
+svo-pattern = refl
+
+svoo-pattern : main-pattern (analysis two-objects past-affirmative) ≡ SVOO
+svoo-pattern = refl
+
+svoc-pattern : main-pattern (analysis object-and-noun past-affirmative) ≡ SVOC noun-C
+svoc-pattern = refl
+
+result-pattern : main-pattern (analysis make-example past-affirmative) ≡ SVOC adjective-C
+result-pattern = refl
+
+clause-patterns :
+  (main-pattern (analysis thought present-affirmative) ≡ SVO that-O) ×
+  (main-pattern (analysis knows-which present-affirmative) ≡ SVO question-O) ×
+  (main-pattern (analysis enjoy-reading present-affirmative) ≡ SVO gerund-O)
+clause-patterns = refl , (refl , refl)

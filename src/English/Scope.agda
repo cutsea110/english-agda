@@ -24,6 +24,7 @@ data Formula (n : Nat) : Set where
   pred₁ : Unary → Term n → Formula n
   pred₂ : Binary → Term n → Term n → Formula n
   has-property : Adjective → Term n → Formula n
+  has-noun : Modifier → Noun count → Term n → Formula n
   quantify : Binder → Formula (suc n) → Formula n
   neg : Formula n → Formula n
   tensed : Tense → Formula n → Formula n
@@ -48,6 +49,7 @@ private
   operand ρ (pro p) = known (ρ p)
   operand ρ x@(common theD plain _) = known (entity ρ x)
   operand ρ x@(common thisD plain _) = known (entity ρ x)
+  operand ρ x@(common thatD plain _) = known (entity ρ x)
   operand _ _ = unsupported
 
   -- Adjacent universals commute, as do adjacent existentials. If the
@@ -111,6 +113,8 @@ private
     clause-scope : Context → Operand → VP referential closed → ScopeResult
     clause-scope ρ x (unary v) = single x (pred₁ v)
     clause-scope ρ x (copular a) = single x (has-property a)
+    -- Predicative "a" tests membership without binding a new individual.
+    clause-scope ρ x (copular-np (common aD m n)) = single x (has-noun m n)
     clause-scope ρ x (reflexive v) = single x (λ a → pred₂ v a a)
     clause-scope ρ x (transitive v y) = pair x (operand ρ y) (pred₂ v)
     clause-scope ρ x (passive-by v y) = pair x (operand ρ y) (λ a b → pred₂ v b a)
@@ -172,6 +176,7 @@ module _ {D W : Set} (model : Model D W) where
     evaluate env (pred₁ v x) w = intransitive v w (value env x)
     evaluate env (pred₂ v x y) w = relation v w (value env x) (value env y)
     evaluate env (has-property a x) w = adjective a w (value env x)
+    evaluate env (has-noun m c x) w = restrict m c w (λ _ → true) (value env x)
     evaluate env (quantify (some m c) p) w =
       exists-in (restrict m c w (λ x → evaluate (extend env x) p w)) domain
     evaluate env (quantify (every m c) p) w =

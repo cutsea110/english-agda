@@ -1,0 +1,521 @@
+<!doctype html>
+<html lang="ja">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>英文の構文を読む · english-agda</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      color: #203637;
+      background: #f5f5ef;
+      font:
+        15px/1.75 system-ui,
+        sans-serif;
+    }
+    main {
+      max-width: 1020px;
+      margin: 0 auto;
+      padding: 26px 32px 50px;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #cbd6cf;
+    }
+    h1 {
+      font-size: 25px;
+      letter-spacing: 0.02em;
+      margin: 0;
+      font-weight: 680;
+    }
+    header span {
+      font: 600 13px monospace;
+      color: #21665e;
+    }
+    form {
+      display: flex;
+      gap: 10px;
+      margin: 24px 0 10px;
+    }
+    input {
+      flex: 1;
+      min-width: 0;
+      font:
+        21px Georgia,
+        serif;
+      background: white;
+      border: 1px solid #b8c9c1;
+      border-radius: 9px;
+      padding: 14px;
+    }
+    button {
+      cursor: pointer;
+      font: inherit;
+      line-height: 1.5;
+      color: #26574f;
+      border: 1px solid #cbd6cf;
+      background: #fff;
+      border-radius: 7px;
+      padding: 7px 12px;
+    }
+    button:hover {
+      background: #e2eee6;
+    }
+    form button,
+    button[aria-pressed="true"] {
+      background: #135d52;
+      color: white;
+      border-color: #135d52;
+      font-weight: 600;
+    }
+    button:focus-visible,
+    input:focus {
+      outline: 3px solid #66b2ac;
+      outline-offset: 2px;
+    }
+    form button {
+      padding: 10px 23px;
+    }
+    form button:hover,
+    button[aria-pressed="true"]:hover {
+      background: #104b44;
+    }
+    nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      font-size: 13px;
+    }
+    #status {
+      font-size: 15px;
+      font-weight: 600;
+    }
+    #bar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      margin: 25px 0 12px;
+    }
+    #tabs {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+      font-size: 13px;
+    }
+    article {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 285px;
+      gap: 17px;
+    }
+    #tree,
+    aside {
+      background: #fff;
+      border: 1px solid #d9e0da;
+      border-radius: 12px;
+      padding: 19px 24px;
+    }
+    aside {
+      align-self: start;
+      background: #ecf2e9;
+      padding: 20px;
+      font-size: 14px;
+    }
+    h2 {
+      font-size: 15px;
+      margin: 0 0 8px;
+    }
+    p {
+      margin: 0.4em 0 1em;
+    }
+    aside p:last-child {
+      margin-bottom: 0;
+    }
+    .s {
+      font-family: Georgia, serif;
+      font-size: 19px;
+    }
+    .muted,
+    footer {
+      font-size: 13px;
+      color: #536665;
+    }
+    footer {
+      margin-top: 15px;
+    }
+    details summary {
+      cursor: pointer;
+    }
+    #tree > ul {
+      padding: 0;
+      margin: 0;
+      min-width: max-content;
+    }
+    #tree {
+      overflow: auto;
+    }
+    ul {
+      list-style: none;
+      padding: 0 0 0 23px;
+      margin: 0;
+    }
+    li {
+      position: relative;
+    }
+    li li:before,
+    li li:after {
+      content: "";
+      position: absolute;
+      left: -13px;
+      width: 14px;
+      border-left: 1.5px solid #b1c8c0;
+      top: 0;
+      bottom: 0;
+    }
+    li li:after {
+      height: 20px;
+      border-bottom: 1.5px solid #b1c8c0;
+      border-radius: 0 0 0 6px;
+    }
+    li li:last-child:before {
+      display: none;
+    }
+    .row {
+      display: flex;
+      align-items: center;
+      padding: 4px 5px;
+      gap: 10px;
+      min-height: 40px;
+      border-radius: 6px;
+    }
+    .row:hover {
+      background: #f5f7f5;
+    }
+    .row:before {
+      content: "";
+      width: 10px;
+      display: inline-block;
+    }
+    .row::marker {
+      content: "";
+    }
+    summary.row::-webkit-details-marker {
+      display: none;
+    }
+    details > summary.row:before {
+      content: "›";
+      font-size: 21px;
+      line-height: 1;
+      color: #57706b;
+      text-align: center;
+    }
+    details[open] > summary.row:before {
+      transform: rotate(90deg);
+    }
+    .row b {
+      font-size: 13px;
+      font-weight: 550;
+      color: #405857;
+    }
+    .clause b,
+    .phrase b {
+      font-weight: 700;
+      color: #153e38;
+    }
+    .row em {
+      font:
+        19px/1.3 Georgia,
+        serif;
+      padding: 1px 7px;
+      border-radius: 5px;
+      color: #233837;
+    }
+    .noun em {
+      background: #e2effe;
+      color: #184777;
+    }
+    .verb em {
+      background: #d9f2e7;
+      color: #125b42;
+    }
+    .gap em {
+      background: #ffebdc;
+      color: #9e421d;
+    }
+    .implicit em {
+      color: #7b6c89;
+      border: 1px dashed #ac9aba;
+    }
+    .clause em {
+      font: 12px system-ui;
+      color: #617470;
+      border: 1px solid #cddbd5;
+    }
+    .hint {
+      margin-top: 17px;
+      padding-top: 13px;
+      border-top: 1px solid #c6d7cf;
+    }
+    .chip {
+      display: inline-block;
+      padding: 0 6px;
+      border-radius: 4px;
+      font-size: 12px;
+      background: #ffebdc;
+      color: #923608;
+    }
+    #raw {
+      margin-top: 12px;
+      font: 13px/1.5 monospace;
+      color: #405955;
+    }
+    pre {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      background: white;
+      padding: 15px;
+      border-radius: 8px;
+      max-height: 360px;
+      overflow: auto;
+    }
+    #tree:empty {
+      display: none;
+    }
+    article:has(#tree:empty) {
+      display: block;
+    }
+    @media (max-width: 775px) {
+      main {
+        padding: 18px 13px;
+      }
+      article {
+        grid-template-columns: 1fr;
+      }
+      form {
+        gap: 5px;
+      }
+      form button {
+        padding: 9px;
+      }
+      input {
+        font-size: 16px;
+        padding: 10px;
+      }
+      #tree {
+        padding: 10px 4px;
+      }
+      ul {
+        padding-left: 16px;
+      }
+      .row {
+        gap: 5px;
+      }
+      .row b {
+        font-size: 12px;
+      }
+      .row em {
+        font-size: 16px;
+      }
+      .clause em {
+        font-size: 11px;
+      }
+      h1 {
+        font-size: 20px;
+      }
+      header span {
+        font-size: 11px;
+      }
+    }
+  </style>
+  <main>
+    <header>
+      <h1>英文の構文を読む</h1>
+      <span>english-agda</span>
+    </header>
+    <form>
+      <input
+        id="sentence"
+        aria-label="英文"
+        spellcheck="false"
+        required
+        maxlength="190"
+        value="This is a book."
+      /><button>解析する</button>
+    </form>
+    <nav aria-label="例文" id="examples"></nav>
+    <div id="bar">
+      <span role="status" id="status"></span>
+      <div id="tabs"></div>
+    </div>
+    <article>
+      <div id="tree"></div>
+      <aside id="notes"></aside>
+    </article>
+    <details id="raw">
+      <summary>Agda の ParseResult を見る</summary>
+      <pre></pre>
+    </details>
+    <footer>
+      文頭は大文字、単語間は半角スペース1つ、文末は . または ? を使ってください。<br />収録した語彙と文法の範囲で解析します。候補数は構文の数です。意味上の自然さや真偽は判定しません。<br />English.Parse
+      · Agda 2.9.0 · 試作版　入力はブラウザ内で処理します。
+    </footer>
+  </main>
+  <script>
+    "use strict";
+    /*Bundle*/
+    const get = (id) => document.getElementById(id),
+      el = (name, text, cls) => {
+        const e = document.createElement(name);
+        if (text) e.textContent = text;
+        if (cls) e.className = cls;
+        return e;
+      };
+    function draw(t) {
+      const li = el("li"),
+        expandable = t.children.length > 0;
+      const line = el(expandable ? "summary" : "div", "", "row " + t.kind);
+      line.append(el("b", t.name));
+      if (t.word) line.append(el("em", t.word));
+      if (!expandable) li.append(line);
+      else {
+        const box = el("details"),
+          ul = el("ul");
+        box.open = true;
+        for (const child of t.children) ul.append(draw(child));
+        box.append(line, ul);
+        li.append(box);
+      }
+      return li;
+    }
+    function show(a, n, count) {
+      const t = view(a),
+        list = el("ul");
+      list.append(draw(t));
+      get("tree").replaceChildren(list);
+      get("tabs")
+        .querySelectorAll("button")
+        .forEach((e, i) => e.setAttribute("aria-pressed", String(i === n)));
+      const aside = get("notes");
+      aside.replaceChildren(el("h2", "構文木から復元した英文"), el("p", L.linearize(a[1])(a[2]), "s"));
+      const nodes = [],
+        visit = (x) => {
+          nodes.push(x);
+          x.children.forEach(visit);
+        };
+      visit(t);
+      const has = (word) => nodes.some((x) => x.name.includes(word));
+      const tips = [];
+      const patternTip = {
+        SV: "主語 S と動詞 V だけで文が成立します。",
+        SVC: "補語 C が主語 S の性質や正体を表します。",
+        SVO: "動詞 V の目的語 O を探しましょう。節全体が O になることもあります。",
+        SVOO: "最初の目的語 O₁ は受け手、次の O₂ は渡したり見せたりするものです。",
+        SVOC: "補語 C が説明するのは目的語 O です。O と C の関係を be 動詞で結んでみましょう。",
+      }[mainPattern(a)];
+      if (patternTip) tips.push(patternTip);
+      if (has("Tough 構文"))
+        tips.push("主語 S は不定詞の中で動詞や前置詞の目的語になります。動作をする人は明示されていません。");
+      if (has("間接疑問文"))
+        tips.push("間接疑問文では主語と動詞を倒置しません。主節と埋め込み節の時制を別々に見てみましょう。");
+      if (t.name.startsWith("直接疑問文") && has("平叙の補文") && has("の空所"))
+        tips.push("文頭の疑問句が何を尋ねているか、that 節の中の空所までたどってみましょう。");
+      if (has("の空所"))
+        tips.push(
+          "オレンジの矢印は空所と対応する句を示します。矢印の先の語句を空所に戻すと、動詞や前置詞との関係が見えます。",
+        );
+      if (has("動詞句を修飾")) tips.push("with 句が動詞句に付いています。動作に何を使ったかを示す読みです。");
+      if (has("名詞を修飾"))
+        tips.push("with 句が名詞句の内側にあります。その人や物が何を持つかを示す読みです。");
+      if (has("関係節"))
+        tips.push("関係節は直前の名詞を説明します。that が節内のどの役割を担うかを確認しましょう。");
+      if (has("繰り上げ") || has("コントロール") || has("不定詞節"))
+        tips.push("破線は発音されない主語の解釈です。下の動詞の主語が誰になるかを確認しましょう。");
+      if (has("再帰")) tips.push("再帰代名詞はその動詞の主語と同じものを指します。");
+      if (count > 1)
+        tips.push(
+          "同じ英文に複数の構文木があります。候補を切り替えて、時制・数・修飾先などを比べてください。",
+        );
+      if (!tips.length)
+        tips.push("まず主語 S と動詞 V を探し、次に目的語 O や補語 C とどうつながるかを見てみましょう。");
+      aside.append(el("h2", "読み方", "hint"));
+      tips.forEach((x) => aside.append(el("p", x)));
+      aside.append(el("p", "枝の見出しを押すと、その下を折りたためます。", "muted"));
+    }
+    function run(str) {
+      get("tabs").replaceChildren();
+      get("tree").replaceChildren();
+      get("notes").replaceChildren();
+      const raw = get("raw");
+      raw.hidden = true;
+      raw.open = false;
+      const problem = (title, detail) => {
+        get("status").textContent = title;
+        get("notes").replaceChildren(el("p", detail));
+      };
+      if (!str) return problem("英文を入力してください", "上の例文からも試せます。");
+      try {
+        const result = P.parse(str),
+          items = result[1];
+        raw.querySelector("pre").textContent = JSON.stringify(result, null, 2);
+        raw.hidden = false;
+        if (result[0] === "unknown-word")
+          return problem("未登録の語　" + items, "語彙にない語があるので、構文を判定できませんでした。");
+        if (!items.length)
+          return problem(
+            "解析候補なし",
+            "英語として正しい文でも、単語の用法や構文が未対応なら候補は出ません。語順・語形・大文字・句読点も確認してください。",
+          );
+        get("status").textContent = "構文木　" + items.length + " 件";
+        if (items.length > 1)
+          items.forEach((a, i) => {
+            const btn = el("button", "候補 " + (i + 1));
+            btn.onclick = () => show(a, i, items.length);
+            get("tabs").append(btn);
+          });
+        show(items[0], 0, items.length);
+      } catch (err) {
+        console.error(err);
+        problem(
+          "表示できませんでした",
+          "ブラウザの処理上限か試作版の制約により表示できません。短い文で試してください。",
+        );
+      }
+    }
+    const input = get("sentence");
+    document.querySelector("form").onsubmit = (e) => {
+      e.preventDefault();
+      run(input.value.trim());
+    };
+    for (const [label, str] of [
+      ["SV", "John sleeps."],
+      ["SVC", "This is a book."],
+      ["SVO", "Mary persuaded John."],
+      ["SVOO", "They gave Mary a book."],
+      ["SVOC", "They made Mary a teacher."],
+      ["Tough 構文", "John is easy to persuade."],
+      ["コントロール", "Mary persuaded John to leave."],
+      ["繰り上げ", "This book seems to be easy to read."],
+      ["再帰代名詞", "John persuades Mary to examine herself."],
+      ["間接疑問文", "Does John know which book Mary read?"],
+      ["長距離の疑問文", "Which book does John know that Mary read?"],
+      ["直接疑問文", "Which book did Mary read?"],
+      ["2つの読み", "I saw a man with a telescope."],
+      ["関係節", "The book that Mary read is old."],
+      ["倒置の誤り", "Does John know which book did Mary read?"],
+    ]) {
+      const button = el("button", label);
+      button.title = str;
+      button.onclick = () => {
+        input.value = str;
+        run(str);
+      };
+      get("examples").append(button);
+    }
+    run(input.value);
+  </script>
+</html>

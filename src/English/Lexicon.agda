@@ -7,7 +7,7 @@ open import English.Nominal public
 -- Lexical classes encode syntactic subcategorization; semantic frames are
 -- separate from those classes. Adding a word typically extends a class.
 data Unary : Set where
-  leaveV arriveV sleepV favoriteColorV : Unary
+  leaveV arriveV comeV sleepV favoriteColorV : Unary
 
 -- Both classes license a theme and a to-phrase. Only the alternating
 -- class also licenses two NPs in recipient–theme order.
@@ -19,11 +19,18 @@ data Transfer : DativeFrame → Set where
   explainV : Transfer to-only
 
 data Binary : Set where
-  mentionV readV examineV fixV thankV eatV seeV : Binary
+  mentionV readV examineV fixV thankV eatV seeV persuadeNPV : Binary
   transfer : ∀ {f} → Transfer f → Binary
 
-data ObjectPredicator : Set where
-  makeV keepV : ObjectPredicator
+-- The result complement is selected by the verb, independently of the
+-- case and semantic role of the preceding object.
+data ComplementCategory : Set where
+  adjective-C noun-C : ComplementCategory
+
+data ObjectPredicator : ComplementCategory → Set where
+  makeV : ∀ {c} → ObjectPredicator c
+  keepV : ObjectPredicator adjective-C
+  callV : ObjectPredicator noun-C
 
 data Adverb : Set where
   carefullyAdv quicklyAdv slowlyAdv : Adverb
@@ -45,11 +52,13 @@ data Connector : Set where
 atomic-nominals : ∀ {R} → List (NounPhrase R referential)
 atomic-nominals =
   pro iP ∷ pro youSgP ∷ pro heP ∷ pro sheP ∷ pro itP ∷ pro weP ∷ pro youPlP ∷ pro theyP ∷
+  pro thisP ∷ pro thatP ∷ pro theseP ∷ pro thoseP ∷
   fixed johnName ∷ fixed maryName ∷ fixed benName ∷ fixed patName ∷ fixed colorRed ∷ []
 
 nouns : (c : Countability) → List (Noun c)
 nouns count = bookN ∷ problemN ∷ appleN ∷ computerN ∷ chairN ∷ hospitalN ∷ dentistN ∷
-              personN ∷ riverN ∷ deerN ∷ throneN ∷ castleN ∷ manN ∷ telescopeN ∷ studentN ∷ []
+              personN ∷ riverN ∷ deerN ∷ throneN ∷ castleN ∷ manN ∷ telescopeN ∷
+              studentN ∷ teacherN ∷ penN ∷ thingN ∷ []
 nouns mass = waterN ∷ []
 
 adjectives : List Adjective
@@ -68,18 +77,19 @@ subordinators : List Subordinator
 subordinators = becauseC ∷ whenC ∷ ifC ∷ []
 
 intransitives fixed-complements : List Unary
-intransitives = leaveV ∷ arriveV ∷ sleepV ∷ []
+intransitives = leaveV ∷ arriveV ∷ comeV ∷ sleepV ∷ []
 fixed-complements = favoriteColorV ∷ []
 
 binary-lexicon : List Binary
-binary-lexicon = mentionV ∷ readV ∷ examineV ∷ fixV ∷ thankV ∷ eatV ∷ seeV ∷ []
+binary-lexicon = mentionV ∷ readV ∷ examineV ∷ fixV ∷ thankV ∷ eatV ∷ seeV ∷ persuadeNPV ∷ []
 
 transfers : (f : DativeFrame) → List (Transfer f)
 transfers alternating = showV ∷ giveV ∷ []
 transfers to-only = explainV ∷ []
 
-object-predicators : List ObjectPredicator
-object-predicators = makeV ∷ keepV ∷ []
+object-predicators : (c : ComplementCategory) → List (ObjectPredicator c)
+object-predicators adjective-C = makeV ∷ keepV ∷ []
+object-predicators noun-C = makeV ∷ callV ∷ []
 
 data PrepVerb : Set where
   talkToV sitOnV swimInV : PrepVerb
@@ -87,13 +97,13 @@ data PrepVerb : Set where
 data SubjectRaiser : Set where
   seemV likelyA : SubjectRaiser
 
--- A lexical sense selects a complement. The two senses of "try"
--- share their inflection but need different complements.
+-- A verb can have several frames with the same inflection.
 data ComplementForm : Set where
-  finite-that to-infinitive gerund : ComplementForm
+  finite-that finite-question to-infinitive gerund : ComplementForm
 
 data ComplementPredicate : ComplementForm → Set where
-  thinkV sayV : ComplementPredicate finite-that
+  thinkV sayV know-thatV : ComplementPredicate finite-that
+  wonderV knowV : ComplementPredicate finite-question
   tryV wantV eagerA readyA : ComplementPredicate to-infinitive
   enjoyV try-ingV : ComplementPredicate gerund
 
@@ -116,7 +126,10 @@ prep-verbs : List PrepVerb
 prep-verbs = talkToV ∷ sitOnV ∷ swimInV ∷ []
 
 that-verbs : List (ComplementPredicate finite-that)
-that-verbs = thinkV ∷ sayV ∷ []
+that-verbs = thinkV ∷ sayV ∷ know-thatV ∷ []
+
+question-verbs : List (ComplementPredicate finite-question)
+question-verbs = wonderV ∷ knowV ∷ []
 
 gerund-verbs : List (ComplementPredicate gerund)
 gerund-verbs = enjoyV ∷ try-ingV ∷ []
@@ -144,6 +157,7 @@ gradables = difficultG ∷ tiredG ∷ valuableG ∷ []
 unaryFrame : Unary → Argument
 unaryFrame leaveV = arg agent physical
 unaryFrame arriveV = arg theme physical
+unaryFrame comeV = arg theme physical
 unaryFrame sleepV = arg experiencer animate
 unaryFrame favoriteColorV = arg theme any
 
@@ -153,6 +167,19 @@ adjectiveFrame oldA = arg theme any
 adjectiveFrame carefulA = arg experiencer sentient
 adjectiveFrame happyA = arg experiencer sentient
 
+-- Coarse restrictions on the bearer of a predicative noun. These
+-- check compatibility, not whether a person really is a teacher.
+nounFrame : ∀ {c} → Noun c → Argument
+nounFrame personN = arg theme human
+nounFrame manN = arg theme human
+nounFrame studentN = arg theme human
+nounFrame teacherN = arg theme human
+nounFrame dentistN = arg theme human
+nounFrame deerN = arg theme animate
+nounFrame thingN = arg theme any
+nounFrame problemN = arg theme any
+nounFrame _ = arg theme inanimate
+
 binaryFrame : Binary → Argument × Argument
 binaryFrame mentionV = arg agent sentient , arg theme any
 binaryFrame readV = arg agent sentient , arg theme physical
@@ -161,6 +188,7 @@ binaryFrame fixV = arg agent sentient , arg patient physical
 binaryFrame thankV = arg experiencer human , arg recipient animate
 binaryFrame eatV = arg agent animate , arg theme edible
 binaryFrame seeV = arg experiencer sentient , arg stimulus physical
+binaryFrame persuadeNPV = arg agent sentient , arg patient sentient
 binaryFrame (transfer showV) = arg agent sentient , arg theme any
 binaryFrame (transfer giveV) = arg agent sentient , arg theme any
 binaryFrame (transfer explainV) = arg agent sentient , arg content any
@@ -168,9 +196,10 @@ binaryFrame (transfer explainV) = arg agent sentient , arg content any
 recipientFrame : ∀ {f} → Transfer f → Argument
 recipientFrame _ = arg recipient sentient
 
-objectPredicateFrame : ObjectPredicator → Argument × Argument
+objectPredicateFrame : ∀ {c} → ObjectPredicator c → Argument × Argument
 objectPredicateFrame makeV = arg stimulus any , arg patient any
 objectPredicateFrame keepV = arg agent sentient , arg patient any
+objectPredicateFrame callV = arg agent sentient , arg theme any
 
 prepFrame : PrepVerb → Argument × Argument
 prepFrame talkToV = arg agent sentient , arg recipient animate
@@ -187,6 +216,9 @@ possessionFrame = arg possessor animate , arg theme physical
 complementFrame : ∀ {f} → ComplementPredicate f → Argument
 complementFrame thinkV = arg experiencer sentient
 complementFrame sayV = arg agent sentient
+complementFrame know-thatV = arg experiencer sentient
+complementFrame knowV = arg experiencer sentient
+complementFrame wonderV = arg experiencer sentient
 complementFrame tryV = arg agent sentient
 complementFrame wantV = arg experiencer sentient
 complementFrame eagerA = arg experiencer sentient
@@ -198,7 +230,7 @@ subjectControlFrame : SubjectController → Argument
 subjectControlFrame = complementFrame
 
 objectControlFrame : ObjectController → Argument × Argument
-objectControlFrame persuadeV = arg agent sentient , arg patient sentient
+objectControlFrame persuadeV = binaryFrame persuadeNPV
 objectControlFrame tellV = arg agent sentient , arg recipient animate
 
 objectRaisingFrame : ObjectRaiser → Argument

@@ -1,0 +1,83 @@
+# 英語文法の対応表
+
+五文型の表は現在表現できる構造と未対応の範囲を示します。続く分野ごとの表には [test/Positive.agda](test/Positive.agda) のテスト名または確認した結果を記します。
+[開発計画](plan.md#第二期の開発順序) には、ここから広げる範囲と例文があります。
+
+- **生成・解析**　「往復」は `RoundTrip` による綴りの照合と、解析候補が元の木と形式の1件になることの検査です。曖昧な例は候補を列挙します。
+- **不適格例**　入力の候補が0件になる例を載せます。[型検査で失敗する項](test/negative/)は別に検査します。未登録の語を含む入力は `unknown-word` に分けます。
+- **意味**　主に項の対応、節の指定、選択制限を検査します。真偽を計算する範囲は [量化と作用域](README.md#量化と作用域) に限ります。
+
+## 五文型の各位置
+
+「可」は該当する構造があり、選択する述語が少なくとも一つあることを示します。「未」は未対応、「別」は別の構文として扱うものです。
+「—」はこの表で想定する役割に該当しません。いずれも英語一般の可否を判定する記号ではありません。
+
+| 文型と位置 | 固有名・人称代名詞・指示代名詞 | 普通名詞句・修飾を含む名詞句 | 形容詞句 | 前置詞句 | 平叙節・疑問節 | to 不定詞 | 動名詞 | 原形・分詞 |
+|---|---|---|---|---|---|---|---|---|
+| 全文型の S | 可・主格 | 可・数の一致 | — | — | 未 | 未（12） | 未（14） | — |
+| SVC の C | 可・同定 | 可・分類 | 可・比較や Tough も | 未 | 未 | 未（12） | 未（14） | 別・進行と受動 |
+| SVO の O | 可・目的格 | 可 | — | 別・前置詞の目的語 | 可・述語が選択 | 別・Control | 可・enjoy など | — |
+| SVOO の O₁ | 可・目的格 | 可・受け手 | — | 別・to 与格 | — | — | — | — |
+| SVOO の O₂ | 可・目的格 | 可・対象 | — | — | 未 | 未 | 未 | — |
+| SVOC の O | 可・目的格 | 可 | — | — | 未 | 別・Raising / Control | 未 | — |
+| SVOC の C | 可・命名など | 可・身分など | 可・状態 | 未 | 未 | 別・Raising / Control | — | 未（16） |
+
+- **V の選択**　SV の *sleep*、SVC の *be*、SVO の *persuade*、SVOO の *give*、SVOC の *make* などを登録しています。
+  *give Mary a book* と *make Mary a teacher* は語順が同じでも、動詞が選ぶ枠によって O₂ と C に分かれます。*become* など他の連結動詞は未登録です。
+- **位置を変えた検査**　`make test-viewer` は[名詞句13種類](viewer/test.mjs)を SV・SVC の S、SVO の O、SVOO の O₁・O₂、SVOC の O、SVC・SVOC の C に入れます。
+  計104件で文型、元の名詞句の復元、再生成した綴りを照合します。意味的に奇妙な組み合わせも含む統語の検査です。
+- **分類の限界**　[文型の表示](src/English/Patterns.agda)では平叙・疑問・動名詞の補文を O として表示し、*give a book to Mary* は SVO に受け手の句が続くと分析します。
+  Raising、Control、受動、前置詞を選ぶ動詞などは個別の構造を表示します。*it* と *there* の非指示用法は主語要求が合う位置に限られます。
+  名詞を修飾する不定詞・分詞や、動詞句を修飾する分詞構文は [第12〜15段階](plan.md#第二期の開発順序) で広げます。
+
+## 基本文と動詞句
+
+| 項目 | 構文木 | 生成 | 解析 | 不適格例 | 意味 |
+|---|---|---|---|---|---|
+| SV・SVO | `unary` / `transitive` | `sleeping-book-text` / `reading-text` | `sleeping-book-round-trip` / `book-round-trip` | `missing-object` | `reading-roles` / `no-literal-sleeping-book` |
+| 人称・数・格 | `pro` | `she-text` | `she-round-trip` / `ambiguous-you` | `subject-case-mismatch` / `plural-mismatch` | `pronoun-roles` |
+| 限定詞・可算性 | `common` | `indefinite-apple` | 往復 | `wrong-article` / `no-indefinite-water` | 代表個体。*every* と *a/an* は後述 |
+| 形容詞の SVC・SVOC | `copular` / `object-predicate` | `singular-book` / `make-text` | 往復 | `no-object-complement` | `happy-mary` / `make-roles` |
+| 指示代名詞・名詞句の SVC | `pro` / `copular-np` | `this-text` / `these-text` / `relative-complement-text` | 往復。疑問・否定も検査 | `this-agreement` / `no-bare-book` | `this-meaning` / `this-scope` / `no-literal-book` |
+| SVOO と名詞句の SVOC | `double-object` / `object-nominal` | `two-objects-text` / `teacher-text` / `naming-text` | 往復。文型は `svoo-pattern` / `svoc-pattern` | `naming-case` / `keep-frame` | `teacher-roles` / `naming-roles` |
+| *persuade* の目的語 | `transitive` / `control-o` / `object-gap` | `persuade-object` / `persuade-control` / `persuade-tough` | 往復 | `no-doubled-patient` | `persuade-roles` / `no-book-patient` |
+| SVOO・与格交替 | `double-object` / `to-dative` | `show-text` / `show-to-text` | 往復 | `no-double-explain` | `same-dative-roles` |
+| 疑問・否定・相・態 | `ClauseForm` / `passive-by` | `reading-negative` / `passive-question` | 往復 | `no-finite-after-do` / `no-past-after-passive` | `negative-content` / `passive-roles` |
+| Raising・Control | `raise-s` / `control-o` など | `raised-weather-text` / `object-controller-text` | 往復 | `no-weather-control` | `raising-voice` / `control-voice-differs` |
+| Tough・Degree | `be-tough` / `be-degree` | `combined-text` / `degree-object` | 往復。修飾位置による複数候補も検査 | `no-tough-passive` | `tough-preserved` / `degree-preserved` |
+
+## 補文と依存関係
+
+| 項目 | 構文木 | 生成 | 解析 | 不適格例 | 意味 |
+|---|---|---|---|---|---|
+| 平叙の *that* 節 | `that-clause` | `thought-question` | 往復 | `embedded-inversion` | `thought-content` |
+| 不定詞・動名詞補文 | `control-s-with` / `gerund-clause` | `perfect-infinitive` / `perfect-gerund` | 往復 | `no-enjoy-infinitive` / `no-bare-gerund` | `perfect-infinitive-meaning` / `enjoy-roles` |
+| 直接 wh 疑問文 | `wh` / `Dependency` | `book-question-text` / `direct-what` | 往復 | `no-missing-inversion` | `question-roles` |
+| 制限用法の *that* 関係節 | `relative` | `relative-text` | `relative-parse` / `relative-ambiguity` | `no-relative-escape` | `relative-roles` |
+| 長距離の目的語依存 | `object-site` | `long-question` / `long-control` | 往復 | `no-lower-inversion` | `object-site-meaning` |
+| *whether / if* の間接疑問文 | `polar-clause` | `whether-text` / `if-text` | 往復 | `no-inverted-whether` / `no-open-polar` | `same-polar-content` / `whether-roles` |
+| *who / what / which* の間接疑問文 | `wh-clause` | `matrix-inversion` / `embedded-prep` | 往復。時制の曖昧さは `indirect-ambiguity` | `no-double-inversion` / `no-second-binding` | `same-wh-content` / `no-indirect-sleeper` |
+
+## 修飾・接続・束縛
+
+| 項目 | 構文木 | 生成 | 解析 | 不適格例 | 意味 |
+|---|---|---|---|---|---|
+| *with* 句の付加先 | `with-instrument` / `with-noun` | `tool-text` / `owner-text` | `pp-ambiguity` で2件 | `bad-prepositional-case` | `distinct-attachments` |
+| 様態副詞・比較 | `manner` / `compare-to` | `careful-reading` / `as-old` | 往復 | `no-split-object` / `wrong-equative` | `comparison-roles` |
+| 条件節・従属節 | `linked` / `fronted` | `initial-condition` / `final-condition` | 往復 | `no-conditional-inversion` | `conditional-roles` |
+| 主語共有・VP 省略 | `share-subject` / `elide-vp` | `shared-text` / `parallel-text` | 往復 | `wrong-auxiliary` | `ellipsis-preserves-meaning` |
+| 量化・作用域 | `everyD` / `aD` | `quantified-past` | 往復。木は1件 | `no-every-plural` | `book-readings` で2通り。`Classroom` で真偽を評価 |
+| 局所的な再帰形 | `reflexive` | `bound-text` / `object-control-self` | 往復 | `no-matrix-binder` | `bound-once` / `elided-self-roles` |
+
+## 未対応の境界
+
+| 分野 | 今の範囲 | 次に検査する対比 |
+|---|---|---|
+| 関係節（11） | *the book that Mary read* | 目的格を省略した *the book Mary read* と、主格に関係詞が必要な場合 |
+| 平叙補文の接続詞（11） | *Which book does John know that Mary read?* | 接続詞を省く *Which book does John know Mary read?*。関係詞の省略と別に検査 |
+| 準動詞（12〜16） | 述語が選ぶ不定詞・動名詞と助動詞が要求する分詞 | 名詞を修飾する不定詞・分詞、主語になる動名詞、分詞構文、知覚・使役の原形 |
+| 形式主語・形式目的語（17） | 天候の *it* と指示代名詞の *it* | 外置した節を受ける *it* |
+| 条件・倒置（18〜19） | *if* 節の前置、疑問文の倒置 | 反実仮想、否定句前置の倒置、強調・分裂文 |
+| 意味解釈 | 単文の一部で量化と否定・様相の作用域を列挙 | 埋め込み節や関係節における量化子の作用域。現在の `scope` は `outside-fragment` を返す |
+
+例文を試す方法は [README](README.md#英文から構文木を探す) を参照してください。

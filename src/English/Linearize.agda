@@ -77,6 +77,7 @@ private
   head : ∀ {k g} → VP k g → Head
   head (unary favoriteColorV) = linking
   head (copular _) = linking
+  head (copular-np _) = linking
   head (compare-to _ _ _) = linking
   head be-a-problem = linking
   head (raise-s-with likelyA _ _) = linking
@@ -111,8 +112,8 @@ private
   clause-text : ∀ {k g} → NP k → Inflection → VP k g → String
   clause-text x i v = np-form nominative x ++ " " ++ vp-text (subject-concord x) i v
 
-  -- Subject questions and both relatives have declarative order.
-  -- Only a non-subject question calls for inversion and possible do.
+  -- Only a direct non-subject question calls for inversion and possible do.
+  -- Relatives and embedded questions both use declarative order.
   dependency-text m a i (subject-site v) = vp-text a i v
   dependency-text m _ i (object-site e x v) =
     finite-text (np-form nominative x) (body-layout m i (head v) (agreement x))
@@ -124,6 +125,7 @@ private
 
   predicate t a (unary v) f = unary-form t (verb-agr a) f v
   predicate t a (copular c) f = adjective-form c
+  predicate t a (copular-np y) f = np-form accusative y
   predicate t a (compare-to c adj y) f = comparison-form c adj ++ " " ++ np-form accusative y
   predicate t a rain f = rain-form t (verb-agr a) f
   predicate t a be-a-problem f = "a problem"
@@ -135,6 +137,8 @@ private
     transfer-form t (verb-agr a) f v ++ " " ++ np-form accusative z ++ " to " ++ np-form accusative y
   predicate t a (object-predicate v y c) f =
     predicator-form t (verb-agr a) f v ++ " " ++ np-form accusative y ++ " " ++ adjective-form c
+  predicate t a (object-nominal v y z) f =
+    predicator-form t (verb-agr a) f v ++ " " ++ np-form accusative y ++ " " ++ np-form accusative z
   predicate t a (object-gap v) f = binary-form t (verb-agr a) f v
   predicate t a (passive v) f = binary-form t (verb-agr a) f v
   predicate t a (passive-by v y) f = binary-form t (verb-agr a) f v ++ " by " ++ np-form accusative y
@@ -144,6 +148,11 @@ private
   predicate t a admitted-to-gap f = "admitted to"
   predicate t a (that-clause c y i v) f =
     complement-form t (verb-agr a) f c ++ " that " ++ clause-text y i v
+  predicate t a (polar-clause c m y i v) f =
+    complement-form t (verb-agr a) f c ++ " " ++ marker-form m ++ " " ++ clause-text y i v
+  predicate t a (wh-clause c w i d) f =
+    complement-form t (verb-agr a) f c ++ " " ++ wh-form w ++ " " ++
+    dependency-text declarative (wh-concord w) i d
   predicate t a (gerund-clause c b v) f =
     complement-form t (verb-agr a) f c ++ " " ++ nonfinite-text a (gerundive b) v
   predicate t a (raise-s-with r b v) f =

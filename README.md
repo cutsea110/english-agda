@@ -1,43 +1,46 @@
 # english-agda
 
-英語の例文を Agda の項として書き、構文ごとの制約と意味の違いを検証する小さな文法です。
-Kim & Sells, *English Syntax: An Introduction*（2008）の第7章を参考に、
-HPSG の主語要求の共有や結合価を、依存型のインデックスと再帰的な意味解釈で表しました。
+英語の語順や語形を一か所変えると、どの構文が成立し、どんな読みが残るでしょうか。
+このリポジトリでは英文を解析し、得られた構文木から英文と意味表示を作り、期待する結果を Agda の型と証明で検査します。
 
-## 最初の実験
+| 英文 | 検査できること |
+|---|---|
+| *This is a book.* | [基本五文型](#名詞句と基本五文型)の SVC。*This* は単独で主語になり、*a book* は主語を説明する |
+| *John is easy to persuade.* | [Tough 構文](#主語要求と空所)で John は説得される側になる |
+| *Which book did Mary read?* | 直接疑問文では *did* が Mary の前に出る |
+| *Does John know which book Mary read?* | [間接疑問文](#間接疑問文)を含むときは主節だけが倒置する |
+| *Does John know which book did Mary read?* | 埋め込み節も倒置すると、この文法では解析候補がなくなる |
+| *This book sleeps.* | [構文木](#一つの構文木から英文と意味を得る)は作れるが、*sleep* の主語の選択制限に違反する |
+| *Every student read a book.* | 一つの構文木から[二つの読み](#量化と作用域)を作り、有限モデルで真偽を比べる |
 
-「この問題はこの授業で言及するのが難しい」の *mention* を受動態にするとどうなるでしょうか。
-次の3行は [テスト](test/Positive.agda) と [非文の例](test/negative/ToughPassive.agda) から抜き出したものです。
+対象は登録済みの語彙と構文です。自然な英語でも、未実装の用法には解析候補が出ません。
+[対応表](coverage.md)で検査済みの範囲を、[開発計画](plan.md)で今後の順序を確認できます。
 
-```agda
-degree-passive = this-problem is-too-difficult-to be-mentioned in-this-class
-bad            = this-problem is-difficult-to be-mentioned in-this-class
-tough-active   = this-problem is-difficult-to mention-gap in-this-class
-```
-
-1. *too difficult* は程度構文です。問題が「言及される」主体という読みを許します。
-2. *difficult* の Tough 用法では、問題に対応する非主語の空所が必要です。受動形の *be mentioned* にその空所がなく、Agda は `NonSubject closed` の証拠を見つけられません。
-3. *mention* の目的語が空いているため、そこに問題を対応させられます。後置の `in-this-class` は空所の有無を変えません。
-
-ここでの `-gap` は構文木に明示した空所です。[英文から構文木を探す](#英文から構文木を探す)ときは、
-解析器が *mention* の後に目的語がないことを検出し、上位の述語がその空所を許すか調べます。
+- **試す**　[実行方法](#実行方法) ／ [英文の解析](#英文から構文木を探す) ／ [例文の追加](#例文を追加する)
+- **文を組み立てる**　[名詞句と五文型](#名詞句と基本五文型) ／ [助動詞と態](#定形節助動詞態) ／ [補文](#補文を選ぶ語彙) ／ [主語要求と空所](#主語要求と空所)
+- **節を広げる**　[wh 疑問文と関係節](#wh-疑問文と関係節) ／ [間接疑問文](#間接疑問文) ／ [修飾と比較](#修飾と比較) ／ [接続と省略](#節の接続と省略)
+- **読みを調べる**　[量化と作用域](#量化と作用域) ／ [再帰代名詞](#再帰代名詞の束縛) ／ [証明とモジュール](#何を証明しているか)
 
 ## 実行方法
 
-リポジトリのルートで実行します。ビルドは Agda の型検査です。
+Agda と GNU Make を使います。Agda 標準ライブラリは不要です。
+mise を使う場合は、リポジトリのルートで [mise.toml](mise.toml) の Agda を用意してテストを実行できます。
+
+```bash
+mise install
+mise exec -- make test
+```
+
+Debian 13 のパッケージを使う場合は `sudo apt-get install agda-bin make` で準備できます。
+Agda が PATH にあれば、以下のコマンドを直接実行できます。ビルドは Agda の型検査です。
 
 | コマンド | 内容 |
 |---|---|
 | `make` または `make build` | `test/Positive.agda` と依存するモジュールを `--safe` で型検査 |
-| `make test` | ビルドと26件の失敗例の検査をまとめて実行 |
-| `make clean` | `_build/` を削除し、全バージョンの Agda のビルドキャッシュを消去 |
-
-Debian 13 では次のコマンドで準備できます。Agda 標準ライブラリは不要です。
-
-```bash
-sudo apt-get update
-sudo apt-get install -y agda-bin make
-```
+| `make test` | ビルドと32件の失敗例の検査をまとめて実行 |
+| `make viewer` | ブラウザで開ける `_build/tree-demo.html` を生成 |
+| `make test-viewer` | ビューアを生成し、構文木の表示と名詞句の位置を検査 |
+| `make clean` | ビューアの生成物と各バージョンの Agda のキャッシュを含む `_build/` を削除 |
 
 `make test` は `bash scripts/test.sh` を実行します。
 GitHub Actions でも Debian trixie の Agda 2.6.4.3 と公式バイナリの 2.9.0 で同じスクリプトを実行します。
@@ -48,14 +51,84 @@ Agda 2.9.0 ではエラー名も照合します。
 個別に試す場合はプロジェクトのルートで実行します。最後のコマンドは意図的に失敗します。
 
 ```bash
-agda --no-libraries --safe -i src -i test test/Positive.agda
-agda --no-libraries --safe -i src -i test/negative test/negative/ToughPassive.agda
+agda --no-default-libraries --safe test/Positive.agda
+agda --no-default-libraries --safe test/negative/ToughPassive.agda
 ```
+
+## 英文から構文木を探す
+
+### ブラウザで試す
+
+ビューアを作るときは Agda 2.9.0 と Node.js（24 で動作確認）を使います。`make viewer` を実行し、
+`_build/tree-demo.html` をブラウザで開きます。WSL からは次のコマンドで Windows 側に渡せます。
+
+```bash
+explorer.exe "$(wslpath -w "$PWD/_build/tree-demo.html")"
+```
+
+更新後は同じタブで再読み込みします。HTML には Agda から生成した解析器が入っており、入力は端末内で処理されます。
+例文を押すか英文を入力して「解析する」を押してください。枝を折りたたみ、複数の候補を切り替えたり、元の `ParseResult` を確認したりできます。
+表示対象は構文です。候補0件には未対応の用法も含まれ、候補があっても意味の自然さまでは保証しません。
+
+### Emacs で試す
+
+Emacs の agda2-mode で [test/Positive.agda](test/Positive.agda) を開き、`C-c C-l` で読み込みます。
+`C-c C-n` で `parse "She examines him."` を正規化すると、次の `recovered` の右辺が得られます。
+同じ操作で `linearize knows-which present-affirmative` を評価すると、`"John knows which book Mary read."` が得られます。
+
+[english-agda.agda-lib](english-agda.agda-lib) は `src`、`test`、`test/negative` をモジュールの検索先に指定します。
+失敗例を開いたときも `C-c C-l` で意図した型エラーまで進み、解決済みの名前から `M-.` で定義を参照できます。
+
+`analysis` は構文木と、その木をどう発話するかを指定する `ClauseForm` を持ちます。
+
+```agda
+open import Agda.Builtin.List using ([]; _∷_)
+open import English.DSL
+open import English.Linearize
+open import English.Parse
+
+she-examines : Sentence
+she-examines = pro sheP does (examine (pro heP))
+
+recovered : parse "She examines him." ≡ analyses (analysis she-examines present-affirmative ∷ [])
+recovered = refl
+
+roles : ∀ ρ → meaning ρ she-examines ≡ two examineV (ρ sheP) (ρ heP)
+roles ρ = refl
+```
+
+生成と解析は同じ語形表を参照します。`pro heP` は主語なら *he*、目的語なら *him* になります。
+動詞の現在形は主語の人称・数から選びます。次の `*` はこの断片で想定する読みでの不適格性を示し、入力には含めません。
+
+| 入力 | 解析結果 |
+|---|---|
+| *She examines him.* / *I examine him.* / *They examine him.* | それぞれ元の構文木を1件復元 |
+| *You examine him.* | 主語の単数・複数の2件 |
+| *I read these books.* | 現在と過去の綴りが同じため2件 |
+| `*They examines him.` / `*She examine him.` | 主語と動詞が一致せず `analyses []` |
+| `*Her examines him.` / `*She examines he.` | それぞれ主格・目的格を満たさず `analyses []` |
+| *This book sleeps.* | 解析は1件。文字どおりの読みは `Literal` が排除 |
+| *She glorps him.* | 語彙にない最初の単語を `unknown-word "glorps"` として返す |
+
+解析器は文頭の大文字、単語間の空白1個、末尾のピリオドまたは疑問符を含めて生成時の表記を要求します。
+否定は短縮せず、平叙文で *can* と *not* が隣接するときは *cannot* と綴ります。
+候補がない場合だけ、大文字・小文字を区別せずに未知語を調べます。
+`analyses []` はこの語彙と構文の範囲で候補がないことを表します。
+例えば *John enjoys reading.* は自然な英文ですが、ここでは *read* の自動詞用法が未登録なので候補がありません。
+VP や名詞句の内部に再帰するときは、上位の述語や主要部を少なくとも1語消費しています。
+そのため入力の語数から探索の深さの上限を決められます。
+
+指示対象は解釈時に `ρ : Pronoun → Entity` で与えます。例えば `ρ sheP = maryE`、`ρ heP = johnE` なら、
+*She examines him.* の意味は `two examineV maryE johnE` です。*It sleeps.* の `pro itP` は天候の `it` と区別します。
+この文の木は一つですが、`it` が鹿を指せば `Literal` が成立し、本を指せば成立しません。
+
+人称代名詞の *they* を複数として扱い、複数の指示対象も一つの `Entity` で代表させます。
+普通の代名詞は出現ごとに指示を変えられません。[再帰代名詞](#再帰代名詞の束縛)は局所的な主語に従います。
 
 ## 例文を追加する
 
 次の内容を `test/Example.agda` に保存して
-`agda --no-libraries --safe -i src -i test test/Example.agda` を実行します。
+`agda --no-default-libraries --safe test/Example.agda` を実行します。
 
 ```agda
 {-# OPTIONS --safe #-}
@@ -118,7 +191,10 @@ reading-literal ρ = refl , refl
 
 | 名詞句の構造 | 生成例 |
 |---|---|
+| `pro thisP` / `pro thatP` | This is a book. / That is an apple. |
+| `pro theseP` / `pro thoseP` | These are books. / Those are students. |
 | `common thisD plain bookN` | This book is old. |
+| `common thatD plain bookN` / `common thoseD plain bookN` | That book is old. / Those books are old. |
 | `common theseD plain bookN` | These books are old. |
 | `common theseD (modified oldA) personN` | These old people sleep. |
 | `common aD (modified oldA) bookN` | John reads an old book. |
@@ -126,6 +202,7 @@ reading-literal ρ = refl , refl
 | `common everyD plain studentN` | Every student reads a book. |
 | `common thisD plain waterN` | This water is red. |
 
+単独の *this* は指示代名詞で、指示対象は文脈 `ρ thisP` が与えます。*this book* の *this* は名詞を伴う限定詞です。
 `aD` は単数の可算名詞を要求します。*a* と *an* は直後の語に応じて選びます。
 ここでは *water* を物質の意味に限定し、飲み物の注文で一杯を表す用法は扱いません。
 [a water の構築](test/negative/IndefiniteMass.agda) は `mass` と `count` が一致せずに失敗します。
@@ -138,14 +215,27 @@ reading-literal ρ = refl , refl
 |---|---|---|
 | SV | `john does sleep` | John sleeps. |
 | SVC | `these-books does (copular oldA)` | These books are old. |
+| SVC | `pro thisP does (copular-np a-book)` | This is a book. |
 | SVO | `john does (read-book this-book)` | John reads this book. |
-| SVOO | `john does (double-object showV mary the-problem)` | John showed Mary the problem. |
+| SVOO | `pro theyP does (double-object giveV mary a-book)` | They gave Mary a book. |
 | SVOC | `john does (object-predicate makeV mary happyA)` | John made Mary happy. |
+| SVOC | `pro theyP does (object-nominal makeV mary (common aD plain teacherN))` | They made Mary a teacher. |
 
-SVC と SVOC の補語には形容詞を使います。*Mary is happy.* と *John made Mary happy.* のどちらでも、
+`a-book` は [テスト](test/Positive.agda) で定義した `common aD plain bookN` です。
+*gave Mary a book* では Mary が本を受け取ります。*made Mary a teacher* では Mary 自身が教師になります。
+[English.Patterns](src/English/Patterns.agda) の `main-pattern` は解析結果の木から文型を取り出します。
+複文では主節、等位接続では最初の節を選びます。対象外の構造は `other` です。[各位置に置ける句・節](coverage.md#五文型の各位置)も参照してください。
+
+SVC と SVOC の補語には形容詞と名詞句を使えます。*Mary is happy.* と *John made Mary happy.* のどちらでも、
 *happy* が表す性質は Mary に帰属します。*John made this book happy.* も構築・解析できますが、
 *happy* が感覚や意識を持つ対象を要求するため `Literal` は成立しません。
-ここでの *make* は「〜をある状態にする」という語義です。製作を表す SVO はこの語彙に含めていません。
+名詞句では *John is a student.* と *John is a book.* の両方を解析し、後者を `nounFrame` の有生性の制限で除きます。
+これは粗い意味分類です。実際に John が学生かどうかや、名前と人物が一致するかは判定しません。
+
+ここでの *make* は状態や身分を変える語義に限り、*keep* には形容詞、*call* には *They call him Ben.* のような名詞句の補語を登録しています。
+補語の代名詞には口語の *It is me.* のような目的格を採用しました。主語と動詞の一致、名詞句内の数を検査します。
+*They are a problem.* のような例もあるため、主語と名詞句補語の数を一律に一致させる規則は置いていません。
+そのため *These are a book.* のように通常の読みでは不自然な例にも木ができます。
 
 ### show と explain の違い
 
@@ -203,7 +293,7 @@ negative-text = refl
 ```
 
 時制と主語との一致を示すのは先頭の動詞です。一般動詞だけの節を疑問文や否定文にすると *do* がこの役割を引き受けます。
-コピュラの *be* や助動詞がある場合は、その動詞を使います。疑問文では定形だけが主語の前に出ます。
+コピュラの *be* や助動詞がある場合は、その動詞を使います。主節の yes/no 疑問文と非主語を問う直接疑問文では定形だけが主語の前に出ます。
 
 | 例 | 直後の動詞に要求する形 |
 |---|---|
@@ -221,7 +311,7 @@ negative-text = refl
 `this-book does (passive-by readV john)` は *by John* を伴う受動文です。
 同じ節の指定なら、動作主を明示した受動文と対応する能動文で `interpret` が一致することを
 [passive-roles](test/Positive.agda) で任意の他動詞と項について証明しています。
-動作主を省くと、意味解釈では従来通り `personE` を使います。
+動作主を省くと、意味解釈では `personE` を使います。
 
 この断片は *can/could*、*will/would*、*may/might* をそれぞれ現在形と過去形の組として扱います。
 時制・否定・法助動詞の作用域については[単文の解釈](#量化と作用域)で扱います。仮定の読みは未実装です。
@@ -235,7 +325,8 @@ negative-text = refl
 
 | 形 | この断片での語義 | 例 |
 |---|---|---|
-| `finite-that` | *think*, *say* | Mary thinks that John reads this book. |
+| `finite-that` | *think*, *say*, *know* | Mary thinks that John reads this book. |
+| `finite-question` | *wonder*, *know* | I wonder whether he will come. |
 | `to-infinitive` | *want*, *try*（試みる）, *eager*, *ready* | John wants to read this book. |
 | `gerund` | *enjoy*, *try*（試しに行う） | John enjoys reading this book. |
 
@@ -273,56 +364,7 @@ Raising と Control の不定詞は単純形・進行形・完了形・完了進
 | `gerund-clause enjoyV perfect-ing (passive thankV)` | Mary enjoyed having been thanked. |
 
 ここでの *being examined* は受動の動名詞です。進行形の動名詞、独立した主語を伴う動名詞、
-分詞による名詞修飾、*that* の省略は未実装です。補文の中の目的語も [wh 疑問文と関係節](#wh-疑問文と関係節) の空所にできます。
-
-## 英文から構文木を探す
-
-Agda で [Positive.agda](test/Positive.agda) を開き、`parse "She examines him."` を正規化すると、
-次の `recovered` の右辺が得られます。`analysis` は構文木と、その木から英文を生成するための証拠を持ちます。
-
-```agda
-open import Agda.Builtin.List using ([]; _∷_)
-open import English.DSL
-open import English.Linearize
-open import English.Parse
-
-she-examines : Sentence
-she-examines = pro sheP does (examine (pro heP))
-
-recovered : parse "She examines him." ≡ analyses (analysis she-examines present-affirmative ∷ [])
-recovered = refl
-
-roles : ∀ ρ → meaning ρ she-examines ≡ two examineV (ρ sheP) (ρ heP)
-roles ρ = refl
-```
-
-生成と解析は同じ語形表を参照します。`pro heP` は主語なら *he*、目的語なら *him* になります。
-動詞の現在形は主語の人称・数から選びます。次の `*` はこの断片で想定する読みでの不適格性を示し、入力には含めません。
-
-| 入力 | 解析結果 |
-|---|---|
-| *She examines him.* / *I examine him.* / *They examine him.* | それぞれ元の構文木を1件復元 |
-| *You examine him.* | 主語の単数・複数の2件 |
-| *I read these books.* | 現在と過去の綴りが同じため2件 |
-| `*They examines him.` / `*She examine him.` | 主語と動詞が一致せず `analyses []` |
-| `*Her examines him.` / `*She examines he.` | それぞれ主格・目的格を満たさず `analyses []` |
-| *This book sleeps.* | 解析は1件。文字どおりの読みは `Literal` が排除 |
-| *She glorps him.* | 語彙にない最初の単語を `unknown-word "glorps"` として返す |
-
-解析器は文頭の大文字、単語間の空白1個、末尾のピリオドまたは疑問符を含めて生成時の表記を要求します。
-否定は短縮せず、平叙文で *can* と *not* が隣接するときは *cannot* と綴ります。
-候補がない場合だけ、大文字・小文字を区別せずに未知語を調べます。
-`analyses []` はこの語彙と構文の範囲で候補がないことを表します。
-例えば *John enjoys reading.* は自然な英文ですが、ここでは *read* の自動詞用法が未登録なので候補がありません。
-VP や名詞句の内部に再帰するときは、上位の述語や主要部を少なくとも1語消費しています。
-そのため入力の語数から探索の深さの上限を決められます。
-
-指示対象は解釈時に `ρ : Pronoun → Entity` で与えます。例えば `ρ sheP = maryE`、`ρ heP = johnE` なら、
-上の文の意味は `two examineV maryE johnE` です。*It sleeps.* の `pro itP` は天候の `it` と区別します。
-この文の木は一つですが、`it` が鹿を指せば `Literal` が成立し、本を指せば成立しません。
-
-この段階では *they* を複数として扱い、複数の指示対象も一つの `Entity` で代表させます。
-普通の代名詞は出現ごとに指示を変えられません。[再帰代名詞](#再帰代名詞の束縛)は局所的な主語に従います。
+分詞による名詞修飾、*that* の省略は未実装です。ここで扱う平叙の *that* 節や不定詞、動名詞の目的語も [wh 疑問文と関係節](#wh-疑問文と関係節) の空所にできます。
 
 ## 主語要求と空所
 
@@ -342,12 +384,36 @@ VP や名詞句の内部に再帰するときは、上位の述語や主要部�
 | Subject Control | `john tries-to leave` | John は試みる者であり、去る者でもある |
 | Object Raising | `mary believes there to be-a-problem` | there は下位 VP の要求を満たし、believe から独立の役割を受けない |
 | Object Control | `mary persuades john to leave` | John は説得の相手であり、去る者でもある |
+| Tough | `john is-easy-to (object-gap persuadeNPV)` | John は説得される相手。説得する人は暗黙 |
 | Tough | `this-book is-hard-to (persuade john to read-gap)` | John が読む対象は this book |
 | Degree | `this-problem is-too-difficult-to be-mentioned` | 主語読みと非主語空所読みを選べる |
 
 `raise-s` は `VP k g → VP k g` の形で主語要求を引き継ぎます。
 `raise-o` では目的語 `NP k` と下位の `VP k g` が同じ `k` を持ちます。
 制御の場合は指示対象を持つ項を要求し、意味解釈で同じ個体を上位と下位の述語に渡します。
+
+*John is easy to persuade.* は「ジョンは説得しやすい」という意味です。*Mary persuaded John.* の
+*persuade* と同じ他動詞の用法で、*persuade ___* の目的語に John が対応します。
+*Mary persuaded John to leave.* ではさらに John が *leave* の主語になります。
+言い換えの *It is easy to persuade John.* は不定詞節を外置する構文で、第17段階の対象です。
+
+### Tough と Degree の最小対
+
+「この問題はこの授業で言及するのが難しい」の *mention* を受動態にするとどうなるでしょうか。
+次の3行は [テスト](test/Positive.agda) と [非文の例](test/negative/ToughPassive.agda) から抜き出したものです。
+
+```agda
+degree-passive = this-problem is-too-difficult-to be-mentioned in-this-class
+bad            = this-problem is-difficult-to be-mentioned in-this-class
+tough-active   = this-problem is-difficult-to mention-gap in-this-class
+```
+
+1. *too difficult* は程度構文です。問題が「言及される」主体という読みを許します。
+2. *difficult* の Tough 用法では、問題に対応する非主語の空所が必要です。受動形の *be mentioned* にその空所がなく、Agda は `NonSubject closed` の証拠を見つけられません。
+3. *mention* の目的語が空いているため、そこに問題を対応させられます。後置の `in-this-class` は空所の有無を変えません。
+
+ここでの `-gap` は構文木に明示した空所です。[英文から構文木を探す](#英文から構文木を探す)ときは、
+解析器が *mention* の後に目的語がないことを検出し、上位の述語がその空所を許すか調べます。
 
 ### Raising の下の Tough と Degree
 
@@ -386,7 +452,7 @@ roles ρ = refl
 ## wh 疑問文と関係節
 
 *Which book did Mary read?* と *the book that Mary read* では、どちらも Mary が読む対象が空いています。
-[Syntax](src/English/Syntax.agda) の `Dependency` でこの部分を共有し、疑問文でだけ助動詞を主語の前に出します。
+[Syntax](src/English/Syntax.agda) の `Dependency` でこの部分を共有し、この対比では直接疑問文でだけ助動詞を主語の前に出します。
 
 ```agda
 open import Agda.Builtin.List using ([]; _∷_)
@@ -416,7 +482,7 @@ recovered : parse-np "the book that Mary read" ≡ book ∷ []
 recovered = refl
 ```
 
-関係節を扱えるように、`NP` の定義を `English.Syntax`、名詞句全体を生成する `np-form` を `English.Linearize` に移しました。
+`English.Syntax` の `NP` は関係節を含む名詞句を表し、`English.Linearize` の `np-form` が名詞句全体を生成します。
 `parse` は文全体を、`parse-np` は文中の主格の表記を使った名詞句を解析します。
 後者は句読点を付けずに入力し、候補のリストを返します。例えば *the book that I read* には現在形と過去形の2件が残ります。
 未知語の診断は文全体の `parse` にあります。
@@ -434,12 +500,12 @@ recovered = refl
 
 意味表示の `queried` は問う名詞句を、`restricted` は関係節の主要部・時制などの指定・条件・主節の命題を記録します。
 例えば *John reads the book that Mary read.* では、Mary が読んだ対象も John が読む対象も `bookE` です。
-代表個体は *who* で `personE`、*which* で主要部の名詞から決めます。疑問文や関係節では答えの集合や限定詞の作用域は計算しません。
+代表個体は *who* で `personE`、*what* で物理的な物を表す `thingE`、*which* で主要部の名詞から決めます。疑問文や関係節では答えの集合や限定詞の作用域は計算しません。
 *Which book sleeps?* と *The book that sleeps is old.* は構文を復元できますが、どちらも `Literal` が成立しません。
 
 ### 長距離依存と関係節の島
 
-この断片では、補文内の非主語の空所を上位の述語に渡せます。
+この断片では、平叙の *that* 節や不定詞にある非主語の空所を上位の述語に渡せます。
 *Which book did John say that Mary read?* では、倒置は主節だけで起こり、*read* の主語は Mary のままです。
 *Which book did Mary persuade John to read?* では、読むのは説得される John です。
 
@@ -452,6 +518,59 @@ recovered = refl
 *enjoy* が選ぶ動名詞補文を通る読みを許しています。動名詞句を名詞句として解釈する場合や、
 関係節からの取り出しで話者・文脈によって容認度が揺れる場合は区別しません。
 島一般の理論や、英語で可能な全分析を証明したわけではありません。
+
+## 間接疑問文
+
+*Which book did Mary read?* と *John knows which book Mary read.* は、同じ目的語の空所を持ちます。
+埋め込み節では *which book* を節頭に置き、その後は「主語＋動詞」の語順を保ちます。
+主節を疑問文に変えた場合も、埋め込み節の時制と語順は変わりません。
+
+```agda
+open import Agda.Builtin.List using ([]; _∷_)
+open import English.DSL
+open import English.Linearize
+open import English.Parse
+
+s : Sentence
+s = john does (wh-clause knowV (which singular plain bookN)
+  (infl past positive no-modal simple-aspect) (object-site direct mary read-gap))
+
+form : ClauseForm s
+form = question (clause (infl present positive no-modal simple-aspect))
+
+generated : linearize s form ≡ "Does John know which book Mary read?"
+generated = refl
+
+parsed : parse (linearize s form) ≡ analyses (analysis s form ∷ [])
+parsed = refl
+
+no-double-inversion : parse "Does John know which book did Mary read?" ≡ analyses []
+no-double-inversion = refl
+```
+
+| 例 | 構文木での扱い |
+|---|---|
+| *I wonder whether he will come.* / *I wonder if he will come.* | `polar-clause` は主語と補語がそろった節を要求する。疑問の `ifQ` と条件の `ifC` は別の位置に現れる |
+| *Mary knew who comes.* | `wh-clause` の `subject-site` では *who* が埋め込み節の主語になる |
+| *Does John know what Mary did not read?* | 埋め込み節の *did* は否定のために現れ、Mary の後に残る |
+| *John wonders which chair Mary sat on.* | `object-site prep` は前置詞 *on* の目的語を問う |
+| *John knows which book I read.* | *I read* の現在・過去に対応する2件の解析が残る |
+
+*know* には平叙の *that* 節を選ぶ `know-thatV` と疑問節を選ぶ `knowV` があります。
+*Does John know which book Mary read?* は本を特定できるかをジョンについて尋ねる Yes/No 疑問文です。
+*Which book does John know that Mary read?* では、発話者が本の名前を尋ねています。
+*which book* は主節の先頭にあり、*that* 節内の *read* の目的語に対応します。
+接続詞 *that* を省略した *Which book does John know Mary read?* も可能ですが、現在は明示した形だけを解析します。
+
+ここでは *wonder* を疑問を抱く語義、*think* を平叙の *that* 節を取る語義に限っています。
+この仮定では `*John wonders that Mary left.` と `*John thinks whether Mary left.` に候補はありません。
+[WonderThat](test/negative/WonderThat.agda) と [ThinkQuestion](test/negative/ThinkQuestion.agda) は構文木の型でもこの制約を検査します。
+
+この断片では間接疑問文を島として扱います。内部の wh 句が束縛した空所の再利用や、
+*whether* 節からの取り出しは許しません。実際の容認度が構文や話者によって揺れる場合も一律に扱います。
+意味表示 `inquiry` は上位の述語・経験者・下位節の活用と問いの内容を保持し、*if* と *whether* の違いを捨てます。
+[Positive.agda](test/Positive.agda) の `same-wh-content` は直接疑問文と埋め込み疑問文の問いの内容が一致することを示します。
+*know* の事実性や問いに対する答えの集合、節を越える量化の作用域は扱いません。
 
 ## 修飾と比較
 
@@ -595,9 +714,10 @@ two-readings ρ = refl
 時制・様相・相の具体的な解釈は `Model` で指定します。テストでは *can* を二つの状況のうち少なくとも一方で
 成り立つこととし、各状況で一人ずつしか去れない場合に上の二つの読みの真偽が分かれることを確認します。
 
-`scope` の対象は、指示的な主語を取る単文の平叙文のうち、SV、形容詞の SVC、SVO、再帰形、
+`scope` の対象は、指示的な主語を取る単文の平叙文のうち、SV、形容詞または *a/an* ＋普通名詞の SVC、名詞句目的語の SVO、再帰形、
 動作主を示す *by* 付き受動文です。名詞句は *every* と *a/an* による量化、固有名などの固定表現、
-普通の代名詞、無修飾の単数の *this/the* を扱います。最後の二つの限定詞には主要部の代表個体を使います。
+代名詞、無修飾の単数の *this/that/the* を扱います。この三つの限定詞には主要部の代表個体を使います。
+*This is a book.* の *a book* は `has-noun` で主語の性質を表します。新たに本を表す変数を導入することはありません。
 関係節や補文を含む文などには `outside-fragment` を返します。これは作用域の計算範囲を示します。
 構文の成否は `parse` で、*Every book sleeps.* のような選択制限の違反は `Literal` で確認できます。
 
@@ -621,6 +741,9 @@ Mary が自分を診察する読みを与えます。対応するのは他動詞
 
 ## 何を証明しているか
 
+Kim & Sells, *English Syntax: An Introduction*（2008）の第7章を参考に、
+HPSG の主語要求の共有や結合価を、依存型のインデックスと再帰的な意味解釈で表しました。
+
 `meaning` が構文木を記号的な命題に変換し、`Literal` がその語彙の選択制限を満たすかを表します。
 `refl` は両辺を計算すると同じ項になることを示します。例えば歯科医が Pat を診察する文では、
 能動・受動を入れ替えても *likely* の下で得られる命題は同じです。
@@ -639,13 +762,14 @@ Mary が自分を診察する読みを与えます。対応するのは他動詞
 | [Morphology](src/English/Morphology.agda) | 名詞の単複、冠詞、代名詞の格変化、定形・原形・分詞 |
 | [Linearize](src/English/Linearize.agda) | 助動詞の配置、語順、文頭の大文字化と句読点 |
 | [Parse](src/English/Parse.agda) | 語形と語順に合う構文木の列挙、未知語の報告 |
+| [Patterns](src/English/Patterns.agda) | 節ごとの基本五文型、目的語と補語の種類の表示 |
 | [DSL](src/English/DSL.agda) | 前置・中置・後置と mixfix 記法による例文の組み立て |
 
 ## 実装の範囲
 
 - HPSG の素性構造の一部を型で近似しています。1つの VP が保持する非主語の空所は最大1個です。
-- wh 句は *who* と *which* ＋可算名詞、関係節は普通名詞を修飾する制限用法の *that* 節を扱います。
-  *what*、関係代名詞の省略、前置詞を伴う wh 句の前置、埋め込み疑問文、定形補文を越える主語の取り出しは未実装です。
+- wh 句は *who*、*what*、*which* ＋可算名詞、関係節は普通名詞を修飾する制限用法の *that* 節を扱います。
+  *where* や *why* などの疑問副詞、関係代名詞の省略、前置詞を伴う wh 句の前置、定形補文を越える主語の取り出しは未実装です。
 - `meaning` は暗黙の一般人と省略された動作主を暫定的に `personE` で代表させています。`scope` は節をまたぐ量化や程度の閾値を扱いません。
 - 有生性などは小さな固定の語彙表で与えています。擬人化、比喩、語義や文脈による違いは今後の課題です。
 - 証明の対象はこの断片に明記した仮定から導かれる性質です。自然言語としての容認度は例文と照らし合わせて改善していきます。

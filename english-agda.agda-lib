@@ -1,2 +1,2 @@
 name: english-agda
-include: src test
+include: src test test/negative
