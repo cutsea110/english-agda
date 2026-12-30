@@ -49,8 +49,10 @@ for source in test/negative/*.agda; do
     KeepNominal) reject_unequal "$name" adjective-C noun-C ComplementCategory ;;
     ObjectControlExpletive) reject_unequal "$name" existential referential SubjectKind ;;
     ObjectRaisingMismatch) reject_unequal "$name" weather existential SubjectKind ;;
-    UnfilledGap|RelativeEscape|UnfilledAdjunct|UnfilledPolar) reject_unequal "$name" direct-object closed Gap ;;
-    RaisedToughSaturated|WhResumptive|QuestionEscape|ContactClosed) reject_unequal "$name" closed direct-object Gap ;;
+    UnfilledGap|RelativeEscape|UnfilledAdjunct|UnfilledPolar|NominalInfinitiveGap|PurposeGap)
+      reject_unequal "$name" direct-object closed Gap ;;
+    RaisedToughSaturated|WhResumptive|QuestionEscape|ContactClosed|InfinitiveObjectFilled)
+      reject_unequal "$name" closed direct-object Gap ;;
     WhoBook) reject_unequal "$name" personal nonpersonal HeadClass ;;
     WhWrongGap) reject_unequal "$name" prep-object direct-object Gap ;;
     FrontedCoordinate) reject_unequal "$name" 'subordinate ifC' 'coordinate andC' Connector ;;
@@ -62,7 +64,7 @@ for source in test/negative/*.agda; do
     ExplainDoubleObject) reject_unequal "$name" to-only alternating DativeFrame ;;
     IndefiniteMass) reject_unequal "$name" mass count Countability ;;
     EveryPlural) reject_unequal "$name" singular plural Number ;;
-    ReflexiveExpletive) reject_unequal "$name" referential weather SubjectKind ;;
+    ReflexiveExpletive|ForMismatch) reject_unequal "$name" referential weather SubjectKind ;;
     FreeVariable) reject_unequal "$name" 1 0 Agda.Builtin.Nat.Nat ;;
     FiniteAfterDo) reject_unequal "$name" finite bare VerbForm ;;
     IngAfterPerfect) reject_unequal "$name" ing participle VerbForm ;;

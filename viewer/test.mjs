@@ -41,8 +41,22 @@ checkTree("These books are old.", "SVC", [
 ]);
 checkTree("John is easy to persuade.", "SVC", [
   ["主格補語 C・Tough 構文", "easy"],
+  ["意味上の主語", "一般の人"],
   ["動詞 V", "persuade"],
   ["目的語 O の空所", "← John"],
+]);
+checkTree("John is difficult for Mary to see.", "SVC", [
+  ["主格補語 C・Tough 構文", "difficult"],
+  ["不定詞節", "for"],
+  ["意味上の主語", "Mary"],
+  ["不定詞の標識", "to"],
+  ["動詞 V", "see"],
+  ["目的語 O の空所", "← John"],
+]);
+checkTree("This book is too difficult for her to read.", "SVC", [
+  ["主格補語 C・程度構文", "too difficult"],
+  ["意味上の主語・人称代名詞", "her"],
+  ["目的語 O の空所", "← this book"],
 ]);
 checkTree("Which book does John know that Mary read?", "SVO", [
   ["疑問句・目的語", "Which book"],
@@ -67,6 +81,60 @@ checkTree("They made Mary a teacher.", "SVOC", [
   ["目的語 O", "Mary"],
   ["目的格補語 C・名詞句", "a teacher"],
 ]);
+
+checkTree("To live is to learn.", "SVC", [
+  ["主語 S・名詞的用法", "To"],
+  ["主格補語 C・名詞的用法", "to"],
+]);
+checkTree("I have a book to read.", "SVO", [
+  ["形容詞的用法・名詞が目的語", "to"],
+  ["意味上の主語", "I"],
+  ["目的語 O の空所", "← a book"],
+]);
+checkTree("I have a book for him to read.", "SVO", [
+  ["意味上の主語・人称代名詞", "him"],
+  ["目的語 O の空所", "← a book"],
+]);
+checkTree("I have a book to be read by John.", "SVO", [
+  ["形容詞的用法・名詞が主語", "to"],
+  ["意味上の主語", "a book"],
+  ["受動・過去分詞", "read"],
+  ["前置詞の目的語", "John"],
+]);
+checkTree("Who did John come to see?", "SV", [
+  ["副詞的用法・目的", "to"],
+  ["意味上の主語", "John"],
+  ["目的語 O の空所", "← who"],
+]);
+
+// Check form selection independently of how plausible an aspect is
+// in a given context, including the rare perfect progressive passive.
+const sites = [
+  ["SVC", (v) => "To " + v + " is important."],
+  ["SVC", (v) => "For her to " + v + " is important."],
+  ["SVC", (v) => "The goal is to " + v + "."],
+  ["SVO", (v) => "John wants to " + v + "."],
+  ["SV", (v) => "John came to " + v + "."],
+  ["SVO", (v) => "I have a teacher to " + v + "."],
+];
+const infinitives = [
+  "examine Mary",
+  "be examining Mary",
+  "have examined Mary",
+  "have been examining Mary",
+  "be examined by Mary",
+  "be being examined by Mary",
+  "have been examined by Mary",
+  "have been being examined by Mary",
+];
+for (const [pattern, frame] of sites) {
+  for (const infinitive of infinitives) {
+    const sentence = frame(infinitive);
+    const tree = view(unique(sentence, pattern));
+    assert.doesNotMatch(JSON.stringify(tree), /undefined/, sentence);
+  }
+}
+console.log(`Checked ${infinitives.length} infinitive forms in ${sites.length} positions.`);
 
 // Cross NP shapes with argument positions, irrespective of Literal.
 // Each row supplies the nominative, accusative, and finite agreement.
@@ -113,6 +181,12 @@ for (const [sentence, prefix, kind, tip] of [
   ["Does John reads this book?", "Does John", "selected-verb", "原形"],
   ["She examines.", "She examines", "required-object", "目的語"],
   ["John is easy to persuade him.", "John is easy to persuade him", "required-gap", "空所"],
+  ["John is difficult for Mary to see him.", "John is difficult for Mary to see him", "required-gap", "空所"],
+  ["John is difficult for she to see.", "John is difficult for", "object-np", "目的格"],
+  ["John is difficult Mary to see.", "John is difficult", "to-or-for", "for"],
+  ["John is difficult for Mary see.", "John is difficult for Mary", "infinitive-to", "to"],
+  ["For he to leave is important.", "For", "object-np", "目的格"],
+  ["I have a book for him to read it.", "I have a book for him to read it", "required-gap", "空所"],
   ["The student which sleeps is happy.", "The student", "relative-marker", "who"],
   ["Does John know which book did Mary read?", "Does John know which book", "embedded-order", "間接疑問文"],
 ]) {

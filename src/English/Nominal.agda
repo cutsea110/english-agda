@@ -9,7 +9,7 @@ data Fixed : Set where
 data Noun : Countability → Set where
   bookN problemN appleN computerN chairN hospitalN dentistN personN : Noun count
   riverN deerN throneN castleN manN telescopeN studentN thingN : Noun count
-  teacherN penN : Noun count
+  teacherN penN goalN : Noun count
   waterN : Noun mass
 
 data Determiner : Countability → Number → Set where
@@ -43,20 +43,23 @@ data Relativizer : HeadClass → Set where
   whoR : Relativizer personal
   whichR : Relativizer nonpersonal
 
--- Syntax supplies the recursive type of the relative clause.
-data NounPhrase (R : HeadClass → Set) : SubjectKind → Set where
-  fixed : Fixed → NounPhrase R referential
-  common : ∀ {c n} → Determiner c n → Modifier → Noun c → NounPhrase R referential
+-- Syntax supplies the types of relatives, infinitival subjects and
+-- infinitival modifiers. A subject clause is not a referential object.
+data NounPhrase (R : HeadClass → Set) (I M : Set) : SubjectKind → Set where
+  fixed : Fixed → NounPhrase R I M referential
+  common : ∀ {c n} → Determiner c n → Modifier → Noun c → NounPhrase R I M referential
   with-noun : ∀ {c n} → Determiner c n → Modifier → Noun c →
-              NounPhrase R referential → NounPhrase R referential
+              NounPhrase R I M referential → NounPhrase R I M referential
   relativized : ∀ {c n} → Determiner c n → Modifier → (x : Noun c) → Inflection →
-                R (head-class x) → NounPhrase R referential
-  pro : Pronoun → NounPhrase R referential
-  it : NounPhrase R weather
-  there : NounPhrase R existential
+                R (head-class x) → NounPhrase R I M referential
+  to-modified : ∀ {c n} → Determiner c n → Modifier → Noun c → M → NounPhrase R I M referential
+  to-subject : I → NounPhrase R I M infinitival
+  pro : Pronoun → NounPhrase R I M referential
+  it : NounPhrase R I M weather
+  there : NounPhrase R I M existential
 
 -- Canonical mentions used by the original examples.
-ref : ∀ {R} → Entity → NounPhrase R referential
+ref : ∀ {R I M} → Entity → NounPhrase R I M referential
 ref johnE = fixed johnName
 ref maryE = fixed maryName
 ref benE = fixed benName
@@ -71,6 +74,7 @@ ref telescopeE = common aD plain telescopeN
 ref studentE = common aD plain studentN
 ref teacherE = common aD plain teacherN
 ref penE = common aD plain penN
+ref goalE = common theD plain goalN
 ref appleE = common theD plain appleN
 ref computerE = common theD plain computerN
 ref chairE = common theD plain chairN

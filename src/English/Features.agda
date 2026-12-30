@@ -18,7 +18,7 @@ record _×_ (A B : Set) : Set where
 
 -- Subject requirements and residual complement valence are independent.
 data SubjectKind : Set where
-  referential weather existential : SubjectKind
+  referential weather existential infinitival : SubjectKind
 
 data Gap : Set where
   closed direct-object prep-object : Gap
@@ -38,7 +38,7 @@ instance
 -- generic human participant used in the examples.
 data Entity : Set where
   johnE maryE benE dentistE patE personE manE studentE teacherE : Entity
-  penE : Entity
+  penE goalE : Entity
   problemE bookE computerE hospitalE chairE riverE redE appleE telescopeE thingE : Entity
   deerE throneE castleE waterE : Entity
 
@@ -136,6 +136,7 @@ properties manE = human-profile
 properties studentE = human-profile
 properties teacherE = human-profile
 properties penE = object-profile
+properties goalE = abstract-profile
 properties thingE = object-profile
 properties telescopeE = object-profile
 properties deerE = profile false true true true false

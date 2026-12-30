@@ -2031,3 +2031,273 @@ embedded-order-detail = refl
 
 unknown-is-distinct : known-rejection (parse "She glorps him.") ≡ false
 unknown-is-distinct = refl
+
+-- The same lower action can be a subject, a complement, an NP
+-- modifier or a purpose. Only some of these roles license an open VP.
+reading-action : ToClause
+reading-action = to-clause implicit-subject simple-aspect (read-book this-book)
+
+reading-is-fun : Sentence
+reading-is-fun = to-subject reading-action does (clause-property funA)
+
+infinitive-subject-text : RoundTrip reading-is-fun present-affirmative "To read this book is fun."
+infinitive-subject-text = refl , refl
+
+infinitive-subject-roles : ∀ ρ → meaning ρ reading-is-fun ≡ evaluates funA (two readV personE bookE)
+infinitive-subject-roles ρ = refl
+
+infinitive-subject-agreement : known-rejection (parse "To read these books are fun.") ≡ true
+infinitive-subject-agreement = refl
+
+infinitive-subject-open : known-rejection (parse "To examine is important.") ≡ true
+infinitive-subject-open = refl
+
+for-him : Sentence
+for-him = to-subject (to-clause (for-subject (pro heP)) simple-aspect leave)
+  does (clause-property importantA)
+
+for-subject-text : RoundTrip for-him present-affirmative "For him to leave is important."
+for-subject-text = refl , refl
+
+for-subject-roles : ∀ ρ → meaning ρ for-him ≡ evaluates importantA (one leaveV (ρ heP))
+for-subject-roles ρ = refl
+
+no-for-nominative : known-rejection (parse "For he to leave is important.") ≡ true
+no-for-nominative = refl
+
+for-weather : RoundTrip (to-subject (to-clause (for-subject it) simple-aspect rain)
+  does (clause-property importantA)) present-affirmative "For it to rain is important."
+for-weather = refl , refl
+
+for-reflexive : RoundTrip (to-subject (to-clause (for-subject (pro sheP)) simple-aspect self-exam)
+  does (clause-property importantA)) present-affirmative "For her to examine herself is important."
+for-reflexive = refl , refl
+
+no-for-misbinding : known-rejection (parse "For her to examine himself is important.") ≡ true
+no-for-misbinding = refl
+
+-- In a Tough construction the for-NP supplies the lower subject.
+-- The matrix subject still fills the object position, including after P.
+tough-for-roles : ∀ ρ {k g} a (e : NonSubject g) x (y : NP k) b (v : VP k g) →
+  meaning ρ (x does (tough-with a e (for-subject y) b v)) ≡
+    difficulty a (infinitive-meaning b (vp-meaning ρ y (fill-gap e x v)))
+tough-for-roles ρ a e x y b v rewrite fill-meaning ρ y e x v = refl
+
+difficult-for : NP referential → Sentence
+difficult-for x = john does (tough-with difficultA direct (for-subject x) simple-aspect (object-gap seeV))
+
+tough-for-text : RoundTrip (difficult-for mary) present-affirmative "John is difficult for Mary to see."
+tough-for-text = refl , refl
+
+tough-for-reading : ∀ ρ → meaning ρ (difficult-for mary) ≡ difficulty difficultA (two seeV maryE johnE)
+tough-for-reading ρ = refl
+
+tough-for-literal : ∀ ρ → Literal ρ (difficult-for mary)
+tough-for-literal ρ = refl , refl
+
+tough-for-odd : RoundTrip (difficult-for this-book) present-affirmative
+  "John is difficult for this book to see."
+tough-for-odd = refl , refl
+
+tough-for-inanimate : ∀ ρ → Literal ρ (difficult-for this-book) → ⊥
+tough-for-inanimate ρ (() , _)
+
+tough-for-case : RoundTrip (difficult-for (pro sheP)) present-affirmative "John is difficult for her to see."
+tough-for-case = refl , refl
+
+tough-for-prep : RoundTrip (chair does (tough-with easyA prep (for-subject mary) simple-aspect sit-on-gap))
+  present-affirmative "The chair is easy for Mary to sit on."
+tough-for-prep = refl , refl
+
+tough-for-raising : RoundTrip (this-book seems-to (tough-with easyA direct (for-subject mary)
+  simple-aspect read-gap)) present-affirmative "This book seems to be easy for Mary to read."
+tough-for-raising = refl , refl
+
+degree-for-text : RoundTrip (this-book does (degree-with difficultG
+  (head-object direct (for-subject mary) simple-aspect read-gap)))
+  present-affirmative "This book is too difficult for Mary to read."
+degree-for-text = refl , refl
+
+tough-for-nominative : known-rejection (parse "John is difficult for she to see.") ≡ true
+tough-for-nominative = refl
+
+tough-for-no-to : parse "John is difficult for Mary see." ≡
+  rejected (stopped ("John" ∷ "is" ∷ "difficult" ∷ "for" ∷ "Mary" ∷ []) ("see" ∷ []) infinitive-to)
+tough-for-no-to = refl
+
+tough-no-for : parse "John is difficult Mary to see." ≡
+  rejected (stopped ("John" ∷ "is" ∷ "difficult" ∷ []) ("Mary" ∷ "to" ∷ "see" ∷ []) to-or-for)
+tough-no-for = refl
+
+tough-for-filled : known-rejection (parse "John is difficult for Mary to see him.") ≡ true
+tough-for-filled = refl
+
+tough-for-intransitive : known-rejection (parse "John is difficult for Mary to sleep.") ≡ true
+tough-for-intransitive = refl
+
+goal-reading : Sentence
+goal-reading = ref goalE does (copular-to reading-action)
+
+infinitive-complement-text : RoundTrip goal-reading present-affirmative "The goal is to read this book."
+infinitive-complement-text = refl , refl
+
+infinitive-complement-roles : ∀ ρ → meaning ρ goal-reading ≡ goal-of goalE (two readV personE bookE)
+infinitive-complement-roles ρ = refl
+
+equative-actions : RoundTrip
+  (to-subject (to-clause implicit-subject simple-aspect (unary liveV)) does
+    (equate-clauses (to-clause implicit-subject simple-aspect (unary learnV))))
+  present-affirmative "To live is to learn."
+equative-actions = refl , refl
+
+infinitive-C-pattern : main-pattern (analysis goal-reading present-affirmative) ≡ SVC infinitive-C
+infinitive-C-pattern = refl
+
+infinitive-O-pattern : pattern-of (control-s wantV (read-book this-book)) ≡ SVO infinitive-O
+infinitive-O-pattern = refl
+
+-- A possessive subject supplies the default reader; an overt for-NP
+-- overrides it. The noun fills the object position in both cases.
+reading-material : InfinitiveSubject referential → NP referential
+reading-material s = to-modified aD plain bookN (head-object direct s simple-aspect read-gap)
+
+have-book : Sentence
+have-book = pro iP does (possess (reading-material implicit-subject))
+
+have-book-text : RoundTrip have-book present-affirmative "I have a book to read."
+have-book-text = refl , refl
+
+have-book-roles : ∀ ρ → meaning ρ have-book ≡
+  infinitive-restriction bookE (two readV (ρ iP) bookE) (owns (ρ iP) bookE)
+have-book-roles ρ = refl
+
+have-book-literal : Literal (λ _ → johnE) have-book
+have-book-literal = (refl , refl) , (refl , refl)
+
+have-book-question : RoundTrip (john does (possess (reading-material implicit-subject)))
+  (question (clause present-simple)) "Does John have a book to read?"
+have-book-question = refl , refl
+
+possessive-wh : RoundTrip (wh what (object-site direct mary possess-gap))
+  (ask present-simple) "What does Mary have?"
+possessive-wh = refl , refl
+
+have-for-him : Sentence
+have-for-him = pro iP does (possess (reading-material (for-subject (pro heP))))
+
+have-for-text : RoundTrip have-for-him present-affirmative "I have a book for him to read."
+have-for-text = refl , refl
+
+have-for-roles : ∀ ρ → meaning ρ have-for-him ≡
+  infinitive-restriction bookE (two readV (ρ heP) bookE) (owns (ρ iP) bookE)
+have-for-roles ρ = refl
+
+no-doubled-infinitive-object : known-rejection (parse "I have a book for him to read it.") ≡ true
+no-doubled-infinitive-object = refl
+
+no-finite-to-modifier : known-rejection (parse "I have a book to reads.") ≡ true
+no-finite-to-modifier = refl
+
+infinitive-preposition : RoundTrip
+  (pro iP does (possess (to-modified aD plain chairN
+    (head-object prep implicit-subject simple-aspect sit-on-gap))))
+  present-affirmative "I have a chair to sit on."
+infinitive-preposition = refl , refl
+
+-- A closed infinitive can still modify the noun if the noun supplies
+-- the subject. This is how the passive relates to an object reading.
+book-for-john book-by-john : Sentence
+book-for-john = mary does (possess (reading-material (for-subject john)))
+book-by-john = mary does (possess (to-modified aD plain bookN
+  (head-subject simple-aspect (passive-by readV john))))
+
+active-modifier-text : RoundTrip book-for-john present-affirmative "Mary has a book for John to read."
+active-modifier-text = refl , refl
+
+passive-modifier-text : RoundTrip book-by-john present-affirmative "Mary has a book to be read by John."
+passive-modifier-text = refl , refl
+
+modifier-voice : ∀ ρ → meaning ρ book-for-john ≡ meaning ρ book-by-john
+modifier-voice ρ = refl
+
+head-reader : Noun count → Sentence
+head-reader n = pro iP does (possess (to-modified aD plain n
+  (head-subject simple-aspect (read-book (pro itP)))))
+
+teacher-reader : RoundTrip (head-reader teacherN) present-affirmative "I have a teacher to read it."
+teacher-reader = refl , refl
+
+odd-reader : RoundTrip (head-reader bookN) present-affirmative "I have a book to read it."
+odd-reader = refl , refl
+
+no-literal-reader : ∀ ρ → Literal ρ (head-reader bookN) → ⊥
+no-literal-reader ρ ((() , _) , _)
+
+modifier-binding : ∀ ρ {k g} x (e : NonSubject g) (s : InfinitiveSubject k) a (v : VP k g) y →
+  modifier-meaning ρ x (head-object e s a v) y ≡
+    infinitive-meaning a (read-vp ρ (actor ρ s y) v (supply e x))
+modifier-binding ρ x e s a v y = refl
+
+-- Motion and purpose share a subject. Any open object needs a binder.
+came-to-see : Sentence
+came-to-see = john does (purpose coming simple-aspect (transitive seeV mary))
+
+purpose-text : RoundTrip came-to-see past-affirmative "John came to see Mary."
+purpose-text = refl , refl
+
+purpose-roles : ∀ ρ → meaning ρ came-to-see ≡
+  with-purpose (one comeV johnE) (two seeV johnE maryE)
+purpose-roles ρ = refl
+
+purpose-subject : ∀ ρ x m a v →
+  meaning ρ (x does (purpose m a v)) ≡
+  add-modifiers (denote ρ x) (with-purpose (one (motion-verb m) (entity ρ x))
+    (infinitive-meaning a (read-vp ρ (ordinary (entity ρ x)) v tt)))
+purpose-subject ρ x m a v = refl
+
+purpose-self : RoundTrip (mary does (purpose departure simple-aspect self-exam))
+  past-affirmative "Mary left to examine herself."
+purpose-self = refl , refl
+
+no-purpose-misbinding : known-rejection (parse "Mary left to examine himself.") ≡ true
+no-purpose-misbinding = refl
+
+no-purpose-gap : known-rejection (parse "John came to examine.") ≡ true
+no-purpose-gap = refl
+
+purpose-question : Sentence
+purpose-question = wh who (object-site direct john (purpose coming simple-aspect (object-gap seeV)))
+
+purpose-question-text : RoundTrip purpose-question (ask past-simple) "Who did John come to see?"
+purpose-question-text = refl , refl
+
+purpose-question-roles : ∀ ρ → meaning ρ purpose-question ≡
+  queried who (with-purpose (one comeV johnE) (two seeV johnE personE))
+purpose-question-roles ρ = refl
+
+no-purpose-resumptive : known-rejection (parse "Who did John come to see him?") ≡ true
+no-purpose-resumptive = refl
+
+-- All new sites use the same nonfinite auxiliary chain.
+infinitive-progressive : RoundTrip
+  (to-subject (to-clause implicit-subject progressive (read-book this-book)) does (clause-property funA))
+  present-affirmative "To be reading this book is fun."
+infinitive-progressive = refl , refl
+
+goal-perfect : RoundTrip
+  (ref goalE does (copular-to (to-clause implicit-subject perfect (read-book this-book))))
+  present-affirmative "The goal is to have read this book."
+goal-perfect = refl , refl
+
+goal-perfect-progressive : RoundTrip
+  (ref goalE does (copular-to (to-clause implicit-subject perfect-progressive (read-book this-book))))
+  present-affirmative "The goal is to have been reading this book."
+goal-perfect-progressive = refl , refl
+
+perfect-passive-subject : RoundTrip
+  (to-subject (to-clause implicit-subject perfect (passive-by examineV mary)) does (clause-property importantA))
+  present-affirmative "To have been examined by Mary is important."
+perfect-passive-subject = refl , refl
+
+no-have-finite : known-rejection (parse "The goal is to have reads this book.") ≡ true
+no-have-finite = refl

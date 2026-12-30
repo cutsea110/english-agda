@@ -418,8 +418,22 @@
         SVOC: "補語 C が説明するのは目的語 O です。O と C の関係を be 動詞で結んでみましょう。",
       }[mainPattern(a)];
       if (patternTip) tips.push(patternTip);
+      if (has("名詞的用法"))
+        tips.push("不定詞節全体が、文の中で主語 S・目的語 O・補語 C のいずれかを担います。");
+      if (has("形容詞的用法・名詞が目的語"))
+        tips.push("不定詞が直前の名詞を説明します。動詞や前置詞の後ろの空所にその名詞を戻してみましょう。");
+      if (has("形容詞的用法・名詞が主語"))
+        tips.push("不定詞の主語は直前の名詞です。受動態なら、その名詞は動作を受ける側です。");
+      if (has("副詞的用法・目的"))
+        tips.push("何のために移動したのかを表す不定詞です。移動した人が不定詞の意味上の主語になります。");
       if (has("Tough 構文"))
-        tips.push("主語 S は不定詞の中で動詞や前置詞の目的語になります。動作をする人は明示されていません。");
+        tips.push(
+          "Tough 構文の主語 S は、不定詞の中の動詞や前置詞の目的語に対応します。矢印で示した空所に戻してみましょう。",
+        );
+      if (nodes.some((x) => x.kind === "clause" && x.word.toLowerCase() === "for"))
+        tips.push(
+          "for の後ろの名詞句が不定詞の意味上の主語です。人称代名詞は her や him のように目的格になります。",
+        );
       if (has("間接疑問文"))
         tips.push("間接疑問文では主語と動詞を倒置しません。主節と埋め込み節の時制を別々に見てみましょう。");
       if (t.name.startsWith("直接疑問文") && has("平叙の補文") && has("の空所"))
@@ -437,7 +451,7 @@
         tips.push("関係節内に主語があり、先行詞が動詞や前置詞の目的語になるとき、関係詞を省略できます。");
       else if (has("関係節"))
         tips.push("関係節は直前の名詞を説明します。関係詞が節内で主語になるときは省略できません。");
-      if (has("繰り上げ") || has("コントロール") || has("不定詞節"))
+      if (nodes.some((x) => x.kind === "implicit" && x.name === "意味上の主語"))
         tips.push("破線は発音されない主語の解釈です。下の動詞の主語が誰になるかを確認しましょう。");
       if (has("再帰")) tips.push("再帰代名詞はその動詞の主語と同じものを指します。");
       if (count > 1)
@@ -519,6 +533,7 @@
       ["SVOO", "They gave Mary a book."],
       ["SVOC", "They made Mary a teacher."],
       ["Tough 構文", "John is easy to persuade."],
+      ["Tough と for", "John is difficult for Mary to see."],
       ["コントロール", "Mary persuaded John to leave."],
       ["繰り上げ", "This book seems to be easy to read."],
       ["再帰代名詞", "John persuades Mary to examine herself."],
@@ -531,6 +546,11 @@
       ["主格の who", "The student who reads this book is happy."],
       ["目的格の which", "The book which Mary read is old."],
       ["関係詞の省略", "The book Mary read is old."],
+      ["不定詞の主語・補語", "To live is to learn."],
+      ["名詞を修飾", "I have a book to read."],
+      ["for と意味上の主語", "I have a book for him to read."],
+      ["目的の不定詞", "John came to see Mary."],
+      ["完了受動不定詞", "To have been examined by Mary is important."],
       ["倒置の誤り", "Does John know which book did Mary read?"],
     ]) {
       const button = el("button", label);

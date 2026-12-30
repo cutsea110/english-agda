@@ -7,7 +7,7 @@ open import English.Parse using (Analysis; analysis)
 -- A teaching view of a clause after parsing. Source categories survive
 -- in the tree, even when two clauses share the same five-pattern label.
 data ObjectForm : Set where
-  noun-O that-O question-O gerund-O : ObjectForm
+  noun-O that-O question-O gerund-O infinitive-O : ObjectForm
 
 data Pattern : Set where
   SV SVOO : Pattern
@@ -20,12 +20,18 @@ data Pattern : Set where
 pattern-of : ∀ {k g} → VP k g → Pattern
 pattern-of (unary favoriteColorV) = SVC noun-C
 pattern-of (unary _) = SV
+pattern-of (purpose _ _ _) = SV
 pattern-of rain = SV
 pattern-of (copular _) = SVC adjective-C
 pattern-of (copular-np _) = SVC noun-C
+pattern-of (clause-property _) = SVC adjective-C
+pattern-of (copular-to _) = SVC infinitive-C
+pattern-of (equate-clauses _) = SVC infinitive-C
+pattern-of (possess _) = SVO noun-O
+pattern-of possess-gap = SVO noun-O
 pattern-of (compare-to _ _ _) = SVC adjective-C
-pattern-of (be-tough _ _ _) = SVC adjective-C
-pattern-of (be-degree _ _) = SVC adjective-C
+pattern-of (tough-with _ _ _ _ _) = SVC adjective-C
+pattern-of (degree-with _ _) = SVC adjective-C
 pattern-of (transitive _ _) = SVO noun-O
 pattern-of (object-gap _) = SVO noun-O
 pattern-of (reflexive _) = SVO noun-O
@@ -33,6 +39,8 @@ pattern-of (declarative-clause _ _ _ _ _) = SVO that-O
 pattern-of (polar-clause _ _ _ _ _) = SVO question-O
 pattern-of (wh-clause _ _ _ _) = SVO question-O
 pattern-of (gerund-clause _ _ _) = SVO gerund-O
+pattern-of (control-s-with wantV _ _) = SVO infinitive-O
+pattern-of (control-s-with tryV _ _) = SVO infinitive-O
 pattern-of (double-object _ _ _) = SVOO
 pattern-of (to-dative _ _ _) = SVO noun-O
 pattern-of (object-predicate _ _ _) = SVOC adjective-C

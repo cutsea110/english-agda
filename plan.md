@@ -151,11 +151,11 @@ Raising・Control の不定詞48件、動名詞6件の計246件で綴りと解�
 | 10.5（完了） | [五文型の点検](coverage.md#五文型の各位置) | *This is a book.* | S・O・C の各位置に入る句と節、名詞句補語と二重目的語の区別 |
 | 11（完了） | [関係詞の拡充と省略](README.md#制限用法の関係詞と省略) | *The book Mary read is old.* | *who / which / that* の選択、制限用法で目的格の関係詞を省略できる位置と主格で残す位置 |
 | 11（完了） | [接続詞 *that* の省略](README.md#間接疑問文) | *Which book does John know Mary read?* | 平叙補文の標識の有無と長距離の目的語依存。関係詞の省略とは独立に扱う |
-| 12 | 不定詞の各用法 | *I have a book to read.* | 名詞的・形容詞的・副詞的用法、暗黙の主語と目的語の空所、完了・進行・受動の組み合わせ |
+| 12（完了） | [不定詞の各用法](README.md#不定詞の各用法) | *I have a book to read.* | 名詞的・形容詞的・副詞的用法、暗黙の主語と *for* で示す主語、目的語の空所、完了・進行・受動の組み合わせ |
 | 13 | 分詞の形容詞用法 | *The boy reading a book is John.* | 前置・後置修飾の条件、現在分詞と過去分詞で主要部が担う意味役割 |
 | 14 | 動名詞と分詞の区別 | *Reading books is fun.* | 主語・補語になる -ing 節と名詞を修飾する -ing 節、明示した意味上の主語 |
 | 15 | 分詞構文と独立分詞構文 | *Weather permitting, we will go.* | 主節と主語を共有する場合と独自の主語を持つ場合、完了・受動の組み合わせ |
-| 16 | 知覚・使役構文 | *I saw him cross the street.* | 述語による原形・分詞・to 不定詞の選択、目的格、受動化に伴う形の変化 |
+| 16 | 知覚・使役構文と判断を表す目的格補語 | *I saw him cross the street.* / *They make Mary see it.* / *Mary finds the book easy.* | 述語による原形・分詞・to 不定詞の選択、目的格、受動化に伴う形の変化、判断を表す *find O C* と *see O as C* |
 | 17 | 形式主語と形式目的語 | *I found it difficult to leave.* | 天候・指示・外置の *it* の区別、外置される節と補語の関係 |
 | 18 | 仮定法と条件文 | *If I were you, I would leave.* | 条件節と帰結節の時制・法助動詞の組み合わせ、過去と反実仮想の読み |
 | 19 | 倒置・強調・分裂文 | *Never have I seen such a thing.* | 否定句前置による倒置、強調の *do*、分裂文の焦点と空所の対応 |
@@ -187,6 +187,25 @@ Raising・Control の不定詞48件、動名詞6件の計246件で綴りと解�
 - **平叙補文**　*Which book does John know (that) Mary read?* の両形式が同じ内容を問うことを検査した。*Does John know which book Mary read?* は Yes/No 疑問文で、間接疑問節の内部に依存が閉じる。*The book John knows Mary read is old.* では二種類の省略を組み合わせた。
 - **失敗時の表示**　未登録の語と既知語の解析失敗を区別し、後者に [解析が止まった位置と期待した形](README.md#解析が止まった位置を読む) を付けた。これは探索した候補の一つについての情報で、英文自体の正誤を断定しない。
 - **検査範囲**　[対応表](coverage.md#補文と依存関係)の例に加え、先行詞の種類の不一致と空所をすでに埋めた関係節の構築失敗を検査した。コンパイル失敗例は34件。所有格や非制限用法などは未対応。
+
+### 12. 不定詞を位置と役割で区別する（完了）
+
+- **名詞的用法**　*To read this book is fun.* では不定詞節が単数の主語、*The goal is to read this book.* では補語になる。*To live is to learn.* で両者を組み合わせた。*want / try* の目的語になる不定詞は既存の Control の木を使う。
+- **形容詞的用法**　*I have a book to read.* では所有者を読む人とする。*for him* を加えると読む人が変わる。*Mary has a book for John to read.* と *Mary has a book to be read by John.* の意味表示の一致を検査した。名詞が不定詞の主語・動詞の目的語・前置詞の目的語になる場合を分けた。
+- **副詞的用法**　移動動詞の後ろの目的を扱う。*John came to see Mary.* と *Who did John come to see?* で主語の共有と目的語の依存を検査した。文頭の目的句や理由・結果の用法は未対応。
+- **Tough・Degree**　*John is difficult for Mary to see.* で *see* の主語が Mary、目的語が John になることを検査した。*for her* の格、前置詞の目的語の空所、繰り上げや *too difficult* との組み合わせも検査した。形式主語を使う *It is difficult for Mary to see John.* は第17段階で扱う。
+- **検査範囲**　[代表例](coverage.md#補文と依存関係)と38件のコンパイル失敗例を両版で検査した。ビューアでは6か所で相4通りと態2通りを組み合わせた48件を確認した。第13段階では名詞が分詞のどの項に対応するかを不定詞の名詞修飾と比較する。
+
+### 第16段階で確認する使役の対比例
+
+*They make Mary happy.* は形容詞補語、*They make Mary see it.* は原形不定詞を取る。後者では Mary が *see* の主語、*it* が目的語になる。
+*They make Mary see.* を扱うときは「分かる」など目的語を明示しない *see* の語義を検討する。*Mary sees it.* と *Mary sees.* も比べて、使役の構文と下位動詞の目的語の要否を独立に検査する。
+
+### 第16段階で確認する判断の表現
+
+- *The book is easy.* と *Mary finds the book easy.* で、単独の形容詞 *easy* が主格補語にも目的格補語にもなることを確認する。後者では Mary が判断する人、the book が評価の対象になる。
+- *Mary saw the book.* の「見た」と *Mary saw the book as easy.* の「簡単だとみなした」を別の語義として扱う。判断の読みで *find* は形容詞を直接取り、*see* は *as* を伴う。*Mary saw the book easy.* をこの読みで受理しないことも検査する。
+- *Mary finds the book easy to read.* では *the book* が *read* の目的語の空所に対応する。第17段階で *Mary finds it easy to read the book.* と比べて、形式目的語の *it* と *the book* の位置を区別する。
 
 ## 規模が大きくなったときの判断
 

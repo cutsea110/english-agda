@@ -63,6 +63,8 @@ subject-concord (fixed colorRed) = pronoun-concord itP
 subject-concord (common {n = n} _ _ x) = noun-concord n x
 subject-concord (with-noun {n = n} _ _ x _) = noun-concord n x
 subject-concord (relativized {n = n} _ _ x _ _) = noun-concord n x
+subject-concord (to-modified {n = n} _ _ x _) = noun-concord n x
+subject-concord (to-subject _) = pronoun-concord itP
 subject-concord (pro p) = pronoun-concord p
 
 wh-concord : WhPhrase → Concord
@@ -72,12 +74,6 @@ wh-concord (which n _ x) = noun-concord n x
 
 agreement : ∀ {k} → NP k → Agreement
 agreement x = verb-agr (subject-concord x)
-
--- A gap reading supplies a generic participant as the implicit subject.
-degree-concord : Gap → Concord → Concord
-degree-concord closed b = b
-degree-concord direct-object _ = generic
-degree-concord prep-object _ = generic
 
 adjective-form : Adjective → String
 adjective-form redA = "red"
@@ -123,6 +119,7 @@ private
   stem studentN = "student"
   stem teacherN = "teacher"
   stem penN = "pen"
+  stem goalN = "goal"
   stem manN = "man"
   stem telescopeN = "telescope"
   stem riverN = "river"
@@ -172,6 +169,9 @@ np-head _ (fixed colorRed) = "the color red"
 np-head _ (common d m x) = nominal d m x
 np-head _ (with-noun d m x _) = nominal d m x
 np-head _ (relativized d m x _ _) = nominal d m x
+np-head _ (to-modified d m x _) = nominal d m x
+np-head _ (to-subject (to-clause implicit-subject _ _)) = "to"
+np-head _ (to-subject (to-clause (for-subject _) _ _)) = "for"
 
 relative-form : ∀ {h} → Relativizer h → String
 relative-form whoR = "who"
@@ -228,6 +228,9 @@ module _ (t : Tense) (a : Agreement) (f : VerbForm) where
   unary-form leaveV = word "leave" "leaves" "left" "leaving" "left"
   unary-form arriveV = word "arrive" "arrives" "arrived" "arriving" "arrived"
   unary-form comeV = word "come" "comes" "came" "coming" "come"
+  unary-form goV = word "go" "goes" "went" "going" "gone"
+  unary-form liveV = word "live" "lives" "lived" "living" "lived"
+  unary-form learnV = word "learn" "learns" "learned" "learning" "learned"
   unary-form sleepV = word "sleep" "sleeps" "slept" "sleeping" "slept"
   unary-form favoriteColorV = "his favorite color"
 
@@ -290,6 +293,13 @@ tough-form difficultA = "difficult"
 tough-form easyA = "easy"
 tough-form hardA = "hard"
 tough-form dangerousA = "dangerous"
+
+clause-adjective-form : ClauseAdjective → String
+clause-adjective-form funA = "fun"
+clause-adjective-form importantA = "important"
+clause-adjective-form easyClause = tough-form easyA
+clause-adjective-form difficultClause = tough-form difficultA
+clause-adjective-form hardClause = tough-form hardA
 
 gradable-form : Gradable → String
 gradable-form difficultG = "difficult"

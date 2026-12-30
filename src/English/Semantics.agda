@@ -11,6 +11,12 @@ open _×_
 data Proposition : Set where
   queried : WhPhrase → Proposition → Proposition
   restricted : Entity → Inflection → Proposition → Proposition → Proposition
+  infinitive-restriction : Entity → Proposition → Proposition → Proposition
+  evaluates : ClauseAdjective → Proposition → Proposition
+  goal-of : Entity → Proposition → Proposition
+  equates : Proposition → Proposition → Proposition
+  with-purpose : Proposition → Proposition → Proposition
+  owns : Entity → Entity → Proposition
   instrument : Entity → Proposition → Proposition
   possession : Entity → Entity → Proposition → Proposition
   manner-of : Adverb → Proposition → Proposition
@@ -54,6 +60,12 @@ record ClauseMeaning : Set where
 Appropriate : Proposition → Set
 Appropriate (queried w p) = Appropriate p
 Appropriate (restricted x i condition p) = Appropriate condition × Appropriate p
+Appropriate (infinitive-restriction _ condition p) = Appropriate condition × Appropriate p
+Appropriate (evaluates _ p) = Appropriate p
+Appropriate (goal-of _ p) = Appropriate p
+Appropriate (equates p q) = Appropriate p × Appropriate q
+Appropriate (with-purpose p q) = Appropriate p × Appropriate q
+Appropriate (owns x y) = Meets x (fst possessionFrame) × Meets y (snd possessionFrame)
 Appropriate (instrument y p) = Meets y instrumentFrame × Appropriate p
 Appropriate (possession x y p) =
   Meets x (fst possessionFrame) × Meets y (snd possessionFrame) × Appropriate p
@@ -107,6 +119,7 @@ noun-entity manN = manE
 noun-entity studentN = studentE
 noun-entity teacherN = teacherE
 noun-entity penN = penE
+noun-entity goalN = goalE
 noun-entity telescopeN = telescopeE
 noun-entity riverN = riverE
 noun-entity deerN = deerE
@@ -120,6 +133,9 @@ noun-entity waterN = waterE
 data NPMeaning : SubjectKind → Set where
   ordinary : Entity → NPMeaning referential
   qualified : Entity → Inflection → Proposition → NPMeaning referential
+  -- The containing predicate may supply an implicit reader, etc.
+  to-qualified : Entity → (Entity → Proposition) → NPMeaning referential
+  clause-value : Proposition → NPMeaning infinitival
   possessing : Entity → NPMeaning referential → NPMeaning referential
   weather-it : NPMeaning weather
   existential-there : NPMeaning existential
@@ -127,12 +143,21 @@ data NPMeaning : SubjectKind → Set where
 referent : NPMeaning referential → Entity
 referent (ordinary x) = x
 referent (qualified x _ _) = x
+referent (to-qualified x _) = x
 referent (possessing x _) = x
 
 add-modifiers : NPMeaning referential → Proposition → Proposition
 add-modifiers (ordinary _) p = p
 add-modifiers (qualified x i condition) p = restricted x i condition p
+add-modifiers (to-qualified x condition) p = infinitive-restriction x (condition personE) p
 add-modifiers (possessing x y) p = add-modifiers y (possession x (referent y) p)
+
+-- In the possessive reading of "have a book to read", the possessor
+-- supplies the default subject. A for-phrase overrides that default.
+possess-meaning : NPMeaning referential → NPMeaning referential → Proposition
+possess-meaning x (to-qualified y condition) = add-modifiers x
+  (infinitive-restriction y (condition (referent x)) (owns (referent x) y))
+possess-meaning x y = add-modifiers x (add-modifiers y (owns (referent x) (referent y)))
 
 representative : WhPhrase → Entity
 representative who = personE
@@ -157,6 +182,9 @@ module _ (ρ : Context) where
   denote : ∀ {k} → NP k → NPMeaning k
   body : NPMeaning referential → Dependency → Proposition
   relative-body : ∀ {h} → NPMeaning referential → Relative h → Proposition
+  actor : ∀ {k} → InfinitiveSubject k → Entity → NPMeaning k
+  to-meaning : ToClause → Proposition
+  modifier-meaning : NPMeaning referential → ToModifier → Entity → Proposition
   read-vp : ∀ {k g} → NPMeaning k → VP k g → Filler g → Proposition
 
   denote (fixed johnName) = ordinary johnE
@@ -171,6 +199,18 @@ module _ (ρ : Context) where
   denote there = existential-there
   denote (relativized _ _ n i r) = qualified x i (relative-body (ordinary x) r)
     where x = noun-entity n
+  denote (to-subject c) = clause-value (to-meaning c)
+  denote (to-modified _ _ n m) = to-qualified x (modifier-meaning (ordinary x) m)
+    where x = noun-entity n
+
+  actor implicit-subject x = ordinary x
+  actor (for-subject y) _ = denote y
+
+  to-meaning (to-clause s a v) = infinitive-meaning a (read-vp (actor s personE) v tt)
+
+  modifier-meaning x (head-subject a v) _ = infinitive-meaning a (read-vp x v tt)
+  modifier-meaning x (head-object e s a v) y =
+    infinitive-meaning a (read-vp (actor s y) v (supply e x))
 
   body x (subject-site v) = read-vp x v tt
   body x (object-site e y v) = read-vp (denote y) v (supply e x)
@@ -187,6 +227,8 @@ module _ (ρ : Context) where
       add-modifiers (possessing x (denote y)) (nominal-property x d m n)
     describe x (relativized d m n i r) =
       restricted x i (relative-body (ordinary x) r) (nominal-property x d m n)
+    describe x (to-modified d m n r) =
+      infinitive-restriction x (modifier-meaning (ordinary x) r personE) (nominal-property x d m n)
     describe x y = identified-as x (referent (denote y))
 
     wh-meaning : WhPhrase → Dependency → Proposition
@@ -208,8 +250,16 @@ module _ (ρ : Context) where
     admitted x y = add-modifiers x (add-modifiers y (admission (referent x) (referent y)))
 
   read-vp x (unary v) _ = add-modifiers x (one v (referent x))
+  read-vp x (possess y) _ = possess-meaning x (denote y)
+  read-vp x possess-gap y = possess-meaning x y
+  read-vp x (purpose m a v) z = add-modifiers x
+    (with-purpose (one (motion-verb m) (referent x))
+      (infinitive-meaning a (read-vp (ordinary (referent x)) v z)))
   read-vp x (copular a) _ = add-modifiers x (property a (referent x))
   read-vp x (copular-np y) _ = add-modifiers x (describe (referent x) y)
+  read-vp x (copular-to c) _ = add-modifiers x (goal-of (referent x) (to-meaning c))
+  read-vp (clause-value p) (clause-property a) _ = evaluates a p
+  read-vp (clause-value p) (equate-clauses c) _ = equates p (to-meaning c)
   read-vp x (compare-to c a y) _ =
     add-modifiers x (add-modifiers (denote y) (comparison c a (referent x) (referent (denote y))))
   read-vp weather-it rain _ = raining
@@ -248,10 +298,9 @@ module _ (ρ : Context) where
   read-vp x (with-instrument v y) z =
     add-modifiers (denote y) (instrument (referent (denote y)) (read-vp x v z))
   read-vp x (in-class v) z = classroom (read-vp x v z)
-  read-vp x (be-tough a e v) _ = difficulty a (read-vp (ordinary personE) v (supply e x))
-  read-vp x (be-degree {closed} a v) _ = excessive a (referent x) (read-vp x v tt)
-  read-vp x (be-degree {direct-object} a v) _ = excessive a (referent x) (read-vp (ordinary personE) v x)
-  read-vp x (be-degree {prep-object} a v) _ = excessive a (referent x) (read-vp (ordinary personE) v x)
+  read-vp x (tough-with a e s b v) _ =
+    difficulty a (infinitive-meaning b (read-vp (actor s personE) v (supply e x)))
+  read-vp x (degree-with a m) _ = excessive a (referent x) (modifier-meaning x m personE)
 
   entity : NP referential → Entity
   entity x = referent (denote x)
@@ -260,20 +309,28 @@ module _ (ρ : Context) where
   vp-meaning x v = read-vp (denote x) v tt
 
   -- Compare with the original interpretation via prior saturation.
+  -- A purpose clause receives the same referent without replaying
+  -- the matrix NP's modifiers, so prove this for any subject meaning.
+  fill-value : ∀ {k g} (s : NPMeaning k) (e : NonSubject g) x (v : VP k g) →
+    read-vp s v (supply e (denote x)) ≡ read-vp s (fill-gap e x v) tt
+  fill-value s e x (purpose m a v) rewrite fill-value (ordinary (referent s)) e x v = refl
+  fill-value s direct x (object-gap v) = refl
+  fill-value s direct x possess-gap = refl
+  fill-value s prep x (prep-gap v) = refl
+  fill-value s prep x admitted-to-gap = refl
+  fill-value s e x (declarative-clause c m y i v) rewrite fill-value (denote y) e x v = refl
+  fill-value s e x (gerund-clause c a v) rewrite fill-value s e x v = refl
+  fill-value s e x (raise-s-with r a v) rewrite fill-value s e x v = refl
+  fill-value s e x (control-s-with c a v) rewrite fill-value s e x v = refl
+  fill-value s e x (raise-o-with r y a v) rewrite fill-value (denote y) e x v = refl
+  fill-value s e x (control-o-with c y a v) rewrite fill-value (denote y) e x v = refl
+  fill-value s e x (manner v a) rewrite fill-value s e x v = refl
+  fill-value s e x (with-instrument v y) rewrite fill-value s e x v = refl
+  fill-value s e x (in-class v) rewrite fill-value s e x v = refl
+
   fill-meaning : ∀ {k g} (s : NP k) (e : NonSubject g) x (v : VP k g) →
     read-vp (denote s) v (supply e (denote x)) ≡ vp-meaning s (fill-gap e x v)
-  fill-meaning s direct x (object-gap v) = refl
-  fill-meaning s prep x (prep-gap v) = refl
-  fill-meaning s prep x admitted-to-gap = refl
-  fill-meaning s e x (declarative-clause c m y i v) rewrite fill-meaning y e x v = refl
-  fill-meaning s e x (gerund-clause c a v) rewrite fill-meaning s e x v = refl
-  fill-meaning s e x (raise-s-with r a v) rewrite fill-meaning s e x v = refl
-  fill-meaning s e x (control-s-with c a v) rewrite fill-meaning s e x v = refl
-  fill-meaning s e x (raise-o-with r y a v) rewrite fill-meaning y e x v = refl
-  fill-meaning s e x (control-o-with c y a v) rewrite fill-meaning y e x v = refl
-  fill-meaning s e x (manner v a) rewrite fill-meaning s e x v = refl
-  fill-meaning s e x (with-instrument v y) rewrite fill-meaning s e x v = refl
-  fill-meaning s e x (in-class v) rewrite fill-meaning s e x v = refl
+  fill-meaning s = fill-value (denote s)
 
   generic-reading : ∀ {g} → NonSubject g → NP referential →
                     VP referential g → Proposition

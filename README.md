@@ -6,6 +6,7 @@
 | 英文 | 検査できること |
 |---|---|
 | *This is a book.* | [基本五文型](#名詞句と基本五文型)の SVC。*This* は単独で主語になり、*a book* は主語を説明する |
+| *I have a book to read.* | [不定詞の形容詞的用法](#不定詞の各用法)。読む人は I、読む対象は a book |
 | *John is easy to persuade.* | [Tough 構文](#主語要求と空所)で John は説得される側になる |
 | *Which book did Mary read?* | 直接疑問文では *did* が Mary の前に出る |
 | *Does John know which book Mary read?* | [間接疑問文](#間接疑問文)を含むときは主節だけが倒置する |
@@ -17,7 +18,7 @@
 [対応表](coverage.md)で検査済みの範囲を、[開発計画](plan.md)で今後の順序を確認できます。
 
 - **試す**　[実行方法](#実行方法) ／ [英文の解析](#英文から構文木を探す) ／ [例文の追加](#例文を追加する)
-- **文を組み立てる**　[名詞句と五文型](#名詞句と基本五文型) ／ [助動詞と態](#定形節助動詞態) ／ [補文](#補文を選ぶ語彙) ／ [主語要求と空所](#主語要求と空所)
+- **文を組み立てる**　[名詞句と五文型](#名詞句と基本五文型) ／ [助動詞と態](#定形節助動詞態) ／ [補文](#補文を選ぶ語彙) ／ [不定詞](#不定詞の各用法) ／ [主語要求と空所](#主語要求と空所)
 - **節を広げる**　[wh 疑問文と関係節](#wh-疑問文と関係節) ／ [間接疑問文](#間接疑問文) ／ [修飾と比較](#修飾と比較) ／ [接続と省略](#節の接続と省略)
 - **読みを調べる**　[量化と作用域](#量化と作用域) ／ [再帰代名詞](#再帰代名詞の束縛) ／ [証明とモジュール](#何を証明しているか)
 
@@ -37,7 +38,7 @@ Agda が PATH にあれば、以下のコマンドを直接実行できます。
 | コマンド | 内容 |
 |---|---|
 | `make` または `make build` | `test/Positive.agda` と依存するモジュールを `--safe` で型検査 |
-| `make test` | ビルドと34件の失敗例の検査をまとめて実行 |
+| `make test` | ビルドと38件の失敗例の検査をまとめて実行 |
 | `make viewer` | ブラウザで開ける `_build/tree-demo.html` を生成 |
 | `make test-viewer` | ビューアを生成し、構文木の表示と名詞句の位置を検査 |
 | `make clean` | ビューアの生成物と各バージョンの Agda のキャッシュを含む `_build/` を削除 |
@@ -247,7 +248,7 @@ reading-literal ρ = refl , refl
 [English.Patterns](src/English/Patterns.agda) の `main-pattern` は解析結果の木から文型を取り出します。
 複文では主節、等位接続では最初の節を選びます。対象外の構造は `other` です。[各位置に置ける句・節](coverage.md#五文型の各位置)も参照してください。
 
-SVC と SVOC の補語には形容詞と名詞句を使えます。*Mary is happy.* と *John made Mary happy.* のどちらでも、
+SVC と SVOC の補語には形容詞と名詞句を、SVC では[不定詞節](#不定詞の各用法)も使えます。*Mary is happy.* と *John made Mary happy.* のどちらでも、
 *happy* が表す性質は Mary に帰属します。*John made this book happy.* も構築・解析できますが、
 *happy* が感覚や意識を持つ対象を要求するため `Literal` は成立しません。
 名詞句では *John is a student.* と *John is a book.* の両方を解析し、後者を `nounFrame` の有生性の制限で除きます。
@@ -387,13 +388,59 @@ Raising と Control の不定詞は単純形・進行形・完了形・完了進
 ここでの *being examined* は受動の動名詞です。進行形の動名詞、独立した主語を伴う動名詞、
 分詞による名詞修飾は未実装です。平叙補文、不定詞、動名詞の目的語も [wh 疑問文と関係節](#wh-疑問文と関係節) の空所にできます。
 
+## 不定詞の各用法
+
+まず *to* 以下のまとまりが文のどこに入っているかを見ます。次に、不定詞の動作をする人と、その動作の対象を探します。
+
+| 英文 | 不定詞節の働き | 読み方 |
+|---|---|---|
+| *To read this book is fun.* | 名詞的・主語 S | 楽しいのは本を読むこと。主節の動詞は単数の *is* |
+| *John wants to read this book.* | 名詞的・目的語 O | 読みたいのも、読むのも John |
+| *The goal is to read this book.* | 名詞的・主格補語 C | 本を読むことが目標 |
+| *To live is to learn.* | 名詞的・S と C | 生きることと学ぶことを結び付ける |
+| *I have a book to read.* | 形容詞的・*book* を修飾 | *I read the book* の目的語が *book* |
+| *I have a chair to sit on.* | 形容詞的・*chair* を修飾 | *I sit on the chair* の前置詞 *on* の後ろが空所 |
+| *John came to see Mary.* | 副詞的・目的 | John は Mary に会うために来た |
+
+### 不定詞の主語と名詞の役割
+
+*I have a book to read.* の目的語全体は *a book to read* です。ビューアでは *read* の下に「意味上の主語 I」と「目的語 O の空所 ← a book」が出ます。
+この読みでは所有者を読む人とします。文脈によって別の人が読む可能性は列挙しません。
+
+| 名詞を修飾する不定詞 | 不定詞の主語 | 本を読む人 | 本の役割 |
+|---|---|---|---|
+| *I have a book to read.* | I | I | *read* の目的語 |
+| *I have a book for him to read.* | him | him | *read* の目的語 |
+| *I have a book to be read by John.* | a book | John | 受動の *be read* の主語 |
+
+*for* の後ろは目的格です。*For him to leave is important.* も、主語の不定詞節の中では *him* を使います。
+*For it to rain is important.* の天候の *it* と *For it to sleep ...* の指示的な *it* は下位述語の主語要求で区別します。
+この *for* は [Tough 構文](#主語要求と空所) の *John is difficult for Mary to see.* でも使えます。
+
+`head-object` は `NonSubject` の証拠を要求します。*a book for him to read it* では *it* が目的語を埋めており、この分析を作れません。
+一方、*a teacher to read it* には *teacher* を *read* の主語とする `head-subject` の読みがあります。
+同じ構造で *I have a book to read it.* を解析すると「本がそれを読む」という木だけが残ります。
+この読みでは *read* の動作主の選択制限を満たせず、[no-literal-reader](test/Positive.agda) が `Literal` の不成立を示します。
+
+### 組み合わせと限界
+
+- `to-subject` は節全体を主語とし、`clause-property` が *fun / important / easy / difficult / hard* を、`equate-clauses` が不定詞節を補語に取ります。
+  *To read this book is easy.* を *It is easy to read this book.* に言い換える外置構文は第17段階で扱います。
+- *want / try* の不定詞を学習用の五文型では O と表示します。木には主語コントロールの関係を残します。
+  *The goal is to ...* の補語には目標の内容を表す読みを与えます。*be to* の予定・義務などの読みは区別していません。
+- 目的を表す `purpose` は *come / go / leave / arrive* の後ろに置きます。*Who did John come to see?* では、会う人が John、会う相手が *who* です。
+  この分析では移動動詞の後の不定詞から目的語を取り出せます。副詞節一般の取り出しを認める規則にはしていません。目的以外の理由・結果用法や文頭の目的句は未対応です。
+- 新しい位置でも `aspect-chain` を使います。例えば *to have read* は完了、*to be reading* は進行、*to have been examined* は完了受動です。
+  `make test-viewer` は単純・進行・完了・完了進行と能動・受動を6か所で組み合わせ、48件の語形と解析を検査します。
+  *to have been being examined* のように使用頻度の低い形を含み、文脈ごとの自然さまでは検査しません。
+
 ## 主語要求と空所
 
 `VP k g` の第1引数は主語要求、第2引数は残っている非主語の空所です。
 
 | インデックス | 値 | 例 |
 |---|---|---|
-| `k : SubjectKind` | `referential`, `weather`, `existential` | `john`, 天候の `it`, 存在文の `there` |
+| `k : SubjectKind` | `referential`, `weather`, `existential`, `infinitival` | `john`, 天候の `it`, 存在文の `there`, 不定詞節の `to-subject` |
 | `g : Gap` | `closed`, `direct-object`, `prep-object` | `leave`, `mention-gap`, `sit-on-gap` |
 
 `closed` でも主語はまだ必要です。主語と非主語の要求を別々に扱うことで、受動形に前置詞の目的語の空所が残る分析も試せます。
@@ -406,6 +453,7 @@ Raising と Control の不定詞は単純形・進行形・完了形・完了進
 | Object Raising | `mary believes there to be-a-problem` | there は下位 VP の要求を満たし、believe から独立の役割を受けない |
 | Object Control | `mary persuades john to leave` | John は説得の相手であり、去る者でもある |
 | Tough | `john is-easy-to (object-gap persuadeNPV)` | John は説得される相手。説得する人は暗黙 |
+| Tough | `john does (tough-with difficultA direct (for-subject mary) simple-aspect (object-gap seeV))` | Mary が見る側、John が見られる側 |
 | Tough | `this-book is-hard-to (persuade john to read-gap)` | John が読む対象は this book |
 | Degree | `this-problem is-too-difficult-to be-mentioned` | 主語読みと非主語空所読みを選べる |
 
@@ -417,6 +465,22 @@ Raising と Control の不定詞は単純形・進行形・完了形・完了進
 *persuade* と同じ他動詞の用法で、*persuade ___* の目的語に John が対応します。
 *Mary persuaded John to leave.* ではさらに John が *leave* の主語になります。
 言い換えの *It is easy to persuade John.* は不定詞節を外置する構文で、第17段階の対象です。
+
+### Tough 構文で見る人を明示する
+
+*John is difficult for Mary to see.* は「メアリーにはジョンが見えにくい」という読みです。
+ビューアの「Tough と for」で *see* の目的語の空所をたどると、主節の主語 *John* に戻ります。
+
+| 英文 | *see* の主語 | *see* の目的語 |
+|---|---|---|
+| *John is difficult to see.* | 暗黙の人 | John |
+| *John is difficult for Mary to see.* | Mary | John |
+| *John is difficult for her to see.* | her が指す人 | John |
+
+ここでは *for Mary* が不定詞の主語を指定する分析を採用しています。
+*for she* とすると格が合いません。*John is difficult for Mary to see him.* では *him* が目的語を埋め、John に対応する空所が残りません。
+*The chair is easy for Mary to sit on.* では *on* の後ろが空所です。*This book is too difficult for Mary to read.* の程度構文にも同じ仕組みを使います。
+言い換えの *It is difficult for Mary to see John.* は正しい英語で、形式主語を扱う第17段階で対応します。
 
 ### Tough と Degree の最小対
 
@@ -802,7 +866,7 @@ HPSG の主語要求の共有や結合価を、依存型のインデックスと
 | ファイル | 担当 |
 |---|---|
 | [Features](src/English/Features.agda) | 主語の種類、空所、人称・数・格、時制・極性・法助動詞・相、可算性、個体、意味素性 |
-| [Nominal](src/English/Nominal.agda) | 名詞句の構造、限定詞と名詞の組み合わせ、形容詞・前置詞句・関係節による修飾 |
+| [Nominal](src/English/Nominal.agda) | 名詞句の構造、限定詞と名詞の組み合わせ、形容詞・前置詞句・関係節・不定詞による修飾 |
 | [Lexicon](src/English/Lexicon.agda) | 語彙クラス、項ごとの役割と選択制限 |
 | [Syntax](src/English/Syntax.agda) | VP の結合、空所の伝播、wh 疑問文・関係節に共通する依存、文の形成 |
 | [Semantics](src/English/Semantics.agda) | 代名詞の解釈、引数の対応、態の正規化、選択制限の検査 |

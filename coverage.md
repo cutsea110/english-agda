@@ -14,9 +14,9 @@
 
 | 文型と位置 | 固有名・人称代名詞・指示代名詞 | 普通名詞句・修飾を含む名詞句 | 形容詞句 | 前置詞句 | 平叙節・疑問節 | to 不定詞 | 動名詞 | 原形・分詞 |
 |---|---|---|---|---|---|---|---|---|
-| 全文型の S | 可・主格 | 可・数の一致 | — | — | 未 | 未（12） | 未（14） | — |
-| SVC の C | 可・同定 | 可・分類 | 可・比較や Tough も | 未 | 未 | 未（12） | 未（14） | 別・進行と受動 |
-| SVO の O | 可・目的格 | 可 | — | 別・前置詞の目的語 | 可・述語が選択 | 別・Control | 可・enjoy など | — |
+| S | 可・主格 | 可・数の一致 | — | — | 未 | 可・SVC の主語 | 未（14） | — |
+| SVC の C | 可・同定 | 可・分類 | 可・比較や Tough も | 未 | 未 | 可・目標の内容など | 未（14） | 別・進行と受動 |
+| SVO の O | 可・目的格 | 可 | — | 別・前置詞の目的語 | 可・述語が選択 | 可・want / try | 可・enjoy など | — |
 | SVOO の O₁ | 可・目的格 | 可・受け手 | — | 別・to 与格 | — | — | — | — |
 | SVOO の O₂ | 可・目的格 | 可・対象 | — | — | 未 | 未 | 未 | — |
 | SVOC の O | 可・目的格 | 可 | — | — | 未 | 別・Raising / Control | 未 | — |
@@ -26,9 +26,9 @@
   *give Mary a book* と *make Mary a teacher* は語順が同じでも、動詞が選ぶ枠によって O₂ と C に分かれます。*become* など他の連結動詞は未登録です。
 - **位置を変えた検査**　`make test-viewer` は[名詞句13種類](viewer/test.mjs)を SV・SVC の S、SVO の O、SVOO の O₁・O₂、SVOC の O、SVC・SVOC の C に入れます。
   計104件で文型、元の名詞句の復元、再生成した綴りを照合します。意味的に奇妙な組み合わせも含む統語の検査です。
-- **分類の限界**　[文型の表示](src/English/Patterns.agda)では平叙・疑問・動名詞の補文を O として表示し、*give a book to Mary* は SVO に受け手の句が続くと分析します。
-  Raising、Control、受動、前置詞を選ぶ動詞などは個別の構造を表示します。*it* と *there* の非指示用法は主語要求が合う位置に限られます。
-  名詞を修飾する不定詞・分詞や、動詞句を修飾する分詞構文は [第12〜15段階](plan.md#第二期の開発順序) で広げます。
+- **分類の限界**　[文型の表示](src/English/Patterns.agda)では平叙・疑問・動名詞の補文と *want / try* の不定詞補文を O として表示し、*give a book to Mary* は SVO に受け手の句が続くと分析します。
+  Raising、目的語 Control、受動、前置詞を選ぶ動詞などは個別の構造を表示します。*it* と *there* の非指示用法は主語要求が合う位置に限られます。
+  名詞を修飾する不定詞、目的を示す不定詞は下の[補文と依存関係](#補文と依存関係)を参照してください。
 
 ## 基本文と動詞句
 
@@ -52,6 +52,11 @@
 |---|---|---|---|---|---|
 | 平叙の *that* 節 | `that-clause` | `thought-question` | 往復 | `embedded-inversion` | `thought-content` |
 | 不定詞・動名詞補文 | `control-s-with` / `gerund-clause` | `perfect-infinitive` / `perfect-gerund` | 往復 | `no-enjoy-infinitive` / `no-bare-gerund` | `perfect-infinitive-meaning` / `enjoy-roles` |
+| 不定詞の主語・補語 | `to-subject` / `copular-to` / `equate-clauses` | `infinitive-subject-text` / `infinitive-complement-text` / `equative-actions` | 往復。完了受動は `perfect-passive-subject` | `infinitive-subject-agreement` / `infinitive-subject-open` | `infinitive-subject-roles` / `infinitive-complement-roles` |
+| *for* と意味上の主語 | `for-subject` / `to-clause` | `for-subject-text` / `for-weather` | 往復。再帰形は `for-reflexive` | `no-for-nominative` / `no-for-misbinding` | `for-subject-roles` |
+| [Tough・Degree の *for*](README.md#tough-構文で見る人を明示する) | `tough-with` / `degree-with` | `tough-for-text` / `degree-for-text` | 往復。前置詞の空所は `tough-for-prep` | `tough-for-filled` / `tough-for-nominative` / `tough-no-for` | `tough-for-roles` / `tough-for-reading` / `tough-for-inanimate` |
+| 不定詞の名詞修飾 | `to-modified` / `head-subject` / `head-object` | `have-book-text` / `have-for-text` / `infinitive-preposition` | 往復。能動と受動も検査 | `no-doubled-infinitive-object` / `no-finite-to-modifier` | `have-book-roles` / `modifier-voice` / `no-literal-reader` |
+| 移動の目的 | `purpose` | `purpose-text` / `purpose-question-text` | 往復。再帰形は `purpose-self` | `no-purpose-gap` / `no-purpose-resumptive` | `purpose-roles` / `purpose-question-roles` |
 | 直接 wh 疑問文 | `wh` / `Dependency` | `book-question-text` / `direct-what` | 往復 | `no-missing-inversion` | `question-roles` |
 | 制限用法の *that* 関係節 | `relative` | `relative-text` | `relative-parse` / `relative-ambiguity` | `no-relative-escape` | `relative-roles` |
 | *who / which* 関係節 | `relativized` / `marked` | `who-relative-text` / `which-relative-text` | 往復。主格・目的格、複数も検査 | `no-personal-which` / `no-book-who` / `no-wrong-relative-agreement` | `who-relative-roles` |
@@ -78,7 +83,8 @@
 |---|---|---|
 | 関係節 | 人と人以外に分けた制限用法。目的格の関係詞を省略可能 | 所有格、非制限用法、前置詞を関係詞と一緒に前置する場合 |
 | 平叙補文 | *think / say / know* の後で接続詞 *that* を省略可能 | 主語になる節や名詞を補う節での接続詞の要否 |
-| 準動詞（12〜16） | 述語が選ぶ不定詞・動名詞と助動詞が要求する分詞 | 名詞を修飾する不定詞・分詞、主語になる動名詞、分詞構文、知覚・使役の原形 |
+| [不定詞](README.md#不定詞の各用法) | 主語・補語・選択された補文、名詞修飾、移動の目的 | 文頭の目的句、理由・結果、否定不定詞、文脈から決まる主語 |
+| 準動詞（13〜16） | 述語が選ぶ動名詞と助動詞が要求する分詞 | 名詞を修飾する分詞、主語になる動名詞、分詞構文、知覚・使役の原形 |
 | 形式主語・形式目的語（17） | 天候の *it* と指示代名詞の *it* | 外置した節を受ける *it* |
 | 条件・倒置（18〜19） | *if* 節の前置、疑問文の倒置 | 反実仮想、否定句前置の倒置、強調・分裂文 |
 | 意味解釈 | 単文の一部で量化と否定・様相の作用域を列挙 | 埋め込み節や関係節における量化子の作用域。現在の `scope` は `outside-fragment` を返す |

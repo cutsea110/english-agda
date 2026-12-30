@@ -7,9 +7,15 @@ open import English.Lexicon public
 -- Subject extraction uses the ordinary subject slot, never a VP gap.
 data Dependency : Set
 data Relative : HeadClass → Set
+data ToClause : Set
+data ToModifier : Set
 
 NP : SubjectKind → Set
-NP = NounPhrase Relative
+NP = NounPhrase Relative ToClause ToModifier
+
+data InfinitiveSubject : SubjectKind → Set where
+  implicit-subject : InfinitiveSubject referential
+  for-subject : ∀ {k} → NP k → InfinitiveSubject k
 
 data WhPhrase : Set where
   who what : WhPhrase
@@ -30,6 +36,15 @@ data VP : SubjectKind → Gap → Set where
   unary       : Unary → VP referential closed
   copular     : Adjective → VP referential closed
   copular-np  : NP referential → VP referential closed
+  copular-to  : ToClause → VP referential closed
+  clause-property : ClauseAdjective → VP infinitival closed
+  equate-clauses : ToClause → VP infinitival closed
+  -- Possessive have does not alternate with the passive in this sense.
+  possess : NP referential → VP referential closed
+  possess-gap : VP referential direct-object
+  -- An object of the infinitive can be questioned across a motion
+  -- verb ("Who did John come to see?"). The gap still needs a binder.
+  purpose : ∀ {g} → Motion → Aspect → VP referential g → VP referential g
   compare-to  : Comparison → Adjective → NP referential → VP referential closed
   rain        : VP weather closed
   be-a-problem : VP existential closed
@@ -69,12 +84,22 @@ data VP : SubjectKind → Gap → Set where
   raise-o-with : ∀ {k g} → ObjectRaiser → NP k → Aspect → VP k g → VP referential g
   control-o-with : ∀ {g} → ObjectController → NP referential → Aspect →
                    VP referential g → VP referential g
-  be-tough : ∀ {g} → ToughAdjective → NonSubject g → VP referential g → VP referential closed
-  be-degree : ∀ {g} → Gradable → VP referential g → VP referential closed
+  tough-with : ∀ {k g} → ToughAdjective → NonSubject g → InfinitiveSubject k →
+               Aspect → VP k g → VP referential closed
+  degree-with : Gradable → ToModifier → VP referential closed
   -- Adjuncts preserve the verb's valence, including an outstanding gap.
   manner : ∀ {k g} → VP k g → Adverb → VP k g
   with-instrument : ∀ {k g} → VP k g → NP referential → VP k g
   in-class : ∀ {k g} → VP k g → VP k g
+
+-- Nominal infinitives are saturated. In a noun modifier or a degree
+-- construction the head can fill either a subject or an object slot.
+data ToClause where
+  to-clause : ∀ {k} → InfinitiveSubject k → Aspect → VP k closed → ToClause
+
+data ToModifier where
+  head-subject : Aspect → VP referential closed → ToModifier
+  head-object : ∀ {k g} → NonSubject g → InfinitiveSubject k → Aspect → VP k g → ToModifier
 
 data Dependency where
   subject-site : VP referential closed → Dependency
@@ -94,6 +119,13 @@ relative-dependency (contact e y v) = object-site e y v
 pattern relative d m x i dep = relativized d m x i (marked thatR dep)
 pattern that-clause c y i v = declarative-clause c thatC y i v
 
+pattern be-tough a e v = tough-with a e implicit-subject simple-aspect v
+
+be-degree : ∀ {g} → Gradable → VP referential g → VP referential closed
+be-degree {closed} a v = degree-with a (head-subject simple-aspect v)
+be-degree {direct-object} a v = degree-with a (head-object direct implicit-subject simple-aspect v)
+be-degree {prep-object} a v = degree-with a (head-object prep implicit-subject simple-aspect v)
+
 -- Short forms for simple infinitives.
 raise-s : ∀ {k g} → SubjectRaiser → VP k g → VP k g
 raise-s r = raise-s-with r simple-aspect
@@ -110,6 +142,8 @@ control-o c y = control-o-with c y simple-aspect
 -- Saturation for interpretation only. No syntactic movement is simulated.
 fill-gap : ∀ {k g} → NonSubject g → NP referential → VP k g → VP k closed
 fill-gap _ x (object-gap v) = transitive v x
+fill-gap _ x possess-gap = possess x
+fill-gap e x (purpose m a v) = purpose m a (fill-gap e x v)
 fill-gap _ x (prep-gap v) = with-prep v x
 fill-gap _ x admitted-to-gap = admitted-to x
 fill-gap e x (declarative-clause c m y i v) = declarative-clause c m y i (fill-gap e x v)

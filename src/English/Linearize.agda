@@ -78,13 +78,16 @@ private
   head (unary favoriteColorV) = linking
   head (copular _) = linking
   head (copular-np _) = linking
+  head (copular-to _) = linking
+  head (clause-property _) = linking
+  head (equate-clauses _) = linking
   head (compare-to _ _ _) = linking
   head be-a-problem = linking
   head (raise-s-with likelyA _ _) = linking
   head (control-s-with eagerA _ _) = linking
   head (control-s-with readyA _ _) = linking
-  head (be-tough _ _ _) = linking
-  head (be-degree _ _) = linking
+  head (tough-with _ _ _ _ _) = linking
+  head (degree-with _ _) = linking
   head (passive _) = passive-head
   head (passive-by _ _) = passive-head
   head (admitted-to _) = passive-head
@@ -127,9 +130,25 @@ private
   nonfinite-text a form v with nonfinite-group form (head v)
   ... | group words f = prefix words (predicate present a v f)
 
+  to-text : ∀ {k g} → InfinitiveSubject k → Aspect → VP k g → String
+  to-text implicit-subject a v = "to " ++ nonfinite-text generic (infinitive a) v
+  to-text (for-subject x) a v = "for " ++ np-form accusative x ++ " to " ++
+    nonfinite-text (subject-concord x) (infinitive a) v
+
+  modifier-text : Concord → ToModifier → String
+  modifier-text b (head-subject a v) = "to " ++ nonfinite-text b (infinitive a) v
+  modifier-text _ (head-object _ s a v) = to-text s a v
+
   predicate t a (unary v) f = unary-form t (verb-agr a) f v
+  predicate t a (purpose m b v) f =
+    unary-form t (verb-agr a) f (motion-verb m) ++ " to " ++ nonfinite-text a (infinitive b) v
+  predicate t a (possess y) f = have-form t (verb-agr a) f ++ " " ++ np-form accusative y
+  predicate t a possess-gap f = have-form t (verb-agr a) f
   predicate t a (copular c) f = adjective-form c
   predicate t a (copular-np y) f = np-form accusative y
+  predicate t a (copular-to (to-clause s b v)) f = to-text s b v
+  predicate t a (clause-property c) f = clause-adjective-form c
+  predicate t a (equate-clauses (to-clause s b v)) f = to-text s b v
   predicate t a (compare-to c adj y) f = comparison-form c adj ++ " " ++ np-form accusative y
   predicate t a rain f = rain-form t (verb-agr a) f
   predicate t a be-a-problem f = "a problem"
@@ -169,10 +188,8 @@ private
   predicate t a (control-o-with c y b v) f =
     object-controller-form t (verb-agr a) f c ++ " " ++ np-form accusative y ++ " to " ++
     nonfinite-text (subject-concord y) (infinitive b) v
-  predicate t a (be-tough c _ v) f =
-    tough-form c ++ " to " ++ nonfinite-text generic (infinitive simple-aspect) v
-  predicate t a (be-degree {g} c v) f =
-    "too " ++ gradable-form c ++ " to " ++ nonfinite-text (degree-concord g a) (infinitive simple-aspect) v
+  predicate t a (tough-with c _ s b v) f = tough-form c ++ " " ++ to-text s b v
+  predicate t a (degree-with c m) f = "too " ++ gradable-form c ++ " " ++ modifier-text a m
   predicate t a (manner v adv) f = predicate t a v f ++ " " ++ adverb-form adv
   predicate t a (with-instrument v y) f = predicate t a v f ++ " with " ++ np-form accusative y
   predicate t a (in-class v) f = predicate t a v f ++ " in this class"
@@ -180,6 +197,9 @@ private
 np-form c x@(with-noun _ _ _ y) = np-head c x ++ " with " ++ np-form accusative y
 np-form c x@(relativized _ _ _ i r) =
   np-head c x ++ " " ++ relative-text (subject-concord x) i r
+np-form c x@(to-modified _ _ _ m) =
+  np-head c x ++ " " ++ modifier-text (subject-concord x) m
+np-form c (to-subject (to-clause s a v)) = to-text s a v
 np-form c x = np-head c x
 
 subject-form : ∀ {k} → Mood → NP k → String

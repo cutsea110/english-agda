@@ -7,7 +7,27 @@ open import English.Nominal public
 -- Lexical classes encode syntactic subcategorization; semantic frames are
 -- separate from those classes. Adding a word typically extends a class.
 data Unary : Set where
-  leaveV arriveV comeV sleepV favoriteColorV : Unary
+  leaveV arriveV comeV goV sleepV liveV learnV favoriteColorV : Unary
+
+-- Purpose adjuncts initially attach to motion verbs. A controller
+-- selecting an infinitive has a different lexical frame.
+data Motion : Set where
+  departure arrival coming going : Motion
+
+motion-verb : Motion → Unary
+motion-verb departure = leaveV
+motion-verb arrival = arriveV
+motion-verb coming = comeV
+motion-verb going = goV
+
+motions : List Motion
+motions = departure ∷ arrival ∷ coming ∷ going ∷ []
+
+data ClauseAdjective : Set where
+  funA importantA easyClause difficultClause hardClause : ClauseAdjective
+
+clause-adjectives : List ClauseAdjective
+clause-adjectives = funA ∷ importantA ∷ easyClause ∷ difficultClause ∷ hardClause ∷ []
 
 -- Both classes license a theme and a to-phrase. Only the alternating
 -- class also licenses two NPs in recipient–theme order.
@@ -25,7 +45,7 @@ data Binary : Set where
 -- The result complement is selected by the verb, independently of the
 -- case and semantic role of the preceding object.
 data ComplementCategory : Set where
-  adjective-C noun-C : ComplementCategory
+  adjective-C noun-C infinitive-C : ComplementCategory
 
 data ObjectPredicator : ComplementCategory → Set where
   makeV : ∀ {c} → ObjectPredicator c
@@ -49,7 +69,7 @@ data Connector : Set where
   subordinate : Subordinator → Connector
 
 -- Finite inventories for generation and parsing.
-atomic-nominals : ∀ {R} → List (NounPhrase R referential)
+atomic-nominals : ∀ {R I M} → List (NounPhrase R I M referential)
 atomic-nominals =
   pro iP ∷ pro youSgP ∷ pro heP ∷ pro sheP ∷ pro itP ∷ pro weP ∷ pro youPlP ∷ pro theyP ∷
   pro thisP ∷ pro thatP ∷ pro theseP ∷ pro thoseP ∷
@@ -58,7 +78,7 @@ atomic-nominals =
 nouns : (c : Countability) → List (Noun c)
 nouns count = bookN ∷ problemN ∷ appleN ∷ computerN ∷ chairN ∷ hospitalN ∷ dentistN ∷
               personN ∷ riverN ∷ deerN ∷ throneN ∷ castleN ∷ manN ∷ telescopeN ∷
-              studentN ∷ teacherN ∷ penN ∷ thingN ∷ []
+              studentN ∷ teacherN ∷ penN ∷ goalN ∷ thingN ∷ []
 nouns mass = waterN ∷ []
 
 relativizers : (h : HeadClass) → List (Relativizer h)
@@ -81,7 +101,7 @@ subordinators : List Subordinator
 subordinators = becauseC ∷ whenC ∷ ifC ∷ []
 
 intransitives fixed-complements : List Unary
-intransitives = leaveV ∷ arriveV ∷ comeV ∷ sleepV ∷ []
+intransitives = leaveV ∷ arriveV ∷ comeV ∷ goV ∷ sleepV ∷ liveV ∷ learnV ∷ []
 fixed-complements = favoriteColorV ∷ []
 
 binary-lexicon : List Binary
@@ -94,6 +114,7 @@ transfers to-only = explainV ∷ []
 object-predicators : (c : ComplementCategory) → List (ObjectPredicator c)
 object-predicators adjective-C = makeV ∷ keepV ∷ []
 object-predicators noun-C = makeV ∷ callV ∷ []
+object-predicators infinitive-C = []
 
 data PrepVerb : Set where
   talkToV sitOnV swimInV : PrepVerb
@@ -162,6 +183,9 @@ unaryFrame : Unary → Argument
 unaryFrame leaveV = arg agent physical
 unaryFrame arriveV = arg theme physical
 unaryFrame comeV = arg theme physical
+unaryFrame goV = arg agent physical
+unaryFrame liveV = arg experiencer animate
+unaryFrame learnV = arg experiencer sentient
 unaryFrame sleepV = arg experiencer animate
 unaryFrame favoriteColorV = arg theme any
 
