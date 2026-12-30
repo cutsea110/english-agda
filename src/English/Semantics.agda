@@ -17,6 +17,8 @@ data Proposition : Set where
   participle-restriction : Entity → Proposition → Proposition → Proposition
   infinitive-restriction : Entity → Proposition → Proposition → Proposition
   evaluates : ClauseAdjective → Proposition → Proposition
+  evaluates-finite : FiniteAdjective → Inflection → Proposition → Proposition
+  clause-assessment : ObjectExtraposer → Entity → Proposition → Proposition
   goal-of : Entity → Proposition → Proposition
   named-activity : ActivityNoun → Entity → Proposition
   equates : Proposition → Proposition → Proposition
@@ -51,9 +53,9 @@ data Proposition : Set where
   sc : SubjectController → Entity → Proposition → Proposition
   orise : ObjectRaiser → Entity → Proposition → Proposition
   oc : ObjectController → Entity → Entity → Proposition → Proposition
-  difficulty : ToughAdjective → Proposition → Proposition
   excessive : Gradable → Entity → Proposition → Proposition
 
+pattern difficulty a p = evaluates (toughClause a) p
 pattern object-description v x y p = describes-object {noun-C} v x y p
 pattern object-assessment v x y p = describes-object {adjective-C} v x y p
 
@@ -75,6 +77,9 @@ Appropriate (circumstance _ condition p) = Appropriate condition × Appropriate 
 Appropriate (participle-restriction _ condition p) = Appropriate condition × Appropriate p
 Appropriate (infinitive-restriction _ condition p) = Appropriate condition × Appropriate p
 Appropriate (evaluates _ p) = Appropriate p
+Appropriate (evaluates-finite _ _ p) = Appropriate p
+Appropriate (clause-assessment r x p) =
+  Meets x (fst (objectPredicateFrame (extraposer-verb r))) × Appropriate p
 Appropriate (goal-of _ p) = Appropriate p
 Appropriate (named-activity _ x) = Meets x (fst possessionFrame)
 Appropriate (equates p q) = Appropriate p × Appropriate q
@@ -115,7 +120,6 @@ Appropriate (sc c x p) = Meets x (subjectControlFrame c) × Appropriate p
 Appropriate (orise r x p) = Meets x (objectRaisingFrame r) × Appropriate p
 Appropriate (oc c x y p) =
   Meets x (fst (objectControlFrame c)) × Meets y (snd (objectControlFrame c)) × Appropriate p
-Appropriate (difficulty a p) = Appropriate p
 Appropriate (excessive a x p) = Appropriate p
 
 Context : Set
@@ -177,6 +181,7 @@ data NPMeaning : SubjectKind → Set where
   owned : Entity → Entity → NPMeaning referential
   possessing : Entity → NPMeaning referential → NPMeaning referential
   weather-it : NPMeaning weather
+  placeholder : NPMeaning extraposed
   existential-there : NPMeaning existential
 
 referent : NPMeaning referential → Entity
@@ -252,6 +257,7 @@ module _ (ρ : Context) where
   actor : ∀ {k} → InfinitiveSubject k → Entity → NPMeaning k
   agent-of : PassiveAgent → NPMeaning referential
   to-meaning : ToClause → Proposition
+  delayed-meaning : ∀ {g} → Entity → Extraposition g → Filler g → Proposition
   gerund-meaning : Entity → Gerund → Proposition
   modifier-meaning : NPMeaning referential → ToModifier → Entity → Proposition
   participle-value : ∀ {k} → NPMeaning k → Participle k → Proposition
@@ -264,6 +270,7 @@ module _ (ρ : Context) where
   denote (with-noun _ _ n y) = possessing (noun-entity n) (denote y)
   denote (pro p) = ordinary (ρ p)
   denote it = weather-it
+  denote anticipatory-it = placeholder
   denote there = existential-there
   denote (relativized _ _ n i r) = qualified x i (relative-body (ordinary x) r)
     where x = noun-entity n
@@ -289,6 +296,11 @@ module _ (ρ : Context) where
   agent-of (by-agent y) = denote y
 
   to-meaning (to-clause s a v) = infinitive-meaning a (read-vp (actor s personE) v tt)
+
+  delayed-meaning x (delayed-to c s a v) z =
+    evaluates c (infinitive-meaning a (read-vp (actor s x) v z))
+  delayed-meaning _ (delayed-that c _ y i v) z =
+    evaluates-finite c i (read-vp (denote y) v z)
 
   gerund-meaning x (bare-ing a v) = nonfinite-meaning (ing-aspect a) (read-vp (ordinary x) v tt)
   gerund-meaning _ (explicit-ing s a v) =
@@ -351,6 +363,10 @@ module _ (ρ : Context) where
   read-vp x (copular-np y) _ = add-modifiers x (describe (referent x) y)
   read-vp x (copular-to c) _ = add-modifiers x (goal-of (referent x) (to-meaning c))
   read-vp (clause-value p) (clause-property a) _ = evaluates a p
+  read-vp placeholder (extrapose-s c) z = delayed-meaning personE c z
+  read-vp x (extrapose-o r _ c) z =
+    let fallback = implicit-actor (extraposer-verb r) (referent x) personE
+    in add-modifiers x (clause-assessment r (referent x) (delayed-meaning fallback c z))
   read-vp (clause-value p) (equate-clauses c) _ = equates p (to-meaning c)
   read-vp (clause-value p) (equate-ing g) _ = equates p (gerund-meaning (default-actor p) g)
   read-vp x (compare-to c a y) _ =
@@ -365,7 +381,8 @@ module _ (ρ : Context) where
     add-modifiers x (add-modifiers (denote y) (object-property v (referent x) (referent (denote y)) a))
   read-vp x (object-tough v y a e s b w) _ =
     let target = denote y
-        p = difficulty a (infinitive-meaning b (read-vp (actor s personE) w (supply e target)))
+        fallback = implicit-actor v (referent x) personE
+        p = difficulty a (infinitive-meaning b (read-vp (actor s fallback) w (supply e target)))
     in add-modifiers x (object-assessment v (referent x) (referent target) p)
   read-vp x (event-object r y a v) z = event-meaning a x (read-vp (denote y) v z)
   read-vp x (passive-event r _ y a v) z = event-meaning a (agent-of y) (read-vp x v z)
@@ -417,8 +434,16 @@ module _ (ρ : Context) where
   -- Compare with the original interpretation via prior saturation.
   -- A purpose clause receives the same referent without replaying
   -- the matrix NP's modifiers, so prove this for any subject meaning.
+  fill-delayed-value : ∀ {g} y (e : NonSubject g) x (c : Extraposition g) →
+    delayed-meaning y c (supply e (denote x)) ≡ delayed-meaning y (fill-delayed e x c) tt
   fill-value : ∀ {k g} (s : NPMeaning k) (e : NonSubject g) x (v : VP k g) →
     read-vp s v (supply e (denote x)) ≡ read-vp s (fill-gap e x v) tt
+  fill-delayed-value y e x (delayed-to c s a v) rewrite fill-value (actor s y) e x v = refl
+  fill-delayed-value y e x (delayed-that c m n i v) rewrite fill-value (denote n) e x v = refl
+
+  fill-value placeholder e x (extrapose-s c) rewrite fill-delayed-value personE e x c = refl
+  fill-value s e x (extrapose-o r y c)
+    rewrite fill-delayed-value (implicit-actor (extraposer-verb r) (referent s) personE) e x c = refl
   fill-value s e x (depictive v d) rewrite fill-value s e x v = refl
   fill-value s e x (purpose m a v) rewrite fill-value (ordinary (referent s)) e x v = refl
   fill-value s direct x (object-gap v) = refl

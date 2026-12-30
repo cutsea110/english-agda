@@ -3307,3 +3307,174 @@ no-ecm-agreement = refl
 
 no-ecm-bare : known-rejection (parse "He is believed be a teacher.") ≡ true
 no-ecm-bare = refl
+
+-- Extraposition evaluates a whole clause. Only a referential subject
+-- of tough-with supplies a missing argument to the lower predicate.
+to-extraposition : ∀ ρ {k} c (s : InfinitiveSubject k) a (v : VP k closed) →
+  meaning ρ (to-subject (to-clause s a v) does (clause-property c)) ≡
+  meaning ρ (anticipatory-it does (extrapose-s (delayed-to c s a v)))
+to-extraposition ρ c s a v = refl
+
+tough-extraposition : ∀ ρ {k g} c (e : NonSubject g) x (s : InfinitiveSubject k) a (v : VP k g) →
+  meaning ρ (x does (tough-with c e s a v)) ≡
+  meaning ρ (anticipatory-it does (extrapose-s (delayed-to (toughClause c) s a (fill-gap e x v))))
+tough-extraposition ρ c e x s a v rewrite fill-value ρ (actor ρ s personE) e x v = refl
+
+mary-reading : Extraposition closed
+mary-reading = delayed-to difficultClause (for-subject mary) simple-aspect (read-book the-book)
+
+formal-subject : Sentence
+formal-subject = anticipatory-it does (extrapose-s mary-reading)
+
+delayed-reading : RoundTrip formal-subject present-affirmative "It is difficult for Mary to read the book."
+delayed-reading = refl , refl
+
+initial-reading : RoundTrip (to-subject (to-clause (for-subject mary) simple-aspect (read-book the-book))
+  does (clause-property difficultClause)) present-affirmative "For Mary to read the book is difficult."
+initial-reading = refl , refl
+
+tough-reading : RoundTrip (the-book does (tough-with difficultA direct (for-subject mary) simple-aspect read-gap))
+  present-affirmative "The book is difficult for Mary to read."
+tough-reading = refl , refl
+
+delayed-roles : ∀ ρ → meaning ρ formal-subject ≡ difficulty difficultA (two readV maryE bookE)
+delayed-roles ρ = refl
+
+delayed-literal : ∀ ρ → Literal ρ formal-subject
+delayed-literal ρ = refl , refl
+
+it-as-book : Sentence
+it-as-book = pro itP does (tough-with difficultA direct (for-subject mary) simple-aspect read-gap)
+
+tough-it : RoundTrip it-as-book present-affirmative "It is difficult for Mary to read."
+tough-it = refl , refl
+
+tough-it-roles : ∀ ρ → meaning ρ it-as-book ≡ difficulty difficultA (two readV maryE (ρ itP))
+tough-it-roles ρ = refl
+
+two-its : RoundTrip (anticipatory-it does (extrapose-s
+  (delayed-to easyClause implicit-subject simple-aspect (read-book (pro itP)))))
+  present-affirmative "It is easy to read it."
+two-its = refl , refl
+
+formal-and-weather : RoundTrip (anticipatory-it does (extrapose-s
+  (delayed-to importantA (for-subject it) simple-aspect rain)))
+  present-affirmative "It is important for it to rain."
+formal-and-weather = refl , refl
+
+raised-formal : RoundTrip (anticipatory-it seems-to (extrapose-s
+  (delayed-to difficultClause implicit-subject simple-aspect (read-book the-book))))
+  present-affirmative "It seems to be difficult to read the book."
+raised-formal = refl , refl
+
+short-formal : ShortPair (written (anticipatory-it does (extrapose-s
+  (delayed-to easyClause implicit-subject simple-aspect (read-book the-book))))
+  present-affirmative (attach-aux curly ∷ []))
+  "It’s easy to read the book." "It is easy to read the book."
+short-formal = refl , (refl , (refl , refl))
+
+formal-polar : RoundTrip formal-subject (question (clause present-simple))
+  "Is it difficult for Mary to read the book?"
+formal-polar = refl , refl
+
+formal-wh : RoundTrip (wh which-book (object-site direct anticipatory-it
+  (extrapose-s (delayed-to difficultClause (for-subject mary) simple-aspect read-gap))))
+  (ask present-simple) "Which book is it difficult for Mary to read?"
+formal-wh = refl , refl
+
+odd-delayed : Sentence
+odd-delayed = anticipatory-it does (extrapose-s
+  (delayed-to difficultClause (for-subject the-book) simple-aspect (read-book this-book)))
+
+odd-delayed-text : RoundTrip odd-delayed present-affirmative "It is difficult for the book to read this book."
+odd-delayed-text = refl , refl
+
+odd-delayed-impossible : ∀ ρ → Literal ρ odd-delayed → ⊥
+odd-delayed-impossible ρ (() , _)
+
+-- The implicit reader with find is the evaluator, unless for supplies one.
+formal-object : Sentence
+formal-object = mary does (extrapose-o findIt anticipatory-it
+  (delayed-to easyClause implicit-subject simple-aspect (read-book the-book)))
+
+find-delayed : RoundTrip formal-object present-affirmative "Mary finds it easy to read the book."
+find-delayed = refl , refl
+
+find-delayed-roles : ∀ ρ → meaning ρ formal-object ≡
+  clause-assessment findIt maryE (difficulty easyA (two readV maryE bookE))
+find-delayed-roles ρ = refl
+
+find-tough-roles : ∀ ρ → meaning ρ (mary does
+  (object-tough findV the-book easyA direct implicit-subject simple-aspect read-gap)) ≡
+  object-assessment findV maryE bookE (difficulty easyA (two readV maryE bookE))
+find-tough-roles ρ = refl
+
+find-delayed-wh : RoundTrip (wh which-book (object-site direct mary (extrapose-o findIt anticipatory-it
+  (delayed-to easyClause implicit-subject simple-aspect read-gap))))
+  (ask present-simple) "Which book does Mary find it easy to read?"
+find-delayed-wh = refl , refl
+
+find-delayed-reflexive : RoundTrip (mary does (extrapose-o findIt anticipatory-it
+  (delayed-to easyClause implicit-subject simple-aspect self-exam)))
+  present-affirmative "Mary finds it easy to examine herself."
+find-delayed-reflexive = refl , refl
+
+find-delayed-for : RoundTrip (mary does (extrapose-o findIt anticipatory-it
+  (delayed-to easyClause (for-subject john) simple-aspect self-exam)))
+  present-affirmative "Mary finds it easy for John to examine himself."
+find-delayed-for = refl , refl
+
+no-delayed-misbinding : known-rejection (parse "Mary finds it easy for John to examine herself.") ≡ true
+no-delayed-misbinding = refl
+
+leave-action leave-place : Sentence
+leave-action = pro iP does (extrapose-o findIt anticipatory-it
+  (delayed-to difficultClause implicit-subject simple-aspect leave))
+leave-place = pro iP does (object-tough findV (pro itP) difficultA direct implicit-subject simple-aspect
+  (object-gap leavePlaceV))
+
+two-readings-of-it : parse "I found it difficult to leave." ≡ analyses
+  (analysis leave-action past-affirmative ∷ analysis leave-place past-affirmative ∷ [])
+two-readings-of-it = refl
+
+leaving-roles : ∀ ρ → meaning ρ leave-action ≡
+  clause-assessment findIt (ρ iP) (difficulty difficultA (one leaveV (ρ iP)))
+leaving-roles ρ = refl
+
+leaving-place-roles : ∀ ρ → meaning ρ leave-place ≡
+  object-assessment findV (ρ iP) (ρ itP) (difficulty difficultA (two leavePlaceV (ρ iP) (ρ itP)))
+leaving-place-roles ρ = refl
+
+-- Finite clauses retain their inflection even when that is omitted.
+clear-reading : DeclarativeMarker → Sentence
+clear-reading m = anticipatory-it does (extrapose-s
+  (delayed-that clearThat m mary present-simple (read-book the-book)))
+
+clear-explicit : RoundTrip (clear-reading thatC) present-affirmative "It is clear that Mary reads the book."
+clear-explicit = refl , refl
+
+clear-implicit : RoundTrip (clear-reading zeroC) present-affirmative "It is clear Mary reads the book."
+clear-implicit = refl , refl
+
+clear-content : ∀ ρ m → meaning ρ (clear-reading m) ≡ evaluates-finite clearThat present-simple (two readV maryE bookE)
+clear-content ρ m = refl
+
+made-clear : RoundTrip (mary does (extrapose-o makeIt anticipatory-it
+  (delayed-that clearThat thatC john past-simple leave))) past-affirmative "Mary made it clear that John left."
+made-clear = refl , refl
+
+difficult-believe : RoundTrip (anticipatory-it does (extrapose-s (delayed-to difficultClause
+  implicit-subject simple-aspect (that-clause believe-thatV mary present-simple (read-book the-book)))))
+  present-affirmative "It is difficult to believe that Mary reads the book."
+difficult-believe = refl , refl
+
+no-difficult-that : parse "It is difficult that Mary reads the book." ≡ rejected
+  (stopped ("It" ∷ "is" ∷ "difficult" ∷ []) ("that" ∷ "Mary" ∷ "reads" ∷ "the" ∷ "book" ∷ [])
+    (infinitival-evaluation difficultClause))
+no-difficult-that = refl
+
+no-formal-him : known-rejection (parse "Mary finds him easy to read the book.") ≡ true
+no-formal-him = refl
+
+no-delayed-resumption : known-rejection (parse "Which book is it easy to read it?") ≡ true
+no-delayed-resumption = refl

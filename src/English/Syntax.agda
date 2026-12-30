@@ -8,6 +8,7 @@ open import English.Lexicon public
 data Dependency : Set
 data Relative : HeadClass → Set
 data ToClause : Set
+data Extraposition : Gap → Set
 data Gerund : Set
 data ToModifier : Set
 data Participle : SubjectKind → Set
@@ -62,6 +63,10 @@ data VP : SubjectKind → Gap → Set where
   copular-np  : NP referential → VP referential closed
   copular-to  : ToClause → VP referential closed
   clause-property : ClauseAdjective → VP eventive closed
+  -- The it in an extraposition has no referent and fills no object
+  -- gap. A dependency in the delayed clause can still be questioned.
+  extrapose-s : ∀ {g} → Extraposition g → VP extraposed g
+  extrapose-o : ∀ {g} → ObjectExtraposer → NP extraposed → Extraposition g → VP referential g
   equate-clauses : ToClause → VP eventive closed
   -- An ordinary referential subject with be + V-ing takes the
   -- progressive analysis. An activity description can take a gerund.
@@ -143,6 +148,7 @@ head (copular _) = linking
 head (copular-np _) = linking
 head (copular-to _) = linking
 head (clause-property _) = linking
+head (extrapose-s _) = linking
 head (equate-clauses _) = linking
 head (equate-ing _) = linking
 head (compare-to _ _ _) = linking
@@ -197,6 +203,12 @@ data Gerund where
 data ToClause where
   to-clause : ∀ {k} → InfinitiveSubject k → Aspect → VP k closed → ToClause
 
+data Extraposition where
+  delayed-to : ∀ {k g} → ClauseAdjective → InfinitiveSubject k →
+               Aspect → VP k g → Extraposition g
+  delayed-that : ∀ {k g} → FiniteAdjective → DeclarativeMarker →
+                 NP k → Inflection → VP k g → Extraposition g
+
 data ToModifier where
   head-subject : Aspect → VP referential closed → ToModifier
   head-object : ∀ {k g} → NonSubject g → InfinitiveSubject k → Aspect → VP k g → ToModifier
@@ -240,7 +252,13 @@ control-o : ∀ {g} → ObjectController → NP referential → VP referential g
 control-o c y = control-o-with c y simple-aspect
 
 -- Saturation for interpretation only. No syntactic movement is simulated.
+fill-delayed : ∀ {g} → NonSubject g → NP referential → Extraposition g → Extraposition closed
 fill-gap : ∀ {k g} → NonSubject g → NP referential → VP k g → VP k closed
+fill-delayed e x (delayed-to c s b v) = delayed-to c s b (fill-gap e x v)
+fill-delayed e x (delayed-that c m y i v) = delayed-that c m y i (fill-gap e x v)
+
+fill-gap e x (extrapose-s c) = extrapose-s (fill-delayed e x c)
+fill-gap e x (extrapose-o r y c) = extrapose-o r y (fill-delayed e x c)
 fill-gap _ x (object-gap v) = transitive v x
 fill-gap _ x possess-gap = possess x
 fill-gap e x (purpose m a v) = purpose m a (fill-gap e x v)

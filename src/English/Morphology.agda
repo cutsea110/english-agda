@@ -72,6 +72,7 @@ referential-concord (pro p) = pronoun-concord p
 
 subject-concord : ∀ {k} → NP k → Concord
 subject-concord it = pronoun-concord itP
+subject-concord anticipatory-it = pronoun-concord itP
 subject-concord there = pronoun-concord itP
 subject-concord (to-subject _) = generic
 subject-concord (ing-subject _) = generic
@@ -358,6 +359,7 @@ activity-form jobN = "job"
 
 np-head : ∀ {k} → Case → NP k → String
 np-head _ it = "it"
+np-head _ anticipatory-it = "it"
 np-head _ there = "there"
 np-head nominative (pro p) = Paradigm.subject (paradigm p)
 np-head accusative (pro p) = Paradigm.object (paradigm p)
@@ -389,9 +391,15 @@ tough-form dangerousA = "dangerous"
 clause-adjective-form : ClauseAdjective → String
 clause-adjective-form funA = "fun"
 clause-adjective-form importantA = "important"
-clause-adjective-form easyClause = tough-form easyA
-clause-adjective-form difficultClause = tough-form difficultA
-clause-adjective-form hardClause = tough-form hardA
+clause-adjective-form possibleA = "possible"
+clause-adjective-form (toughClause a) = tough-form a
+
+finite-adjective-form : FiniteAdjective → String
+finite-adjective-form clearThat = "clear"
+finite-adjective-form obviousThat = "obvious"
+finite-adjective-form importantThat = clause-adjective-form importantA
+finite-adjective-form possibleThat = clause-adjective-form possibleA
+finite-adjective-form likelyThat = raiser-form present (agr third singular) bare likelyA
 
 gradable-form : Gradable → String
 gradable-form difficultG = "difficult"

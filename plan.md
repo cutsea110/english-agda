@@ -158,7 +158,7 @@ Raising・Control の不定詞48件、動名詞6件の計246件で綴りと解�
 | 14.5（完了） | [短縮形](README.md#短縮形を展開する) | *I'll read this book.* / *I've read this book.* / *He's reading a book.* | 主語と助動詞の短縮、*'s* の *is / has* の判別、否定短縮形、元の綴りと展開形の表示 |
 | 15（完了） | [分詞構文と独立分詞構文](README.md#分詞構文と独立分詞構文) | *Weather permitting, we will go.* | 主節と主語を共有する場合と独自の主語を持つ場合、完了・受動の組み合わせ |
 | 16（完了） | [知覚・使役構文](README.md#知覚と使役の目的格補語)、[判断を表す目的格補語](README.md#判断を表す-find-と-see-as)と [ECM](README.md#ecm-と定形補文) | *I saw him cross the street.* / *They make Mary see it.* / *Mary finds the book easy.* | 述語による原形・分詞・to 不定詞の選択、目的格、受動化に伴う形の変化、判断を表す *find O C* と *see O as C* |
-| 17 | 形式主語と形式目的語 | *I found it difficult to leave.* | 天候・指示・外置の *it* の区別、外置される節と補語の関係 |
+| 17（完了） | [形式主語と形式目的語](README.md#形式主語と形式目的語) | *I found it difficult to leave.* | 天候・指示・外置の *it* の区別、外置される節と補語の関係 |
 | 17.5 | 法助動詞と準助動詞 | *Mary should have left.* | 語形と時の解釈、義務・推量・許可などの読み、否定の作用域 |
 | 18 | 仮定法と条件文 | *If I were you, I would leave.* | 条件節と帰結節の時制・法助動詞の組み合わせ、過去と反実仮想の読み |
 | 18.5 | 程度表現と冠詞の位置 | *old enough to read* / *too difficult a book* / *such a good book* | 程度と不定詞の主語、形容詞・冠詞・名詞の語順、数と可算性 |
@@ -188,7 +188,7 @@ Raising・Control の不定詞48件、動名詞6件の計246件で綴りと解�
 ### 10.5. 基本文法を文型と位置ごとに点検する（完了）
 
 - [対応表](coverage.md#五文型の各位置)に S・V・O・C と句・節の種類ごとの範囲を記した。単独の指示代名詞、名詞句を補語にする SVC・SVOC、目的語だけを取る *persuade* を補った。
-- *John is easy to persuade.* の John は説得される側になる。*It is easy to persuade John.* は外置を扱う第17段階で比較する。
+- *John is easy to persuade.* の John は説得される側になる。*It is easy to persuade John.* と同じ意味役割になることを第17段階で確認した。
 - [構文木ビューア](README.md#ブラウザで試す)では解析後の木から文型を求める。名詞句13種類を8か所に入れる104件を `make test-viewer` で検査した。`make test` のコンパイル失敗例は32件になった。
 - 文型の表を今後も更新する。特に連結動詞、場所を表す前置詞句の補語、節を主語・補語や二重目的語の後項にする場合は未対応。試した英文のうち後の段階に当たるものは、その段階の対比例として残す。
 
@@ -204,7 +204,7 @@ Raising・Control の不定詞48件、動名詞6件の計246件で綴りと解�
 - **名詞的用法**　*To read this book is fun.* では不定詞節が単数の主語、*The goal is to read this book.* では補語になる。*To live is to learn.* で両者を組み合わせた。*want / try* の目的語になる不定詞は既存の Control の木を使う。
 - **形容詞的用法**　*I have a book to read.* では所有者を読む人とする。*for him* を加えると読む人が変わる。*Mary has a book for John to read.* と *Mary has a book to be read by John.* の意味表示の一致を検査した。名詞が不定詞の主語・動詞の目的語・前置詞の目的語になる場合を分けた。
 - **副詞的用法**　移動動詞の後ろの目的を扱う。*John came to see Mary.* と *Who did John come to see?* で主語の共有と目的語の依存を検査した。文頭の目的句や理由・結果の用法は未対応。
-- **Tough・Degree**　*John is difficult for Mary to see.* で *see* の主語が Mary、目的語が John になることを検査した。*for her* の格、前置詞の目的語の空所、繰り上げや *too difficult* との組み合わせも検査した。形式主語を使う *It is difficult for Mary to see John.* は第17段階で扱う。
+- **Tough・Degree**　*John is difficult for Mary to see.* で *see* の主語が Mary、目的語が John になることを検査した。*for her* の格、前置詞の目的語の空所、繰り上げや *too difficult* との組み合わせも検査した。形式主語を使う *It is difficult for Mary to see John.* は第17段階で加えた。
 - **検査範囲**　[代表例](coverage.md#補文と依存関係)と38件のコンパイル失敗例を両版で検査した。ビューアでは6か所で相4通りと態2通りを組み合わせた48件を確認した。第13段階では名詞が分詞のどの項に対応するかを不定詞の名詞修飾と比較する。
 
 ### 13. 分詞と名詞の関係を調べる（完了）
@@ -256,7 +256,7 @@ Raising・Control の不定詞48件、動名詞6件の計246件で綴りと解�
 
 - *The book is easy.* と *Mary finds the book easy.* で、単独の形容詞 *easy* が主格補語にも目的格補語にもなることを確認した。後者では Mary が判断する人、the book が評価の対象になる。
 - *Mary saw the book.* の「見た」と *Mary saw the book as easy.* の「簡単だとみなした」を別の語義として扱う。判断の読みで *find* は形容詞を直接取り、*see* は *as* を伴う。*Mary saw the book easy.* では *as* が必要な箇所を示す。
-- *Mary finds the book easy to read.* では *the book* が *read* の目的語の空所に対応する。第17段階で *Mary finds it easy to read the book.* と比べて、形式目的語の *it* と *the book* の位置を区別する。
+- *Mary finds the book easy to read.* では *the book* が *read* の目的語の空所に対応する。第17段階の *Mary finds it easy to read the book.* では、形式目的語の *it* を置き、*the book* を不定詞節の中に残す。
 
 ### 第16段階の ECM（例外的格付与、完了）
 
@@ -265,10 +265,12 @@ Raising・Control の不定詞48件、動名詞6件の計246件で綴りと解�
 - 受動の *He is believed to be a teacher.* と *He is believed to have read the book.* を加え、主格と主節の一致、下位の意味役割の保存を検査した。定形補文の *I believe (that) he is a teacher.* は別のフレームとして扱い、主語の格を比べた。
 - [Positive.agda](test/Positive.agda) の `ecm-voice` と `event-voice` で、上位の主語を *by* 句に移した受動文との意味表示の一致を証明した。ビューアでは5動詞を8つの環境で検査した。コンパイル失敗例は56件になった。
 
-### 第17段階で確認する形式主語と形容詞の補文
+### 第17段階の形式主語と形式目的語（完了）
 
-- *The book is difficult for Mary to read.* は *read* の目的語が空所になる。*It is difficult for Mary to read the book.* では形式主語の *it* を使い、*read* の目的語を不定詞節内で満たす。両方で Mary が読む人、the book が読まれる対象になることを検査する。
-- 「メアリーにはその本を読むのが難しい」という読みで *It is difficult that Mary reads the book.* は許さない。*It is clear that Mary reads the book.* と比べて形容詞が許す節の種類を調べる。*It is difficult to believe that Mary reads the book.* の *that* 節は *believe* が選ぶ。
+- **外置と Tough**　*It is difficult for Mary to read the book.* では *read* の目的語を不定詞節内で満たす。*The book is difficult for Mary to read.* と *For Mary to read the book is difficult.* との対応を [Positive.agda](test/Positive.agda) の `tough-extraposition` と `to-extraposition` で一般化し、意味表示の一致を証明した。
+- **補文の選択**　*It is clear (that) Mary reads the book.* の定形節を扱い、*It is difficult that Mary reads the book.* では *difficult* が取る不定詞節を案内する。*It is difficult to believe that Mary reads the book.* の *that* 節は *believe* が選ぶ。
+- **形式目的語**　*find / make* に外置の枠を登録した。*I found it difficult to leave.* では、形式目的語の *it* と、立ち去る場所を指す *it* の2通りの解析と意味役割を検査した。ビューアで候補を切り替えられる。
+- **検査**　[対応表](coverage.md#補文と依存関係)に外置の疑問文、再帰代名詞、意味の選択制限を加えた。コンパイル失敗例は60件になり、ビューアでは不定詞8形を9か所で検査した。
 
 ### 17.5. 法助動詞と準助動詞
 
@@ -352,7 +354,7 @@ Raising・Control の不定詞48件、動名詞6件の計246件で綴りと解�
 
 - **補語と空所**　動詞が通常要求する複数の補語と、離れた位置で解釈される空所を分ける。二重目的語を扱う時点では、空所は現在の一つまでとし、複数必要な対比例が出た段階で一般化する。
 - **節**　主節か埋め込み節か、何を問うかによって定形の位置を検査する。疑問の意味と倒置の有無を区別する。
-- **主語**　Raising は下位の主語要求を共有し、Control は制御項に独自の意味役割を与える。天候の *it* と指示代名詞の *it* を区別し、外置構文を加えるときに形式主語の分類を見直す。
+- **主語**　Raising は下位の主語要求を共有し、Control は制御項に独自の意味役割を与える。天候・指示・外置の *it* は `SubjectKind` で区別する。
 - **意味**　`meaning` と `Literal` の項の対応や選択制限には主要部の代表個体を使う。`scope` は量化された名詞句の限定詞と制限を保ち、変数を束縛する。省略された動作主と一般人をともに `personE` にする近似は、その区別を検査する前に解消する。
 
 ### 生成と解析で確かめる性質

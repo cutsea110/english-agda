@@ -121,10 +121,19 @@ private
   nonfinite-text a form v with nonfinite-group form (head v)
   ... | group words f = prefix words (predicate present a v f)
 
-  to-text : ∀ {k g} → InfinitiveSubject k → Aspect → VP k g → String
-  to-text implicit-subject a v = "to " ++ nonfinite-text generic (infinitive a) v
-  to-text (for-subject x) a v = "for " ++ np-form accusative x ++ " to " ++
+  bound-to-text : ∀ {k g} → Concord → InfinitiveSubject k → Aspect → VP k g → String
+  bound-to-text b implicit-subject a v = "to " ++ nonfinite-text b (infinitive a) v
+  bound-to-text _ (for-subject x) a v = "for " ++ np-form accusative x ++ " to " ++
     nonfinite-text (subject-concord x) (infinitive a) v
+
+  to-text : ∀ {k g} → InfinitiveSubject k → Aspect → VP k g → String
+  to-text = bound-to-text generic
+
+  delayed-text : ∀ {g} → Concord → Extraposition g → String
+  delayed-text b (delayed-to c s a v) =
+    clause-adjective-form c ++ " " ++ bound-to-text b s a v
+  delayed-text _ (delayed-that c m y i v) =
+    finite-adjective-form c ++ " " ++ prefix (declarative-prefix m) (clause-text y i v)
 
   modifier-text : Concord → ToModifier → String
   modifier-text b (head-subject a v) = "to " ++ nonfinite-text b (infinitive a) v
@@ -147,8 +156,8 @@ private
   agent-text implicit-agent = ""
   agent-text (by-agent y) = " by " ++ np-form accusative y
 
-  predication : Tense → Agreement → VerbForm → ObjectPredicator adjective-C →
-                NP referential → String → String
+  predication : ∀ {k} → Tense → Agreement → VerbForm → ObjectPredicator adjective-C →
+                NP k → String → String
   predication t a f v y c = predicator-form t a f v ++ " " ++ np-form accusative y ++ " " ++
     prefix (predicator-prefix v) c
 
@@ -163,6 +172,10 @@ private
   predicate t a (copular-np y) f = np-form accusative y
   predicate t a (copular-to (to-clause s b v)) f = to-text s b v
   predicate t a (clause-property c) f = clause-adjective-form c
+  predicate t a (extrapose-s c) f = delayed-text generic c
+  predicate t a (extrapose-o r y c) f =
+    let v = extraposer-verb r
+    in predication t (verb-agr a) f v y (delayed-text (implicit-actor v a generic) c)
   predicate t a (equate-clauses (to-clause s b v)) f = to-text s b v
   predicate t a (equate-ing c) f = gerund-text a c
   predicate t a (compare-to c adj y) f = comparison-form c adj ++ " " ++ np-form accusative y
@@ -177,7 +190,8 @@ private
   predicate t a (object-predicate v y c) f =
     predication t (verb-agr a) f v y (adjective-form c)
   predicate t a (object-tough v y c _ s b w) f =
-    predication t (verb-agr a) f v y (tough-form c ++ " " ++ to-text s b w)
+    predication t (verb-agr a) f v y
+      (tough-form c ++ " " ++ bound-to-text (implicit-actor v a generic) s b w)
   predicate t a (event-object r y b v) f =
     event-form t (verb-agr a) f r ++ " " ++ np-form accusative y ++ " " ++
     nonfinite-text (subject-concord y) (event-complement b) v

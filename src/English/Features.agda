@@ -18,7 +18,7 @@ record _×_ (A B : Set) : Set where
 
 -- Subject requirements and residual complement valence are independent.
 data SubjectKind : Set where
-  referential weather existential eventive : SubjectKind
+  referential weather existential eventive extraposed : SubjectKind
 
 -- Retain the former index name for existing infinitive examples.
 infinitival : SubjectKind

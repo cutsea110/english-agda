@@ -35,11 +35,24 @@ home-verb runHome = runV
 home-motions : List HomeMotion
 home-motions = comeHome ∷ goHome ∷ runHome ∷ []
 
-data ClauseAdjective : Set where
-  funA importantA easyClause difficultClause hardClause : ClauseAdjective
+data ToughAdjective : Set where
+  difficultA easyA hardA dangerousA : ToughAdjective
 
-clause-adjectives : List ClauseAdjective
-clause-adjectives = funA ∷ importantA ∷ easyClause ∷ difficultClause ∷ hardClause ∷ []
+-- A Tough predicate and its extraposed paraphrase evaluate the same
+-- event. A finite complement requires a separate lexical frame.
+data ClauseAdjective : Set where
+  funA importantA possibleA : ClauseAdjective
+  toughClause : ToughAdjective → ClauseAdjective
+
+pattern easyClause = toughClause easyA
+pattern difficultClause = toughClause difficultA
+pattern hardClause = toughClause hardA
+
+data FiniteAdjective : Set where
+  clearThat obviousThat importantThat possibleThat likelyThat : FiniteAdjective
+
+finite-adjectives : List FiniteAdjective
+finite-adjectives = clearThat ∷ obviousThat ∷ importantThat ∷ possibleThat ∷ likelyThat ∷ []
 
 -- Both classes license a theme and a to-phrase. Only the alternating
 -- class also licenses two NPs in recipient–theme order.
@@ -79,6 +92,23 @@ data ObjectPredicator : ComplementCategory → Set where
   makeV : ∀ {c} → ObjectPredicator c
   keepV findV seeAsV : ObjectPredicator adjective-C
   callV : ObjectPredicator noun-C
+
+-- Only selected predicators admit an anticipatory object.
+data ObjectExtraposer : Set where
+  findIt makeIt : ObjectExtraposer
+
+object-extraposers : List ObjectExtraposer
+object-extraposers = findIt ∷ makeIt ∷ []
+
+extraposer-verb : ObjectExtraposer → ObjectPredicator adjective-C
+extraposer-verb findIt = findV
+extraposer-verb makeIt = makeV
+
+-- In the default reading of find, the evaluator is the implicit
+-- infinitival subject. An overt for-phrase overrides this choice.
+implicit-actor : ∀ {A : Set} → ObjectPredicator adjective-C → A → A → A
+implicit-actor findV matrix fallback = matrix
+implicit-actor _ matrix fallback = fallback
 
 -- The bare infinitive describes the whole event. The lexical entry
 -- also determines whether participles and a matrix passive are available.
@@ -228,9 +258,6 @@ data ObjectRaiser : Set where
 data ObjectController : Set where
   persuadeV tellV : ObjectController
 
-data ToughAdjective : Set where
-  difficultA easyA hardA dangerousA : ToughAdjective
-
 data Gradable : Set where
   difficultG tiredG valuableG : Gradable
 
@@ -262,6 +289,13 @@ object-controllers = persuadeV ∷ tellV ∷ []
 
 tough-adjectives : List ToughAdjective
 tough-adjectives = difficultA ∷ easyA ∷ hardA ∷ dangerousA ∷ []
+
+clause-adjectives : List ClauseAdjective
+clause-adjectives = funA ∷ importantA ∷ possibleA ∷ lift-tough tough-adjectives
+  where
+  lift-tough : List ToughAdjective → List ClauseAdjective
+  lift-tough [] = []
+  lift-tough (a ∷ as) = toughClause a ∷ lift-tough as
 
 gradables : List Gradable
 gradables = difficultG ∷ tiredG ∷ valuableG ∷ []

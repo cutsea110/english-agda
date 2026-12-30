@@ -92,7 +92,11 @@ function np(label, x, c = obj, first = false, owner = "一般の人") {
     label += demonstrative ? "・指示代名詞" : "・人称代名詞";
     if (demonstrative || /^you/i.test(name)) label += tag(conc(x)[1][2]) === "plural" ? "・複数" : "・単数";
   }
-  if (["there", "it"].includes(tag(x))) label += "（形式主語）";
+  if (tag(x) === "there") label += "（形式主語）";
+  if (tag(x) === "it") label += "（天候の it）";
+  if (tag(x) === "anticipatory-it")
+    label = label === "主語 S" ? "形式主語 S（外置）" :
+      label === "目的語 O" ? "形式目的語 O（外置）" : label + "（外置の it）";
   return node(label, name, parts, "noun");
 }
 function finite(subject, v, i, invert, first, fill = "", subjectNode = true, binder = null) {
@@ -137,9 +141,9 @@ function nominalTo(label, clause, first = false) {
   return toPhrase(label, actor, aspect, vp, { first });
 }
 
-function toPhrase(label, actor, aspect, vp, { first = false, fallback = "一般の人", gapWord = "" }) {
+function toPhrase(label, actor, aspect, vp, { first = false, fallback = "一般の人", binder = M.generic, gapWord = "" }) {
   const x = tag(actor) === "for-subject" ? actor.at(-1) : null;
-  return nonfinite(label, aspect, vp, x ? conc(x) : M.generic, x ? npText(x) : fallback, {
+  return nonfinite(label, aspect, vp, x ? conc(x) : binder, x ? npText(x) : fallback, {
     gapWord,
     first,
     explicit: x,
@@ -216,11 +220,39 @@ function agentNodes(agent) {
   return tag(agent) === "by-agent" ? [node("動作主", "by", [np("前置詞の目的語", agent[1])])] : [];
 }
 
-function toughNode(role, args, target) {
+function implicitActor(r, binder, subject) {
+  return Lexicon["implicit-actor"](null)(r)({ binder, fallback: subject })({});
+}
+
+function toughNode(role, args, target, options = {}) {
   const [adj, , actor, aspect, vp] = args;
   return node(role + "・Tough 構文", M["tough-form"](adj), [
-    toPhrase("不定詞節", actor, aspect, vp, { gapWord: target }),
+    toPhrase("不定詞節", actor, aspect, vp, { ...options, gapWord: target }),
   ]);
+}
+
+function embeddedClause(label, connective, x, i, vp, fill) {
+  return node(clauseLabel(label, vp), inflName(i), [
+    connective ? node("接続詞", connective) : node("接続詞省略", "∅ (that)", [], "implicit"),
+    ...finite(x, vp, i, false, false, fill),
+  ], "clause");
+}
+
+function delayedNodes(clause, fill, objectActor = null) {
+  const role = objectActor ? "真目的語" : "真主語";
+  const complement = objectActor ? "目的格補語 C・形容詞" : "主格補語 C・形容詞";
+  if (tag(clause) === "delayed-to") {
+    const [adj, actor, aspect, vp] = clause.slice(-4);
+    return [
+      node(complement, M["clause-adjective-form"](adj)),
+      toPhrase(role + "・不定詞節", actor, aspect, vp, { ...objectActor, gapWord: fill }),
+    ];
+  }
+  const [adj, marker, x, i, vp] = clause.slice(-5);
+  return [
+    node(complement, M["finite-adjective-form"](adj)),
+    embeddedClause(role + "・定形節", M["declarative-prefix"](marker).join(""), x, i, vp, fill),
+  ];
 }
 
 function predicate(v, b, t, f, fill, subject, subjectNP = null) {
@@ -264,6 +296,16 @@ function predicate(v, b, t, f, fill, subject, subjectNP = null) {
     }
     case "clause-property":
       return [node("主格補語 C・形容詞", M["clause-adjective-form"](v[1]))];
+    case "extrapose-s":
+      return delayedNodes(end, fill);
+    case "extrapose-o": {
+      const r = Lexicon["extraposer-verb"](v.at(-3));
+      return [
+        verb(word("predicator", r, true)),
+        np("目的語 O", v.at(-2)),
+        ...delayedNodes(end, fill, implicitActor(r, b, subject)),
+      ];
+    }
     case "unary":
       return tag(v[1]) === "favoriteColorV"
         ? [node("主格補語 C", word("unary", v[1]))]
@@ -296,7 +338,7 @@ function predicate(v, b, t, f, fill, subject, subjectNP = null) {
         node(label, word("predicator", r, true), [], "verb"),
         np("目的語 O", x),
         ...marker.map((w) => node("判断の標識", w)),
-        tough ? toughNode("目的格補語 C", v.slice(-5), npText(x))
+        tough ? toughNode("目的格補語 C", v.slice(-5), npText(x), implicitActor(r, b, subject))
               : node("目的格補語 C・形容詞", M["adjective-form"](end)),
       ];
     }
@@ -358,15 +400,8 @@ function predicate(v, b, t, f, fill, subject, subjectNP = null) {
       const connective = polar ? M["marker-form"](marker) : M["declarative-prefix"](marker).join("");
       return [
         comp(verb),
-        node(
-          clauseLabel(polar ? "目的語 O・間接疑問文" : "目的語 O・平叙の補文", vp),
-          inflName(i),
-          [
-            connective ? node("接続詞", connective) : node("接続詞省略", "∅ (that)", [], "implicit"),
-            ...finite(x, vp, i, false, false, polar ? "" : fill),
-          ],
-          "clause",
-        ),
+        embeddedClause(polar ? "目的語 O・間接疑問文" : "目的語 O・平叙の補文",
+          connective, x, i, vp, polar ? "" : fill),
       ];
     }
     case "overt-gerund":
@@ -554,6 +589,9 @@ function explain([, consumed, remaining, expectation]) {
       return "that に続く定形節の主語には主格を使います。例えば him なら he を使います。";
     case "to-or-for":
       return "この読みでは形容詞の後に to ＋ 動詞の原形が続きます。不定詞の主語を明示するときは to の前に for ＋ 名詞句を置きます。";
+    case "infinitival-evaluation":
+      return "この読みの " + M["clause-adjective-form"](detail) +
+        " は不定詞節を取ります。to ＋ 原形、または for ＋ 目的格の名詞句 ＋ to ＋ 原形を試してください。";
     case "gerund-start":
       return "ここでは動名詞を使います。動作をする人を明示する場合は his reading や him reading のように置きます。";
     case "participle-start":

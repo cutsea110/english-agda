@@ -87,6 +87,7 @@ data NounPhrase (R : HeadClass → Set) (I M P G : Set) : SubjectKind → Set wh
   activity-name : PersonalRef → ActivityNoun → NounPhrase R I M P G eventive
   pro : Pronoun → NounPhrase R I M P G referential
   it : NounPhrase R I M P G weather
+  anticipatory-it : NounPhrase R I M P G extraposed
   there : NounPhrase R I M P G existential
 
 -- Canonical mentions used by the original examples.

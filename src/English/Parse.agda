@@ -40,6 +40,7 @@ data Expectation : Set where
   selected-verb : VerbForm → Expectation
   event-start passive-start : EventVerb → Expectation
   missing-as unexpected-as ecm-case finite-case : Expectation
+  infinitival-evaluation : ClauseAdjective → Expectation
   required-object required-gap infinitive-to to-or-for gerund-start participle-start embedded-order clause-end : Expectation
   relative-marker : HeadClass → Expectation
 
@@ -231,6 +232,7 @@ module Search (Result : Set) (note : Note Result) where
   argument read spell input next =
     np read spell input next ++
     consume (tokens (spell it)) input (next it) ++
+    consume (tokens (spell anticipatory-it)) input (next anticipatory-it) ++
     consume (tokens (spell there)) input (next there)
 
   heads : List Head
@@ -287,24 +289,24 @@ module Search (Result : Set) (note : Note Result) where
 
   -- At the start of a statement the first word is To or For. The
   -- subject after for has objective case regardless of the outer role.
-  to-phrase : Grammar → (String → String) → List String →
+  to-phrase : Grammar → Concord → (String → String) → List String →
               (∀ {k} → InfinitiveSubject k → Aspect → FinishVP k) → List Result
-  to-phrase read start input next =
+  to-phrase read b start input next =
     consume (start "to" ∷ []) input
-      (λ rest → after-to read generic referential rest (next implicit-subject)) ++
+      (λ rest → after-to read b referential rest (next implicit-subject)) ++
     consume (start "for" ∷ []) input (λ rest → note object-np rest ++
       argument read (np-form accusative) rest λ x tail →
         to-vp read (subject-concord x) _ tail (next (for-subject x)))
 
   nominal-to : Grammar → (String → String) → List String → (ToClause → Next) → List Result
-  nominal-to read start input next = to-phrase read start input
+  nominal-to read start input next = to-phrase read generic start input
     (λ s a → closed-only (λ v → next (to-clause s a v)))
 
   modifier-to : Grammar → Concord → List String → (ToModifier → Next) → List Result
   modifier-to read b input next =
     consume ("to" ∷ []) input (λ rest → after-to read b referential rest
       (λ a → closed-only (λ v → next (head-subject a v)))) ++
-    to-phrase read medial input
+    to-phrase read generic medial input
       (λ s a → open-only (λ e v → next (head-object e s a v)))
 
   event-subject : Grammar → (String → String) → List String → (NP eventive → Next) → List Result
@@ -507,6 +509,22 @@ module Search (Result : Set) (note : Note Result) where
   finite-pronoun thatC = pronoun-case accusative nominative (note finite-case)
   finite-pronoun zeroC _ = []
 
+  declarative-complement : Grammar → List String → (DeclarativeMarker → FinishClause) → List Result
+  declarative-complement read input next =
+    concatMap (λ m → consume (declarative-prefix m) input λ tail →
+      finite-pronoun m tail ++ finite-clause read declarative [] medial tail (next m))
+      (thatC ∷ zeroC ∷ [])
+
+  -- Unlike a Tough adjective, an extraposing predicate leaves the
+  -- lower object position available to the usual clause/wh rules.
+  read-delayed : Grammar → Concord → List String → (∀ {g} → Extraposition g → Next) → List Result
+  read-delayed read b input next =
+    choose clause-adjectives clause-adjective-form input (λ c rest →
+      note (infinitival-evaluation c) rest ++
+      to-phrase read b medial rest (λ s a v → next (delayed-to c s a v))) ++
+    choose finite-adjectives finite-adjective-form input (λ c rest →
+      declarative-complement read rest (λ m y i v → next (delayed-that c m y i v)))
+
   module _ (read : Grammar) (t : Tense) (binder : Concord) (f : VerbForm)
            (next : FinishVP referential) where
     private
@@ -555,17 +573,18 @@ module Search (Result : Set) (note : Note Result) where
           (λ v → next (event-object r y a v))) ++
         read-result read r y tail next
 
-    tough-complement : List String →
+    tough-complement : Concord → List String →
       (∀ {k g} → ToughAdjective → NonSubject g → InfinitiveSubject k → Aspect → VP k g → Next) →
       List Result
-    tough-complement input finish = choose tough-adjectives tough-form input
-      (λ c rest → note to-or-for rest ++ to-phrase read medial rest
+    tough-complement b input finish = choose tough-adjectives tough-form input
+      (λ c rest → note to-or-for rest ++ to-phrase read b medial rest
         (λ s b → open-only (λ e v → finish c e s b v)))
 
     object-adjective : ObjectPredicator adjective-C → Next
     object-adjective v rest = object read rest λ y tail →
       missing-marker v tail ++ consume (predicator-prefix v) tail λ ws →
-        tough-complement ws (λ c e s b w → next (object-tough v y c e s b w)) ++
+        tough-complement (implicit-actor v binder generic) ws
+          (λ c e s b w → next (object-tough v y c e s b w)) ++
         choose adjectives adjective-form ws (λ c → next (object-predicate v y c))
       where
       missing-marker : ObjectPredicator adjective-C → Next
@@ -573,16 +592,19 @@ module Search (Result : Set) (note : Note Result) where
       missing-marker findV ("as" ∷ ws) = note unexpected-as ws
       missing-marker _ _ = []
 
+    delayed-object : ObjectExtraposer → Next
+    delayed-object r rest = consume (tokens (np-form accusative anticipatory-it)) rest λ ws →
+      read-delayed read (implicit-actor (extraposer-verb r) binder generic) ws
+        (λ c → next (extrapose-o r anticipatory-it c))
+
     complements : Next
     complements input =
       choose object-raisers (object-raiser-form t a f) input
         (λ r rest → ecm-pronoun rest ++ note object-np rest ++
           argument read (np-form accusative) rest λ y tail →
             to-vp read (subject-concord y) _ tail (λ b v → next (raise-o-with r y b v))) ++
-      choose that-verbs (complement-form t a f) input
-        (λ c rest → concatMap (λ m → consume (declarative-prefix m) rest λ tail →
-          finite-pronoun m tail ++ finite-clause read declarative [] medial tail
-            (λ y i v → next (declarative-clause c m y i v))) (thatC ∷ zeroC ∷ [])) ++
+      choose that-verbs (complement-form t a f) input (λ c rest →
+        declarative-complement read rest (λ m y i v → next (declarative-clause c m y i v))) ++
       choose question-verbs (complement-form t a f) input indirect ++
       choose gerund-verbs (complement-form t a f) input
         (λ c rest → independent c rest ++
@@ -614,6 +636,7 @@ module Search (Result : Set) (note : Note Result) where
 
     predicate : Head → Next
     predicate lexical input =
+      choose object-extraposers (λ r → predicator-form t a f (extraposer-verb r)) input delayed-object ++
       choose event-verbs (event-form t a f) input event-complement-of ++
       choose (object-predicators adjective-C) (predicator-form t a f) input object-adjective ++
       choose intransitives (unary-form t a f) input (λ v → next (unary v)) ++
@@ -635,7 +658,7 @@ module Search (Result : Set) (note : Note Result) where
           (λ z → next (object-nominal v y z)))) ++
       complements input
     predicate linking input =
-      tough-complement input (λ c e s b v → next (tough-with c e s b v)) ++
+      tough-complement generic input (λ c e s b v → next (tough-with c e s b v)) ++
       choose adjectives adjective-form input (λ c → next (copular c)) ++
       object read input (λ y → next (copular-np y)) ++
       nominal-to read medial input (λ c → next (copular-to c)) ++
@@ -654,6 +677,8 @@ module Search (Result : Set) (note : Note Result) where
 
   local-vp : Grammar → ReadVP
   local-vp read referential t a h f input next = predicate read t a f next h input
+  local-vp read extraposed t a linking f input next =
+    read-delayed read generic input (λ c → next (extrapose-s c))
   local-vp read weather t a lexical f input next = consume (rain-form t (verb-agr a) f ∷ []) input (next rain)
   local-vp read existential t a linking f input next =
     consume ("a" ∷ "problem" ∷ []) input (next be-a-problem)
@@ -711,6 +736,7 @@ module Sentences (Result : Set) (note : Note Result) (accept : Analysis → List
   subject-of-kind : Grammar → (k : SubjectKind) → List String → (NP k → Next) → List Result
   subject-of-kind read referential = Grammar.np read (np-form nominative)
   subject-of-kind read weather = choose (it ∷ []) (np-form nominative)
+  subject-of-kind read extraposed = choose (anticipatory-it ∷ []) (np-form nominative)
   subject-of-kind read existential = choose (there ∷ []) (np-form nominative)
   subject-of-kind read eventive = event-subject read medial
 
@@ -821,6 +847,7 @@ private
        map marker-form polar-markers ++ map adverb-form adverbs ++ map connector-form connectors ++
        concatMap (λ c → map (comparison-form c) adjectives) comparisons ++
        map tough-form tough-adjectives ++ map gradable-form gradables ++ map clause-adjective-form clause-adjectives ++
+       map finite-adjective-form finite-adjectives ++
        map adjective-form adjectives ++ map pre-form pre-participles ++
        map (np-form nominative) (atomic-nominals ++
          with-determiners (λ {c} d → map (common d plain) (nouns c))) ++
@@ -857,6 +884,7 @@ private
   -- A saturated Tough complement explains the missing gap even when
   -- its verb could also begin a longer perception construction.
   prefer required-gap = at-least-as-far
+  prefer (infinitival-evaluation _) = at-least-as-far
   prefer missing-as = at-least-as-far
   prefer unexpected-as = at-least-as-far
   prefer finite-case = at-least-as-far

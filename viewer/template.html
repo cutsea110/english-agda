@@ -402,6 +402,18 @@
       }
       return li;
     }
+    // Two readings of it may share the same five-pattern label.
+    function itReading(t) {
+      if (t.name.startsWith("形式主語 S")) return "形式主語";
+      if (t.name.startsWith("形式目的語 O")) return "形式目的語";
+      if (t.name.includes("人称代名詞") && t.word.toLowerCase() === "it") return "指示の it";
+      if (t.name.includes("天候の it")) return "天候の it";
+      for (const child of t.children) {
+        const label = itReading(child);
+        if (label) return label;
+      }
+      return "";
+    }
     function show(a, n, count) {
       const t = view(a),
         list = el("ul");
@@ -442,7 +454,13 @@
         tips.push("この ’s は is です。補語が続く場合のほか、進行形や受動態を作る場合もあります。");
       if (possessive)
         tips.push("名詞や動名詞の前の所有格の ’s はそのまま残ります。所有格の枝で誰を表すか確認しましょう。");
-      if (patternTip) tips.push(patternTip);
+      if (has("真主語"))
+        tips.push("形式主語の it が主語の位置を占め、後ろの節全体が形容詞の評価対象になります。真主語の枝で、誰が何をするかを確認しましょう。");
+      if (has("真目的語"))
+        tips.push("形式目的語の it は、補語の後ろにある節を受けます。形容詞が評価する内容は真目的語の枝にあります。");
+      if (has("天候の it"))
+        tips.push("天候の it は rain の主語を満たします。人や物を指す必要はありません。");
+      if (patternTip && !has("真主語") && !has("真目的語")) tips.push(patternTip);
       if (has("名詞的用法"))
         tips.push("不定詞節全体が、文の中で主語 S・目的語 O・補語 C のいずれかを担います。");
       if (has("形容詞的用法・名詞が目的語"))
@@ -572,15 +590,18 @@
           return;
         }
         get("status").textContent = "構文木　" + items.length + " 件";
-        if (items.length > 1)
+        if (items.length > 1) {
+          const uses = items.map((a) => itReading(view(a)));
           items.forEach((a, i) => {
             const values = spellings(a).changes.map(([, full]) => full);
             const pattern = mainPattern(a);
             if (pattern !== "other" && items.some((alt) => mainPattern(alt) !== pattern)) values.unshift(pattern);
+            if (uses[i] && uses.some((u) => u !== uses[i])) values.unshift(uses[i]);
             const btn = el("button", "候補 " + (i + 1) + (values.length ? " · " + values.join(" / ") : ""));
             btn.onclick = () => show(a, i, items.length);
             get("tabs").append(btn);
           });
+        }
         show(items[0], 0, items.length);
       } catch (err) {
         console.error(err);
@@ -614,6 +635,16 @@
       ["定形節・主格", "I believe that he is a teacher."],
       ["Tough 構文", "John is easy to persuade."],
       ["Tough と for", "John is difficult for Mary to see."],
+      ["指示の it", "It is difficult for Mary to read."],
+      ["形式主語と for", "It is difficult for Mary to read the book."],
+      ["Tough との対比", "The book is difficult for Mary to read."],
+      ["外置する前の不定詞節", "For Mary to read the book is difficult."],
+      ["形式主語と that 節", "It is clear that Mary reads the book."],
+      ["believe の that 節", "It is difficult to believe that Mary reads the book."],
+      ["形式目的語", "Mary finds it easy to read the book."],
+      ["it の2つの読み", "I found it difficult to leave."],
+      ["形式目的語と that 節", "Mary made it clear that John left."],
+      ["天候の it", "It is raining."],
       ["コントロール", "Mary persuaded John to leave."],
       ["繰り上げ", "This book seems to be easy to read."],
       ["再帰代名詞", "John persuades Mary to examine herself."],

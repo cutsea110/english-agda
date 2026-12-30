@@ -14,12 +14,12 @@
 
 | 文型と位置 | 固有名・人称代名詞・指示代名詞 | 普通名詞句・修飾を含む名詞句 | 形容詞句 | 前置詞句 | 平叙節・疑問節 | to 不定詞 | 動名詞 | 原形・分詞 |
 |---|---|---|---|---|---|---|---|---|
-| S | 可・主格 | 可・数の一致 | — | — | 未 | 可・SVC の主語 | 可・節全体で単数 | — |
+| S | 可・主格 | 可・数の一致 | — | — | 別・平叙節の外置 | 可・SVC の主語、外置も可 | 可・節全体で単数 | — |
 | SVC の C | 可・同定 | 可・分類 | 可・比較や Tough も | 未 | 未 | 可・目標の内容など | 可・趣味の内容など | 別・進行と受動 |
 | SVO の O | 可・目的格 | 可 | — | 別・前置詞の目的語 | 可・述語が選択 | 可・want / try | 可・enjoy など | — |
 | SVOO の O₁ | 可・目的格 | 可・受け手 | — | 別・to 与格 | — | — | — | — |
 | SVOO の O₂ | 可・目的格 | 可・対象 | — | — | 未 | 未 | 未 | — |
-| SVOC の O | 可・目的格 | 可 | — | — | 未 | 別・Raising / Control | 未 | — |
+| SVOC の O | 可・目的格 | 可 | — | — | 別・平叙節の外置 | 別・外置と Raising / Control | 未 | — |
 | SVOC の C | 可・命名など | 可・身分など | 可・状態や判断 | 別・*see O as C* | 未 | 可・ECM | — | 可・知覚と使役 |
 
 - **V の選択**　SV の *sleep*、SVC の *be*、SVO の *persuade*、SVOO の *give*、SVOC の *make* などを登録しています。
@@ -51,6 +51,8 @@
 | [判断の形容詞補語](README.md#判断を表す-find-と-see-as) | `object-predicate` / `object-tough` | `find-easy` / `see-as-easy` / `find-to-read` | 往復。独自の不定詞主語は `find-for-text` | `no-see-easy` / `no-find-as` / `no-find-filled` | `judgment-roles` / `find-for-roles` |
 | [ECM と定形補文](README.md#ecm-と定形補文) | `raise-o-with` / `passive-ecm` / `declarative-clause` | `ecm-teacher` / `believed-perfect` / `believe-that` / `believe-zero` | 往復。形式主語は `expected-rain` / `believed-there`、空所は `passive-ecm-gap` | `no-ecm-he` / `no-finite-him` / `no-ecm-agreement` | `ecm-voice` / `ecm-by-roles` / `believe-content` |
 | Raising・Control | `raise-s` / `control-o` など | `raised-weather-text` / `object-controller-text` | 往復 | `no-weather-control` | `raising-voice` / `control-voice-differs` |
+| [形式主語](README.md#形式主語と形式目的語) | `extrapose-s` / `delayed-to` / `delayed-that` | `delayed-reading` / `formal-and-weather` / `clear-explicit` / `clear-implicit` | 往復。指示代名詞は `tough-it`、疑問文は `formal-wh` | `no-difficult-that` / `no-delayed-resumption` | `to-extraposition` / `tough-extraposition` / `odd-delayed-impossible` |
+| [形式目的語](README.md#形式主語と形式目的語) | `extrapose-o` / `findIt` / `makeIt` | `find-delayed` / `find-delayed-for` / `made-clear` | 往復。曖昧性は `two-readings-of-it`、空所は `find-delayed-wh` | `no-formal-him` / `no-delayed-misbinding` | `find-delayed-roles` / `leaving-roles` / `leaving-place-roles` |
 | Tough・Degree | `be-tough` / `be-degree` | `combined-text` / `degree-object` | 往復。修飾位置による複数候補も検査 | `no-tough-passive` | `tough-preserved` / `degree-preserved` |
 
 ## 補文と依存関係
@@ -104,7 +106,7 @@
 | 準動詞 | 動名詞の主語・目的語・補語、知覚・使役の原形と分詞、ECM の能動と受動 | 進行形の動名詞、*make oneself understood*、知覚・使役動詞の語義の拡充 |
 | 二次述語 | 移動時の主語を説明する形容詞と名詞句 | 目的語を説明する付加詞、結果を表す構文 |
 | [短縮形](README.md#短縮形を展開する) | *'m / 're / 's / 've / 'll* と否定短縮形。構文木ごとに展開 | *'d* の *had / would*（18）、追加の法助動詞（17.5） |
-| 形式主語・形式目的語（17） | 天候の *it* と指示代名詞の *it* | 外置した節を受ける *it* |
+| [形式主語・形式目的語](README.md#形式主語と形式目的語) | 天候・指示・外置の *it*、不定詞節と定形平叙節の外置 | 疑問節・動名詞節の外置、文脈による読みの選択 |
 | [法助動詞（17.5）](plan.md#175-法助動詞と準助動詞) | *can / could*、*will / would*、*may / might* の語形と助動詞の順序 | *must / shall / should / ought to* など、義務・推量と否定の作用域 |
 | 条件・倒置（18〜19） | *if* 節の前置、疑問文の倒置 | 反実仮想、否定句前置の倒置、強調・分裂文 |
 | [程度・冠詞（18.5）](plan.md#185-程度表現と冠詞の位置) | *too difficult to ...*、限定詞と名詞の数・可算性 | *old enough to ...*、*such a ...*、*so ... a ...*、定冠詞の前に出る語 |

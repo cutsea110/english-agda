@@ -15,6 +15,7 @@
 | *I saw the boy reading a book.* | [知覚動詞](#知覚と使役の目的格補語)の補語にする SVOC と、*boy* を修飾する SVO を切り替えられる |
 | *Mary finds the book easy to read.* | [判断の対象](#判断を表す-find-と-see-as)の *the book* が *read* の目的語に対応する |
 | *I believe him to be a teacher.* | [ECM](#ecm-と定形補文) では不定詞の意味上の主語に目的格の *him* を使う |
+| *I found it difficult to leave.* | [形式目的語](#形式主語と形式目的語)の *it* と、立ち去る場所を指す *it* の2通りを比較できる |
 | *John is easy to persuade.* | [Tough 構文](#主語要求と空所)で John は説得される側になる |
 | *Which book did Mary read?* | 直接疑問文では *did* が Mary の前に出る |
 | *Does John know which book Mary read?* | [間接疑問文](#間接疑問文)を含むときは主節だけが倒置する |
@@ -46,7 +47,7 @@ Agda が PATH にあれば、以下のコマンドを直接実行できます。
 | コマンド | 内容 |
 |---|---|
 | `make` または `make build` | `test/Positive.agda` と依存するモジュールを `--safe` で型検査 |
-| `make test` | ビルドと56件の失敗例の検査をまとめて実行 |
+| `make test` | ビルドと60件の失敗例の検査をまとめて実行 |
 | `make viewer` | ブラウザで開ける `_build/tree-demo.html` を生成 |
 | `make test-viewer` | ビューアを生成し、構文木の表示と名詞句の位置を検査 |
 | `make clean` | ビューアの生成物と各バージョンの Agda のキャッシュを含む `_build/` を削除 |
@@ -182,9 +183,10 @@ rejected (stopped ("This" ∷ []) ("are" ∷ "a" ∷ "book" ∷ [])
 目的語がすでに埋まり空所を作れない `required-gap` です。ビューアでは「倒置の誤り」も試せます。
 
 短縮した語は入力どおりに数えます。`I’ll reads this book.` なら2語目の *reads* に原形が必要です。`They’s happy.` のように短縮した部分で一致に失敗すると1語目全体を示します。
-表記の確認後、同じ文法で最も先まで進んだ候補の一つを示します。同じ位置では否定疑問文の主語と助動詞の一致に関する情報を優先し、それ以外は探索順の先頭を採ります。
-この位置は誤りの原因と一致するとは限りません。例えば第17段階で扱う *It is easy to persuade John.* でも、今は Tough の読みを試して
-`required-gap` になります。既知語で構文が成立しなかったことだけを検査するには `known-rejection (parse s) ≡ true` を使います。
+表記の確認後、同じ文法で最も先まで進んだ候補の一つを示します。同じ位置では主語と助動詞の一致や補文の形など、構文に応じた診断を優先します。
+この位置は誤りの原因と一致するとは限りません。*It is difficult that Mary reads the book.* では *that* の位置で止まり、
+`infinitival-evaluation` が *difficult* に続く[不定詞節](#形式主語と形式目的語)を案内します。
+既知語で構文が成立しなかったことだけを検査するには `known-rejection (parse s) ≡ true` を使います。
 未知語はこの検査を通りません。名詞句専用の `parse-np` は従来どおり候補のリストだけを返します。
 
 ### 代名詞の解釈
@@ -342,7 +344,7 @@ SVC と SVOC の補語には形容詞と名詞句を、SVC では[不定詞節](
 「〜とみなす」の *see* は *as* を伴います。*Mary saw the book.* は本を見たという SVO です。
 *Mary finds the book easy for John to read.* の場合、判断するのは Mary、読むのは John で、読まれる対象は *the book* です。
 [通常の Tough 構文](#tough-構文で見る人を明示する)と同じ空所を目的語で埋めるため、末尾に *it* を加えると解析できません。
-形式目的語を使う *Mary finds it easy to read the book.* は第17段階の対象です。
+[形式目的語](#形式主語と形式目的語)を使う *Mary finds it easy to read the book.* では、*the book* は *read* の直後に現れます。
 
 ### ECM と定形補文
 
@@ -551,14 +553,14 @@ Raising と Control の不定詞は単純形・進行形・完了形・完了進
 
 ### 組み合わせと限界
 
-- `to-subject` は節全体を主語とし、`clause-property` が *fun / important / easy / difficult / hard* を、`equate-clauses` が不定詞節を補語に取ります。
-  *To read this book is easy.* を *It is easy to read this book.* に言い換える外置構文は第17段階で扱います。
+- `to-subject` は節全体を主語とし、`clause-property` が *fun / important / possible / easy / difficult / hard / dangerous* を、`equate-clauses` が不定詞節を補語に取ります。
+  *To read this book is easy.* は[形式主語](#形式主語と形式目的語)を使って *It is easy to read this book.* とも表せます。
 - *want / try* の不定詞を学習用の五文型では O と表示します。木には主語コントロールの関係を残します。
   *The goal is to ...* の補語には目標の内容を表す読みを与えます。*be to* の予定・義務などの読みは区別していません。
 - 目的を表す `purpose` は *come / go / leave / arrive* の後ろに置きます。*Who did John come to see?* では、会う人が John、会う相手が *who* です。
   この分析では移動動詞の後の不定詞から目的語を取り出せます。副詞節一般の取り出しを認める規則にはしていません。目的以外の理由・結果用法や文頭の目的句は未対応です。
 - 新しい位置でも `aspect-chain` を使います。例えば *to have read* は完了、*to be reading* は進行、*to have been examined* は完了受動です。
-  `make test-viewer` は単純・進行・完了・完了進行と能動・受動を6か所で組み合わせ、48件の語形と解析を検査します。
+  `make test-viewer` は単純・進行・完了・完了進行と能動・受動を9か所で組み合わせ、72件の語形と解析を検査します。
   *to have been being examined* のように使用頻度の低い形を含み、文脈ごとの自然さまでは検査しません。
 
 ## 主語要求と空所
@@ -567,7 +569,7 @@ Raising と Control の不定詞は単純形・進行形・完了形・完了進
 
 | インデックス | 値 | 例 |
 |---|---|---|
-| `k : SubjectKind` | `referential`, `weather`, `existential`, `eventive` | `john`, 天候の `it`, 存在文の `there`, 不定詞節・動名詞節や活動名 |
+| `k : SubjectKind` | `referential`, `weather`, `extraposed`, `existential`, `eventive` | `john`, 天候の `it`, 外置の `anticipatory-it`, 存在文の `there`, 不定詞節・動名詞節や活動名 |
 | `g : Gap` | `closed`, `direct-object`, `prep-object` | `leave`, `mention-gap`, `sit-on-gap` |
 
 `closed` でも主語はまだ必要です。主語と非主語の要求を別々に扱うことで、受動形に前置詞の目的語の空所が残る分析も試せます。
@@ -591,7 +593,7 @@ Raising と Control の不定詞は単純形・進行形・完了形・完了進
 *John is easy to persuade.* は「ジョンは説得しやすい」という意味です。*Mary persuaded John.* の
 *persuade* と同じ他動詞の用法で、*persuade ___* の目的語に John が対応します。
 *Mary persuaded John to leave.* ではさらに John が *leave* の主語になります。
-言い換えの *It is easy to persuade John.* は不定詞節を外置する構文で、第17段階の対象です。
+*It is easy to persuade John.* では不定詞節を外置し、*John* が *persuade* の直後に現れます。
 
 ### Tough 構文で見る人を明示する
 
@@ -607,7 +609,39 @@ Raising と Control の不定詞は単純形・進行形・完了形・完了進
 ここでは *for Mary* が不定詞の主語を指定する分析を採用しています。
 *for she* とすると格が合いません。*John is difficult for Mary to see him.* では *him* が目的語を埋め、John に対応する空所が残りません。
 *The chair is easy for Mary to sit on.* では *on* の後ろが空所です。*This book is too difficult for Mary to read.* の程度構文にも同じ仕組みを使います。
-言い換えの *It is difficult for Mary to see John.* は正しい英語で、形式主語を扱う第17段階で対応します。
+*It is difficult for Mary to see John.* でも、見るのは Mary、見られるのは John です。
+
+### 形式主語と形式目的語
+
+*It is difficult for Mary to read.* の末尾に *the book* を加えると、文頭の *It* の役割も変わります。
+この断片では *read* が目的語を取る用法を登録しています。ビューアで *read* の下の枝を見比べてください。
+
+| 英文 | 主節の主語 | *read* の目的語 |
+|---|---|---|
+| *It is difficult for Mary to read.* | 指示代名詞の *It* | 空所に *It* の指すものが入る |
+| *The book is difficult for Mary to read.* | *The book* | 空所に *the book* が入る |
+| *It is difficult for Mary to read the book.* | 形式主語の *It* | 不定詞節の中の *the book* |
+| *For Mary to read the book is difficult.* | 不定詞節全体 | 不定詞節の中の *the book* |
+
+下の3文では、いずれも「メアリーがその本を読む」という行為を *difficult* が評価します。
+[Positive.agda](test/Positive.agda) の `to-extraposition` は不定詞節を主語に置いた場合と外置した場合の意味表示の一致を、
+`tough-extraposition` は Tough 構文の空所を埋めて外置の形にした場合の一致を証明します。情報の焦点や文体の違いは扱いません。
+
+- **3種類の *it***　指示代名詞は `pro itP`、天候の *it* は `it`、外置の *it* は `anticipatory-it` です。*It is important for it to rain.* では、最初が形式主語、二つ目が天候の *it* です。
+- **空所**　*Which book is it difficult for Mary to read?* では *Which book* が *read* の目的語に対応します。形式主語はこの空所を埋めません。
+- **形容詞が取る節**　*It is clear (that) Mary reads the book.* の *clear* は定形節を取ります。「読むのが難しい」という読みの *difficult* は不定詞節を取るので、*It is difficult that Mary reads the book.* はこの断片では解析できません。*It is difficult to believe that Mary reads the book.* なら、難しいのは信じることで、*that* 節は *believe* の内容です。
+
+**形式目的語**を使える動詞として *find* と *make* を登録しています。*Mary finds it easy to read the book.* で Mary が簡単だと感じるのは、本を読むことです。*Mary made it clear that John left.* では、Mary が明らかにした内容を *that* 節が表します。
+
+ビューアの「it の2つの読み」で *I found it difficult to leave.* の候補を切り替えられます。
+
+| *it* の読み | *leave* の使い方 | 訳の例 |
+|---|---|---|
+| 形式目的語 | 自動詞。*to leave* 全体が真目的語 | 立ち去るのは難しいと感じた。 |
+| 場所を指す代名詞 | 他動詞。*leave* の目的語の空所が *it* に対応 | そこを離れるのは難しいと感じた。 |
+
+この断片では *find* で判断する人を不定詞の暗黙の主語とします。*make* では一般の人を想定します。
+*for* で主語を明示するとそちらを優先するので、*Mary finds it easy to examine herself.* と *Mary finds it easy for John to examine himself.* で再帰代名詞の形が変わります。
 
 ### Tough と Degree の最小対
 

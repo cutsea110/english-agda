@@ -34,6 +34,8 @@ function checkTree(sentence, pattern, expected) {
 // inputs must recover precisely the same trees and inflections.
 const shortForms = [
   ["I'm tired.", "I am tired."],
+  ["It's easy to read the book.", "It is easy to read the book."],
+  ["It's clear that he's a teacher.", "It is clear that he is a teacher."],
   ["We're happy.", "We are happy."],
   ["I'll read this book.", "I will read this book."],
   ["I've read this book.", "I have read this book."],
@@ -325,6 +327,44 @@ checkTree("They made Mary a teacher.", "SVOC", [
   ["目的格補語 C・名詞句", "a teacher"],
 ]);
 
+checkTree("It is raining.", "SV", [["主語 S（天候の it）", "It"]]);
+checkTree("It is difficult for Mary to read.", "SVC", [
+  ["主語 S・人称代名詞", "It"], ["目的語 O の空所", "← it"],
+]);
+checkTree("The book is difficult for Mary to read.", "SVC", [
+  ["主格補語 C・Tough 構文", "difficult"], ["目的語 O の空所", "← the book"],
+]);
+checkTree("It is difficult for Mary to read the book.", "SVC", [
+  ["形式主語 S（外置）", "It"], ["真主語・不定詞節", "for"],
+  ["意味上の主語", "Mary"], ["目的語 O・名詞句", "the book"],
+]);
+checkTree("It is difficult to believe that Mary reads the book.", "SVC", [
+  ["真主語・不定詞節", "to"], ["動詞 V", "believe"], ["目的語 O・平叙の補文・SVO", "現在"],
+]);
+checkTree("It is clear that Mary reads the book.", "SVC", [
+  ["真主語・定形節・SVO", "現在"], ["接続詞", "that"],
+]);
+checkTree("Which book is it clear that Mary read?", "SVC", [
+  ["真主語・定形節・SVO", "過去"], ["目的語 O の空所", "← which book"],
+]);
+checkTree("I find it easy to examine myself.", "SVOC", [
+  ["形式目的語 O（外置）", "it"], ["真目的語・不定詞節", "to"], ["再帰目的語 O", "myself ← I"],
+]);
+checkTree("Mary makes it possible to read the book.", "SVOC", [
+  ["真目的語・不定詞節", "to"], ["意味上の主語", "一般の人"],
+]);
+checkTree("Mary made it clear that John left.", "SVOC", [
+  ["形式目的語 O（外置）", "it"], ["真目的語・定形節・SV", "過去"],
+]);
+
+const leaving = "I found it difficult to leave.";
+const [leavingTag, readings] = P.parse(leaving);
+assert.equal(leavingTag, "analyses");
+assert.equal(readings.length, 2);
+for (const r of readings) assert.equal(P.reproduce(r), leaving);
+assert.ok(labelsOf(view(readings[0])).some(([label]) => label === "真目的語・不定詞節"));
+assert.ok(labelsOf(view(readings[1])).some(([label, word]) => label === "目的語 O の空所" && word === "← it"));
+
 checkTree("To live is to learn.", "SVC", [
   ["主語 S・名詞的用法", "To"],
   ["主格補語 C・名詞的用法", "to"],
@@ -452,6 +492,9 @@ console.log(`Checked ${participles.length} participle forms with 2 subjects, 2 p
 const sites = [
   ["SVC", (v) => "To " + v + " is important."],
   ["SVC", (v) => "For her to " + v + " is important."],
+  ["SVC", (v) => "It is important to " + v + "."],
+  ["SVC", (v) => "It is important for her to " + v + "."],
+  ["SVOC", (v) => "Mary finds it important to " + v + "."],
   ["SVC", (v) => "The goal is to " + v + "."],
   ["SVO", (v) => "John wants to " + v + "."],
   ["SV", (v) => "John came to " + v + "."],
@@ -516,6 +559,8 @@ for (const [subject, object, be] of forms) {
 console.log(`Checked ${forms.length} NP forms in 8 positions.`);
 
 for (const [sentence, prefix, kind, tip] of [
+  ["It is difficult that Mary reads the book.", "It is difficult", "infinitival-evaluation", "不定詞節"],
+  ["It is clear that her reads the book.", "It is clear that", "finite-case", "主格"],
   ["They make Mary to see it.", "They make Mary", "event-start", "原形"],
   ["I saw him to cross the street.", "I saw him", "event-start", "分詞"],
   ["Mary was made see it.", "Mary was made", "passive-start", "to"],

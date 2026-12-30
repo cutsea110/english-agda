@@ -50,7 +50,13 @@ for source in test/negative/*.agda; do
     KeepNominal|FindNominal) reject_unequal "$name" adjective-C noun-C ComplementCategory ;;
     ObjectControlExpletive) reject_unequal "$name" existential referential SubjectKind ;;
     ObjectRaisingMismatch) reject_unequal "$name" weather existential SubjectKind ;;
-    UnfilledGap|RelativeEscape|UnfilledAdjunct|UnfilledPolar|NominalInfinitiveGap|PurposeGap|ParticipleGap|GerundSubjectGap|DepictiveGap|AbsolutePartGap|PassiveEcmGap)
+    ExtrapositionWeather) reject_unequal "$name" extraposed weather SubjectKind ;;
+    ExtrapositionObject) reject_unequal "$name" referential extraposed SubjectKind ;;
+    DifficultThat)
+      reject "$name" UnequalTypes 'ClauseAdjective !=< FiniteAdjective' \
+        'The type ClauseAdjective is not a subtype of FiniteAdjective' ;;
+    UnfilledGap|RelativeEscape|UnfilledAdjunct|UnfilledPolar|NominalInfinitiveGap|PurposeGap|\
+    ParticipleGap|GerundSubjectGap|DepictiveGap|AbsolutePartGap|PassiveEcmGap|ExtrapositionGap)
       reject_unequal "$name" direct-object closed Gap ;;
     GerundComplementSubject) reject_unequal "$name" eventive referential SubjectKind ;;
     TryOvertGerund) reject_unequal "$name" enjoyV try-ingV '(ComplementPredicate gerund)' ;;
