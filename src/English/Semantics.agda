@@ -493,6 +493,7 @@ module _ (ρ : Context) where
   interpret s (with-participle _ i) = clause-meaning declarative i (meaning s)
   interpret s (connect i) = clause-meaning declarative i (meaning s)
   interpret s (fronted i) = clause-meaning declarative i (meaning s)
+  interpret s (were-if _ i _ _) = clause-meaning declarative i (meaning s)
   interpret s (share-subject t) = clause-meaning declarative (infl t positive no-modal simple-aspect) (meaning s)
   interpret s (elide-vp t m a) = clause-meaning declarative (infl t positive m a) (meaning s)
 

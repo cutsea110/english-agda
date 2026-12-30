@@ -5,6 +5,7 @@ open import Agda.Builtin.List using (List)
 open import English.Clause
 open import English.Syntax
 open import English.Modals public
+open import English.Conditionals public
 open import English.Parse using (Analysis; written)
 
 -- A teaching view of a clause after parsing. Source categories survive
@@ -85,8 +86,9 @@ clause-readings (simple _ v) (utter m (clause i)) = modal-readings m i v
 clause-readings (supplemented _ v _) (with-participle _ i) = modal-readings declarative i v
 clause-readings (wh _ (subject-site v)) (ask i) = modal-readings interrogative i v
 clause-readings (wh _ (object-site _ _ v)) (ask i) = modal-readings interrogative i v
-clause-readings (linked _ v _ _ _ _) (connect i) = modal-readings declarative i v
-clause-readings (linked _ v _ _ _ _) (fronted i) = modal-readings declarative i v
+clause-readings s@(linked _ v _ _ _ _) f@(connect i) = consequent-readings (condition-uses s f) i v
+clause-readings s@(linked _ v _ _ _ _) f@(fronted i) = consequent-readings (condition-uses s f) i v
+clause-readings s@(linked _ v _ _ _ _) f@(were-if _ i _ _) = consequent-readings (condition-uses s f) i v
 clause-readings (linked _ v _ _ i _) (share-subject _) = modal-readings declarative i v
 clause-readings (linked _ v _ _ i _) (elide-vp _ _ _) = modal-readings declarative i v
 

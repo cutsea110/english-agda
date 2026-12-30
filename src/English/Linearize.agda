@@ -51,6 +51,13 @@ body-layout : Mood → Inflection → Head → Agreement → Layout
 body-layout m i h a = position m (Inflection.polarity i)
   (spell (Inflection.tense i) a (chain m i h))
 
+-- Change just the finite word. In particular the local subject still
+-- supplies the features of any reflexive in its own VP.
+were-layout : Inflection → Head → Agreement → Layout
+were-layout i h a with body-layout declarative i h a
+... | layout [] ("was" ∷ ws) f = layout [] ("were" ∷ ws) f
+... | order = order
+
 -- Only a polar question starts with the fronted verb. A wh phrase
 -- already occupies the start of an object question.
 verb-layout : Mood → Inflection → Head → Agreement → Layout
@@ -109,6 +116,10 @@ private
 
   clause-text : ∀ {k g} → NP k → Inflection → VP k g → String
   clause-text x i v = np-form nominative x ++ " " ++ vp-text (subject-concord x) i v
+
+  were-text : ∀ {k} → NP k → Inflection → VP k closed → String
+  were-text y j w = finite-text (np-form nominative y) (were-layout j (head w) (agreement y))
+    (predicate (Inflection.tense j) (subject-concord y) w)
 
   -- Only a direct non-subject question calls for inversion and possible do.
   -- Relatives and embedded questions both use declarative order.
@@ -288,6 +299,10 @@ linearize (linked x v c y j w) (connect i) =
   capitalize (clause-text x i v) ++ " " ++ connector-form c ++ " " ++ clause-text y j w ++ "."
 linearize (linked x v c y j w) (fronted i) =
   capitalize (connector-form c) ++ " " ++ clause-text y j w ++ ", " ++ clause-text x i v ++ "."
+linearize (linked x v c y j w) (were-if before-main i _ _) =
+  capitalize (connector-form c) ++ " " ++ were-text y j w ++ ", " ++ clause-text x i v ++ "."
+linearize (linked x v c y j w) (were-if after-main i _ _) =
+  capitalize (clause-text x i v) ++ " " ++ connector-form c ++ " " ++ were-text y j w ++ "."
 linearize (linked x v c _ i w) (share-subject _) =
   capitalize (clause-text x i v) ++ " " ++ connector-form c ++ " " ++ vp-text (subject-concord x) i w ++ "."
 linearize (linked x v c y i _) (elide-vp _ _ _) =

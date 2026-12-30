@@ -12,6 +12,7 @@
 | *Weather permitting, we will go.* | [独立分詞構文](#分詞構文と独立分詞構文)。*permitting* の主語は *weather*、*will go* の主語は *we* |
 | *Tom left his office tired.* | [二次述語](#主語を説明する二次述語)の *tired* が、その場を離れたときの Tom の状態を表す |
 | *He's read this book.* | [短縮形](#短縮形を展開する)の *'s* はこの文では *has*。*He's left.* では *is* と *has* の両方が残る |
+| *If I were you, I'd leave.* | [仮定法の *were*](#仮定法と条件文) を使う条件節と、*would* を使う帰結節を見分ける |
 | *Mary should have left.* | [法助動詞と完了](#法助動詞の読みを比べる)で、後悔・非難と予想の読みを比べられる |
 | *I saw the boy reading a book.* | [知覚動詞](#知覚と使役の目的格補語)の補語にする SVOC と、*boy* を修飾する SVO を切り替えられる |
 | *Mary finds the book easy to read.* | [判断の対象](#判断を表す-find-と-see-as)の *the book* が *read* の目的語に対応する |
@@ -29,7 +30,7 @@
 
 - **試す**　[実行方法](#実行方法) ／ [英文の解析](#英文から構文木を探す) ／ [例文の追加](#例文を追加する)
 - **文を組み立てる**　[名詞句と五文型](#名詞句と基本五文型) ／ [助動詞と態](#定形節助動詞態) ／ [補文](#補文を選ぶ語彙) ／ [不定詞](#不定詞の各用法) ／ [主語要求と空所](#主語要求と空所)
-- **節を広げる**　[wh 疑問文と関係節](#wh-疑問文と関係節) ／ [間接疑問文](#間接疑問文) ／ [修飾と比較](#修飾と比較) ／ [接続と省略](#節の接続と省略)
+- **節を広げる**　[wh 疑問文と関係節](#wh-疑問文と関係節) ／ [間接疑問文](#間接疑問文) ／ [修飾と比較](#修飾と比較) ／ [接続と省略](#節の接続と省略) ／ [仮定法](#仮定法と条件文)
 - **読みを調べる**　[量化と作用域](#量化と作用域) ／ [再帰代名詞](#再帰代名詞の束縛) ／ [証明とモジュール](#何を証明しているか)
 
 ## 実行方法
@@ -48,7 +49,7 @@ Agda が PATH にあれば、以下のコマンドを直接実行できます。
 | コマンド | 内容 |
 |---|---|
 | `make` または `make build` | `test/Positive.agda` と依存するモジュールを `--safe` で型検査 |
-| `make test` | ビルドと64件の失敗例の検査をまとめて実行 |
+| `make test` | ビルドと68件の失敗例の検査をまとめて実行 |
 | `make viewer` | ブラウザで開ける `_build/tree-demo.html` を生成 |
 | `make test-viewer` | ビューアを生成し、構文木の表示と名詞句の位置を検査 |
 | `make clean` | ビューアの生成物と各バージョンの Agda のキャッシュを含む `_build/` を削除 |
@@ -139,6 +140,10 @@ VP や名詞句の内部に再帰するときは、上位の述語や主要部�
 |---|---|---|
 | *I'll read this book.* | *I will read this book.* | *will* の後は原形 |
 | *I’ve read this book.* | *I have read this book.* | 完了の *have* の後は過去分詞 |
+| *I'd left.* | *I had left.* | *left* は過去分詞 |
+| *I'd leave.* | *I would leave.* | *leave* は原形 |
+| *If he'd left, she'd have left.* | *If he had left, she would have left.* | 条件節の *had* と帰結節の *would*。後者に続く *have* は原形 |
+| *I'd read the book.* | *I had read the book.* / *I would read the book.* | *read* は過去分詞 /red/ と原形 /riːd/ が同じ綴り |
 | *He's happy.* | *He is happy.* | 形容詞が補語 |
 | *He's reading a book.* | *He is reading a book.* | *be* と現在分詞で進行形 |
 | *He's read this book.* | *He has read this book.* | *read* が目的語 *this book* を取る。この受動の語義では目的語をもう一つ取れない |
@@ -160,8 +165,10 @@ VP や名詞句の内部に再帰するときは、上位の述語や主要部�
 | *Who doesn't read this book?* | *Who does not read this book?* |
 | *Aren't the boys who don't read books tired?* | *Are the boys who do not read books not tired?* |
 
-[短縮形の表](src/English/Contractions.agda)には *'m / 're / 's / 've / 'll* と、*be / do / have*、一部の法助動詞の否定形があります。
-*mustn't / shan't / shouldn't / oughtn't / needn't / daren't* も展開できます。所有の *have* の短縮や *I'd* は未対応です。*'d* の *had / would* は第18段階で扱います。
+[短縮形の表](src/English/Contractions.agda)には *'m / 're / 's / 've / 'll / 'd* と、*be / do / have*、一部の法助動詞の否定形があります。
+*mustn't / shan't / shouldn't / oughtn't / needn't / daren't* も展開できます。所有の *have* の短縮は未対応です。
+「’d の2つの読み」で *I had* と *I would* を切り替えると、*read* の発音も確認できます。
+短縮形の用法は Cambridge の[解説](https://dictionary.cambridge.org/grammar/british-grammar/contractions)も参照してください。
 
 Agda では `parse "He's left."` の各候補 `a` に対して、次の値を比較できます。
 
@@ -479,7 +486,8 @@ negative-text = refl
 [Modals](src/English/Modals.agda) の `ModalReading` は用法、出来事の時、否定の位置を記録します。
 [Patterns](src/English/Patterns.agda) の `main-readings a` は解析候補 `a` の主節の読みを返します。
 *could* の過去の能力と控えめな可能性や依頼を区別し、*might* の形だけから過去の出来事とは決めません。
-読みの候補には文脈を要するものもあります。人称や語彙による絞り込み、実際に出発したかどうかの判定、仮定法や話法の時制の一致は扱いません。
+読みの候補には文脈を要するものもあります。[条件文](#仮定法と条件文)では条件節と帰結節の組み合わせから *would* などの読みを求めます。
+人称や語彙による絞り込み、実際に出発したかどうかの判定、話法の時制の一致は扱いません。
 
 用法の参考として Cambridge の [should](https://dictionary.cambridge.org/grammar/british-grammar/should)・[could](https://dictionary.cambridge.org/grammar/british-grammar/could)・[may](https://dictionary.cambridge.org/us/grammar/british-grammar/may)、British Council の [許可と義務](https://learnenglish.britishcouncil.org/free-resources/grammar/b1-b2/modals-permission-obligation)があります。
 
@@ -1054,7 +1062,42 @@ initial-text = refl
 
 対象は、平叙文の最上位での2節の接続です。主語共有は同じ単純現在・過去の肯定形、
 VP 省略は時制・法助動詞・相を共有する肯定の *and … too* に限ります。
-条件文では節の語順と独立した活用を検査します。反実仮想の読みや時制の組み合わせに関する制約は未実装です。
+
+### 仮定法と条件文
+
+ビューアで *If I were you, I'd leave.* を開くと、条件節は *I were you*（SVC）、帰結節は *I would leave*（SV）です。
+*leave* は原形なので *I'd* の展開は *I would* に決まります。構文木が2件あるのは、*you* が「あなた」と「あなたたち」のどちらも指せるためです。
+*I'd leave if I were you.* と順序を変えても、どちらが条件でどちらが帰結かは同じです。
+
+次に *If Mary left, John would leave.* を試してください。構文木は1件ですが、次の二つの読みがあります。
+
+- **仮定法過去**　「もしメアリーが帰るなら、ジョンも帰るだろう」。過去形の *left* で、今やこれからのことを仮定しています。
+- **過去の習慣**　「メアリーが帰ると、ジョンもよく帰った」。この読みでは両方の出来事が過去のことです。
+
+[English.Conditionals](src/English/Conditionals.agda) の `conditional-readings a` は解析候補 `a` から読みの候補を返します。
+`imagined` の引数は語順にかかわらず、条件の時、帰結の時の順です。次の表はこの断片で付ける代表的な読みです。
+
+| 英文 | 条件と帰結 | 読み |
+|---|---|---|
+| *If Mary leaves, John leaves.* | 現在の条件と帰結 | `open-present` |
+| *If it rains, Mary will leave.* | 未来の条件と帰結 | `open-future` |
+| *If Mary left, John left.* | 過去の条件と帰結 | `open-past` |
+| *If Mary left, John would leave.* | 今やこれからの仮定、または過去の習慣 | `imagined nonpast nonpast` / `past-habit` |
+| *If Mary had left, John would have left.* | 仮定法過去完了。過去の条件と過去の帰結 | `imagined earlier earlier` |
+| *If Mary had left, John would be happy.* | 混合仮定法。過去の条件と現在の帰結 | `imagined earlier nonpast` |
+| *If Mary were careful, she would have read the book.* | 混合仮定法。普段の性質と過去の帰結 | `imagined nonpast earlier` |
+
+**仮定法の *were* を使える位置**　通常なら *was* になる主語にも、条件節の定形の *be* に限って `were-if` を使えます。
+補語を伴う *were tired*、進行形の *were examining herself*、受動態の *were examined* が該当します。
+*If Mary were examining herself, she could leave.* で、再帰代名詞の一致は引き続き Mary が決めます。
+*they were* などは通常の過去形と同形なので、解析時は一つの木にまとめます。
+*I were tired.* や、間接疑問の *I wonder if Mary were tired.* にはこの規則を使いません。
+
+**この断片の仮定**　特別な *were* の帰結節には *would / could / might / should* を要求します。
+*If I were a teacher, I will leave.* では *will* の位置にこの制限を表示します。
+通常の活用で組み立てられる条件文には、意志を表す *will* など、文脈が必要なものもあります。
+未分類の組み合わせには `other-condition` を返します。過去形や完了形から推定した読みだけでは、実際に何が起きたかは確定しません。
+*wish* の補文や、*Were I …* のように *if* を省く倒置は未対応です。用法の参考に Cambridge の[条件文の解説](https://dictionary.cambridge.org/grammar/british-grammar/second-conditional)があります。
 
 ## 量化と作用域
 
@@ -1157,6 +1200,7 @@ HPSG の主語要求の共有や結合価を、依存型のインデックスと
 | [Scope](src/English/Scope.agda) | 束縛変数、量化と作用域の候補、有限モデルでの真偽の評価 |
 | [Clause](src/English/Clause.agda) | 定形節、文の種類、節の前置と省略の条件、定形・非定形で共有する助動詞の順序と語形の要求 |
 | [Morphology](src/English/Morphology.agda) | 名詞の単複、冠詞、代名詞の格変化、定形・原形・分詞 |
+| [Conditionals](src/English/Conditionals.agda) | 条件と帰結の時、仮定と過去の習慣の読み分け |
 | [Modals](src/English/Modals.agda) | 法助動詞・準助動詞の用法、時の解釈、否定の作用域の候補 |
 | [Linearize](src/English/Linearize.agda) | 助動詞の配置、語順、文頭の大文字化と句読点 |
 | [Contractions](src/English/Contractions.agda) | 語の分割、助動詞の位置に応じた短縮形、元の綴りの復元 |

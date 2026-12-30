@@ -10,6 +10,7 @@ open import English.Syntax
 data ModalUse : Set where
   ability permission possibility request prediction intention offer
     obligation inference advice expectation retrospective necessity courage : ModalUse
+  conditional-result conditional-possibility habitual : ModalUse
 
 data ModalTime : Set where
   open-time past-time prior-completion : ModalTime

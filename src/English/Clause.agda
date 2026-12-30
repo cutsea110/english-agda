@@ -15,6 +15,22 @@ data Clause : Sentence → Set where
 data Placement : Set where
   before-main after-main : Placement
 
+-- In an if-clause only the finite be can take irrealis were.
+-- A perfect has finite had, even if a later auxiliary is been.
+were-slot : Inflection → Head → Bool
+were-slot (infl past _ no-modal simple-aspect) linking = true
+were-slot (infl past _ no-modal simple-aspect) passive-head = true
+were-slot (infl past _ no-modal progressive) _ = true
+were-slot _ _ = false
+
+-- Consequents in the remote conditional fragment.
+remote-result : Inflection → Bool
+remote-result (infl past _ (with-modal willM) _) = true
+remote-result (infl past _ (with-modal canM) _) = true
+remote-result (infl past _ (with-modal mayM) _) = true
+remote-result (infl present _ (with-modal shouldM) _) = true
+remote-result _ = false
+
 data ClauseForm : Sentence → Set where
   with-participle : ∀ {k} {x : NP k} {v p} → Placement → Inflection →
                     ClauseForm (supplemented x v p)
@@ -24,6 +40,11 @@ data ClauseForm : Sentence → Set where
             Inflection → ClauseForm (linked x v c y j w)
   fronted : ∀ {k l} {x : NP k} {y : NP l} {v c j w} →
             Inflection → ClauseForm (linked x v (subordinate c) y j w)
+  -- Mark only the special realization of be. The two closed VPs and
+  -- their independent subjects are the same as in an ordinary link.
+  were-if : ∀ {k l} {x : NP k} {y : NP l} {v j w} →
+            Placement → (i : Inflection) → were-slot j (head w) ≡ true → remote-result i ≡ true →
+            ClauseForm (linked x v (subordinate ifC) y j w)
   -- The omitted material is shared in the tree. No equality test on
   -- words or denotations can license a different second subject or VP.
   share-subject : ∀ {k} {x : NP k} {v c w} (t : Tense) →

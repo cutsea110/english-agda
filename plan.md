@@ -160,7 +160,7 @@ Raising・Control の不定詞48件、動名詞6件の計246件で綴りと解�
 | 16（完了） | [知覚・使役構文](README.md#知覚と使役の目的格補語)、[判断を表す目的格補語](README.md#判断を表す-find-と-see-as)と [ECM](README.md#ecm-と定形補文) | *I saw him cross the street.* / *They make Mary see it.* / *Mary finds the book easy.* | 述語による原形・分詞・to 不定詞の選択、目的格、受動化に伴う形の変化、判断を表す *find O C* と *see O as C* |
 | 17（完了） | [形式主語と形式目的語](README.md#形式主語と形式目的語) | *I found it difficult to leave.* | 天候・指示・外置の *it* の区別、外置される節と補語の関係 |
 | 17.5（完了） | [法助動詞と準助動詞](README.md#法助動詞と準助動詞) | *Mary should have left.* | 語形と時の解釈、義務・推量・許可などの読み、否定の作用域 |
-| 18 | 仮定法と条件文 | *If I were you, I would leave.* | 条件節と帰結節の時制・法助動詞の組み合わせ、過去と反実仮想の読み |
+| 18（完了） | [仮定法と条件文](README.md#仮定法と条件文) | *If I were you, I would leave.* | 条件節と帰結節の時制・法助動詞の組み合わせ、過去と反実仮想の読み |
 | 18.5 | 程度表現と冠詞の位置 | *old enough to read* / *too difficult a book* / *such a good book* | 程度と不定詞の主語、形容詞・冠詞・名詞の語順、数と可算性 |
 | 19 | 倒置・強調・分裂文 | *Never have I seen such a thing.* | 否定句前置による倒置、強調の *do*、分裂文の焦点と空所の対応 |
 | 20 | 原級・比較級・最上級 | *John is the oldest boy in this class.* | 形容詞・副詞の語形、比較の基準と範囲、比較節の省略 |
@@ -236,7 +236,7 @@ Raising・Control の不定詞48件、動名詞6件の計246件で綴りと解�
 | *He's read this book.* | *He has read this book.* | 完了の *has* と、目的語を取る *read* |
 
 - *'m / 're / 's / 've / 'll* を定形の位置で照合し、主語との一致・助動詞の語形選択・動詞の項を検査した。*He's left.* は *He is left.* と *He has left.* の両方の候補を残す。*John's reading books is fun.* の所有格も区別した。
-- *can't / won't* などの否定短縮形を扱い、*Which book doesn't John read?* や *Aren't I tired?* で倒置と *not* の位置を検査した。*I'd* の *had / would* は第18段階の *would* と合わせて検査する。
+- *can't / won't* などの否定短縮形を扱い、*Which book doesn't John read?* や *Aren't I tired?* で倒置と *not* の位置を検査した。*I'd* の *had / would* は第18段階で条件文と合わせて検査した。
 - 直線と曲線のアポストロフィで35組の短縮形と展開形をビューアで照合した。元の綴りの再生成、展開前後の構文・意味・作用域の一致、入力語に対応する失敗位置を検査した。コンパイル失敗例は48件になった。
 
 ### 15. 分詞構文と独立分詞構文（完了）
@@ -278,11 +278,18 @@ Raising・Control の不定詞48件、動名詞6件の計246件で綴りと解�
 - **時と用法**　[Modals](src/English/Modals.agda) で過去の能力と控えめな可能性・依頼を区別した。*Mary should have left.* では後悔・非難と予想の読みが一つの構文木に対応する。ビューアでも構文の候補数と用法の候補を分けて表示した。
 - **否定**　*must not leave* の禁止、*need not leave / do not have to leave* の不要、*may not leave* の可能性と許可の読みを [作用域の式](README.md#否定と法助動詞)で比較した。
 - **検査**　追加した法助動詞6語に完了・進行・受動の組み合わせ8通りと肯定・否定の平叙文・疑問文を掛け合わせ、192件をビューアで検査した。否定短縮形6種を加え、コンパイル失敗例は64件になった。
-- **今後**　重ねた準助動詞の作用域、否定語を含む主語と *need / dare*、文脈に応じた読みの絞り込みを残す。第18段階で仮定法の *would*、第23段階で話法と時制の一致を扱う。
+- **今後**　重ねた準助動詞の作用域、否定語を含む主語と *need / dare*、文脈に応じた読みの絞り込みを残す。第23段階で話法と時制の一致を扱う。
 
-### 第18段階で確認する短縮形 *'d*
+### 18. 仮定法と条件文
 
-- *I'd left.* は *I had left.*（過去完了）、*I'd leave.* は *I would leave.*（法助動詞＋原形）に展開する。*I'd have left.* の *would have* も完了と組み合わせて検査する。
+- **条件と帰結**　[Conditionals](src/English/Conditionals.agda) で両節の時を独立に求めた。仮定法過去・過去完了に加え、混合仮定法を両方向で検査した。*If Mary left, John would leave.* は一つの木に仮定と過去の習慣の読みを付けた。
+- **仮定法の *were***　*If I were you, I would leave.* と逆順の *I would leave if I were you.* に同じ解釈を与える。条件節の *be* だけを変え、再帰代名詞の一致と両節の意味役割を保った。通常の過去形で *were* になる場合は木を重複させない。
+- **検査**　条件と帰結の時を各2通り、帰結節の法助動詞を4通り、節の順序を2通りに変えた32件をビューアで検査した。一般動詞、完了形、*because* 節、帰結節の *will* に対して `were-if` を使えない例を追加し、コンパイル失敗例は68件になった。
+- **今後**　*wish* の補文、提案・要求を表す動詞の後の原形、*if* を省いた *Were I … / Had I … / Should I …*、意志を表す *will* を含む条件節の読み分けを残す。
+
+#### 短縮形 *'d*
+
+- *I'd left.* は *I had left.*（過去完了）、*I'd leave.* は *I would leave.*（法助動詞＋原形）に展開する。*I'd have left.* の *would have* も完了と組み合わせて検査した。
 - *I'd read the book.* は *I had read the book.* と *I would read the book.* の両方を返す。*read* は過去分詞と原形が同じ綴りで発音が異なる。ビューアで2つの構文木と展開形を切り替え、`I'd` と `I’d` の元の綴りも復元する。
 
 ### 18.5. 程度表現と冠詞の位置

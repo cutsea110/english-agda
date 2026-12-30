@@ -2,6 +2,7 @@
 import P from "../_build/tree-demo/jAgda.English.Parse.mjs";
 import M from "../_build/tree-demo/jAgda.English.Morphology.mjs";
 import L from "../_build/tree-demo/jAgda.English.Linearize.mjs";
+import Conditionals from "../_build/tree-demo/jAgda.English.Conditionals.mjs";
 import Modals from "../_build/tree-demo/jAgda.English.Modals.mjs";
 import Patterns from "../_build/tree-demo/jAgda.English.Patterns.mjs";
 import Syntax from "../_build/tree-demo/jAgda.English.Syntax.mjs";
@@ -28,8 +29,8 @@ const modalWord = (i) => tag(i[3]) === "with-modal" ? M["modal-form"](i[1])(i[3]
 
 // The candidate meanings and the scope of not come from Agda. A single
 // parse can have multiple readings without duplicating the syntax tree.
-function modalInfo(i, v, mood) {
-  const candidates = Modals["modal-readings"](null)(null)(mood)(i)(v);
+function modalInfo(i, v, mood, main) {
+  const candidates = main ? Patterns["main-readings"](main) : Modals["modal-readings"](null)(null)(mood)(i)(v);
   if (!candidates.length) return null;
   const word = modalWord(i) || (tag(v) === "bare-dare" ? "dare" : {
     haveToV: "have to", needToV: "need to", ableA: "be able to", dareV: "dare to",
@@ -50,6 +51,15 @@ const inflName = (i) =>
   ]
     .filter(Boolean)
     .join("・");
+function conditionName(i, marked) {
+  if (tag(i[1]) !== "past" || modalWord(i)) return inflName(i);
+  const aspect = tag(i[4]);
+  const tense = marked ? "仮定法 were" :
+    aspect === "perfect" || aspect === "perfect-progressive" ? "過去完了形" : "過去形";
+  return [tense, tag(i[2]) === "negative" && "否定",
+    (aspect === "progressive" || aspect === "perfect-progressive") && "進行"].filter(Boolean).join("・");
+}
+
 function np(label, x, c = obj, first = false, owner = "一般の人") {
   if (tag(x) === "ing-subject") return nominalIng(label, x[1], M.generic, "一般の人", first);
   if (tag(x) === "to-subject") return nominalTo(label + "・名詞的用法", x[1], first);
@@ -118,10 +128,11 @@ function np(label, x, c = obj, first = false, owner = "一般の人") {
       label === "目的語 O" ? "形式目的語 O（外置）" : label + "（外置の it）";
   return node(label, name, parts, "noun");
 }
-function finite(subject, v, i, invert, first, fill = "", subjectNode = true, binder = null) {
+function finite(subject, v, i, invert, first, fill = "", subjectNode = true, binder = null, options = {}) {
   const b = binder || conc(subject);
   const mood = invert ? question : decl;
-  const [, front, after, f] = L["body-layout"](mood)(i)(head(v))(b[1]);
+  const layout = options.were ? L["were-layout"] : L["body-layout"](mood);
+  const [, front, after, f] = layout(i)(head(v))(b[1]);
   const children = [], group = [];
   const modal = modalWord(i);
   if (front.length)
@@ -134,13 +145,19 @@ function finite(subject, v, i, invert, first, fill = "", subjectNode = true, bin
     if (words[0] === "to") group.push(node("不定詞の標識", words.shift()));
     if (words[0] === "have") group.push(node("完了の助動詞", words.shift(), [], "verb"));
     if (words.length) group.push(node("助動詞・be", words.join(" "), [], "verb"));
+  } else if (!front.length && ["perfect", "perfect-progressive"].includes(tag(i[4]))) {
+    const [have, ...words] = after;
+    group.push(node("完了の助動詞", have, [], "verb"));
+    if (words[0] === "not") group.push(node("否定", words.shift()));
+    if (words.length) group.push(node("助動詞・be", words.join(" "), [], "verb"));
   } else if (after.length) {
-    const label = tag(head(v)) === "linking" && !front.length ? "動詞 V・be" : "助動詞・否定";
+    const label = options.were ? "仮定法の be" :
+      tag(head(v)) === "linking" && !front.length ? "動詞 V・be" : "助動詞・否定";
     group.push(node(label, after.join(" "), [], "verb"));
   }
   group.push(...predicate(v, b, i[1], f, fill, subject ? npText(subject, sub) : fill, subject));
   const vp = node("動詞句 VP", "", group, "phrase");
-  const info = modalInfo(i, v, mood);
+  const info = modalInfo(i, v, mood, options.main);
   if (info) vp.modal = info;
   children.push(vp);
   return children;
@@ -288,7 +305,7 @@ function predicate(v, b, t, f, fill, subject, subjectNP = null) {
     let g = F[fn + "-form"](t)(b[1])(f);
     return (implicit ? g(null) : g)(x);
   };
-  const verb = (s) => node("動詞 V", s, [], "verb");
+  const verb = (s) => ({ ...node("動詞 V", s, [], "verb"), form: tag(f) });
   const comp = (x) => verb(word("complement", x, true));
   const gap = (label) => node(label + " の空所", "← " + (fill || "省略"), [], "gap");
   const child = (vp) => predicate(vp, b, t, f, fill, subject, subjectNP);
@@ -520,7 +537,8 @@ function spellings(a) {
   };
 }
 
-function view([_, tree, form]) {
+function view(entry) {
+  const [, tree, form] = entry;
   const k = tag(tree);
   if (k === "wh") return dependency("直接疑問文", tree[1], form.at(-1), tree[2], true);
   if (k === "supplemented") {
@@ -544,17 +562,20 @@ function view([_, tree, form]) {
   const [, , , x, v, c, y, j, w] = tree,
     shared = tag(form) === "share-subject",
     elided = tag(form) === "elide-vp";
-  const front = tag(form) === "fronted",
+  const marked = tag(form) === "were-if",
+    front = marked ? tag(form.at(-4)) === "before-main" : tag(form) === "fronted",
     coord = tag(c) === "coordinate",
-    i = shared || elided ? j : form.at(-1);
+    i = shared || elided ? j : marked ? form.at(-3) : form.at(-1);
+  const readings = Conditionals["conditional-readings"](entry);
+  const conditional = readings.length > 0;
   const a = node(
-    clauseLabel(coord ? "第1節" : "主節", v),
+    clauseLabel(coord ? "第1節" : conditional ? "帰結節" : "主節", v),
     inflName(i),
-    finite(x, v, i, false, !front),
+    finite(x, v, i, false, !front, "", true, null, { main: entry }),
     "clause",
   );
   const link = node("接続詞", cap(M["connector-form"](c), front));
-  const other = finite(y, w, j, false, false);
+  const other = finite(y, w, j, false, false, "", true, null, { were: marked });
   if (shared) other[0] = node("共有する主語", npText(y, sub), [], "implicit");
   if (elided)
     other.splice(
@@ -564,8 +585,12 @@ function view([_, tree, form]) {
         node("復元した動詞句", "", other[1].children, "implicit"),
       ]),
     );
-  const z = node(clauseLabel(coord ? "第2節" : "従属節", w), inflName(j), other, "clause");
-  return node(coord ? "等位接続" : "複文", "", front ? [link, z, a] : [a, link, z], "clause");
+  const conditionForm = conditional ? conditionName(j, marked) : inflName(j);
+  const z = node(clauseLabel(coord ? "第2節" : conditional ? "条件節" : "従属節", w), conditionForm, other, "clause");
+  const result = node(coord ? "等位接続" : conditional ? "条件文" : "複文", "", front ? [link, z, a] : [a, link, z], "clause");
+  if (conditional) result.conditions = readings.map(([kind, from, to]) =>
+    kind === "imagined" ? { kind, condition: tag(from), consequence: tag(to) } : { kind });
+  return result;
 }
 
 // Explain one path through the grammar. A longer prefix is not evidence
@@ -610,6 +635,12 @@ function explain([, consumed, remaining, expectation]) {
       return "動詞または前置詞の目的語が必要です。人称代名詞なら目的格を使います。";
     case "required-gap":
       return "この読みでは動詞や前置詞の目的語に空所が必要です。すでに目的語を置いていないか確認してください。";
+    case "remote-consequent":
+      return "この断片では、仮定法の were に対応する帰結節で would / could / might / should を使います。過去の帰結なら、その後に have ＋ 過去分詞を続けます。";
+    case "conditional-comma":
+      return "文頭の従属節と主節の間にコンマと空白を置きます。";
+    case "contracted-d":
+      return "’d が had なら過去分詞、would なら動詞の原形を続けます。would have の後ろは過去分詞です。";
     case "infinitive-to":
       return "この読みでは to に続く不定詞が必要です。";
     case "event-start":

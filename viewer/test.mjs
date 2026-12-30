@@ -39,6 +39,13 @@ const shortForms = [
   ["We're happy.", "We are happy."],
   ["I'll read this book.", "I will read this book."],
   ["I've read this book.", "I have read this book."],
+  ["I'd left.", "I had left."],
+  ["I'd leave.", "I would leave."],
+  ["I'd have left.", "I would have left."],
+  ["If he'd left, she'd have left.", "If he had left, she would have left."],
+  ["If Mary weren't tired, she'd leave.", "If Mary were not tired, she would leave."],
+  ["If Mary hadn't left, John wouldn't have left.", "If Mary had not left, John would not have left."],
+  ["Mary said she'd leave.", "Mary said she would leave."],
   ["He's happy.", "He is happy."],
   ["He's reading a book.", "He is reading a book."],
   ["He's read this book.", "He has read this book."],
@@ -96,6 +103,28 @@ for (const [short, full] of shortForms) {
 }
 console.log(`Checked ${shortForms.length} expansions with both apostrophes.`);
 
+for (const q of ["'", "’"]) {
+  const input = `I${q}d read the book.`;
+  const [tag, readings] = P.parse(input);
+  assert.equal(tag, "analyses");
+  assert.deepEqual(readings.map(P.reproduce), [input, input]);
+  const expansions = ["I had read the book.", "I would read the book."];
+  assert.deepEqual(readings.map((a) => viewer.spellings(a).expanded), expansions);
+  assert.deepEqual(readings.map(P.expanded), expansions.map((s) => unique(s, "SVO")));
+  assert.deepEqual(readings.map((a) => view(a).children.at(-1).children[1].form), ["participle", "bare"]);
+
+  const sentence = `If I were you, I${q}d leave.`;
+  const [ifTag, choices] = P.parse(sentence);
+  assert.equal(ifTag, "analyses");
+  assert.deepEqual(choices.map(P.reproduce), [sentence, sentence]);
+  assert.deepEqual(choices.map((a) => labelsOf(view(a)).find(([, w]) => w === "you")[0]),
+    ["主格補語 C・人称代名詞・単数", "主格補語 C・人称代名詞・複数"]);
+  for (const a of choices) {
+    assert.equal(viewer.spellings(a).expanded, "If I were you, I would leave.");
+    assert.ok(labelsOf(view(a)).some(([name, w]) => name === "仮定法の be" && w === "were"));
+  }
+}
+
 const [leftTag, left] = P.parse("He's left.");
 assert.equal(leftTag, "analyses");
 assert.deepEqual(left.map((a) => viewer.spellings(a).changes), [[["He's", "He is"]], [["He's", "He has"]]]);
@@ -131,6 +160,48 @@ checkTree("Mary dares examine herself.", "SVO", [
   ["一般動詞・dare", "dares"], ["原形不定詞", ""], ["再帰目的語 O", "herself ← Mary"],
 ]);
 checkTree("Which book does Mary have to read?", "SVO", [["目的語 O の空所", "← which book"]]);
+
+const consequentUses = (tree) => tree.children.find((n) => n.name.startsWith("帰結節"))
+  .children.at(-1).modal.readings.map((r) => r.use);
+for (const [s, kind] of [
+  ["If Mary leaves, John leaves.", "open-present"],
+  ["If it rains, Mary will leave.", "open-future"],
+  ["If Mary left, John left.", "open-past"],
+  ["If John will leave, Mary will leave.", "other-condition"],
+]) assert.deepEqual(view(unique(s, "SV")).conditions, [{ kind }], s);
+const habit = view(unique("If Mary left, John would leave.", "SV"));
+assert.deepEqual(habit.conditions, [
+  { kind: "imagined", condition: "nonpast", consequence: "nonpast" }, { kind: "past-habit" },
+]);
+assert.deepEqual(consequentUses(habit), ["conditional-result", "habitual"]);
+assert.equal(view(unique("When Mary left, John would leave.", "SV")).conditions, undefined);
+
+const negativePast = view(unique("If Mary hadn't left, John wouldn't have left.", "SV"));
+assert.equal(negativePast.children[1].word, "過去完了形・否定");
+assert.deepEqual(negativePast.conditions, [{ kind: "imagined", condition: "earlier", consequence: "earlier" }]);
+for (const [words, scope] of [["couldn't", "negates-modal"], ["might not", "negates-event"]]) {
+  const tree = view(unique(`If Mary were tired, John ${words} leave.`, "SV"));
+  assert.deepEqual(tree.children.at(-1).children.at(-1).modal.readings,
+    [{ use: "conditional-possibility", time: "open-time", negation: scope }]);
+}
+
+let checkedConditions = 0;
+for (const [condition, premise] of [["nonpast", "Mary were tired"], ["earlier", "Mary had left"]]) {
+  for (const [consequence, vp] of [["nonpast", "leave"], ["earlier", "have left"]]) {
+    for (const modal of ["would", "could", "might", "should"]) {
+      const result = `John ${modal} ${vp}`;
+      for (const s of [`If ${premise}, ${result}.`, `${result} if ${premise}.`]) {
+        const tree = view(unique(s, "SV"));
+        assert.deepEqual(tree.conditions, [{ kind: "imagined", condition, consequence }], s);
+        assert.deepEqual(consequentUses(tree),
+          [["could", "might"].includes(modal) ? "conditional-possibility" : "conditional-result"], s);
+        assert.equal(tree.children[0].name, s.startsWith("If") ? "接続詞" : "帰結節・SV");
+        checkedConditions++;
+      }
+    }
+  }
+}
+console.log(`Checked ${checkedConditions} conditional forms in both clause orders.`);
 
 const modalOf = (s) => view(unique(s, "SV")).children.at(-1).modal;
 assert.deepEqual(modalOf("Mary should have left."), { word: "should", readings: [
@@ -613,6 +684,10 @@ for (const [subject, object, be] of forms) {
 console.log(`Checked ${forms.length} NP forms in 8 positions.`);
 
 for (const [sentence, prefix, kind, tip] of [
+  ["If I were a teacher, I will leave.", "If I were a teacher , I", "remote-consequent", "would"],
+  ["Mary will leave if she were tired.", "Mary", "remote-consequent", "would"],
+  ["I'd leaves.", "I'd", "contracted-d", "過去分詞"],
+  ["If Mary were tired John would leave.", "If Mary were tired", "conditional-comma", "コンマ"],
   ["Mary must leaves.", "Mary must", "selected-verb", "原形"],
   ["Mary should have leave.", "Mary should have", "selected-verb", "過去分詞"],
   ["Ought Mary leave?", "Ought Mary", "infinitive-to", "to"],

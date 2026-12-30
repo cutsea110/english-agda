@@ -3694,3 +3694,201 @@ no-lexical-need-bare = refl
 
 no-able-weather : known-rejection (parse "It is able to rain.") ≡ true
 no-able-weather = refl
+
+-- Conditional uses are attached to a pair of finite clauses, not to
+-- every past or perfect form in isolation.
+would-simple would-perfect past-perfect : Inflection
+would-simple = infl past positive (with-modal willM) simple-aspect
+would-perfect = infl past positive (with-modal willM) perfect
+past-perfect = infl past positive no-modal perfect
+
+open-future-use : conditional-readings (analysis rain-condition (fronted will-present)) ≡ open-future ∷ []
+open-future-use = refl
+
+habit-condition : Sentence
+habit-condition = linked john leave (subordinate ifC) mary past-simple leave
+
+past-condition : RoundTrip habit-condition (fronted past-simple) "If Mary left, John left."
+past-condition = refl , refl
+
+past-condition-use : condition-uses habit-condition (fronted past-simple) ≡ open-past ∷ []
+past-condition-use = refl
+
+past-or-remote : RoundTrip habit-condition (fronted would-simple) "If Mary left, John would leave."
+past-or-remote = refl , refl
+
+two-conditional-uses : condition-uses habit-condition (fronted would-simple) ≡
+  imagined nonpast nonpast ∷ past-habit ∷ []
+two-conditional-uses = refl
+
+two-would-uses : main-readings (analysis habit-condition (fronted would-simple)) ≡
+  modal-reading conditional-result open-time unnegated ∷ modal-reading habitual past-time unnegated ∷ []
+two-would-uses = refl
+
+-- A dedicated were form, with the same gap and subject discipline as
+-- an ordinary linked clause. The matrix and embedded NPs are independent.
+teacher-condition : Sentence
+teacher-condition = linked (pro iP) leave (subordinate ifC) (pro iP) past-simple be-teacher
+
+teacher-were : RoundTrip teacher-condition (were-if before-main would-simple refl refl)
+  "If I were a teacher, I would leave."
+teacher-were = refl , refl
+
+teacher-were-final : RoundTrip teacher-condition (were-if after-main would-simple refl refl)
+  "I would leave if I were a teacher."
+teacher-were-final = refl , refl
+
+teacher-was : RoundTrip teacher-condition (fronted would-simple) "If I was a teacher, I would leave."
+teacher-was = refl , refl
+
+no-indicative-were : condition-uses teacher-condition (were-if before-main would-simple refl refl) ≡
+  imagined nonpast nonpast ∷ []
+no-indicative-were = refl
+
+were-order : ∀ ρ {k l} (x : NP k) v (y : NP l) j w i slot ok →
+  let s = linked x v (subordinate ifC) y j w in
+  interpret ρ s (were-if before-main i slot ok) ≡ interpret ρ s (were-if after-main i slot ok)
+were-order ρ x v y j w i slot ok = refl
+
+were-you : Pronoun → Sentence
+were-you p = linked (pro iP) leave (subordinate ifC) (pro iP) past-simple (copular-np (pro p))
+
+were-you-form : ∀ p → ClauseForm (were-you p)
+were-you-form p = were-if before-main would-simple refl refl
+
+-- The ambiguity here is the number of you, not the form of be.
+were-you-number : parse "If I were you, I would leave." ≡ analyses
+  (analysis (were-you youSgP) (were-you-form youSgP) ∷ analysis (were-you youPlP) (were-you-form youPlP) ∷ [])
+were-you-number = refl
+
+were-you-roles : ∀ ρ p → interpret ρ (were-you p) (were-you-form p) ≡
+  clause-meaning declarative would-simple
+    (connection (subordinate ifC) (one leaveV (ρ iP)) past-simple (identified-as (ρ iP) (ρ p)))
+were-you-roles ρ p = refl
+
+were-progressive : RoundTrip
+  (linked (pro sheP) leave (subordinate ifC) mary (infl past positive no-modal progressive) self-exam)
+  (were-if before-main (infl past positive (with-modal canM) simple-aspect) refl refl)
+  "If Mary were examining herself, she could leave."
+were-progressive = refl , refl
+
+were-passive : RoundTrip (linked (pro sheP) leave (subordinate ifC) mary past-simple (be-examined-by john))
+  (were-if before-main (infl past positive (with-modal mayM) simple-aspect) refl refl)
+  "If Mary were examined by John, she might leave."
+were-passive = refl , refl
+
+plural-were-once : RoundTrip (linked (pro theyP) leave (subordinate ifC) (pro theyP) past-simple (copular tiredA))
+  (fronted would-simple) "If they were tired, they would leave."
+plural-were-once = refl , refl
+
+counterfactual : Sentence
+counterfactual = linked john leave (subordinate ifC) mary past-perfect leave
+
+past-counterfactual : RoundTrip counterfactual (fronted would-perfect)
+  "If Mary had left, John would have left."
+past-counterfactual = refl , refl
+
+both-earlier : condition-uses counterfactual (fronted would-perfect) ≡ imagined earlier earlier ∷ []
+both-earlier = refl
+
+mixed-result : Sentence
+mixed-result = linked john (copular happyA) (subordinate ifC) mary past-perfect leave
+
+present-consequence : RoundTrip mixed-result (fronted would-simple)
+  "If Mary had left, John would be happy."
+present-consequence = refl , refl
+
+mixed-result-use : condition-uses mixed-result (fronted would-simple) ≡ imagined earlier nonpast ∷ []
+mixed-result-use = refl
+
+mixed-premise : Sentence
+mixed-premise = linked (pro sheP) (read-book the-book) (subordinate ifC) mary past-simple be-careful
+
+past-consequence : RoundTrip mixed-premise (were-if before-main would-perfect refl refl)
+  "If Mary were careful, she would have read the book."
+past-consequence = refl , refl
+
+mixed-premise-use : condition-uses mixed-premise (were-if before-main would-perfect refl refl) ≡
+  imagined nonpast earlier ∷ []
+mixed-premise-use = refl
+
+-- Ordinary will in an if-clause can require a different interpretation.
+-- Do not classify all combinations as a textbook open or remote pair.
+other-if-use : condition-uses (linked mary leave (subordinate ifC) john will-present leave)
+  (fronted will-present) ≡ other-condition ∷ []
+other-if-use = refl
+
+odd-condition : Sentence
+odd-condition = linked this-book sleep (subordinate ifC) mary past-simple (copular tiredA)
+
+odd-conditional-text : RoundTrip odd-condition (were-if before-main would-simple refl refl)
+  "If Mary were tired, this book would sleep."
+odd-conditional-text = refl , refl
+
+odd-conditional-impossible : ∀ ρ → Literal ρ odd-condition → ⊥
+odd-conditional-impossible ρ (() , _)
+
+no-main-were : known-rejection (parse "I were tired.") ≡ true
+no-main-were = refl
+
+no-when-were : known-rejection (parse "When I were tired, I would leave.") ≡ true
+no-when-were = refl
+
+no-interrogative-were : known-rejection (parse "I wonder if Mary were tired.") ≡ true
+no-interrogative-were = refl
+
+no-were-misbinding : known-rejection (parse "If Mary were examining himself, she would leave.") ≡ true
+no-were-misbinding = refl
+
+no-were-will : parse "If I were a teacher, I will leave." ≡ rejected
+  (stopped ("If" ∷ "I" ∷ "were" ∷ "a" ∷ "teacher" ∷ "," ∷ "I" ∷ []) ("will" ∷ "leave" ∷ []) remote-consequent)
+no-were-will = refl
+
+no-final-were-will : parse "Mary will leave if she were tired." ≡ rejected
+  (stopped ("Mary" ∷ []) ("will" ∷ "leave" ∷ "if" ∷ "she" ∷ "were" ∷ "tired" ∷ []) remote-consequent)
+no-final-were-will = refl
+
+-- Both lexical forms of read have the same spelling. The auxiliary
+-- determines whether the following word is a participle or a bare verb.
+short-had : ShortPair (written (pro iP does leave) (statement (clause past-perfect)) (attach-aux ascii ∷ []))
+  "I'd left." "I had left."
+short-had = refl , (refl , (refl , refl))
+
+short-would : ShortPair (written (pro iP does leave) (statement (clause would-simple)) (attach-aux curly ∷ []))
+  "I’d leave." "I would leave."
+short-would = refl , (refl , (refl , refl))
+
+short-would-have : ShortPair (written (pro iP does leave) (statement (clause would-perfect)) (attach-aux ascii ∷ []))
+  "I'd have left." "I would have left."
+short-would-have = refl , (refl , (refl , refl))
+
+d-read : Apostrophe → Inflection → Analysis
+d-read p i = written (pro iP does (read-book the-book)) (statement (clause i)) (attach-aux p ∷ [])
+
+d-read-both : parse "I'd read the book." ≡ analyses (d-read ascii past-perfect ∷ d-read ascii would-simple ∷ [])
+d-read-both = refl
+
+curly-d-read-both : parse "I’d read the book." ≡ analyses (d-read curly past-perfect ∷ d-read curly would-simple ∷ [])
+curly-d-read-both = refl
+
+d-read-spellings : ∀ p →
+  (reproduce (expanded (d-read p past-perfect)) ≡ "I had read the book.") ×
+  (reproduce (expanded (d-read p would-simple)) ≡ "I would read the book.")
+d-read-spellings p = refl , refl
+
+short-both-clauses : ShortPair (written (linked (pro sheP) leave (subordinate ifC) (pro heP) past-perfect leave)
+  (fronted would-perfect) (unchanged ∷ attach-aux ascii ∷ unchanged ∷ unchanged ∷ attach-aux ascii ∷ []))
+  "If he'd left, she'd have left." "If he had left, she would have left."
+short-both-clauses = refl , (refl , (refl , refl))
+
+short-were : ShortPair (written (linked (pro sheP) leave (subordinate ifC) mary embedded-negative (copular tiredA))
+  (were-if before-main would-simple refl refl)
+  (unchanged ∷ unchanged ∷ contract-not ascii ∷ unchanged ∷ unchanged ∷ attach-aux ascii ∷ []))
+  "If Mary weren't tired, she'd leave." "If Mary were not tired, she would leave."
+short-were = refl , (refl , (refl , refl))
+
+same-conditional-uses : ∀ a → conditional-readings a ≡ conditional-readings (expanded a)
+same-conditional-uses (written s f edits) = refl
+
+no-d-finite : parse "I'd leaves." ≡ rejected (stopped ("I'd" ∷ []) ("leaves" ∷ []) contracted-d)
+no-d-finite = refl

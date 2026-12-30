@@ -18,6 +18,7 @@ reductions =
   attached "'m" "am" ∷ attached "'re" "are" ∷
   attached "'s" "is" ∷ attached "'s" "has" ∷
   attached "'ve" "have" ∷ attached "'ll" "will" ∷
+  attached "'d" "had" ∷ attached "'d" "would" ∷
   negated "isn't" "is" ∷ negated "aren't" "are" ∷ negated "aren't" "am" ∷
   negated "wasn't" "was" ∷ negated "weren't" "were" ∷
   negated "don't" "do" ∷ negated "doesn't" "does" ∷ negated "didn't" "did" ∷

@@ -79,7 +79,8 @@ for source in test/negative/*.agda; do
     FreeVariable) reject_unequal "$name" 1 0 Agda.Builtin.Nat.Nat ;;
     FiniteAfterDo|FiniteAfterModal|DoubleModal) reject_unequal "$name" finite bare VerbForm ;;
     IngAfterPerfect) reject_unequal "$name" ing participle VerbForm ;;
-    SelectionViolation|MakeParticiple|LetPassive) reject_unequal "$name" false true Bool ;;
+    WereBecause) reject_unequal "$name" ifC becauseC Subordinator ;;
+    SelectionViolation|MakeParticiple|LetPassive|WereLexical|WerePerfect|WereResult) reject_unequal "$name" false true Bool ;;
     *) echo "Missing expected diagnostic for $source" >&2; exit 1 ;;
   esac
 done

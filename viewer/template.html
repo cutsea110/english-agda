@@ -402,17 +402,42 @@
       }
       return li;
     }
-    // Two readings of it may share the same five-pattern label.
-    function itReading(t) {
+    // Pronouns may give two trees with the same five-pattern label.
+    function pronounReading(t) {
       if (t.name.startsWith("形式主語 S")) return "形式主語";
       if (t.name.startsWith("形式目的語 O")) return "形式目的語";
       if (t.name.includes("人称代名詞") && t.word.toLowerCase() === "it") return "指示の it";
       if (t.name.includes("天候の it")) return "天候の it";
+      if (t.name.includes("人称代名詞") && t.word.toLowerCase() === "you")
+        return t.name.endsWith("単数") ? "you（単数）" : "you（複数）";
       for (const child of t.children) {
-        const label = itReading(child);
+        const label = pronounReading(child);
         if (label) return label;
       }
       return "";
+    }
+    function showConditions(aside, readings) {
+      const descriptions = {
+        "open-present": ["現在の条件", "現在の事実や、条件が満たされるたびに起きることを表せます。"],
+        "open-future": ["未来の条件", "条件節の現在形が未来の出来事を指し、帰結節の will がその先を示します。"],
+        "open-past": ["過去の条件", "条件も帰結も過去のこととして読めます。"],
+        "past-habit": ["過去の習慣", "条件が満たされるたびに、よく～したという would の読みです。"],
+        "other-condition": ["その他の条件文", "この時制や助動詞の組み合わせには、まだ詳しい読みを付けていません。"],
+      };
+      aside.append(el("h2", "条件文の読み", "hint"));
+      for (const { kind, condition, consequence } of readings) {
+        const p = el("p");
+        if (kind === "imagined") {
+          const past = condition === "earlier", prior = consequence === "earlier";
+          const label = past !== prior ? "混合仮定法" : past ? "仮定法過去完了" : "仮定法過去";
+          p.append(el("strong", label), el("br"),
+            (past ? "過去の条件" : "現在・未来の条件") + " → " + (prior ? "過去の帰結" : "現在・未来の帰結"));
+        } else {
+          const [label, gloss] = descriptions[kind];
+          p.append(el("strong", label), el("br"), gloss);
+        }
+        aside.append(p);
+      }
     }
     function showModals(aside, info) {
       const labels = {
@@ -420,8 +445,12 @@
         prediction: "予測", intention: "意志", offer: "提案・申し出", obligation: "義務",
         inference: "強い推量", advice: "助言", expectation: "予想",
         retrospective: "後悔・非難", necessity: "必要性", courage: "勇気",
+        "conditional-result": "仮定の帰結", "conditional-possibility": "仮定のもとでの可能性", habitual: "過去の習慣",
       };
       const meanings = {
+        "conditional-result": ["～するだろう", "～しないだろう"],
+        "conditional-possibility": ["～するかもしれない", "～しないかもしれない"],
+        habitual: ["よく～したものだ", "いつも～しなかった"],
         retrospective: ["～すべきだった", "～すべきではなかった"],
         expectation: ["～のはずだ", "～しないはずだ"],
         inference: ["～に違いない", "～しないに違いない"],
@@ -434,6 +463,8 @@
         courage: ["あえて～する", "～する勇気がない"],
       };
       const perfect = {
+        "conditional-result": ["～していただろう", "～しなかっただろう"],
+        "conditional-possibility": ["～したかもしれない", "～しなかったかもしれない"],
         expectation: ["もう～したはずだ", "～しなかったはずだ"],
         inference: ["～したに違いない", "～しなかったに違いない"],
         obligation: ["～を済ませておく義務がある", "～していてはいけない"],
@@ -445,8 +476,11 @@
       for (const { use, time, negation } of info.readings) {
         const p = el("p");
         p.append(el("strong", labels[use]));
-        const pair = time === "prior-completion" ? perfect[use] || meanings[use] : meanings[use];
-        const gloss = pair?.[Number(negation !== "unnegated")];
+        const prior = time === "prior-completion";
+        const pair = prior ? perfect[use] || meanings[use] : meanings[use];
+        const gloss = use === "conditional-possibility" && negation === "negates-modal"
+          ? (prior ? "～できなかっただろう" : "～できないだろう")
+          : pair?.[Number(negation !== "unnegated")];
         if (gloss) p.append("　" + gloss);
         if (time === "past-time") p.append("（過去）");
         const order = { "negates-modal": "法助動詞の意味を否定", "negates-event": "後ろの動作・状態を否定" }[negation];
@@ -494,8 +528,19 @@
         tips.push("この ’s は完了の has です。後ろに過去分詞が続きます。");
       if (changes.some(([short, full]) => /['’]s$/.test(short) && full.endsWith(" is")))
         tips.push("この ’s は is です。補語が続く場合のほか、進行形や受動態を作る場合もあります。");
+      if (changes.some(([short, full]) => /['’]d$/i.test(short) && full.endsWith(" had")))
+        tips.push("’d を had と展開した箇所では、後ろの過去分詞と合わせて過去完了形を作ります。");
+      if (changes.some(([short, full]) => /['’]d$/i.test(short) && full.endsWith(" would")))
+        tips.push("’d を would と展開した箇所では、後ろに動詞の原形が続きます。would have の have も原形です。");
+      if (nodes.some((x) => x.word === "read" && x.form === "participle"))
+        tips.push("過去分詞の read は /red/ と発音します。");
+      if (nodes.some((x) => x.word === "read" && x.form === "bare"))
+        tips.push("原形の read は /riːd/ と発音します。");
+      if (has("仮定法の be"))
+        tips.push("ここでは仮定を表すために、普通の過去形なら was を使う主語にも were を使います。");
       if (possessive)
         tips.push("名詞や動名詞の前の所有格の ’s はそのまま残ります。所有格の枝で誰を表すか確認しましょう。");
+      if (t.conditions) showConditions(aside, t.conditions);
       for (const n of nodes) if (n.modal) showModals(aside, n.modal);
       if (has("前置した法助動詞"))
         tips.push(nodes.some((n) => n.modal?.word === "ought")
@@ -642,7 +687,7 @@
         }
         get("status").textContent = "構文木　" + items.length + " 件";
         if (items.length > 1) {
-          const uses = items.map((a) => itReading(view(a)));
+          const uses = items.map((a) => pronounReading(view(a)));
           items.forEach((a, i) => {
             const values = spellings(a).changes.map(([, full]) => full);
             const pattern = mainPattern(a);
@@ -673,6 +718,11 @@
       ["SVO", "Mary persuaded John."],
       ["SVOO", "They gave Mary a book."],
       ["SVOC", "They made Mary a teacher."],
+      ["仮定法の were", "If I were you, I'd leave."],
+      ["過去の習慣と仮定", "If Mary left, John would leave."],
+      ["仮定法過去完了", "If he'd left, she'd have left."],
+      ["混合仮定法", "If Mary had left, John would be happy."],
+      ["’d の2つの読み", "I'd read the book."],
       ["法助動詞の倒置", "Should Mary leave?"],
       ["have to の疑問文", "Does Mary have to leave?"],
       ["should と完了", "Mary should have left."],

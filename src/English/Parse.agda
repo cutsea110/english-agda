@@ -41,6 +41,8 @@ data Expectation : Set where
   event-start passive-start : EventVerb → Expectation
   missing-as unexpected-as ecm-case finite-case : Expectation
   infinitival-evaluation : ClauseAdjective → Expectation
+  check-consequent : Placement → Nat → Expectation
+  remote-consequent contracted-d conditional-comma : Expectation
   required-object required-gap infinitive-to to-or-for gerund-start participle-start embedded-order clause-end : Expectation
   relative-marker : HeadClass → Expectation
 
@@ -773,6 +775,35 @@ module Sentences (Result : Set) (note : Note Result) (accept : Analysis → List
   finish s form [] = accept (analysis s form)
   finish _ _ rest@(_ ∷ _) = note clause-end rest
 
+  -- Try the marked inflection only where the indicative would use was.
+  -- For you/we/they, the ordinary past already supplies the same string.
+  marked-if : Grammar → List String →
+    (∀ {l} (y : NP l) (j : Inflection) (w : VP l closed) → were-slot j (head w) ≡ true → Next) →
+    List Result
+  marked-if read input next = subject read medial input look
+    where
+    look : ∀ {l} → NP l → Next
+    look {l} y rest with be-form past (agreement y) finite | leads (at-verb [] rest) [] rest
+    ... | "was" | "were" ∷ _ = concatMap try-form
+        (infl past positive no-modal simple-aspect ∷ infl past negative no-modal simple-aspect ∷
+         infl past positive no-modal progressive ∷ infl past negative no-modal progressive ∷ [])
+      where
+      check : (j : Inflection) → VP l closed → Next
+      check j w tail with were-slot j (head w) in slot
+      ... | true = next y j w slot tail
+      ... | false = []
+
+      try-form : Inflection → List Result
+      try-form j = finite-at (at-verb [] rest) read were-layout (subject-concord y) [] rest j
+        (closed-only (check j))
+    ... | _ | _ = []
+
+  finish-were : ∀ {k l} → Placement → NP k → VP k closed → Inflection →
+    NP l → (j : Inflection) → (w : VP l closed) → were-slot j (head w) ≡ true → Next
+  finish-were pos x v i y j w slot rest with remote-result i in license
+  ... | true = finish (linked x v (subordinate ifC) y j w) (were-if pos i slot license) rest
+  ... | false = note (check-consequent pos (length (tokens (np-form nominative x)))) rest
+
   -- VP ellipsis supplies a new subject of the antecedent's required kind.
   subject-of-kind : Grammar → (k : SubjectKind) → List String → (NP k → Next) → List Result
   subject-of-kind read referential = Grammar.np read (np-form nominative)
@@ -796,11 +827,15 @@ module Sentences (Result : Set) (note : Note Result) (accept : Analysis → List
           (finish (linked x v (coordinate andC) y i v) (elide-vp t m a))
     elided _ _ _ = []
 
+    final-were : Inflection → Connector → Next
+    final-were i (subordinate ifC) rest = marked-if read rest (finish-were after-main x v i)
+    final-were _ _ _ = []
+
     following : Inflection → Connector → Next
     following i c rest =
       finite-clause read declarative [] medial rest
         (λ y j → closed-only (λ w → finish (linked x v c y j w) (connect i))) ++
-      shared i c rest ++ elided i c rest
+      final-were i c rest ++ shared i c rest ++ elided i c rest
 
   complete : Grammar → Mood → FinishClause
   complete read interrogative x i = closed-only (λ v → finish (simple x v) (question (clause i)))
@@ -825,11 +860,22 @@ module Sentences (Result : Set) (note : Note Result) (accept : Analysis → List
               closed-only λ v → finish (supplemented x v p) (with-participle before-main i)
     find-comma (_ ∷ ws) = find-comma ws
 
+  after-adjunct : List String → Next → List Result
+  after-adjunct ("," ∷ rest) next = next rest
+  after-adjunct rest _ = note conditional-comma rest
+
+  initial-were : Grammar → Subordinator → Next
+  initial-were read ifC rest = marked-if read rest λ y j w slot tail →
+    after-adjunct tail λ main-words →
+      finite-clause read declarative [] medial main-words λ x i →
+        closed-only λ v → finish-were before-main x v i y j w slot
+  initial-were _ _ _ = []
+
   preposed : Grammar → Next
   preposed read input =
     choose subordinators (λ c → capitalize (connector-form (subordinate c))) input λ c rest →
-      finite-clause read declarative [] medial rest λ y j →
-        closed-only λ w tail → consume ("," ∷ []) tail λ main-words →
+      initial-were read c rest ++ finite-clause read declarative [] medial rest λ y j →
+        closed-only λ w tail → after-adjunct tail λ main-words →
           finite-clause read declarative [] medial main-words λ x i →
             closed-only λ v → finish (linked x v (subordinate c) y j w) (fronted i)
 
@@ -931,6 +977,7 @@ private
   prefer missing-as _ = at-least-as-far
   prefer unexpected-as _ = at-least-as-far
   prefer finite-case _ = at-least-as-far
+  prefer conditional-comma _ = at-least-as-far
   prefer _ _ xs ys = shorter xs ys
 
   furthest : Checkpoint → List Checkpoint → Checkpoint
@@ -939,8 +986,22 @@ private
   ... | true = furthest p ps
   ... | false = furthest best ps
 
+  -- The consequent is checked only once both clauses are complete.
+  -- Move the focus back to its finite verb, including in final if order.
+  focus-verb : Nat → List String → List String → Expectation → Diagnostic
+  focus-verb (suc n) acc (w ∷ ws) e = focus-verb n (w ∷ acc) ws e
+  focus-verb _ acc ws e = stopped (reverse acc []) ws e
+
+  after-comma : Nat → List String → List String → Expectation → Diagnostic
+  after-comma n acc ("," ∷ ws) e = focus-verb n ("," ∷ acc) ws e
+  after-comma n acc (w ∷ ws) e = after-comma n (w ∷ acc) ws e
+  after-comma _ acc [] e = stopped (reverse acc []) [] e
+
   -- These conflicts are recognized after matching the offending word.
   highlight : List String → List String → Expectation → Diagnostic
+  highlight acc rest (check-consequent before-main n) = after-comma n [] (reverse acc rest) remote-consequent
+  highlight acc rest (check-consequent after-main n) = focus-verb n [] (reverse acc rest) remote-consequent
+  highlight acc@("'d" ∷ _) rest (selected-verb _) = stopped (reverse acc []) rest contracted-d
   highlight (w ∷ acc) rest missing-as = stopped (reverse acc []) (w ∷ rest) missing-as
   highlight (w ∷ acc) rest unexpected-as = stopped (reverse acc []) (w ∷ rest) unexpected-as
   highlight (w ∷ acc) rest ecm-case = stopped (reverse acc []) (w ∷ rest) ecm-case

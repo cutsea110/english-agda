@@ -93,6 +93,9 @@
 | 独立分詞構文 | `absolute-part` / `with-participle` | `other-reader-text` / `weather-permitting-text` | 往復。短縮形は `weather-permitting-short`、形式主語は `absolute-it` / `absolute-there` | `no-matrix-binding` / `no-objective-absolute` / `no-finite-absolute` | `other-reader-roles` / `weather-permitting-roles` / `weather-permitting-literal` |
 | 様態副詞・比較 | `manner` / `compare-to` | `careful-reading` / `as-old` | 往復 | `no-split-object` / `wrong-equative` | `comparison-roles` |
 | 条件節・従属節 | `linked` / `fronted` | `initial-condition` / `final-condition` | 往復 | `no-conditional-inversion` | `conditional-roles` |
+| [仮定法の *were*](README.md#仮定法と条件文) | `were-if` / `were-slot` / `remote-result` | `teacher-were` / `teacher-were-final` / `were-progressive` / `were-passive` | 往復。*you* の単複は `were-you-number` | `no-main-were` / `no-interrogative-were` / `no-were-misbinding` / `no-were-will` | `were-order` / `were-you-roles` / `odd-conditional-impossible` |
+| 条件と帰結の時 | `conditional-readings` / `condition-uses` | `past-or-remote` / `past-counterfactual` | 混合仮定法は `present-consequence` / `past-consequence` | `no-final-were-will` | `two-conditional-uses` / `both-earlier` / `mixed-result-use` / `mixed-premise-use` |
+| 短縮形 *'d* | `attach-aux` | `short-had` / `short-would` / `short-would-have` | `d-read-both` / `curly-d-read-both` / `short-both-clauses` | `no-d-finite` | `same-conditional-uses` |
 | 主語共有・VP 省略 | `share-subject` / `elide-vp` | `shared-text` / `parallel-text` | 往復 | `wrong-auxiliary` | `ellipsis-preserves-meaning` |
 | 量化・作用域 | `everyD` / `aD` | `quantified-past` | 往復。木は1件 | `no-every-plural` | `book-readings` で2通り。`Classroom` で真偽を評価 |
 | 局所的な再帰形 | `reflexive` | `bound-text` / `object-control-self` | 往復 | `no-matrix-binder` | `bound-once` / `elided-self-roles` |
@@ -108,10 +111,11 @@
 | [分詞構文](README.md#分詞構文と独立分詞構文) | 主語の共有と独立、完了・受動・否定、文頭と文末 | *with* を伴う形、文中への挿入、接続詞を残す形 |
 | 準動詞 | 動名詞の主語・目的語・補語、知覚・使役の原形と分詞、ECM の能動と受動 | 進行形の動名詞、*make oneself understood*、知覚・使役動詞の語義の拡充 |
 | 二次述語 | 移動時の主語を説明する形容詞と名詞句 | 目的語を説明する付加詞、結果を表す構文 |
-| [短縮形](README.md#短縮形を展開する) | *'m / 're / 's / 've / 'll* と否定短縮形。構文木ごとに展開 | *'d* の *had / would*（18） |
+| [短縮形](README.md#短縮形を展開する) | *'m / 're / 's / 've / 'll / 'd* と否定短縮形。構文木ごとに展開 | 所有の *have* の短縮 |
 | [形式主語・形式目的語](README.md#形式主語と形式目的語) | 天候・指示・外置の *it*、不定詞節と定形平叙節の外置 | 疑問節・動名詞節の外置、文脈による読みの選択 |
-| [法助動詞と準助動詞](README.md#法助動詞の読みを比べる) | *must / shall / should / ought to / have to / be able to* など、*need / dare* の両用法、完了と否定の読み | 様相を重ねた場合の作用域、仮定法（18）・話法（23）との組み合わせ |
-| 条件・倒置（18〜19） | *if* 節の前置、疑問文の倒置 | 反実仮想、否定句前置の倒置、強調・分裂文 |
+| [法助動詞と準助動詞](README.md#法助動詞の読みを比べる) | *must / shall / should / ought to / have to / be able to* など、*need / dare* の両用法、完了と否定の読み | 様相を重ねた場合の作用域、話法（23）との組み合わせ |
+| [仮定法と条件文](README.md#仮定法と条件文) | *if* 節の前置と後置、仮定法過去・過去完了、混合仮定法、過去の習慣 | *wish* の補文、*if* を省く倒置、条件節の *will* の用法 |
+| 倒置・強調（19） | 疑問文の倒置 | 否定句前置の倒置、強調・分裂文 |
 | [程度・冠詞（18.5）](plan.md#185-程度表現と冠詞の位置) | *too difficult to ...*、限定詞と名詞の数・可算性 | *old enough to ...*、*such a ...*、*so ... a ...*、定冠詞の前に出る語 |
 | [比較（20）](plan.md#20-原級比較級最上級) | 形容詞の比較級・同等比較と名詞句 | 最上級、副詞・数量の比較、比較節と省略、相関比較 |
 | 文の種類（21） | 平叙文・疑問文 | *what / how* の感嘆文 |
