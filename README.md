@@ -20,6 +20,8 @@
 | *I believe him to be a teacher.* | [ECM](#ecm-と定形補文) では不定詞の意味上の主語に目的格の *him* を使う |
 | *I found it difficult to leave.* | [形式目的語](#形式主語と形式目的語)の *it* と、立ち去る場所を指す *it* の2通りを比較できる |
 | *John is easy to persuade.* | [Tough 構文](#主語要求と空所)で John は説得される側になる |
+| *John reads more books than Mary does.* | [比較節](#副詞と形容詞の比較)で省略された動詞と、何の数を比べるかを確認できる |
+| *One of the oldest books is red.* | [最上級](#副詞と形容詞の比較)を含む *books* は複数。主語全体は *one* に合わせて単数 |
 | *Never have I seen such a thing.* | [否定語の前置](#倒置強調分裂文)で *have* が主語の前に出る平叙文 |
 | *It was the book that Mary read.* | [分裂文](#倒置強調分裂文)の焦点と、関係節が修飾する名詞句を比べられる |
 | *Which book did Mary read?* | 直接疑問文では *did* が Mary の前に出る |
@@ -52,7 +54,7 @@ Agda が PATH にあれば、以下のコマンドを直接実行できます。
 | コマンド | 内容 |
 |---|---|
 | `make` または `make build` | `test/Positive.agda` と依存するモジュールを `--safe` で型検査 |
-| `make test` | ビルドと78件の失敗例の検査をまとめて実行 |
+| `make test` | ビルドと84件の失敗例の検査をまとめて実行 |
 | `make viewer` | ブラウザで開ける `_build/tree-demo.html` を生成 |
 | `make test-viewer` | ビューアを生成し、構文木の表示と名詞句の位置を検査 |
 | `make clean` | ビューアの生成物と各バージョンの Agda のキャッシュを含む `_build/` を削除 |
@@ -1066,7 +1068,45 @@ both = refl
 
 `*John is older as Mary.` は解析候補がありません。*Mary is happier than this book.* は解析できますが、
 比較対象の両方に *happy* の選択制限を課すため `Literal` は成立しません。
-副詞の位置は VP 末に限っています。比較節・最上級や、実際の年齢などの大小関係の計算は未実装です。
+
+**原級・比較級・最上級**　*John is not as old as Mary.* の *not* は節の否定です。*as* と *as* の間には原級の *old* が残ります。
+[形容詞の比較](https://dictionary.cambridge.org/uk/grammar/british-grammar/comparison-adjectives-bigger-biggest-more-interesting)と[副詞の比較](https://dictionary.cambridge.org/grammar/british-grammar/comparison)で、比較級と最上級の作り方を比べられます。
+
+| 見るところ | 例 | 構文木で確認すること |
+|---|---|---|
+| 語形 | *Mary is better than John.* / *Mary is the best.* | *good* の比較級と最上級。*bad* は *worse / worst* |
+| 比較の向き | *John is less careful than Mary.* | *less* の後ろは原級、比較の基準は *than* |
+| 差と倍率 | *much older than Mary* / *two years older than Mary* / *twice as old as Mary* | 比較級を強める *much*、差を表す *two years*、同等比較につく *twice* |
+| 副詞 | *John runs faster than Mary.* / *John runs fastest.* | *fast* の比較級と最上級が *runs* を修飾する |
+| 比較範囲 | *John is the oldest boy in this class.* / *John is the oldest of the three.* | *in this class* は所属集団、*of the three* は候補の集合 |
+| 数の一致 | *The best books are old.* / *One of the oldest books is red.* | 後者は *books* が複数、句全体は *one* に合わせて単数 |
+
+[Rank](src/English/Nominal.agda) の二つの添字は名詞の数と句全体の数です。*one of* には `Rank plural singular` だけが使えます。
+`*One of the oldest book is red.` は集合の名詞、`*One of the oldest books are red.` は主語と動詞の一致で失敗します。
+*John is the oldest boy in this class.* の *in this class* はここでは最上級の比較範囲に結び付けています。
+
+**数量と比較節**　ビューアで *John reads more books than Mary does.* を開くと、*does* に続く「比較節で省略した部分」に *read* と *books* が現れます。
+比較するのは各自が読む本の冊数です。両者が同じ本を読んだと主張する文ではありません。
+[比較節の省略](https://dictionary.cambridge.org/us/grammar/british-grammar/comparison-clauses-bigger-than-we-had-imagined)を扱うため、動詞と名詞の情報を一度だけ保持し、二つの主語に適用します。
+
+| 比較するもの | 名詞句が続く例 | 節が続く例 |
+|---|---|---|
+| 性質 | *John is older than her.* | *John is older than she is.* |
+| 様態 | *John runs faster than her.* | *John runs faster than she does.* |
+| 個数 | *John reads fewer books than her.* | *John reads as many books as they do.* |
+| 量 | *John has as much water as Mary.* | *John has less water than Mary did.* |
+
+この断片では、代名詞だけなら目的格、比較節の主語なら主格を使い、残る *do* または *be* は比較節の主語と時制に合わせます。
+*John reads more books than this book does.* は構文を作れますが、省略された *read* の読み手が本になるため `Literal` は成立しません。
+*more* は複数名詞と不可算名詞の両方に使えます。[less と fewer](https://dictionary.cambridge.org/grammar/british-grammar/less-and-fewer) は学校文法の区別を採り、口語で聞かれる *less books* は対象外にしています。
+
+**反復と相関比較**　*This book is more and more difficult.* では一つの性質が次第に変化します。
+*The more I read, the more I learn.* では二つの節の変化が対応します。この分析では、最初の *more* が *read* の目的語に対応し、二つ目の *more* は目的語なしで使える *learn* の程度を表します。
+ビューアの「相関比較」では、第1節の *read* について現在形 /riːd/ と過去形 /red/ を切り替えられます。一般的な傾向を述べるなら現在形が自然です。解析では文脈から意図した時制を絞り込みません。
+
+**範囲**　副詞の比較は動詞句の末尾、比較節は名詞句と定形の *do / be* が残る形、相関比較は単純現在・過去の二つの節で扱います。
+年齢差は *two years older / younger*、倍率は *twice*、最上級の明示的な範囲は *in this class / of the three* を実装しました。
+任意の数詞、比較節で動詞句をすべて発音する形、実際の年齢・個数などの大小関係の計算は未対応です。
 
 ## 節の接続と省略
 

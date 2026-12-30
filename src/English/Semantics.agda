@@ -32,6 +32,17 @@ data Proposition : Set where
   possession : Entity → Entity → Proposition → Proposition
   manner-of : Adverb → Proposition → Proposition
   comparison : Comparison → Adjective → Entity → Entity → Proposition
+  compared-clause : Comparison → Adjective → Entity → Entity → Tense → Proposition
+  age-distance : Age → Entity → Maybe (Standard Entity) → Proposition
+  grade-of : Grade → Adjective → Entity → Proposition
+  manner-degree : Adverb → AdverbDegree Entity → Proposition → Proposition
+  compared-events : Comparison → Adverb → Tense → Proposition → Proposition → Proposition
+  ranking : ∀ {n k} → Entity → Rank n k → Adjective → Noun count → Domain → Proposition
+  amount-of : ∀ {c} → Entity → Quantity c → Modifier → Noun c → Proposition
+  quantity-comparison : ∀ {c} → Quantity c → Modifier → Noun c → Standard Entity →
+                        Proposition → Proposition → Proposition
+  varying : Trend → Proposition → Proposition
+  correlated : Tense → Proposition → Tense → Proposition → Proposition
   connection : Connector → Proposition → Inflection → Proposition → Proposition
   one : Unary → Entity → Proposition
   property : Adjective → Entity → Proposition
@@ -103,6 +114,17 @@ Appropriate (possession x y p) =
   Meets x (fst possessionFrame) × Meets y (snd possessionFrame) × Appropriate p
 Appropriate (manner-of _ p) = Appropriate p
 Appropriate (comparison _ a x y) = Meets x (adjectiveFrame a) × Meets y (adjectiveFrame a)
+Appropriate (compared-clause _ a x y _) = Meets x (adjectiveFrame a) × Meets y (adjectiveFrame a)
+Appropriate (age-distance _ _ _) = ⊤
+Appropriate (grade-of _ a x) = Meets x (adjectiveFrame a)
+Appropriate (manner-degree _ _ p) = Appropriate p
+Appropriate (compared-events _ _ _ p q) = Appropriate p × Appropriate q
+Appropriate (ranking x _ a n _) = Meets x (nounFrame n) × Meets x (adjectiveFrame a)
+Appropriate (amount-of x _ plain n) = Meets x (nounFrame n)
+Appropriate (amount-of x _ (modified a) n) = Meets x (nounFrame n) × Meets x (adjectiveFrame a)
+Appropriate (quantity-comparison _ _ _ _ p q) = Appropriate p × Appropriate q
+Appropriate (varying _ p) = Appropriate p
+Appropriate (correlated _ p _ q) = Appropriate p × Appropriate q
 Appropriate (connection _ p _ q) = Appropriate p × Appropriate q
 Appropriate (one v x) = Meets x (unaryFrame v)
 Appropriate (property a x) = Meets x (adjectiveFrame a)
@@ -195,6 +217,7 @@ data NPMeaning : SubjectKind → Set where
   qualified : Entity → Inflection → Proposition → NPMeaning referential
   part-qualified : Entity → Proposition → NPMeaning referential
   -- The containing predicate may supply an implicit reader, etc.
+  restricted-noun : Entity → Proposition → NPMeaning referential
   scaled : Entity → ArticleDegree Entity → Noun count → NPMeaning referential
   to-qualified : Entity → (Entity → Proposition) → NPMeaning referential
   clause-value : Proposition → NPMeaning eventive
@@ -206,6 +229,7 @@ data NPMeaning : SubjectKind → Set where
 
 referent : NPMeaning referential → Entity
 referent (ordinary x) = x
+referent (restricted-noun x _) = x
 referent (scaled x _ _) = x
 referent (qualified x _ _) = x
 referent (part-qualified x _) = x
@@ -215,6 +239,7 @@ referent (possessing x _) = x
 
 add-modifiers : NPMeaning referential → Proposition → Proposition
 add-modifiers (ordinary _) p = p
+add-modifiers (restricted-noun _ condition) p = nominal-restriction condition p
 add-modifiers (scaled x d n) p = nominal-restriction (scaled-nominal x d n) p
 add-modifiers (qualified x i condition) p = restricted x i condition p
 add-modifiers (part-qualified x condition) p = participle-restriction x condition p
@@ -273,6 +298,8 @@ module _ (ρ : Context) where
   ing-actor (genitive p) = personal-entity p
   ing-actor (objective p) = personal-entity p
 
+  standard-value : Standard (NP referential) → Standard Entity
+  manner-value : AdverbDegree (NP referential) → AdverbDegree Entity
   scale-value : ArticleDegree (NP referential) → ArticleDegree Entity
   denote : ∀ {k} → NP k → NPMeaning k
   body : NPMeaning referential → Dependency → Proposition
@@ -287,6 +314,13 @@ module _ (ρ : Context) where
   participle-meaning : Entity → PostParticiple → Proposition
   read-vp : ∀ {k g} → NPMeaning k → VP k g → Filler g → Proposition
 
+  standard-value (nominal-standard y) = nominal-standard (referent (denote y))
+  standard-value (clause-standard y t) = clause-standard (referent (denote y)) t
+
+  manner-value adverb-comparative = adverb-comparative
+  manner-value adverb-superlative = adverb-superlative
+  manner-value (adverb-standard c y) = adverb-standard c (standard-value y)
+
   scale-value (soArt a) = soArt a
   scale-value (tooArt a) = tooArt a
   scale-value (asArt a y) = asArt a (referent (denote y))
@@ -297,6 +331,10 @@ module _ (ρ : Context) where
   denote (common _ _ noun) = ordinary (noun-entity noun)
   denote this-one = ordinary (ρ thisP)
   denote that-one = ordinary (ρ thatP)
+  denote (ranked r a n d) = restricted-noun x (ranking x r a n d)
+    where x = noun-entity n
+  denote (amount-noun q m n) = restricted-noun x (amount-of x q m n)
+    where x = noun-entity n
   denote (article-noun d n) = scaled (noun-entity n) (scale-value d) n
   denote (with-noun _ _ n y) = possessing (noun-entity n) (denote y)
   denote (pro p) = ordinary (ρ p)
@@ -352,6 +390,8 @@ module _ (ρ : Context) where
     -- with-phrase therefore applies to that same participant.
     describe : Entity → NP referential → Proposition
     describe x (common d m n) = nominal-property x d m n
+    describe x (ranked r a n d) = ranking x r a n d
+    describe x (amount-noun q m n) = amount-of x q m n
     describe x (article-noun d n) = scaled-nominal x (scale-value d) n
     describe x (with-noun d m n y) =
       add-modifiers (possessing x (denote y)) (nominal-property x d m n)
@@ -364,6 +404,16 @@ module _ (ρ : Context) where
     describe x (post-modified d m n p) =
       participle-restriction x (participle-meaning x p) (nominal-property x d m n)
     describe x y = identified-as x (referent (denote y))
+
+    standard-subject : Standard (NP referential) → NPMeaning referential
+    standard-subject (nominal-standard y) = denote y
+    standard-subject (clause-standard y _) = denote y
+
+    -- Both sides of a quantity comparison share the verb and nominal
+    -- restriction. The two subjects independently fill the first role.
+    amount-event : AmountHead → NPMeaning referential → Entity → Proposition
+    amount-event possessed-amount x y = add-modifiers x (owns (referent x) y)
+    amount-event (object-amount v) x y = add-modifiers x (two v (referent x) y)
 
     wh-meaning : WhPhrase → Dependency → Proposition
     wh-meaning w d = queried w (body (ordinary (representative w)) d)
@@ -401,6 +451,14 @@ module _ (ρ : Context) where
     in add-modifiers x (clause-assessment r (referent x) (delayed-meaning fallback c z))
   read-vp (clause-value p) (equate-clauses c) _ = equates p (to-meaning c)
   read-vp (clause-value p) (equate-ing g) _ = equates p (gerund-meaning (default-actor p) g)
+  read-vp x (compare-clause c a y t) _ =
+    add-modifiers x (add-modifiers (denote y) (compared-clause c a (referent x) (referent (denote y)) t))
+  read-vp x (age-difference a nothing) _ = add-modifiers x (age-distance a (referent x) nothing)
+  read-vp x (age-difference a (just y)) _ =
+    add-modifiers x (add-modifiers (standard-subject y) (age-distance a (referent x) (just (standard-value y))))
+  read-vp x (graded g a) _ = add-modifiers x (grade-of g a (referent x))
+  read-vp x (compare-amount h q m n y) _ = quantity-comparison q m n (standard-value y)
+    (amount-event h x (noun-entity n)) (amount-event h (standard-subject y) (noun-entity n))
   read-vp x (compare-to c a y) _ =
     add-modifiers x (add-modifiers (denote y) (comparison c a (referent x) (referent (denote y))))
   read-vp weather-it rain _ = raining
@@ -451,6 +509,9 @@ module _ (ρ : Context) where
   read-vp x (control-o-with c y a v) z =
     add-modifiers x (oc c (referent x) (referent (denote y)) (infinitive-meaning a (read-vp (denote y) v z)))
   read-vp x (manner v a) z = manner-of a (read-vp x v z)
+  read-vp x (degree-manner v a (adverb-standard c (clause-standard y t))) z =
+    compared-events c a t (read-vp x v z) (read-vp (denote y) v z)
+  read-vp x (degree-manner v a d) z = manner-degree a (manner-value d) (read-vp x v z)
   read-vp x (with-instrument v y) z =
     add-modifiers (denote y) (instrument (referent (denote y)) (read-vp x v z))
   read-vp x (in-class v) z = classroom (read-vp x v z)
@@ -495,6 +556,12 @@ module _ (ρ : Context) where
   fill-value s e x (passive-event r ok y a v) rewrite fill-value s e x v = refl
   fill-value s e x (control-o-with c y a v) rewrite fill-value (denote y) e x v = refl
   fill-value s e x (manner v a) rewrite fill-value s e x v = refl
+  fill-value s e x (degree-manner v a (adverb-standard c (clause-standard y t)))
+    rewrite fill-value s e x v | fill-value (denote y) e x v = refl
+  fill-value s e x (degree-manner v a (adverb-standard c (nominal-standard y)))
+    rewrite fill-value s e x v = refl
+  fill-value s e x (degree-manner v a adverb-comparative) rewrite fill-value s e x v = refl
+  fill-value s e x (degree-manner v a adverb-superlative) rewrite fill-value s e x v = refl
   fill-value s e x (with-instrument v y) rewrite fill-value s e x v = refl
   fill-value s e x (in-class v) rewrite fill-value s e x v = refl
 
@@ -511,7 +578,14 @@ module _ (ρ : Context) where
   degree-reading {direct-object} x v = generic-reading direct x v
   degree-reading {prep-object} x v = generic-reading prep x v
 
+  scale-meaning : ScaleClause → Proposition
+  scale-meaning (amount-change d x t v) = varying d (read-vp (denote x) v (ordinary thingE))
+  scale-meaning (extent-change d x t v) = varying d (vp-meaning x v)
+  scale-meaning (property-change a x t) = add-modifiers (denote x) (grade-of higher a (entity x))
+  scale-meaning (manner-change a x t v) = manner-degree a adverb-comparative (vp-meaning x v)
+
   meaning : Sentence → Proposition
+  meaning (correlative p q) = correlated (scale-tense p) (scale-meaning p) (scale-tense q) (scale-meaning q)
   meaning (simple x v) = vp-meaning x v
   meaning (supplemented x v (shared-part p part)) =
     circumstance p (participle-meaning (entity x) part) (vp-meaning x v)
@@ -523,6 +597,7 @@ module _ (ρ : Context) where
   meaning (linked x v c y i w) = connection c (vp-meaning x v) i (vp-meaning y w)
 
   interpret : (s : Sentence) → ClauseForm s → ClauseMeaning
+  interpret s@(correlative p q) paired = clause-meaning declarative (simple-positive (scale-tense q)) (meaning s)
   interpret (simple x v) (utter m (clause i)) = clause-meaning m i (vp-meaning x v)
   interpret s (emphatic t _) = clause-meaning declarative (simple-positive t) (meaning s)
   interpret s (frequency-form _ i _) = clause-meaning declarative i (meaning s)

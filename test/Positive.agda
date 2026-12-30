@@ -4343,3 +4343,206 @@ no-cleft-copula-plural = refl
 
 no-cleft-misbinding : known-rejection (parse "It was John who examined herself.") ≡ true
 no-cleft-misbinding = refl
+
+-- Degree morphology and the two possible kinds of comparison standard.
+not-as-old : RoundTrip (john does (compare-to equal-degree oldA mary))
+  (statement (clause now-negative)) "John is not as old as Mary."
+not-as-old = refl , refl
+
+less-careful : RoundTrip (john does (compare-to lesser carefulA mary))
+  present-affirmative "John is less careful than Mary."
+less-careful = refl , refl
+
+better-than : RoundTrip (mary does (compare-to greater goodA john))
+  present-affirmative "Mary is better than John."
+better-than = refl , refl
+
+older-clause : RoundTrip (john does (compare-clause greater oldA (pro sheP) present))
+  present-affirmative "John is older than she is."
+older-clause = refl , refl
+
+much-older : RoundTrip (john does (compare-to much-greater oldA mary))
+  present-affirmative "John is much older than Mary."
+much-older = refl , refl
+
+twice-as-old : RoundTrip (john does (compare-to twice-equal oldA mary))
+  present-affirmative "John is twice as old as Mary."
+twice-as-old = refl , refl
+
+age-in-years : RoundTrip (john does (age-difference older-age (just (nominal-standard mary))))
+  present-affirmative "John is two years older than Mary."
+age-in-years = refl , refl
+
+increasing-difficulty : RoundTrip (this-book does (graded increasing difficultAdj))
+  present-affirmative "This book is more and more difficult."
+increasing-difficulty = refl , refl
+
+increasing-quality : RoundTrip (this-book does (graded increasing goodA))
+  present-affirmative "This book is better and better."
+increasing-quality = refl , refl
+
+-- The article, set and number of a superlative NP are all recoverable.
+oldest-in-class : NP referential
+oldest-in-class = ranked (top {singular}) oldA boyN class-set
+
+oldest-boy : RoundTrip (john does (copular-np oldest-in-class))
+  present-affirmative "John is the oldest boy in this class."
+oldest-boy = refl , refl
+
+oldest-subject : RoundTrip (oldest-in-class does (read-book a-book))
+  present-affirmative "The oldest boy in this class reads a book."
+oldest-subject = refl , refl
+
+oldest-set : ∀ ρ → meaning ρ (john does (copular-np oldest-in-class)) ≡
+  ranking johnE (top {singular}) oldA boyN class-set
+oldest-set ρ = refl
+
+oldest-of-three : RoundTrip (john does (graded (highest of-three) oldA))
+  present-affirmative "John is the oldest of the three."
+oldest-of-three = refl , refl
+
+best-books : RoundTrip (ranked (top {plural}) goodA bookN contextual does (copular oldA))
+  present-affirmative "The best books are old."
+best-books = refl , refl
+
+one-of-books : RoundTrip (ranked one-of oldA bookN contextual does (copular redA))
+  present-affirmative "One of the oldest books is red."
+one-of-books = refl , refl
+
+one-of-complement : RoundTrip (pro thisP does (copular-np (ranked one-of oldA bookN contextual)))
+  present-affirmative "This is one of the oldest books."
+one-of-complement = refl , refl
+
+-- Comparison clauses share their predicate but inflect for the new subject.
+more-books-clause : Sentence
+more-books-clause = john does (compare-amount (object-amount readV) moreQ plain bookN (clause-standard mary present))
+
+more-books-text : RoundTrip more-books-clause present-affirmative "John reads more books than Mary does."
+more-books-text = refl , refl
+
+more-books-roles : ∀ ρ → meaning ρ more-books-clause ≡
+  quantity-comparison moreQ plain bookN (clause-standard maryE present)
+    (two readV johnE bookE) (two readV maryE bookE)
+more-books-roles ρ = refl
+
+fewer-books : RoundTrip (john does
+  (compare-amount (object-amount readV) fewerQ plain bookN (nominal-standard (pro sheP))))
+  present-affirmative "John reads fewer books than her."
+fewer-books = refl , refl
+
+as-many-books : RoundTrip (john does
+  (compare-amount (object-amount readV) asManyQ plain bookN (clause-standard (pro theyP) present)))
+  present-affirmative "John reads as many books as they do."
+as-many-books = refl , refl
+
+less-water : RoundTrip (john does (compare-amount possessed-amount lessQ plain waterN (clause-standard mary past)))
+  present-affirmative "John has less water than Mary did."
+less-water = refl , refl
+
+as-much-water : RoundTrip (john does (compare-amount possessed-amount asMuchQ plain waterN (nominal-standard mary)))
+  present-affirmative "John has as much water as Mary."
+as-much-water = refl , refl
+
+more-water-np : RoundTrip (john does (possess (amount-noun moreQ plain waterN)))
+  present-affirmative "John has more water."
+more-water-np = refl , refl
+
+fastest : RoundTrip (john does (degree-manner (unary runV) fastAdv adverb-superlative))
+  present-affirmative "John runs fastest."
+fastest = refl , refl
+
+runs-faster : RoundTrip (john does
+  (degree-manner (unary runV) fastAdv (adverb-standard greater (nominal-standard mary))))
+  present-affirmative "John runs faster than Mary."
+runs-faster = refl , refl
+
+carefully-than-mary : AdverbDegree (NP referential)
+carefully-than-mary = adverb-standard greater (clause-standard mary present)
+
+adverb-comparison : RoundTrip (john does (degree-manner (read-book this-book) carefullyAdv carefully-than-mary))
+  present-affirmative "John reads this book more carefully than Mary does."
+adverb-comparison = refl , refl
+
+adverb-question : RoundTrip (wh (which singular plain bookN)
+  (object-site direct john (degree-manner read-gap carefullyAdv carefully-than-mary)))
+  (ask present-simple) "Which book does John read more carefully than Mary does?"
+adverb-question = refl , refl
+
+adverb-shared-object : ∀ ρ → generic-reading ρ direct this-book
+  (degree-manner read-gap carefullyAdv carefully-than-mary) ≡
+  compared-events greater carefullyAdv present (two readV personE bookE) (two readV maryE bookE)
+adverb-shared-object ρ = refl
+
+-- The first read is homographic. Retain its two possible tenses.
+reading-and-learning : Tense → Sentence
+reading-and-learning t = correlative (amount-change moreT (pro iP) t read-gap)
+  (extent-change moreT (pro iP) present (unary learnV))
+
+paired-readings : parse "The more I read, the more I learn." ≡ analyses
+  (analysis (reading-and-learning present) paired ∷ analysis (reading-and-learning past) paired ∷ [])
+paired-readings = refl
+
+paired-roles : ∀ ρ t → meaning ρ (reading-and-learning t) ≡ correlated
+  t (varying moreT (two readV (ρ iP) thingE)) present (varying moreT (one learnV (ρ iP)))
+paired-roles ρ t = refl
+
+paired-adjectives : RoundTrip (correlative
+  (property-change oldA john present) (property-change happyA mary present))
+  paired "The older John is, the happier Mary is."
+paired-adjectives = refl , refl
+
+paired-adverb : RoundTrip (correlative (manner-change fastAdv john present (unary runV))
+  (extent-change moreT mary present (unary learnV))) paired "The faster John runs, the more Mary learns."
+paired-adverb = refl , refl
+
+-- A syntactically well-formed clause can fail selection on the elided side.
+odd-elided-reader : Sentence
+odd-elided-reader = john does (compare-amount (object-amount readV) moreQ plain bookN (clause-standard this-book present))
+
+odd-elided-reader-text : RoundTrip odd-elided-reader present-affirmative "John reads more books than this book does."
+odd-elided-reader-text = refl , refl
+
+no-elided-reader : ∀ ρ → Literal ρ odd-elided-reader → ⊥
+no-elided-reader ρ (_ , (() , _))
+
+no-double-superlative : known-rejection (parse "John is the most oldest boy.") ≡ true
+no-double-superlative = refl
+
+no-mixed-scale : known-rejection (parse "John is as older as Mary.") ≡ true
+no-mixed-scale = refl
+
+no-age-height : known-rejection (parse "John is two years taller than Mary.") ≡ true
+no-age-height = refl
+
+no-one-of-singular : known-rejection (parse "This is one of the oldest book.") ≡ true
+no-one-of-singular = refl
+
+no-one-of-agreement : known-rejection (parse "One of the oldest books are red.") ≡ true
+no-one-of-agreement = refl
+
+no-fewer-water : known-rejection (parse "John has fewer water.") ≡ true
+no-fewer-water = refl
+
+no-less-books : known-rejection (parse "John reads less books.") ≡ true
+no-less-books = refl
+
+no-more-singular : known-rejection (parse "John reads more book than Mary does.") ≡ true
+no-more-singular = refl
+
+no-comparison-agreement : known-rejection (parse "John reads more books than Mary do.") ≡ true
+no-comparison-agreement = refl
+
+no-comparison-case : known-rejection (parse "John reads more books than her does.") ≡ true
+no-comparison-case = refl
+
+no-comparison-aux : known-rejection (parse "John is older than Mary does.") ≡ true
+no-comparison-aux = refl
+
+no-adverb-double : known-rejection (parse "John runs more faster than Mary.") ≡ true
+no-adverb-double = refl
+
+no-second-degree : known-rejection (parse "The more John reads, Mary learns.") ≡ true
+no-second-degree = refl
+
+no-paired-inversion : known-rejection (parse "The more does John read, the more Mary learns.") ≡ true
+no-paired-inversion = refl

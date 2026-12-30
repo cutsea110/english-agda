@@ -116,12 +116,29 @@ private
   finite-text subject (layout before after f) render =
     prefix before (subject ++ " " ++ prefix after (render f))
 
+-- The standard has its own agreement and tense. Its predicate is
+-- supplied by the comparison. Only be or do is pronounced.
+standard-aux : Head → Tense → Agreement → String
+standard-aux linking t a = be-form t a finite
+standard-aux passive-head t a = be-form t a finite
+standard-aux lexical t a = aux-form t a support
+
 np-form : ∀ {k} → Case → NP k → String
 
 private
   dependency-text : Mood → Concord → Inflection → Dependency → String
   relative-text : ∀ {h} → Concord → Inflection → Relative h → String
   predicate : ∀ {k g} → Tense → Concord → VP k g → VerbForm → String
+
+  standard-text : Head → Standard (NP referential) → String
+  standard-text _ (nominal-standard y) = np-form accusative y
+  standard-text h (clause-standard y t) = np-form nominative y ++ " " ++ standard-aux h t (agreement y)
+
+  manner-text : Head → Adverb → AdverbDegree (NP referential) → String
+  manner-text _ a adverb-comparative = adverb-higher a
+  manner-text _ a adverb-superlative = adverb-highest a
+  manner-text h a (adverb-standard c y) =
+    adverb-start c a ++ " " ++ comparison-marker c ++ " " ++ standard-text h y
 
   -- An uninverted predicate may follow an overt, extracted or shared subject.
   vp-text : ∀ {k g} → Concord → Inflection → VP k g → String
@@ -207,6 +224,14 @@ private
   predicate t a (equate-clauses (to-clause s b v)) f = to-text s b v
   predicate t a (equate-ing c) f = gerund-text a c
   predicate t a (compare-to c adj y) f = comparison-form c adj ++ " " ++ np-form accusative y
+  predicate t a (compare-clause c adj y u) f =
+    comparison-form c adj ++ " " ++ standard-text linking (clause-standard y u)
+  predicate t a (age-difference age nothing) f = age-form age
+  predicate t a (age-difference age (just y)) f = age-form age ++ " than " ++ standard-text linking y
+  predicate t a (graded g adj) f = grade-form g adj
+  predicate t a (compare-amount h q m n y) f =
+    amount-verb t (verb-agr a) f h ++ " " ++ quantity-form q ++ " " ++ amount-body m n ++
+    " " ++ quantity-marker q ++ " " ++ standard-text lexical y
   predicate t a rain f = rain-form t (verb-agr a) f
   predicate t a be-a-problem f = "a problem"
   predicate t a (transitive v y) f = binary-form t (verb-agr a) f v ++ " " ++ np-form accusative y
@@ -267,6 +292,7 @@ private
   predicate t a (degree-adjective d c) f = degree-form d c
   predicate t a (degree-to d c m) f = degree-form d c ++ " " ++ modifier-text a m
   predicate t a (manner v adv) f = predicate t a v f ++ " " ++ adverb-form adv
+  predicate t a (degree-manner v adv d) f = predicate t a v f ++ " " ++ manner-text (head v) adv d
   predicate t a (with-instrument v y) f = predicate t a v f ++ " with " ++ np-form accusative y
   predicate t a (in-class v) f = predicate t a v f ++ " in this class"
 
@@ -303,11 +329,19 @@ ellipsis-text : ∀ {k} → Agreement → Inflection → VP k closed → String
 ellipsis-text a i v = prefix (Layout.before (body-layout interrogative i (head v) a)) "too"
 
 private
+  scale-text : ScaleClause → String
+  scale-text (amount-change d x t v) = trend-form d ++ " " ++ clause-text x (simple-positive t) v
+  scale-text (extent-change d x t v) = trend-form d ++ " " ++ clause-text x (simple-positive t) v
+  scale-text (property-change a x t) = comparative-form a ++ " " ++ np-form nominative x ++
+    " " ++ be-form t (agreement x) finite
+  scale-text (manner-change a x t v) = adverb-higher a ++ " " ++ clause-text x (simple-positive t) v
+
   frequency-start : FrequencyPosition → Frequency → String → String
   frequency-start mid-position _ s = capitalize s
   frequency-start initial-position a s = capitalize (prefix (frequency-words a []) s)
 
 linearize : (s : Sentence) → ClauseForm s → String
+linearize (correlative p q) paired = "The " ++ scale-text p ++ ", the " ++ scale-text q ++ "."
 linearize (simple x v) (emphatic t _) =
   finite-text (capitalize (np-form nominative x)) (emphatic-layout t (agreement x))
     (predicate t (subject-concord x) v) ++ "."

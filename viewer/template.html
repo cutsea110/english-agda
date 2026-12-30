@@ -402,8 +402,9 @@
       }
       return li;
     }
-    // Pronouns may give two trees with the same five-pattern label.
-    function pronounReading(t) {
+    // Distinguish analyses even when the five-pattern labels coincide.
+    function choiceLabel(t) {
+      if (t.name === "相関比較") return t.children.map((c) => c.name.split("・")[0] + " " + c.word).join(" / ");
       if (t.name.startsWith("分裂文")) return "分裂文の it";
       if (t.name.startsWith("形式主語 S")) return "形式主語";
       if (t.name.startsWith("形式目的語 O")) return "形式目的語";
@@ -412,7 +413,7 @@
       if (t.name.includes("人称代名詞") && t.word.toLowerCase() === "you")
         return t.name.endsWith("単数") ? "you（単数）" : "you（複数）";
       for (const child of t.children) {
-        const label = pronounReading(child);
+        const label = choiceLabel(child);
         if (label) return label;
       }
       return "";
@@ -582,6 +583,29 @@
         tips.push("程度を表す語と形容詞がひとまとまりで冠詞の前に出ています。so old a book の冠詞は、直後の book に合わせます。");
       if (nodes.some((x) => x.name === "前位限定詞"))
         tips.push("all / both / half は the の前に置きます。名詞の単複に注目してください。both は二つを指します。");
+      if (t.name === "相関比較") {
+        tips.push("「〜すればするほど…」という関係を表します。各節の先頭で the に続く語句を見つけ、何が増減するか比べてみましょう。");
+        for (const part of t.children) {
+          const verbs = part.children.find((n) => n.name === "動詞句 VP");
+          if (verbs?.children.some((n) => n.word === "read" && n.form === "finite"))
+            tips.push(part.name.split("・")[0] + " の read は" +
+              (part.word === "現在" ? "現在形で /riːd/ と読みます。" : "過去形で /red/ と読みます。"));
+        }
+      }
+      if (has("集合の中の一つ"))
+        tips.push("one of の後ろには複数の候補が来ます。そのうちの一つを指すので、句全体が主語なら動詞は単数に合わせます。");
+      if (has("比較範囲"))
+        tips.push("最上級の比較範囲を探しましょう。in this class はクラス内、of the three は三つの候補の中での順位を示します。");
+      if (has("比較節に残る助動詞"))
+        tips.push("比較節の do / does / did などが時制と主語との一致を示します。省略した部分を開いて、前の節と共有する動詞や目的語を確かめましょう。");
+      if (has("比較節に残る be"))
+        tips.push("比較節には主語と be が残ります。比較する性質は前の節から読み取れます。");
+      if (has("数量の比較"))
+        tips.push("数える名詞には fewer / as many と複数形、量で捉える名詞には less / as much を使います。more はどちらにも使えます。");
+      if (has("同等比較"))
+        tips.push("as と as の間には原級を置きます。twice は倍率を示し、not as ... as は基準に届かないことを表します。");
+      if (has("比較級の反復"))
+        tips.push("変化が進む様子を表します。better and better のように比較級を繰り返す形と、more and more difficult のように more を繰り返す形があります。");
       if (has("比較を修飾する no"))
         tips.push("この no は比較級を修飾します。名詞の数や量にかかる no books と比べてください。");
       if (has("否定の限定詞"))
@@ -726,7 +750,7 @@
         }
         get("status").textContent = (phrase ? "句の構文木　" : "構文木　") + items.length + " 件";
         if (items.length > 1) {
-          const uses = items.map((a) => pronounReading(phrase ? a.tree : view(a)));
+          const uses = items.map((a) => choiceLabel(phrase ? a.tree : view(a)));
           items.forEach((a, i) => {
             const values = phrase ? [] : spellings(a).changes.map(([, full]) => full);
             const pattern = phrase ? "other" : mainPattern(a);
@@ -757,6 +781,17 @@
       ["SVO", "Mary persuaded John."],
       ["SVOO", "They gave Mary a book."],
       ["SVOC", "They made Mary a teacher."],
+      ["原級と否定", "John is not as old as Mary."],
+      ["原級と倍率", "John is twice as old as Mary."],
+      ["差を表す数量", "John is two years older than Mary."],
+      ["最上級と範囲", "John is the oldest boy in this class."],
+      ["集合の中の一つ", "One of the oldest books is red."],
+      ["副詞の最上級", "John runs fastest."],
+      ["副詞と比較節", "John reads this book more carefully than Mary does."],
+      ["数量と比較節", "John reads more books than Mary does."],
+      ["原級と不可算名詞", "John has as much water as Mary."],
+      ["比較級の反復", "This book is more and more difficult."],
+      ["相関比較", "The more I read, the more I learn."],
       ["通常語順", "I have never seen such a thing."],
       ["否定語の前置", "Never have I seen such a thing."],
       ["倒置の do", "Never did John see Mary."],

@@ -1,6 +1,7 @@
 {-# OPTIONS --safe #-}
 module English.Syntax where
 
+open import Agda.Builtin.Maybe public using (Maybe; nothing; just)
 open import English.Lexicon public
 
 -- Questions and restrictive relatives bind exactly one dependency.
@@ -78,6 +79,11 @@ data VP : SubjectKind → Gap → Set where
   -- verb ("Who did John come to see?"). The gap still needs a binder.
   purpose : ∀ {g} → Motion → Aspect → VP referential g → VP referential g
   compare-to  : Comparison → Adjective → NP referential → VP referential closed
+  compare-clause : Comparison → Adjective → NP referential → Tense → VP referential closed
+  age-difference : Age → Maybe (Standard (NP referential)) → VP referential closed
+  graded : Grade → Adjective → VP referential closed
+  compare-amount : ∀ {c} → AmountHead → Quantity c → Modifier → Noun c →
+                  Standard (NP referential) → VP referential closed
   rain        : VP weather closed
   be-a-problem : VP existential closed
   transitive  : Binary → NP referential → VP referential closed
@@ -140,6 +146,7 @@ data VP : SubjectKind → Gap → Set where
   degree-to : Degree → Gradable → ToModifier → VP referential closed
   -- Adjuncts preserve the verb's valence, including an outstanding gap.
   manner : ∀ {k g} → VP k g → Adverb → VP k g
+  degree-manner : ∀ {g} → VP referential g → Adverb → AdverbDegree (NP referential) → VP referential g
   with-instrument : ∀ {k g} → VP k g → NP referential → VP k g
   in-class : ∀ {k g} → VP k g → VP k g
 
@@ -156,6 +163,9 @@ head (extrapose-s _) = linking
 head (equate-clauses _) = linking
 head (equate-ing _) = linking
 head (compare-to _ _ _) = linking
+head (compare-clause _ _ _ _) = linking
+head (age-difference _ _) = linking
+head (graded _ _) = linking
 head be-a-problem = linking
 head (raise-s-with likelyA _ _) = linking
 head (control-s-with eagerA _ _) = linking
@@ -172,6 +182,7 @@ head (admitted-to _) = passive-head
 head admitted-to-gap = passive-head
 head (depictive v _) = head v
 head (manner v _) = head v
+head (degree-manner v _ _) = head v
 head (with-instrument v _) = head v
 head (in-class v) = head v
 head _ = lexical
@@ -285,6 +296,7 @@ fill-gap e x (passive-event r ok y a v) = passive-event r ok y a (fill-gap e x v
 fill-gap e x (control-o-with c y a v) = control-o-with c y a (fill-gap e x v)
 fill-gap e x (depictive v d) = depictive (fill-gap e x v) d
 fill-gap e x (manner v a) = manner (fill-gap e x v) a
+fill-gap e x (degree-manner v a d) = degree-manner (fill-gap e x v) a d
 fill-gap e x (with-instrument v y) = with-instrument (fill-gap e x v) y
 fill-gap e x (in-class v) = in-class (fill-gap e x v)
 
@@ -302,6 +314,8 @@ focus-class (pro _) = personal
 focus-class (possessed _ n) = head-class n
 focus-class (common _ _ n) = head-class n
 focus-class (article-noun _ n) = head-class n
+focus-class (ranked _ _ n _) = head-class n
+focus-class (amount-noun _ _ n) = head-class n
 focus-class (pre-modified _ _ n) = head-class n
 focus-class (post-modified _ _ n _) = head-class n
 focus-class (to-modified _ _ n _) = head-class n
@@ -327,7 +341,22 @@ data CleftMarker (x : NP referential) : Dependency → Set where
                focus-class x ≡ personal → CleftMarker x (object-site e y v)
   cleft-zero : ∀ {k g} {e : NonSubject g} {y : NP k} {v} → CleftMarker x (object-site e y v)
 
+-- In "the more I read" the amount can saturate the object position.
+-- In "the more I learn" it can modify an already complete VP.
+data ScaleClause : Set where
+  amount-change : Trend → NP referential → Tense → VP referential direct-object → ScaleClause
+  extent-change : Trend → NP referential → Tense → VP referential closed → ScaleClause
+  property-change : Adjective → NP referential → Tense → ScaleClause
+  manner-change : Adverb → NP referential → Tense → VP referential closed → ScaleClause
+
+scale-tense : ScaleClause → Tense
+scale-tense (amount-change _ _ t _) = t
+scale-tense (extent-change _ _ t _) = t
+scale-tense (property-change _ _ t) = t
+scale-tense (manner-change _ _ t _) = t
+
 data Sentence : Set where
+  correlative : ScaleClause → ScaleClause → Sentence
   simple : ∀ {k} → NP k → VP k closed → Sentence
   wh : WhPhrase → Dependency → Sentence
   frequent : ∀ {k} → Frequency → NP k → VP k closed → Sentence

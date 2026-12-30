@@ -36,6 +36,8 @@ wording (written s f edits) = segments s f edits
 data Expectation : Set where
   final-punctuation single-space initial-capital : Expectation
   subject-np object-np noun-tail be-complement : Expectation
+  quantity-number-error rank-number comparison-degree comparison-case comparison-than comparison-as paired-comparison : Expectation
+  comparison-aux : Head → Expectation
   enough-position such-article degree-article standard-as standard-than : Expectation
   finite-verb negative-agreement : Agreement → Expectation
   selected-verb : VerbForm → Expectation
@@ -127,7 +129,19 @@ private
     after-the ("the" ∷ ws) = ws
     after-the ws = ws
 
+    rank-candidates : ∀ {n k} → Rank n k → List String → List (NP referential)
+    rank-candidates r ws = choose adjectives superlative-form ws λ a _ →
+      concatMap (λ x → map (ranked r a x) domains) (nouns count)
+
     select : String → List String → List (NP referential)
+    select "the" ws = rank-candidates (top {singular}) ws ++ rank-candidates (top {plural}) ws
+    select "one" ("of" ∷ "the" ∷ ws) = rank-candidates one-of ws
+    select "more" ws = nominal-bodies (amount-noun (moreQ {count})) ws ++
+                       nominal-bodies (amount-noun (moreQ {mass})) ws
+    select "as" ("many" ∷ ws) = nominal-bodies (amount-noun asManyQ) ws
+    select "as" ("much" ∷ ws) = nominal-bodies (amount-noun asMuchQ) ws
+    select "fewer" ws = nominal-bodies (amount-noun fewerQ) ws
+    select "less" ws = nominal-bodies (amount-noun lessQ) ws
     select "enough" ws = build enoughPlural ws ++ build enoughMass ws
     select "such" ws = any-number suchD (after-article ws)
     select "no" ("such" ∷ ws) = any-number noSuchD ws
@@ -287,6 +301,61 @@ module Search (Result : Set) (note : Note Result) where
   open-only next {direct-object} v = next direct v
   open-only next {prep-object} v = next prep v
 
+  -- A pronoun is objective as an NP standard and nominative when it
+  -- controls an overt auxiliary in a reduced comparison clause.
+  read-standard : Grammar → Head → List String → (Standard (NP referential) → Next) → List Result
+  read-standard read h input finish =
+    object read input (λ y rest → finish (nominal-standard y) rest ++ pronoun y rest) ++
+    np read (np-form nominative) input (λ y rest →
+      note (comparison-aux h) rest ++ choose (present ∷ past ∷ []) (λ t → standard-aux h t (agreement y))
+        rest (λ t → finish (clause-standard y t)))
+    where
+    pronoun : NP referential → Next
+    pronoun x@(pro _) rest with primStringEquality (np-form nominative x) (np-form accusative x)
+    ... | true = []
+    ... | false = choose (present ∷ past ∷ []) (λ t → standard-aux h t (agreement x)) rest
+      (λ _ _ → note comparison-case rest)
+    pronoun _ _ = []
+
+  with-standard : Grammar → Head → Comparison → List String →
+                  (Standard (NP referential) → Next) → List Result
+  with-standard read h c ws finish = note (expected c) ws ++
+    consume (comparison-marker c ∷ []) ws (λ tail → read-standard read h tail finish)
+    where
+    expected : Comparison → Expectation
+    expected equal-degree = comparison-as
+    expected twice-equal = comparison-as
+    expected _ = comparison-than
+
+  -- Report doubled comparison marking at the second word.
+  inflected-degree : Next
+  inflected-degree ws = choose adjectives comparative-form ws (λ _ _ → note comparison-degree ws) ++
+    choose adverbs adverb-higher ws (λ _ _ → note comparison-degree ws)
+
+  degree-conflict : Next
+  degree-conflict ("more" ∷ rest) = inflected-degree rest
+  degree-conflict ("as" ∷ rest) = inflected-degree rest
+  degree-conflict ("the" ∷ "most" ∷ rest) =
+    choose adjectives superlative-form rest (λ _ _ → note comparison-degree rest)
+  degree-conflict _ = []
+
+  read-manner : ∀ {k g} → Grammar → VP k g → FinishVP k → Next
+  read-manner read v more [] = []
+  read-manner {referential} read v more rest =
+    degree-conflict rest ++
+    choose adverbs adverb-higher rest (λ a → more (degree-manner v a adverb-comparative)) ++
+    choose adverbs adverb-highest rest (λ a → more (degree-manner v a adverb-superlative)) ++
+    concatMap (λ c → choose adverbs (adverb-start c) rest (λ a tail →
+      with-standard read (head v) c tail (λ y → more (degree-manner v a (adverb-standard c y))))) comparisons
+  read-manner _ _ _ _ = []
+
+  -- Prefer the local comparison set after a superlative complement.
+  -- This avoids generating the same surface form as a VP place adjunct.
+  place : ∀ {k g} → VP k g → FinishVP k → Next
+  place (copular-np (ranked _ _ _ contextual)) _ _ = []
+  place (graded (highest contextual) _) _ _ = []
+  place v more rest = consume ("in" ∷ "this" ∷ "class" ∷ []) rest (more (in-class v))
+
   -- Offer the unmodified VP first. Each further modifier consumes at
   -- least one word. Its NP is parsed by the smaller grammar.
   modifiers : ∀ {k} → Grammar → Nat → FinishVP k → FinishVP k
@@ -294,7 +363,7 @@ module Search (Result : Set) (note : Note Result) where
   modifiers read (suc n) next v rest =
     next v rest ++
     choose adverbs adverb-form rest (λ a → more (manner v a)) ++
-    consume ("in" ∷ "this" ∷ "class" ∷ []) rest (more (in-class v)) ++
+    read-manner read v more rest ++ place v more rest ++
     consume ("with" ∷ []) rest (λ tail → object read tail (λ y → more (with-instrument v y)))
     where more = modifiers read n next
 
@@ -562,6 +631,8 @@ module Search (Result : Set) (note : Note Result) where
     -- A matched article or modifier is useful even if no entire NP
     -- matches. Do not treat the first word alone as a complete NP.
     expected-noun : NP referential → Expectation
+    expected-noun (amount-noun _ _ _) = quantity-number-error
+    expected-noun (ranked one-of _ _ _) = rank-number
     expected-noun (common enoughPlural _ _) = enough-position
     expected-noun (common enoughMass _ _) = enough-position
     expected-noun (common (suchD _) _ _) = such-article
@@ -651,6 +722,19 @@ module Search (Result : Set) (note : Note Result) where
     private
       a : Agreement
       a = verb-agr binder
+
+    amount-tail : AmountHead → NP referential → Next
+    amount-tail h (amount-noun q m n) rest = consume (quantity-marker q ∷ []) rest
+      (λ ws → read-standard read lexical ws (λ y → next (compare-amount h q m n y)))
+    amount-tail _ _ _ = []
+
+    compare-adjective : Comparison → Next
+    compare-adjective c input = choose adjectives (comparison-start c) input
+      (λ adj rest → with-standard read linking c rest (standard adj))
+      where
+      standard : Adjective → Standard (NP referential) → Next
+      standard adj (nominal-standard y) = next (compare-to c adj y)
+      standard adj (clause-standard y t) = next (compare-clause c adj y t)
 
     second-object : ∀ {d} → Transfer d → NP referential → Next
     second-object {alternating} v y rest = object read rest (λ z → next (double-object v y z))
@@ -768,12 +852,13 @@ module Search (Result : Set) (note : Note Result) where
         (λ m rest → description (unary (motion-verb m)) rest ++
           to-vp read binder referential rest (λ b v → next (purpose m b v))) ++
       consume (have-form t a f ∷ []) input
-        (λ rest → next possess-gap rest ++ object read rest (λ y → next (possess y))) ++
+        (λ rest → next possess-gap rest ++ object read rest (λ y tail →
+          next (possess y) tail ++ amount-tail possessed-amount y tail)) ++
       choose binaries (binary-form t a f) input
         (λ v rest → departure-state v (object-gap v) rest ++
           consume (self-form binder ∷ []) rest (next (reflexive v)) ++
           object read rest (λ y tail →
-            departure-state v (transitive v y) tail ++ recipient-phrase v y tail)) ++
+            departure-state v (transitive v y) tail ++ recipient-phrase v y tail ++ amount-tail (object-amount v) y tail)) ++
       choose prep-verbs (prep-form t a f) input (λ v rest →
         next (prep-gap v) rest ++ object read rest (λ y → next (with-prep v y))) ++
       choose (object-predicators noun-C) (predicator-form t a f) input
@@ -785,8 +870,11 @@ module Search (Result : Set) (note : Note Result) where
       choose adjectives adjective-form input (λ c → next (copular c)) ++
       object read input (λ y → next (copular-np y)) ++
       nominal-to read medial input (λ c → next (copular-to c)) ++
-      concatMap (λ c → choose adjectives (comparison-form c) input
-        (λ adj rest → object read rest (λ y → next (compare-to c adj y)))) comparisons ++
+      degree-conflict input ++ concatMap (λ c → compare-adjective c input) comparisons ++
+      choose (older-age ∷ younger-age ∷ []) age-form input (λ age rest →
+        next (age-difference age nothing) rest ++
+        with-standard read linking greater rest (λ y → next (age-difference age (just y)))) ++
+      concatMap (λ g → choose adjectives (grade-form g) input (λ adj → next (graded g adj))) grades ++
       choose fixed-complements (unary-form t a f) input (λ v → next (unary v)) ++
       control control-adjectives input ++
       concatMap (λ d → choose gradables (degree-form d) input (λ c tail →
@@ -1087,6 +1175,36 @@ module Sentences (Result : Set) (note : Note Result) (accept : Analysis → List
     at-tense t = copula t positive ++ copula t negative
   read-cleft _ _ = []
 
+  -- A correlative requires two overt degree phrases, both followed
+  -- by an uninverted subject and a locally inflected predicate.
+  scale-clause : Grammar → List String → (ScaleClause → Next) → List Result
+  scale-clause read input next =
+    choose (moreT ∷ lessT ∷ []) trend-form input (finite-scale amount) ++
+    choose adverbs adverb-higher input (finite-scale manner-scale) ++
+    choose adjectives comparative-form input (λ a rest → Grammar.np read (np-form nominative) rest λ x ws →
+      choose tenses (λ t → be-form t (agreement x) finite) ws (λ t → next (property-change a x t)))
+    where
+    tenses = present ∷ past ∷ []
+
+    amount : Trend → NP referential → Tense → FinishVP referential
+    amount d x t {direct-object} v = next (amount-change d x t v)
+    amount d x t {closed} v = next (extent-change d x t v)
+    amount d x t {prep-object} v = note required-object
+
+    manner-scale : Adverb → NP referential → Tense → FinishVP referential
+    manner-scale a x t = closed-only (λ v → next (manner-change a x t v))
+
+    finite-scale : ∀ {A : Set} → (A → NP referential → Tense → FinishVP referential) → A → Next
+    finite-scale build a rest = Grammar.np read (np-form nominative) rest λ x ws →
+      concatMap (λ t → finite-at [] read (body-layout declarative) (subject-concord x) [] ws
+        (simple-positive t) (build a x t)) tenses
+
+  read-pair : Grammar → Next
+  read-pair read ("The" ∷ ws) = scale-clause read ws λ p tail →
+    note paired-comparison tail ++ consume ("," ∷ "the" ∷ []) tail λ rest →
+      note paired-comparison rest ++ scale-clause read rest (λ q → finish (correlative p q) paired)
+  read-pair _ _ = []
+
   plain-start : Grammar → Next
   plain-start read input = finite-subject read [] capitalize input λ x rest →
     finite-vp read (verb-layout declarative) (subject-concord x) [] rest (complete read declarative x) ++
@@ -1100,7 +1218,7 @@ module Sentences (Result : Set) (note : Note Result) (accept : Analysis → List
   candidates : Mood → List String → List Result
   candidates declarative input =
     plain-start read input ++ preposed read input ++ initial-part read input ++
-    read-inversion read input ++ read-cleft read input
+    read-inversion read input ++ read-cleft read input ++ read-pair read input
     where read = readers (length input)
   candidates interrogative [] = []
   candidates interrogative (aux ∷ input) =
@@ -1146,7 +1264,9 @@ private
       "enough" ∷ "so" ∷ "less" ∷ "such" ∷ "no" ∷ "both" ∷ "all" ∷ "half" ∷
       "with" ∷ "home" ∷ (map short-form reductions ++ map possessive-form personal-refs ++ map activity-form activity-nouns ++
        map marker-form polar-markers ++ map adverb-form adverbs ++ map connector-form connectors ++
-       concatMap (λ c → map (comparison-form c) adjectives) comparisons ++
+       "more" ∷ "most" ∷ "fewer" ∷ "much" ∷ "twice" ∷ "two years" ∷ "of the three" ∷ "than" ∷ "as" ∷ "many" ∷
+       map comparative-form adjectives ++ map superlative-form adjectives ++
+       map adverb-higher adverbs ++ map adverb-highest adverbs ++
        map tough-form tough-adjectives ++ map gradable-form gradables ++ map clause-adjective-form clause-adjectives ++
        map finite-adjective-form finite-adjectives ++
        map adjective-form adjectives ++ map pre-form pre-participles ++
@@ -1192,6 +1312,12 @@ private
   prefer unexpected-as _ = at-least-as-far
   prefer finite-case _ = at-least-as-far
   prefer conditional-comma _ = at-least-as-far
+  prefer (comparison-aux _) clause-end = at-least-as-far
+  prefer comparison-case clause-end = at-least-as-far
+  prefer comparison-degree _ = at-least-as-far
+  prefer comparison-than clause-end = at-least-as-far
+  prefer comparison-as clause-end = at-least-as-far
+  prefer paired-comparison _ = at-least-as-far
   prefer cleft-person _ = at-least-as-far
   prefer cleft-subject-marker clause-end = at-least-as-far
   prefer _ _ xs ys = shorter xs ys
@@ -1218,6 +1344,7 @@ private
   highlight acc rest (check-consequent before-main n) = after-comma n [] (reverse acc rest) remote-consequent
   highlight acc rest (check-consequent after-main n) = focus-verb n [] (reverse acc rest) remote-consequent
   highlight acc@("'d" ∷ _) rest (selected-verb _) = stopped (reverse acc []) rest contracted-d
+  highlight (w ∷ acc) rest comparison-case = stopped (reverse acc []) (w ∷ rest) comparison-case
   highlight (w ∷ acc) rest missing-as = stopped (reverse acc []) (w ∷ rest) missing-as
   highlight (w ∷ acc) rest unexpected-as = stopped (reverse acc []) (w ∷ rest) unexpected-as
   highlight (w ∷ acc) rest ecm-case = stopped (reverse acc []) (w ∷ rest) ecm-case

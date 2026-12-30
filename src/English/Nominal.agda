@@ -29,7 +29,27 @@ data Determiner : Countability → Number → Set where
 
 data Adjective : Set where
   redA oldA carefulA happyA tiredA famousA easyAdj difficultAdj : Adjective
-  youngA goodA valuableA tallA : Adjective
+  youngA goodA valuableA tallA fastA badA bigA smallA : Adjective
+
+-- The number of the ranked set and the number of the whole NP
+-- can differ: "one of the oldest books" takes singular agreement.
+data Rank : Number → Number → Set where
+  top : ∀ {n} → Rank n n
+  one-of : Rank plural singular
+
+data Domain : Set where
+  contextual class-set of-three : Domain
+
+data Quantity : Countability → Set where
+  moreQ : ∀ {c} → Quantity c
+  fewerQ : Quantity count
+  lessQ : Quantity mass
+  asManyQ : Quantity count
+  asMuchQ : Quantity mass
+
+quantity-number : Countability → Number
+quantity-number count = plural
+quantity-number mass = singular
 
 data Modifier : Set where
   plain : Modifier
@@ -99,6 +119,8 @@ data NounPhrase (R : HeadClass → Set) (I M P G : Set) : SubjectKind → Set wh
   fixed : Fixed → NounPhrase R I M P G referential
   possessed : PersonalRef → Noun count → NounPhrase R I M P G referential
   common : ∀ {c n} → Determiner c n → Modifier → Noun c → NounPhrase R I M P G referential
+  ranked : ∀ {n k} → Rank n k → Adjective → Noun count → Domain → NounPhrase R I M P G referential
+  amount-noun : ∀ {c} → Quantity c → Modifier → Noun c → NounPhrase R I M P G referential
   article-noun : ArticleDegree (NounPhrase R I M P G referential) → Noun count → NounPhrase R I M P G referential
   this-one that-one : NounPhrase R I M P G referential
   pre-modified : ∀ {c n} → Determiner c n → PreParticiple → Noun c → NounPhrase R I M P G referential

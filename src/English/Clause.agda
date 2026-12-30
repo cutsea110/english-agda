@@ -41,6 +41,7 @@ cleft-inflection : Tense → Polarity → Inflection
 cleft-inflection t p = infl t p no-modal simple-aspect
 
 data ClauseForm : Sentence → Set where
+  paired : ∀ {first-clause second-clause} → ClauseForm (correlative first-clause second-clause)
   -- Emphatic do carries the only tense of a positive simple lexical VP.
   emphatic : ∀ {k} {x : NP k} {v} → Tense → head v ≡ lexical → ClauseForm (simple x v)
   frequency-form : ∀ {k} {x : NP k} {v a} → FrequencyPosition → (i : Inflection) →

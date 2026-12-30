@@ -164,7 +164,7 @@ Raising・Control の不定詞48件、動名詞6件の計246件で綴りと解�
 | 18（完了） | [仮定法と条件文](README.md#仮定法と条件文) | *If I were you, I would leave.* | 条件節と帰結節の時制・法助動詞の組み合わせ、過去と反実仮想の読み |
 | 18.5（完了） | [程度表現と冠詞の位置](README.md#程度表現と冠詞の位置) | *old enough to read this book* / *too difficult a book* / *such a good book* | 程度と不定詞の主語、形容詞・冠詞・名詞の語順、数と可算性 |
 | 19（完了） | [倒置・強調・分裂文](README.md#倒置強調分裂文) | *Never have I seen such a thing.* | 否定句前置による倒置、強調の *do*、分裂文の焦点と空所の対応 |
-| 20 | 原級・比較級・最上級 | *John is the oldest boy in this class.* | 形容詞・副詞の語形、比較の基準と範囲、比較節の省略 |
+| 20（完了） | [原級・比較級・最上級](README.md#副詞と形容詞の比較) | *John is the oldest boy in this class.* | 形容詞・副詞の語形、比較の基準と範囲、比較節の省略 |
 | 21 | 感嘆文 | *What a good book this is!* / *How good this book is!* | 文頭に出る句の種類、主語と定形動詞の順序、感嘆符 |
 | 22 | 複合関係詞と譲歩節 | *I will read whatever you recommend.* | 名詞句としての働き、節内の空所、時・場所・様態と譲歩の読み |
 | 23 | 直接話法と間接話法 | *Mary said, "I am happy."* / *Mary said that she was happy.* | 引用の境界、発話者と指示対象、時制、疑問・命令の伝達 |
@@ -313,9 +313,12 @@ Raising・Control の不定詞48件、動名詞6件の計246件で綴りと解�
 
 #### 20. 原級・比較級・最上級
 
-- [現在の比較](README.md#副詞と形容詞の比較) は *older than Mary / more careful than Mary / as old as Mary* のような形容詞と名詞句の組み合わせを扱う。*not as ... as / less ... than*、副詞の *faster / more carefully*、数量の *more / fewer / less* に広げる。
-- *good / better / best* などの不規則変化、*the oldest boy in this class / the oldest of the three / one of the oldest books* の比較範囲・限定詞・単複を検査する。*John runs fastest.* のような副詞の最上級も比べる。
-- *John reads more books than Mary does.* で比較節の省略を復元する。*much older / two years older / twice as old*、*more and more difficult*、*The more I read, the more I learn.* の二つの程度の対応も扱う。
+- **語形と語順**　[形容詞と副詞の比較](README.md#副詞と形容詞の比較)を *not as ... as / less ... than*、*good / better / best*、*fast / faster / fastest*、*more carefully* などに広げた。*much older / two years older / twice as old* で強調・差・倍率を区別した。
+- **最上級と数**　*the oldest boy in this class / the oldest of the three* で比較範囲を示した。*One of the oldest books is red.* では集合の名詞が複数形、句全体が単数になる。
+- **数量と省略**　*more / fewer / less / as many / as much* と名詞の可算性を検査した。*John reads more books than Mary does.* では比較節で省略された動詞と名詞を復元し、二つの主語がそれぞれ読み手になることを示した。
+- **反復と相関比較**　*more and more difficult* と *The more I read, the more I learn.* を区別した。後者では *read* の現在形と過去形の両方の構文木を保ち、ビューアで発音も示した。
+- **検査**　形容詞16語を5通りの構造で、数量表現6種類を比較節の主語・時制3通りで検査した。可算性、集合と句全体の数、相関比較の空所についてコンパイル失敗例を6件追加し、合計84件になった。
+- **今後**　差と倍率を表す数詞や単位、任意の集合を表す前置詞句、動詞句を明示する比較節、法助動詞や完了形を含む比較節に広げる。
 
 #### 21. 感嘆文
 

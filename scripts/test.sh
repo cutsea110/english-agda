@@ -57,12 +57,12 @@ for source in test/negative/*.agda; do
       reject "$name" UnequalTypes 'ClauseAdjective !=< FiniteAdjective' \
         'The type ClauseAdjective is not a subtype of FiniteAdjective' ;;
     UnfilledGap|RelativeEscape|UnfilledAdjunct|UnfilledPolar|NominalInfinitiveGap|PurposeGap|\
-    ParticipleGap|GerundSubjectGap|DepictiveGap|AbsolutePartGap|PassiveEcmGap|ExtrapositionGap|ModalGap|CleftSubjectGap)
+    ParticipleGap|GerundSubjectGap|DepictiveGap|AbsolutePartGap|PassiveEcmGap|ExtrapositionGap|ModalGap|CleftSubjectGap|CorrelativeGap)
       reject_unequal "$name" direct-object closed Gap ;;
     GerundComplementSubject) reject_unequal "$name" eventive referential SubjectKind ;;
     TryOvertGerund) reject_unequal "$name" enjoyV try-ingV '(ComplementPredicate gerund)' ;;
     PastParticipleActive) reject_unequal "$name" lexical passive-head Head ;;
-    RaisedToughSaturated|WhResumptive|QuestionEscape|ContactClosed|InfinitiveObjectFilled|EnoughFilled|CleftFilled)
+    RaisedToughSaturated|WhResumptive|QuestionEscape|ContactClosed|InfinitiveObjectFilled|EnoughFilled|CleftFilled|CorrelativeFilled)
       reject_unequal "$name" closed direct-object Gap ;;
     EmphaticCopula) reject_unequal "$name" linking lexical Head ;;
     EmphaticPassive) reject_unequal "$name" passive-head lexical Head ;;
@@ -77,9 +77,10 @@ for source in test/negative/*.agda; do
     ThinkQuestion) reject_unequal "$name" finite-that finite-question ComplementForm ;;
     WonderThat) reject_unequal "$name" finite-question finite-that ComplementForm ;;
     ExplainDoubleObject) reject_unequal "$name" to-only alternating DativeFrame ;;
-    BothSingular|EnoughSingular) reject_unequal "$name" plural singular Number ;;
-    IndefiniteMass|ArticleMass) reject_unequal "$name" mass count Countability ;;
-    EveryPlural) reject_unequal "$name" singular plural Number ;;
+    BothSingular|EnoughSingular|OneOfSingular) reject_unequal "$name" plural singular Number ;;
+    IndefiniteMass|ArticleMass|FewerMass) reject_unequal "$name" mass count Countability ;;
+    LessCount) reject_unequal "$name" count mass Countability ;;
+    EveryPlural|OneOfPlural) reject_unequal "$name" singular plural Number ;;
     ReflexiveExpletive|ForMismatch|SharedPartWeather|AbleWeather) reject_unequal "$name" referential weather SubjectKind ;;
     FreeVariable) reject_unequal "$name" 1 0 Agda.Builtin.Nat.Nat ;;
     FiniteAfterDo|FiniteAfterModal|DoubleModal) reject_unequal "$name" finite bare VerbForm ;;

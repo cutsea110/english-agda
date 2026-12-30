@@ -155,7 +155,7 @@ state-predicates : List Secondary
 state-predicates = secondary-adj tiredA tired-state ∷ secondary-adj happyA happy-state ∷ []
 
 data Adverb : Set where
-  carefullyAdv quicklyAdv slowlyAdv : Adverb
+  carefullyAdv quicklyAdv slowlyAdv fastAdv wellAdv : Adverb
 
 -- Frequency modifiers with negative force can trigger subject–auxiliary
 -- inversion when preposed. Ordinary manner adverbs do not license it.
@@ -166,7 +166,34 @@ frequencies : List Frequency
 frequencies = neverAdv ∷ rarelyAdv ∷ seldomAdv ∷ hardlyEverAdv ∷ []
 
 data Comparison : Set where
-  greater equal-degree no-greater : Comparison
+  greater equal-degree no-greater lesser much-greater twice-equal : Comparison
+
+data Grade : Set where
+  higher increasing intensified reduced-degree doubled : Grade
+  highest : Domain → Grade
+
+-- A difference in years is a measure of age.
+data Age : Set where
+  older-age younger-age : Age
+
+age-adjective : Age → Adjective
+age-adjective older-age = oldA
+age-adjective younger-age = youngA
+
+data Standard (A : Set) : Set where
+  nominal-standard : A → Standard A
+  clause-standard : A → Tense → Standard A
+
+data AdverbDegree (A : Set) : Set where
+  adverb-comparative adverb-superlative : AdverbDegree A
+  adverb-standard : Comparison → Standard A → AdverbDegree A
+
+data AmountHead : Set where
+  possessed-amount : AmountHead
+  object-amount : Binary → AmountHead
+
+data Trend : Set where
+  moreT lessT : Trend
 
 data Coordinator : Set where
   andC orC butC : Coordinator
@@ -204,13 +231,19 @@ relativizers nonpersonal = thatR ∷ whichR ∷ []
 
 adjectives : List Adjective
 adjectives = redA ∷ oldA ∷ carefulA ∷ happyA ∷ tiredA ∷ famousA ∷ easyAdj ∷ difficultAdj ∷
-             youngA ∷ goodA ∷ valuableA ∷ tallA ∷ []
+             youngA ∷ goodA ∷ valuableA ∷ tallA ∷ fastA ∷ badA ∷ bigA ∷ smallA ∷ []
 
 adverbs : List Adverb
-adverbs = carefullyAdv ∷ quicklyAdv ∷ slowlyAdv ∷ []
+adverbs = carefullyAdv ∷ quicklyAdv ∷ slowlyAdv ∷ fastAdv ∷ wellAdv ∷ []
 
 comparisons : List Comparison
-comparisons = greater ∷ equal-degree ∷ no-greater ∷ []
+comparisons = greater ∷ equal-degree ∷ no-greater ∷ lesser ∷ much-greater ∷ twice-equal ∷ []
+
+domains : List Domain
+domains = contextual ∷ class-set ∷ of-three ∷ []
+
+grades : List Grade
+grades = higher ∷ increasing ∷ intensified ∷ reduced-degree ∷ doubled ∷ highest contextual ∷ highest class-set ∷ highest of-three ∷ []
 
 coordinators : List Coordinator
 coordinators = andC ∷ orC ∷ butC ∷ []
@@ -347,6 +380,10 @@ adjectiveFrame youngA = arg theme any
 adjectiveFrame goodA = arg theme any
 adjectiveFrame valuableA = arg theme any
 adjectiveFrame tallA = arg theme physical
+adjectiveFrame fastA = arg theme any
+adjectiveFrame badA = arg theme any
+adjectiveFrame bigA = arg theme any
+adjectiveFrame smallA = arg theme any
 
 -- Coarse restrictions on the bearer of a predicative noun. These
 -- check compatibility, not whether a person really is a teacher.

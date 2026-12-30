@@ -72,6 +72,22 @@ function np(label, x, c = obj, first = false, owner = "一般の人") {
     parts.push(node("所有格", owner), node("名詞・単数", noun));
   }
   if (["this-one", "that-one"].includes(tag(x))) label += "・代用表現";
+  if (tag(x) === "ranked") {
+    const [, n, , rank, adj, noun, domain] = x;
+    label += "・名詞句";
+    parts.push(node(tag(rank) === "one-of" ? "集合の中の一つ" : "冠詞",
+      cap(M["rank-prefix"](null)(null)(rank), first)),
+      node("最上級", M["superlative-form"](adj)),
+      node(tag(n) === "plural" ? "名詞・複数" : "名詞・単数", M["rank-noun"](n)(noun)),
+      domainNode(domain));
+  }
+  if (tag(x) === "amount-noun") {
+    const [, c, q, m, noun] = x;
+    label += "・名詞句";
+    parts.push(node("数量の比較", cap(M["quantity-form"](null)(q), first)));
+    if (tag(m) === "modified") parts.push(node("形容詞", M["adjective-form"](m[1])));
+    parts.push(node(tag(c) === "mass" ? "不可算名詞" : "名詞・複数", M["amount-body"](c)(["plain"])(noun)));
+  }
   if (tag(x) === "article-noun") {
     const degree = x[1], words = name.split(" ");
     label += "・名詞句";
@@ -357,6 +373,50 @@ function delayedNodes(clause, fill, objectActor = null) {
   ];
 }
 
+// A nominal standard and the subject of a reduced clause take
+// different cases. Only the latter has its own finite auxiliary.
+function standardNode(marker, standard, h, recover) {
+  const [, y, t] = standard;
+  if (tag(standard) === "nominal-standard")
+    return node("比較の基準", marker, [np("比較対象", y)], "phrase");
+  const finiteWord = L["standard-aux"](h)(t)(conc(y)[1]);
+  return node("比較節", marker, [
+    np("比較節の主語 S", y, sub),
+    node(tag(h) === "linking" ? "比較節に残る be" : "比較節に残る助動詞", finiteWord, [], "verb"),
+    node("比較節で省略した部分", "", recover(y, t), "implicit"),
+  ], "clause");
+}
+
+function comparisonParts(c, base, higher) {
+  switch (tag(c)) {
+    case "equal-degree": return [node("同等比較", "as"), node("原級", base)];
+    case "twice-equal": return [node("倍率", "twice"), node("同等比較", "as"), node("原級", base)];
+    case "lesser": return [node("劣等比較", "less"), node("原級", base)];
+    case "much-greater": return [node("比較級の強調", "much"), node("比較級", higher)];
+    case "no-greater": return [node("比較を修飾する no", "no"), node("比較級", higher)];
+    default: return [node("比較級", higher)];
+  }
+}
+
+function domainNode(domain) {
+  const words = M["domain-form"](domain).trim();
+  return words && node("比較範囲", words, [], "phrase");
+}
+
+function scaleView(part, first) {
+  const [kind, d, x, t, v] = part, i = Clause["simple-positive"](t);
+  const degree = kind === "property-change" ? M["comparative-form"](d) :
+    kind === "manner-change" ? M["adverb-higher"](d) : M["trend-form"](d);
+  const label = { "property-change": "形容詞の比較級", "manner-change": "副詞の比較級",
+    "amount-change": "数量・目的語", "extent-change": "程度" }[kind];
+  const body = v ? finite(x, v, i, false, false, degree)
+    : [np("主語 S", x, sub), node("動詞 V・be", M["be-form"](t)(conc(x)[1])(["finite"]), [], "verb"),
+       node("主格補語 C の対応先", "← " + degree, [], "gap")];
+  const title = first ? "第1節" : "第2節";
+  return node(v ? clauseLabel(title, v) : title + "・SVC", inflName(i),
+    [node("相関比較の the", first ? "The" : "the"), node(label, degree), ...body], "clause");
+}
+
 function predicate(v, b, t, f, fill, subject, subjectNP = null) {
   const k = tag(v),
     end = v.at(-1);
@@ -422,14 +482,40 @@ function predicate(v, b, t, f, fill, subject, subjectNP = null) {
       return [node("主格補語 C・形容詞", M["adjective-form"](v[1]))];
     case "copular-np":
       return [np("主格補語 C", v[1])];
-    case "compare-to": {
-      const words = M["comparison-form"](v[1])(v[2]);
-      const no = tag(v[1]) === "no-greater";
-      return [node("比較表現", words, [
-        no && node("比較を修飾する no", "no"),
-        no && node("比較級", M["greater-form"](v[2])),
-        np("比較対象", v[3]),
+    case "compare-to":
+    case "compare-clause": {
+      const [, c, adj, y, u] = v, a = M["adjective-form"](adj);
+      const standard = u ? ["clause-standard", y, u] : ["nominal-standard", y];
+      return [node("比較表現", M["comparison-form"](c)(adj), [
+        ...comparisonParts(c, a, M["comparative-form"](adj)),
+        standardNode(M["comparison-marker"](c), standard, head(v), () => [node("形容詞", a)]),
       ])];
+    }
+    case "age-difference": {
+      const adj = Lexicon["age-adjective"](v[1]);
+      return [node("年齢差", M["age-form"](v[1]), [
+        node("差を表す数量", "two years"), node("比較級", M["comparative-form"](adj)),
+        tag(end) === "just" && standardNode("than", end[1], head(v), () => [node("形容詞", M["adjective-form"](adj))]),
+      ])];
+    }
+    case "graded": {
+      const [, grade, adj] = v;
+      if (tag(grade) === "highest")
+        return [node("主格補語 C・最上級", M["grade-form"](grade)(adj),
+          [node("冠詞", "the"), node("最上級", M["superlative-form"](adj)), domainNode(grade[1])])];
+      return [node(tag(grade) === "increasing" ? "比較級の反復" : "主格補語 C・程度", M["grade-form"](grade)(adj))];
+    }
+    case "compare-amount": {
+      const [, c, h, q, m, n, standard] = v;
+      const amount = ["amount-noun", c, q, m, n];
+      return [
+        verb(M["amount-verb"](t)(b[1])(f)(h)),
+        np("目的語 O", amount),
+        standardNode(M["quantity-marker"](null)(q), standard, head(v), (y, u) => [
+          node("復元した動詞", M["amount-verb"](u)(conc(y)[1])(["bare"])(h), [], "verb"),
+          node("数量を比べる名詞句", M["amount-body"](c)(m)(n), [], "noun"),
+        ]),
+      ];
     }
     case "passive":
     case "passive-by":
@@ -586,6 +672,21 @@ function predicate(v, b, t, f, fill, subject, subjectNP = null) {
     }
     case "manner":
       return [...child(v[3]), node("様態副詞", M["adverb-form"](v[4]))];
+    case "degree-manner": {
+      const [, , vp, adv, degree] = v, base = M["adverb-form"](adv);
+      const body = child(vp), higher = M["adverb-higher"](adv);
+      if (tag(degree) === "adverb-comparative") return [...body, node("副詞の比較級", higher)];
+      if (tag(degree) === "adverb-superlative") return [...body, node("副詞の最上級", M["adverb-highest"](adv))];
+      const [, c, standard] = degree;
+      return [...body, node("副詞の比較", M["adverb-start"](c)(adv), [
+        ...comparisonParts(c, base, higher),
+        standardNode(M["comparison-marker"](c), standard, head(vp), (y, u) => [
+          ...predicate(vp, conc(y), u, [tag(head(vp)) === "passive-head" ? "participle" : "bare"],
+            fill, npText(y, sub), y),
+          node("様態副詞", base),
+        ]),
+      ])];
+    }
     case "in-class":
       return [...child(v[3]), node("場所", "in this class")];
     case "with-instrument":
@@ -644,6 +745,8 @@ function view(entry) {
     const part = supplement(clause, x, front);
     return node(clauseLabel("平叙文", v), "", front ? [part, main] : [main, part], "clause");
   }
+  if (k === "correlative")
+    return node("相関比較", "", [scaleView(tree[1], true), scaleView(tree[2], false)], "clause");
   if (k === "cleft") return cleftView(tree, form);
   if (k === "frequent") {
     const [, , frequency, x, v] = tree, [position, i] = form.slice(-3);
@@ -715,6 +818,24 @@ function explain([, consumed, remaining, expectation]) {
       return "ここから主語になる名詞句を探しました。人称代名詞なら主格を使います。";
     case "object-np":
       return "ここから名詞句を探しました。人称代名詞なら目的格を使います。";
+    case "quantity-number-error":
+      return "数を比べるなら fewer books / as many books、量を比べるなら less water / as much water を使います。more の後ろも複数名詞か不可算名詞です。";
+    case "rank-number":
+      return "one of the oldest books のように、集合を表す名詞は複数形です。主語にしたとき、句全体は one に合わせて単数として扱います。";
+    case "comparison-degree":
+      return "older / fastest のように語形が変化する語には more / most を重ねません。as ... as の間では原級を使います。";
+    case "comparison-aux":
+      return tag(detail) === "lexical"
+        ? "比較節の動詞を省略するときは、主語と時制に合う do / does / did を残します。Mary does と they do を比べてみましょう。"
+        : "この比較節では主語と時制に合う be を残します。than she is や than they were の形です。";
+    case "comparison-case":
+      return "比較対象が名詞句だけなら than her、比較節の主語なら than she does のように主格を使います。";
+    case "comparison-than":
+      return "比較級に比較対象を続けるときは older than Mary のように than を置きます。";
+    case "comparison-as":
+      return "同等比較で基準を続ける場合は as old as Mary のように原級の後ろにも as を置きます。";
+    case "paired-comparison":
+      return "相関比較は The more I read, the more I learn. のようにコンマで区切り、両方の節を the と比較級で始めます。";
     case "negative-inversion":
       return "否定の副詞句で文を始めたら、助動詞か be を主語の前に置いて倒置します。一般動詞の単純形なら do / does / did を使います。";
     case "emphatic-verb":

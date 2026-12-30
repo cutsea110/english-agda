@@ -100,7 +100,11 @@
 | 分詞の完了・受動 | `ing-modifier` / `passive-by` | `being-fixed` / `completed-reading` / `completed-exam-text` | 往復 | [完了の後の語形](test/negative/IngAfterPerfect.agda) | `completed-exam-roles` |
 | [分詞構文](README.md#分詞構文と独立分詞構文) | `supplemented` / `shared-part` | `after-reading-text` / `reduced-exam-text` / `after-exam-text` | 文頭・文末を往復。否定は `part-negative-last` | `no-shared-himself` / `no-shared-weather` / `no-part-object` | `same-supplement` / `part-negative-local` / `after-exam-roles` / `no-literal-supplement` |
 | 独立分詞構文 | `absolute-part` / `with-participle` | `other-reader-text` / `weather-permitting-text` | 往復。短縮形は `weather-permitting-short`、形式主語は `absolute-it` / `absolute-there` | `no-matrix-binding` / `no-objective-absolute` / `no-finite-absolute` | `other-reader-roles` / `weather-permitting-roles` / `weather-permitting-literal` |
-| 様態副詞・比較 | `manner` / `compare-to` | `careful-reading` / `as-old` | 往復 | `no-split-object` / `wrong-equative` | `comparison-roles` |
+| [形容詞の比較](README.md#副詞と形容詞の比較) | `compare-to` / `compare-clause` / `age-difference` / `graded` | `as-old` / `not-as-old` / `less-careful` / `age-in-years` | 往復。`better-than` / `older-clause` / `twice-as-old` / `increasing-difficulty` | `wrong-equative` / `double-comparative` / `no-age-height` | `comparison-roles` / `no-happy-standard` |
+| 最上級と数 | `Rank` / `ranked` / `Domain` | `oldest-boy` / `oldest-of-three` / `best-books` | 往復。`oldest-subject` / `one-of-books` / `one-of-complement` | `no-one-of-singular` / `no-one-of-agreement` / `no-double-superlative` | `oldest-set` |
+| 様態副詞・副詞の比較 | `manner` / `degree-manner` | `careful-reading` / `runs-faster` / `fastest` | 往復。`adverb-comparison` / `adverb-question` | `no-split-object` / `no-adverb-double` | `adverb-shared-object` |
+| 数量と比較節 | `amount-noun` / `compare-amount` / `Standard` | `more-water-np` / `more-books-text` / `less-water` | 往復。`as-many-books` / `as-much-water` / `fewer-books` | `no-fewer-water` / `no-less-books` / `no-comparison-case` / `no-comparison-agreement` | `more-books-roles` / `no-elided-reader` |
+| 相関比較 | `correlative` / `ScaleClause` | `paired-adjectives` / `paired-adverb` | 往復。*read* の時制は `paired-readings` | `no-second-degree` / `no-paired-inversion` | `paired-roles` |
 | 条件節・従属節 | `linked` / `fronted` | `initial-condition` / `final-condition` | 往復 | `no-conditional-inversion` | `conditional-roles` |
 | [仮定法の *were*](README.md#仮定法と条件文) | `were-if` / `were-slot` / `remote-result` | `teacher-were` / `teacher-were-final` / `were-progressive` / `were-passive` | 往復。*you* の単複は `were-you-number` | `no-main-were` / `no-interrogative-were` / `no-were-misbinding` / `no-were-will` | `were-order` / `were-you-roles` / `odd-conditional-impossible` |
 | 条件と帰結の時 | `conditional-readings` / `condition-uses` | `past-or-remote` / `past-counterfactual` | 混合仮定法は `present-consequence` / `past-consequence` | `no-final-were-will` | `two-conditional-uses` / `both-earlier` / `mixed-result-use` / `mixed-premise-use` |
@@ -126,7 +130,7 @@
 | [仮定法と条件文](README.md#仮定法と条件文) | *if* 節の前置と後置、仮定法過去・過去完了、混合仮定法、過去の習慣 | *wish* の補文、*if* を省く倒置、条件節の *will* の用法 |
 | [倒置・強調・分裂文](README.md#倒置強調分裂文) | *never / rarely / seldom / hardly ever* の前置、肯定の強調の *do*、名詞句を焦点にする分裂文 | *not only* や場所句による倒置、副詞句の焦点化、疑似分裂文 |
 | [程度表現と冠詞](README.md#程度表現と冠詞の位置) | *too / enough* と不定詞、*such a ... / so ... a ...*、*all / both / half the ...*、*no* の働き | 感嘆・譲歩の句から節への拡張（21・22）、数量の作用域 |
-| [比較（20）](plan.md#20-原級比較級最上級) | 形容詞の比較級・同等比較と名詞句 | 最上級、副詞・数量の比較、比較節と省略、相関比較 |
+| [比較](README.md#副詞と形容詞の比較) | 形容詞・副詞の原級、比較級、最上級、数量、比較節の省略、反復と相関比較 | 任意の差・倍率や比較範囲、動詞句を明示する比較節、法助動詞・完了形による省略 |
 | 文の種類（21） | 平叙文・疑問文 | *what / how* の感嘆文 |
 | 名詞句の働き（24〜25） | 主語・目的語・補語、前置詞の目的語 | 副詞的目的格、名詞句どうしの同格 |
 | 意味解釈 | 単文の一部で量化と否定・様相の作用域を列挙 | 埋め込み節や関係節における量化子の作用域。現在の `scope` は `outside-fragment` を返す |

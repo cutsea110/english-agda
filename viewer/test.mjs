@@ -482,6 +482,74 @@ checkTree("John has enough books to read.", "SVO", [
   ["数量を表す限定詞", "enough"], ["名詞・複数", "books"],
   ["意味上の主語", "John"], ["目的語 O の空所", "← enough books"],
 ]);
+// Compare all three grades independently of the word forms in Agda.
+// Each superlative NP also checks internal plural vs external singular.
+const adjectiveGrades = [
+  ["old", "older", "oldest"], ["young", "younger", "youngest"],
+  ["good", "better", "best"], ["bad", "worse", "worst"],
+  ["happy", "happier", "happiest"], ["easy", "easier", "easiest"],
+  ["big", "bigger", "biggest"], ["tall", "taller", "tallest"],
+  ["red", "redder", "reddest"], ["small", "smaller", "smallest"],
+  ["fast", "faster", "fastest"], ["famous", "more famous", "most famous"],
+  ["careful", "more careful", "most careful"], ["tired", "more tired", "most tired"],
+  ["difficult", "more difficult", "most difficult"], ["valuable", "more valuable", "most valuable"],
+];
+for (const [base, comparative, superlative] of adjectiveGrades) {
+  checkTree(`John is not as ${base} as Mary.`, "SVC", [["原級", base], ["比較対象", "Mary"]]);
+  checkTree(`John is ${comparative} than she is.`, "SVC", [
+    ["比較級", comparative], ["比較節に残る be", "is"], ["形容詞", base],
+  ]);
+  checkTree(`John is the ${superlative} boy in this class.`, "SVC", [
+    ["最上級", superlative], ["比較範囲", "in this class"],
+  ]);
+  checkTree(`One of the ${superlative} books is red.`, "SVC", [
+    ["集合の中の一つ", "One of the"], ["名詞・複数", "books"], ["動詞 V・be", "is"],
+  ]);
+  checkTree(`The ${superlative} books are red.`, "SVC", [["名詞・複数", "books"], ["動詞 V・be", "are"]]);
+}
+console.log(`Checked ${adjectiveGrades.length} adjectives in 5 comparison frames.`);
+checkTree("John is the oldest of the three.", "SVC", [["比較範囲", "of the three"]]);
+checkTree("John is much older than Mary.", "SVC", [["比較級の強調", "much"]]);
+checkTree("John is two years older than Mary.", "SVC", [["差を表す数量", "two years"], ["比較級", "older"]]);
+checkTree("John is twice as old as Mary.", "SVC", [["倍率", "twice"], ["原級", "old"]]);
+checkTree("This book is more and more difficult.", "SVC", [["比較級の反復", "more and more difficult"]]);
+checkTree("John runs fastest.", "SV", [["副詞の最上級", "fastest"]]);
+checkTree("Mary sings better than John.", "SV", [["比較級", "better"]]);
+checkTree("John runs as fast as Mary.", "SV", [["原級", "fast"]]);
+checkTree("John reads this book more carefully than Mary does.", "SVO", [
+  ["副詞の比較", "more carefully"], ["比較節に残る助動詞", "does"], ["様態副詞", "carefully"],
+]);
+for (const [subject, aux] of [["Mary", "does"], ["they", "do"], ["she", "did"]]) {
+  for (const [q, marker] of [["more", "than"], ["fewer", "than"], ["as many", "as"]]) {
+    checkTree(`John reads ${q} books ${marker} ${subject} ${aux}.`, "SVO", [
+      ["数量の比較", q], ["比較節", marker], ["比較節に残る助動詞", aux],
+      ["復元した動詞", "read"], ["数量を比べる名詞句", "books"],
+    ]);
+  }
+  for (const [q, marker] of [["more", "than"], ["less", "than"], ["as much", "as"]]) {
+    checkTree(`John has ${q} water ${marker} ${subject} ${aux}.`, "SVO", [
+      ["数量の比較", q], ["比較節", marker], ["比較節に残る助動詞", aux],
+      ["復元した動詞", "have"], ["不可算名詞", "water"],
+    ]);
+  }
+}
+{
+  const s = "The more I read, the more I learn.";
+  const [tag, choices] = P.parse(s);
+  assert.equal(tag, "analyses");
+  assert.deepEqual(choices.map((a) => view(a).children[0].word), ["現在", "過去"]);
+  for (const a of choices) {
+    assert.equal(P.reproduce(a), s);
+    const tree = view(a);
+    assert.equal(tree.name, "相関比較");
+    assert.ok(labelsOf(tree.children[0]).some(([l, w]) => l === "目的語 O の空所" && w === "← more"));
+    assert.equal(tree.children[1].word, "現在");
+  }
+}
+for (const phrase of ["one of the oldest books", "the best boy in this class", "less water", "more old books"]) {
+  assert.deepEqual(viewer.phrases(phrase).map((x) => x.text), [phrase]);
+}
+
 checkTree("John is no taller than Mary.", "SVC", [
   ["比較を修飾する no", "no"], ["比較対象", "Mary"],
 ]);
@@ -807,6 +875,16 @@ for (const [subject, object, be] of forms) {
 console.log(`Checked ${forms.length} NP forms in 8 positions.`);
 
 for (const [sentence, prefix, kind, tip] of [
+  ["John is older as Mary.", "John is older", "comparison-than", "than"],
+  ["John is as old than Mary.", "John is as old", "comparison-as", "原級"],
+  ["John is more older than Mary.", "John is more", "comparison-degree", "重ねません"],
+  ["John runs more faster than Mary.", "John runs more", "comparison-degree", "重ねません"],
+  ["This is one of the oldest book.", "This is one of the oldest", "rank-number", "複数形"],
+  ["John has fewer water.", "John has fewer", "quantity-number-error", "less water"],
+  ["John reads more books than Mary do.", "John reads more books than Mary", "comparison-aux", "does"],
+  ["John reads more books than her does.", "John reads more books than", "comparison-case", "主格"],
+  ["John is older than Mary does.", "John is older than Mary", "comparison-aux", "be"],
+  ["The more John reads, Mary learns.", "The more John reads", "paired-comparison", "コンマ"],
   ["Never I have seen such a thing.", "Never", "negative-inversion", "倒置"],
   ["Mary does leaves.", "Mary does", "emphatic-verb", "原形"],
   ["It was John saw Mary.", "It was John", "cleft-subject-marker", "who"],

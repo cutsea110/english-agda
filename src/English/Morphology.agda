@@ -63,6 +63,8 @@ referential-concord (possessed _ n) = noun-concord singular n
 referential-concord (fixed patName) = generic
 referential-concord (fixed colorRed) = pronoun-concord itP
 referential-concord (common {n = n} _ _ x) = noun-concord n x
+referential-concord (ranked {k = k} _ _ x _) = noun-concord k x
+referential-concord (amount-noun {c} _ _ x) = noun-concord (quantity-number c) x
 referential-concord (article-noun _ x) = noun-concord singular x
 referential-concord this-one = pronoun-concord itP
 referential-concord that-one = pronoun-concord itP
@@ -108,6 +110,10 @@ adjective-form easyAdj = "easy"
 adjective-form difficultAdj = "difficult"
 adjective-form youngA = "young"
 adjective-form goodA = "good"
+adjective-form badA = "bad"
+adjective-form fastA = "fast"
+adjective-form bigA = "big"
+adjective-form smallA = "small"
 adjective-form valuableA = "valuable"
 adjective-form tallA = "tall"
 
@@ -138,19 +144,108 @@ adverb-form carefullyAdv = "carefully"
 adverb-form quicklyAdv = "quickly"
 adverb-form slowlyAdv = "slowly"
 
-greater-form : Adjective → String
-greater-form goodA = "better than"
-greater-form youngA = "younger than"
-greater-form tallA = "taller than"
-greater-form easyAdj = "easier than"
-greater-form oldA = "older than"
-greater-form happyA = "happier than"
-greater-form redA = "redder than"
-greater-form a = "more " ++ adjective-form a ++ " than"
+adverb-form fastAdv = "fast"
+adverb-form wellAdv = "well"
+
+private
+  -- Keep the two inflected forms together. A periphrastic adjective
+  -- repeats only more in a progressive comparison.
+  record Degrees : Set where
+    constructor degrees
+    field
+      comparative superlative repeated : String
+
+  inflected : String → String → Degrees
+  inflected c s = degrees c s (c ++ " and " ++ c)
+
+  periphrastic : String → Degrees
+  periphrastic x = degrees ("more " ++ x) ("most " ++ x) ("more and more " ++ x)
+
+  adjective-degrees : Adjective → Degrees
+  adjective-degrees goodA = inflected "better" "best"
+  adjective-degrees badA = inflected "worse" "worst"
+  adjective-degrees fastA = inflected "faster" "fastest"
+  adjective-degrees bigA = inflected "bigger" "biggest"
+  adjective-degrees smallA = inflected "smaller" "smallest"
+  adjective-degrees youngA = inflected "younger" "youngest"
+  adjective-degrees tallA = inflected "taller" "tallest"
+  adjective-degrees easyAdj = inflected "easier" "easiest"
+  adjective-degrees oldA = inflected "older" "oldest"
+  adjective-degrees happyA = inflected "happier" "happiest"
+  adjective-degrees redA = inflected "redder" "reddest"
+  adjective-degrees a = periphrastic (adjective-form a)
+
+  adverb-degrees : Adverb → Degrees
+  adverb-degrees fastAdv = inflected "faster" "fastest"
+  adverb-degrees wellAdv = inflected "better" "best"
+  adverb-degrees a = periphrastic (adverb-form a)
+
+  scale-form : Comparison → String → String → String
+  scale-form greater _ c = c
+  scale-form equal-degree a _ = "as " ++ a
+  scale-form no-greater _ c = "no " ++ c
+  scale-form lesser a _ = "less " ++ a
+  scale-form much-greater _ c = "much " ++ c
+  scale-form twice-equal a _ = "twice as " ++ a
+
+  open Degrees
+
+comparison-marker : Comparison → String
+comparison-marker equal-degree = "as"
+comparison-marker twice-equal = "as"
+comparison-marker _ = "than"
+
+comparative-form superlative-form : Adjective → String
+comparative-form a = comparative (adjective-degrees a)
+superlative-form a = superlative (adjective-degrees a)
+
+domain-form : Domain → String
+domain-form contextual = ""
+domain-form class-set = " in this class"
+domain-form of-three = " of the three"
+
+grade-form : Grade → Adjective → String
+grade-form higher a = comparative-form a
+grade-form increasing a = repeated (adjective-degrees a)
+grade-form intensified a = scale-form much-greater (adjective-form a) (comparative-form a)
+grade-form reduced-degree a = scale-form lesser (adjective-form a) (comparative-form a)
+grade-form doubled a = scale-form twice-equal (adjective-form a) (comparative-form a)
+grade-form (highest d) a = "the " ++ superlative-form a ++ domain-form d
+
+comparison-start : Comparison → Adjective → String
+comparison-start c a = scale-form c (adjective-form a) (comparative-form a)
+
 comparison-form : Comparison → Adjective → String
-comparison-form greater a = greater-form a
-comparison-form equal-degree a = "as " ++ adjective-form a ++ " as"
-comparison-form no-greater a = "no " ++ greater-form a
+comparison-form c a = comparison-start c a ++ " " ++ comparison-marker c
+
+greater-form : Adjective → String
+greater-form = comparison-form greater
+
+age-form : Age → String
+age-form a = "two years " ++ comparative-form (age-adjective a)
+
+adverb-higher adverb-highest : Adverb → String
+adverb-higher a = comparative (adverb-degrees a)
+adverb-highest a = superlative (adverb-degrees a)
+
+adverb-start : Comparison → Adverb → String
+adverb-start c a = scale-form c (adverb-form a) (adverb-higher a)
+
+trend-form : Trend → String
+trend-form moreT = "more"
+trend-form lessT = "less"
+
+quantity-form : ∀ {c} → Quantity c → String
+quantity-form moreQ = "more"
+quantity-form fewerQ = "fewer"
+quantity-form lessQ = "less"
+quantity-form asManyQ = "as many"
+quantity-form asMuchQ = "as much"
+
+quantity-marker : ∀ {c} → Quantity c → String
+quantity-marker asManyQ = "as"
+quantity-marker asMuchQ = "as"
+quantity-marker _ = "than"
 
 connector-form : Connector → String
 connector-form (coordinate andC) = "and"
@@ -244,6 +339,18 @@ private
 
   nominal : ∀ {c n} → Determiner c n → Modifier → Noun c → String
   nominal d m = determined-noun d (article m) (modifier m)
+
+rank-prefix : ∀ {n k} → Rank n k → String
+rank-prefix top = "the"
+rank-prefix one-of = "one of the"
+
+rank-noun : Number → Noun count → String
+rank-noun singular = stem
+rank-noun plural = plural-form
+
+amount-body : ∀ {c} → Modifier → Noun c → String
+amount-body {count} = nominal barePlural
+amount-body {mass} = nominal bareMass
 
 -- With an intervening degree phrase, the article looks directly at
 -- the noun. In such/what phrases it still looks at the modifier first.
@@ -439,6 +546,9 @@ np-head accusative (pro p) = Paradigm.object (paradigm p)
 np-head _ (fixed n) = fixed-form n
 np-head _ (possessed p n) = possessive-form p ++ " " ++ stem n
 np-head _ (common d m x) = nominal d m x
+np-head _ (ranked {n} r a x d) =
+  rank-prefix r ++ " " ++ superlative-form a ++ " " ++ rank-noun n x ++ domain-form d
+np-head _ (amount-noun q m x) = quantity-form q ++ " " ++ amount-body m x
 np-head _ (article-noun p x) = article-degree p ++ " " ++ article-body x
 np-head _ this-one = "this one"
 np-head _ that-one = "that one"
@@ -493,6 +603,10 @@ modal-form _ shouldM = "should"
 modal-form _ oughtM = "ought"
 modal-form _ needM = raiser-form present (agr third singular) bare needToV
 modal-form _ dareM = complement-form present (agr third singular) bare dareV
+
+amount-verb : Tense → Agreement → VerbForm → AmountHead → String
+amount-verb t a f possessed-amount = have-form t a f
+amount-verb t a f (object-amount v) = binary-form t a f v
 
 aux-form : ∀ {f g} → Tense → Agreement → Auxiliary f g → String
 aux-form present (agr third singular) support = "does"
