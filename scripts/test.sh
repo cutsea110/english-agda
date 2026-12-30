@@ -44,13 +44,13 @@ for source in test/negative/*.agda; do
   case "$name" in
     ToughPassive|ToughIntransitive|ToughSaturated)
       reject "$name" InstanceNoCandidate 'No instance of type NonSubject closed was found in scope.' ;;
-    SubjectControlExpletive|RaisingMismatch|InstrumentExpletive|NominalExpletive|ParticipleWeather|DepictiveWeather)
+    SubjectControlExpletive|RaisingMismatch|InstrumentExpletive|NominalExpletive|ParticipleWeather|DepictiveWeather|AbsolutePartMismatch)
       reject_unequal "$name" weather referential SubjectKind ;;
     DepictiveManner) reject_unequal "$name" happyA carefulA Adjective ;;
     KeepNominal) reject_unequal "$name" adjective-C noun-C ComplementCategory ;;
     ObjectControlExpletive) reject_unequal "$name" existential referential SubjectKind ;;
     ObjectRaisingMismatch) reject_unequal "$name" weather existential SubjectKind ;;
-    UnfilledGap|RelativeEscape|UnfilledAdjunct|UnfilledPolar|NominalInfinitiveGap|PurposeGap|ParticipleGap|GerundSubjectGap|DepictiveGap)
+    UnfilledGap|RelativeEscape|UnfilledAdjunct|UnfilledPolar|NominalInfinitiveGap|PurposeGap|ParticipleGap|GerundSubjectGap|DepictiveGap|AbsolutePartGap)
       reject_unequal "$name" direct-object closed Gap ;;
     GerundComplementSubject) reject_unequal "$name" eventive referential SubjectKind ;;
     TryOvertGerund) reject_unequal "$name" enjoyV try-ingV '(ComplementPredicate gerund)' ;;
@@ -68,7 +68,7 @@ for source in test/negative/*.agda; do
     ExplainDoubleObject) reject_unequal "$name" to-only alternating DativeFrame ;;
     IndefiniteMass) reject_unequal "$name" mass count Countability ;;
     EveryPlural) reject_unequal "$name" singular plural Number ;;
-    ReflexiveExpletive|ForMismatch) reject_unequal "$name" referential weather SubjectKind ;;
+    ReflexiveExpletive|ForMismatch|SharedPartWeather) reject_unequal "$name" referential weather SubjectKind ;;
     FreeVariable) reject_unequal "$name" 1 0 Agda.Builtin.Nat.Nat ;;
     FiniteAfterDo|FiniteAfterModal) reject_unequal "$name" finite bare VerbForm ;;
     IngAfterPerfect) reject_unequal "$name" ing participle VerbForm ;;

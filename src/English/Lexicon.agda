@@ -7,7 +7,7 @@ open import English.Nominal public
 -- Lexical classes encode syntactic subcategorization; semantic frames are
 -- separate from those classes. Adding a word typically extends a class.
 data Unary : Set where
-  leaveV arriveV comeV goV sleepV runV fallV liveV learnV favoriteColorV : Unary
+  leaveV arriveV comeV goV sleepV runV fallV liveV learnV permitV favoriteColorV : Unary
 
 -- Purpose adjuncts initially attach to motion verbs. A controller
 -- selecting an infinitive has a different lexical frame.
@@ -132,7 +132,7 @@ nouns : (c : Countability) → List (Noun c)
 nouns count = bookN ∷ problemN ∷ appleN ∷ computerN ∷ chairN ∷ hospitalN ∷ dentistN ∷
               personN ∷ riverN ∷ deerN ∷ throneN ∷ castleN ∷ manN ∷ telescopeN ∷
               boyN ∷ treeN ∷ studentN ∷ teacherN ∷ penN ∷ goalN ∷ thingN ∷ officeN ∷ singerN ∷ []
-nouns mass = waterN ∷ []
+nouns mass = waterN ∷ weatherN ∷ timeN ∷ []
 
 relativizers : (h : HeadClass) → List (Relativizer h)
 relativizers personal = thatR ∷ whoR ∷ []
@@ -154,7 +154,7 @@ subordinators : List Subordinator
 subordinators = becauseC ∷ whenC ∷ ifC ∷ []
 
 intransitives fixed-complements : List Unary
-intransitives = leaveV ∷ arriveV ∷ comeV ∷ goV ∷ sleepV ∷ runV ∷ fallV ∷ liveV ∷ learnV ∷ []
+intransitives = leaveV ∷ arriveV ∷ comeV ∷ goV ∷ sleepV ∷ runV ∷ fallV ∷ liveV ∷ learnV ∷ permitV ∷ []
 fixed-complements = favoriteColorV ∷ []
 
 binary-lexicon : List Binary
@@ -245,6 +245,8 @@ unaryFrame comeV = arg theme physical
 unaryFrame goV = arg agent physical
 unaryFrame liveV = arg experiencer animate
 unaryFrame learnV = arg experiencer sentient
+-- Intransitive permit as in "if time permits".
+unaryFrame permitV = arg theme any
 unaryFrame runV = arg agent animate
 unaryFrame fallV = arg theme physical
 unaryFrame sleepV = arg experiencer animate

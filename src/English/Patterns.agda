@@ -58,6 +58,7 @@ pattern-of _ = other
 -- clause here, irrespective of whether a subordinate clause is fronted.
 main-pattern : Analysis → Pattern
 main-pattern (written (simple _ v) _ _) = pattern-of v
+main-pattern (written (supplemented _ v _) _ _) = pattern-of v
 main-pattern (written (wh _ (subject-site v)) _ _) = pattern-of v
 main-pattern (written (wh _ (object-site _ _ v)) _ _) = pattern-of v
 main-pattern (written (linked _ v _ _ _ _) _ _) = pattern-of v

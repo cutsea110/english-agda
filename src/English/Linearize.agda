@@ -118,9 +118,9 @@ private
   modifier-text b (head-subject a v) = "to " ++ nonfinite-text b (infinitive a) v
   modifier-text _ (head-object _ s a v) = to-text s a v
 
-  participle-text : Concord → PostParticiple → String
-  participle-text b (ing-modifier a v) = nonfinite-text b (ing-form a) v
-  participle-text b (past-modifier v _) = predicate present b v participle
+  participle-text : ∀ {k} → Concord → Participle k → String
+  participle-text b (ing-part a v) = nonfinite-text b (ing-form a) v
+  participle-text b (past-part v _) = predicate present b v participle
 
   ing-actor-text : IngActor → String
   ing-actor-text (genitive p) = possessive-form p
@@ -202,6 +202,16 @@ np-form c (to-subject (to-clause s a v)) = to-text s a v
 np-form c (ing-subject g) = gerund-text generic g
 np-form c x = np-head c x
 
+private
+  part-text : ∀ {k} → Concord → Polarity → Participle k → String
+  part-text b positive p = participle-text b p
+  part-text b negative p = "not " ++ participle-text b p
+
+  supplement-text : ∀ {k} → NP k → ParticipialClause k → String
+  supplement-text x (shared-part pol p) = part-text (subject-concord x) pol p
+  supplement-text _ (absolute-part y pol p) =
+    np-form nominative y ++ " " ++ part-text (subject-concord y) pol p
+
 subject-form : ∀ {k} → Mood → NP k → String
 subject-form declarative x = capitalize (np-form nominative x)
 subject-form interrogative x = np-form nominative x
@@ -215,6 +225,10 @@ linearize : (s : Sentence) → ClauseForm s → String
 linearize (simple x v) (utter m (clause i)) =
   finite-text (subject-form m x) (verb-layout m i (head v) (agreement x))
     (predicate (Inflection.tense i) (subject-concord x) v) ++ punctuation m
+linearize (supplemented x v p) (with-participle before-main i) =
+  capitalize (supplement-text x p) ++ ", " ++ clause-text x i v ++ "."
+linearize (supplemented x v p) (with-participle after-main i) =
+  capitalize (clause-text x i v) ++ ", " ++ supplement-text x p ++ "."
 linearize (wh w d) (ask i) =
   capitalize (wh-form w) ++ " " ++ dependency-text interrogative (wh-concord w) i d ++ "?"
 linearize (linked x v c y j w) (connect i) =

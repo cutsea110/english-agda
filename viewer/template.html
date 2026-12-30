@@ -466,7 +466,15 @@
         tips.push("分詞句は直前の名詞を説明します。分詞句をいったん外すと、主節の主語と動詞を見つけやすくなります。");
       if (has("分詞・後置修飾（受動）") || has("分詞・前置修飾（受動）"))
         tips.push("修飾される名詞は動作を受ける側です。by が動作主を導いていれば、誰が何をしたかを確認しましょう。");
-      if (has("完了分詞"))
+      if (has("独立分詞構文"))
+        tips.push("分詞の前に独自の主語があります。主節の主語と分けて、どの語がどの述語に結び付くかを見ましょう。");
+      else if (has("分詞構文"))
+        tips.push("分詞節の意味上の主語は主節の主語と同じです。受動なら、その主語が動作を受けます。");
+      if (has("分詞構文・完了分詞"))
+        tips.push("having ＋ 過去分詞は主節の基準時より前を振り返ります。having been ＋ 過去分詞は完了受動です。");
+      if (has("分詞節の否定"))
+        tips.push("分詞の前の not は分詞節の内容を否定します。主節の肯定・否定は別に確認しましょう。");
+      if (has("完了分詞・後置修飾"))
         tips.push("having に続く過去分詞は、基準となる時点より前の出来事を表します。この後置修飾は硬い表現で、関係節を使う方が自然なこともあります。");
       if (has("Tough 構文"))
         tips.push(
@@ -606,6 +614,11 @@
       ["二次述語・名詞句", "She came home a famous singer."],
       ["二次述語・形容詞", "Tom left his office tired."],
       ["目的格補語との対比", "Tom made Mary tired."],
+      ["分詞構文・完了", "Having read this book, Mary left."],
+      ["分詞構文・完了受動", "Having been examined by John, Mary left."],
+      ["分詞構文・否定", "Not having read this book, Mary left."],
+      ["文末の分詞構文", "Mary left, reading a book."],
+      ["独立分詞構文", "Weather permitting, we will go."],
       ["短縮形 ’ll", "I'll read this book."],
       ["短縮形 ’ve", "I’ve read this book."],
       ["’s と進行形", "He's reading a book."],

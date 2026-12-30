@@ -294,6 +294,67 @@ checkTree("The students having been examined by Mary left.", "SV", [
   ["受動・過去分詞", "examined"],
 ]);
 
+checkTree("Having read this book, Mary left.", "SV", [
+  ["分詞構文・完了分詞（能動）", ""],
+  ["意味上の主語", "Mary"],
+  ["完了の助動詞", "Having"],
+  ["目的語 O・名詞句", "this book"],
+  ["主節・SV", "過去"],
+]);
+checkTree("Weather permitting, we'll go.", "SV", [
+  ["独立分詞構文・現在分詞（能動）", ""],
+  ["分詞節の主語・名詞句", "Weather"],
+  ["動詞 V", "permitting"],
+  ["主語 S・人称代名詞", "we"],
+  ["動詞 V", "go"],
+]);
+checkTree("Not having been examined by John, Mary left.", "SV", [
+  ["分詞構文・完了分詞（受動）", ""],
+  ["分詞節の否定", "Not"],
+  ["助動詞・be", "having been"],
+  ["受動・過去分詞", "examined"],
+]);
+checkTree("Examined by John, Mary left.", "SV", [
+  ["分詞構文・過去分詞（受動）", ""],
+  ["受動・過去分詞", "Examined"],
+]);
+checkTree("Mary left, John examining himself.", "SV", [
+  ["分詞節の主語", "John"],
+  ["再帰目的語 O", "himself ← John"],
+]);
+checkTree("There being a problem, Mary left.", "SV", [
+  ["分詞節の主語（形式主語）", "There"],
+  ["存在するもの", "a problem"],
+]);
+checkTree("Time permitting, Mary reads this book.", "SVO", [
+  ["分詞節の主語・名詞句", "Time"],
+  ["主節・SVO", "現在"],
+]);
+
+// Vary the subject, polarity and position independently of voice and aspect.
+const participles = ["examining Mary", "having examined Mary", "examined by Mary",
+  "being examined by Mary", "having been examined by Mary"];
+for (const part of participles) {
+  for (const actor of ["", "John "]) {
+    for (const neg of ["", "not "]) {
+      const words = actor + neg + part;
+      const before = unique(L.capitalize(words) + ", Tom left.", "SV");
+      const after = unique("Tom left, " + words + ".", "SV");
+      assert.deepEqual(before[1], after[1], words);
+      for (const [a, index] of [[before, 0], [after, 1]]) {
+        const branches = view(a).children;
+        assert.equal(branches[1 - index].name, "主節・SV");
+        const clause = branches[index];
+        assert.ok(clause.name.startsWith(actor ? "独立分詞構文" : "分詞構文"));
+        assert.equal(clause.children[0].word, actor ? "John" : "Tom");
+        assert.equal(clause.children[0].kind, actor ? "noun" : "implicit");
+        assert.equal(clause.children[1].name === "分詞節の否定", Boolean(neg));
+      }
+    }
+  }
+}
+console.log(`Checked ${participles.length} participle forms with 2 subjects, 2 polarities and 2 positions.`);
+
 // Check form selection independently of how plausible an aspect is
 // in a given context, including the rare perfect progressive passive.
 const sites = [
@@ -363,6 +424,8 @@ for (const [subject, object, be] of forms) {
 console.log(`Checked ${forms.length} NP forms in 8 positions.`);
 
 for (const [sentence, prefix, kind, tip] of [
+  ["Mary left, not examine John.", "Mary left , not", "participle-start", "分詞節"],
+  ["Mary left, reading.", "Mary left , reading", "required-object", "目的語"],
   ["I’ll reads this book.", "I’ll", "selected-verb", "原形"],
   ["I've reading this book.", "I've", "selected-verb", "過去分詞"],
   ["Doesn’t he reads this book?", "Doesn’t he", "selected-verb", "原形"],

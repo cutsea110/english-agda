@@ -38,7 +38,7 @@ data Expectation : Set where
   subject-np object-np noun-tail be-complement : Expectation
   finite-verb negative-agreement : Agreement → Expectation
   selected-verb : VerbForm → Expectation
-  required-object required-gap infinitive-to to-or-for gerund-start embedded-order clause-end : Expectation
+  required-object required-gap infinitive-to to-or-for gerund-start participle-start embedded-order clause-end : Expectation
   relative-marker : HeadClass → Expectation
 
 data Diagnostic : Set where
@@ -255,13 +255,19 @@ module Search (Result : Set) (note : Note Result) where
 
   -- At sentence start undo only the capitalization the generator
   -- applied to the first verb. Keep all following tokens intact.
+  nonfinite-start : (String → String) → List String → Next → List Result
+  nonfinite-start start [] next = []
+  nonfinite-start start (w ∷ ws) next with primStringEquality (start (lower w)) w
+  ... | false = []
+  ... | true = next (lower w ∷ ws)
+
+  ing-chain : ∀ {k} → Grammar → Concord → List String → (IngAspect → FinishVP k) → List Result
+  ing-chain {k} read b input next = concatMap (λ a → nonfinite read b (ing-form a) k
+    input (next a)) (simple-ing ∷ perfect-ing ∷ [])
+
   ing-vp : Grammar → (String → String) → Concord → List String →
            (IngAspect → FinishVP referential) → List Result
-  ing-vp read start b [] next = []
-  ing-vp read start b (w ∷ ws) next with primStringEquality (start (lower w)) w
-  ... | false = []
-  ... | true = concatMap (λ a → nonfinite read b (ing-form a) referential
-    (lower w ∷ ws) (next a)) (simple-ing ∷ perfect-ing ∷ [])
+  ing-vp read start b input next = nonfinite-start start input λ rest → ing-chain read b rest next
 
   overt-ing : Grammar → (String → String) → List String →
              (IngActor → IngAspect → VP referential closed → Next) → List Result
@@ -371,15 +377,41 @@ module Search (Result : Set) (note : Note Result) where
 
   -- Only the bare passive omits be. The -ing chain covers both
   -- "reading a book" and "being read by Mary", including perfects.
-  post-participle : Grammar → Concord → List String → (PostParticiple → Next) → List Result
-  post-participle read b input next =
-    ing-vp read medial b input (λ a → closed-only (λ v → next (ing-modifier a v))) ++
+  reduced-part : ∀ {k} → Grammar → Concord → List String → (Participle k → Next) → List Result
+  reduced-part {referential} read b input next =
     vp read referential present b passive-head participle input (closed-only reduced)
     where
     reduced : VP referential closed → Next
     reduced v with head v in eq
-    ... | passive-head = next (past-modifier v eq)
+    ... | passive-head = next (past-part v eq)
     ... | _ = λ _ → []
+  reduced-part _ _ _ _ = []
+
+  read-participle : ∀ {k} → Grammar → (String → String) → Concord → List String →
+                    (Participle k → Next) → List Result
+  read-participle read start b input next = nonfinite-start start input λ rest →
+    ing-chain read b rest (λ a → closed-only (λ v → next (ing-part a v))) ++
+    reduced-part read b rest next
+
+  signed-part : ∀ {k} → Grammar → (String → String) → NP k → List String →
+                (Polarity → Participle k → Next) → List Result
+  signed-part read start x input next = note participle-start input ++
+    read-participle read start (subject-concord x) input (next positive) ++
+    consume (start "not" ∷ []) input (λ rest → note participle-start rest ++
+      read-participle read medial (subject-concord x) rest (next negative))
+
+  read-shared : ∀ {k} → Grammar → (String → String) → NP k → List String →
+                (ParticipialClause k → Next) → List Result
+  read-shared {referential} read start x input next =
+    signed-part read start x input (λ pol p → next (shared-part pol p))
+  read-shared _ _ _ _ _ = []
+
+  read-supplement : ∀ {k} → Grammar → (String → String) → NP k → List String →
+                    (ParticipialClause k → Next) → List Result
+  read-supplement read start x input next =
+    read-shared read start x input next ++
+    argument read (λ y → start (np-form nominative y)) input (λ y tail →
+      signed-part read medial y tail (λ pol p → next (absolute-part y pol p)))
 
   -- Pass on the unmodified NP as well. In particular, a following
   -- with-phrase may belong to the VP instead.
@@ -399,7 +431,7 @@ module Search (Result : Set) (note : Note Result) where
         (λ r tail → dependency read declarative (subject-concord x) tail
           (λ i dep → next (relativized d m n i (marked r dep)))) ++
       modifier-to read (subject-concord x) rest (λ r → next (to-modified d m n r)) ++
-      post-participle read (subject-concord x) rest (λ p → next (post-modified d m n p)) ++
+      read-participle read medial (subject-concord x) rest (λ p → next (post-modified d m n p)) ++
       -- In this fragment the predicates of eventive subjects have
       -- no open object. Do not misread a participle as their subject.
       argument read (np-form nominative) rest (λ y tail →
@@ -626,7 +658,24 @@ module Sentences (Result : Set) (note : Note Result) (accept : Analysis → List
   complete read interrogative x i = closed-only (λ v → finish (simple x v) (question (clause i)))
   complete read declarative x i = closed-only λ v rest →
     finish (simple x v) (statement (clause i)) rest ++
-    choose connectors connector-form rest (following read x v i)
+    choose connectors connector-form rest (following read x v i) ++
+    consume ("," ∷ []) rest (λ tail → read-supplement read medial x tail
+      (λ p → finish (supplemented x v p) (with-participle after-main i)))
+
+  -- Look ahead for the matrix NP so a fronted reflexive can agree
+  -- with its controller. Only record checkpoints once that NP is bound.
+  initial-part : Grammar → Next
+  initial-part read input = find-comma input
+    where
+    find-comma : Next
+    find-comma [] = []
+    find-comma ("," ∷ right) =
+      Search.subject Result ignore (Search.readers Result ignore (length right)) medial right λ x tail →
+        read-supplement read capitalize x input λ p rest →
+          consume ("," ∷ []) rest λ _ →
+            finite-vp read (verb-layout declarative) (subject-concord x) [] tail λ i →
+              closed-only λ v → finish (supplemented x v p) (with-participle before-main i)
+    find-comma (_ ∷ ws) = find-comma ws
 
   preposed : Grammar → Next
   preposed read input =
@@ -644,7 +693,7 @@ module Sentences (Result : Set) (note : Note Result) (accept : Analysis → List
   candidates : Mood → List String → List Result
   candidates declarative input =
     finite-clause read declarative [] capitalize
-      input (complete read declarative) ++ preposed read input
+      input (complete read declarative) ++ preposed read input ++ initial-part read input
     where read = readers (length input)
   candidates interrogative [] = []
   candidates interrogative (aux ∷ input) =

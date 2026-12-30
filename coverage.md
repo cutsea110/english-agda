@@ -80,6 +80,8 @@
 | 現在分詞の後置修飾 | `post-modified` / `ing-modifier` | `boy-reading-text` / `reading-complement-text` | 往復。進行形と関係節も比較 | `boys-reading-agreement` / `no-participle-escape` | `participle-subject` / `participle-and-infinitive` / `no-literal-participle` |
 | 過去分詞の後置修飾 | `post-modified` / `past-modifier` | `written-book-text` / `admitted-boy` | 往復。Tough との組み合わせは `written-book-tough` | `participle-by-case` / `no-active-past-modifier` | `passive-participle-roles` / `written-book-roles` |
 | 分詞の完了・受動 | `ing-modifier` / `passive-by` | `being-fixed` / `completed-reading` / `completed-exam-text` | 往復 | [完了の後の語形](test/negative/IngAfterPerfect.agda) | `completed-exam-roles` |
+| [分詞構文](README.md#分詞構文と独立分詞構文) | `supplemented` / `shared-part` | `after-reading-text` / `reduced-exam-text` / `after-exam-text` | 文頭・文末を往復。否定は `part-negative-last` | `no-shared-himself` / `no-shared-weather` / `no-part-object` | `same-supplement` / `part-negative-local` / `after-exam-roles` / `no-literal-supplement` |
+| 独立分詞構文 | `absolute-part` / `with-participle` | `other-reader-text` / `weather-permitting-text` | 往復。短縮形は `weather-permitting-short`、形式主語は `absolute-it` / `absolute-there` | `no-matrix-binding` / `no-objective-absolute` / `no-finite-absolute` | `other-reader-roles` / `weather-permitting-roles` / `weather-permitting-literal` |
 | 様態副詞・比較 | `manner` / `compare-to` | `careful-reading` / `as-old` | 往復 | `no-split-object` / `wrong-equative` | `comparison-roles` |
 | 条件節・従属節 | `linked` / `fronted` | `initial-condition` / `final-condition` | 往復 | `no-conditional-inversion` | `conditional-roles` |
 | 主語共有・VP 省略 | `share-subject` / `elide-vp` | `shared-text` / `parallel-text` | 往復 | `wrong-auxiliary` | `ellipsis-preserves-meaning` |
@@ -94,7 +96,8 @@
 | 平叙補文 | *think / say / know* の後で接続詞 *that* を省略可能 | 直接話法と間接話法の対応（23）、名詞の内容を表す同格節（25） |
 | [不定詞](README.md#不定詞の各用法) | 主語・補語・選択された補文、名詞修飾、移動の目的 | 文頭の目的句、理由・結果、否定不定詞、文脈から決まる主語 |
 | [分詞の形容詞用法](README.md#分詞による名詞修飾) | 語彙で指定した前置修飾、普通名詞に続く能動・受動・完了の分詞句 | 分詞と他の修飾語の重なり、形容詞化した分詞、非制限用法 |
-| 準動詞（15〜16） | 主語・目的語・補語の動名詞と名詞を修飾する分詞 | 分詞構文、知覚・使役の原形、進行形の動名詞 |
+| [分詞構文](README.md#分詞構文と独立分詞構文) | 主語の共有と独立、完了・受動・否定、文頭と文末 | *with* を伴う形、文中への挿入、接続詞を残す形 |
+| 準動詞（16） | 主語・目的語・補語の動名詞、*believe / expect* の目的語繰り上げ | 知覚・使役の原形、ECM の受動、進行形の動名詞 |
 | 二次述語 | 移動時の主語を説明する形容詞と名詞句 | 目的語を説明する付加詞、結果を表す構文 |
 | [短縮形](README.md#短縮形を展開する) | *'m / 're / 's / 've / 'll* と否定短縮形。構文木ごとに展開 | *'d* の *had / would*（18）、追加の法助動詞（17.5） |
 | 形式主語・形式目的語（17） | 天候の *it* と指示代名詞の *it* | 外置した節を受ける *it* |

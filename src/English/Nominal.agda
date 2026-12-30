@@ -10,7 +10,7 @@ data Noun : Countability → Set where
   bookN problemN appleN computerN chairN hospitalN dentistN personN : Noun count
   riverN deerN throneN castleN manN telescopeN studentN thingN : Noun count
   boyN treeN teacherN penN goalN officeN singerN : Noun count
-  waterN : Noun mass
+  waterN weatherN timeN : Noun mass
 
 data Determiner : Countability → Number → Set where
   thisD thatD theD : ∀ {c} → Determiner c singular
@@ -121,3 +121,5 @@ ref deerE = common theD plain deerN
 ref throneE = common theD plain throneN
 ref castleE = common theD plain castleN
 ref waterE = common bareMass plain waterN
+ref weatherE = common bareMass plain weatherN
+ref timeE = common bareMass plain timeN

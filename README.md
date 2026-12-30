@@ -9,6 +9,7 @@
 | *I have a book to read.* | [不定詞の形容詞的用法](#不定詞の各用法)。読む人は I、読む対象は a book |
 | *The boy reading a book is John.* | [分詞による名詞修飾](#分詞による名詞修飾)。*reading a book* が *boy* を説明し、主節の動詞は *is* |
 | *Reading books is fun.* | [動名詞節](#動名詞と分詞の見分け方)全体が主語。*books* が複数でも *is* を使う |
+| *Weather permitting, we will go.* | [独立分詞構文](#分詞構文と独立分詞構文)。*permitting* の主語は *weather*、*will go* の主語は *we* |
 | *Tom left his office tired.* | [二次述語](#主語を説明する二次述語)の *tired* が、その場を離れたときの Tom の状態を表す |
 | *He's read this book.* | [短縮形](#短縮形を展開する)の *'s* はこの文では *has*。*He's left.* では *is* と *has* の両方が残る |
 | *John is easy to persuade.* | [Tough 構文](#主語要求と空所)で John は説得される側になる |
@@ -42,7 +43,7 @@ Agda が PATH にあれば、以下のコマンドを直接実行できます。
 | コマンド | 内容 |
 |---|---|
 | `make` または `make build` | `test/Positive.agda` と依存するモジュールを `--safe` で型検査 |
-| `make test` | ビルドと48件の失敗例の検査をまとめて実行 |
+| `make test` | ビルドと51件の失敗例の検査をまとめて実行 |
 | `make viewer` | ブラウザで開ける `_build/tree-demo.html` を生成 |
 | `make test-viewer` | ビューアを生成し、構文木の表示と名詞句の位置を検査 |
 | `make clean` | ビューアの生成物と各バージョンの Agda のキャッシュを含む `_build/` を削除 |
@@ -444,6 +445,8 @@ Raising と Control の不定詞は単純形・進行形・完了形・完了進
 | *My hobby is reading books.* | 動名詞節が主格補語 C。趣味の内容を説明 | この読みでは私 |
 | *John is reading books.* | *is reading* で進行形。主節は SVO | John |
 | *The boy reading books is John.* | 分詞句が名詞 *boy* を後ろから修飾 | その少年 |
+| *Reading books, Mary left.* | [分詞構文](#分詞構文と独立分詞構文)が主節に状況を付け加える | Mary |
+| *John reading books, Mary left.* | 独立分詞構文。分詞節内に主語がある | John |
 
 `ing-subject` や `to-subject`、*my hobby / his job* のような活動名を `eventive` に分類し、`equate-ing` で動名詞節を補語にできます。
 この区別により、*John is reading books.* には進行形の木が1件だけ残ります。
@@ -791,7 +794,27 @@ no-double-inversion = refl
 - `meaning` は項の対応と完了を残します。*written* と *being written* の時間的な違いや、*broken* の結果状態の読みは意味表示で区別しません。
   *The book reading a boy is old.* も構文木は作れますが、本が読者になるため `Literal` は成立しません。
 - *having ...* による後置修飾は硬い表現で、文脈や話者によって容認度が変わります。この断片では構造を検査するために許しています。
-  普通の言い方には *the students who have read this book* もあります。文頭の *Having read ...,* などの分詞構文は第15段階で扱います。
+  普通の言い方には *the students who have read this book* もあります。
+
+### 分詞構文と独立分詞構文
+
+まずコンマで区切って、定形動詞を含む主節を探します。次に、分詞の前に主語があるかを見ます。
+
+| 英文 | 分詞節の読み | 主節 |
+|---|---|---|
+| *Having read this book, Mary left.* | Mary がすでにこの本を読んだ | Mary が去った |
+| *John having read this book, Mary left.* | John がすでにこの本を読んだ | Mary が去った |
+| *Weather permitting, we will go.* | 天候が許せば | 私たちは行く |
+| *Mary left, not having read this book.* | Mary はこの本をまだ読んでいなかった | Mary が去った |
+
+最初の文でビューアの「意味上の主語」を見ると、破線で Mary と表示されます。
+2文目の「分詞節の主語」は文中にある John です。この違いは再帰代名詞にも現れます。
+*Examining herself, Mary left.* では Mary に合わせ、*Mary left, John examining himself.* では John に合わせます。
+
+- **態と完了**　*Examined by John, Mary left.*、*Being examined by John, Mary left.*、*Having been examined by John, Mary left.* はいずれも John が診察する側、Mary が受ける側です。3文目の完了は意味表示にも残ります。最初の2文が示唆する時間関係の違いはまだ区別しません。
+- **主語と空所**　`shared-part` は指示対象を持つ主節主語を共有します。天候の *it* は読者になれないため、*Having read this book, it rained.* は解析できません。独立分詞構文の `absolute-part` は分詞節自身の主語を取ります。*It raining, Mary left.* や *There being a problem, Mary left.* のように形式主語を明示することもできます。いずれも分詞節内で必要な目的語を満たします。
+- **意味と解釈**　`circumstance` は分詞節の肯定・否定、分詞節の内容、主節の内容を保持します。*Weather permitting* を条件と読むのは文脈に基づく解釈で、時・理由・条件などの関係は自動判定しません。*Having read this book, this chair fell.* では構文木を作れますが、椅子が本を読むという解釈は `Literal` を満たしません。
+- **入力の範囲**　平叙文の前か後ろに1節を置き、コンマと空白1個で区切ります。独立分詞構文の人称代名詞には主格を使う文語的な形を採りました。コンマの省略、*with* を伴う形、文中への挿入は今後の課題です。
 
 ### 主語を説明する二次述語
 

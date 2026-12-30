@@ -71,23 +71,7 @@ function np(label, x, c = obj, first = false, owner = "一般の人") {
     const site = Syntax["relative-dependency"](x[7]);
     parts.push(dependency("関係節", marker, x[6], site, false, name, conc(x)));
   }
-  if (tag(x) === "post-modified") {
-    const modifier = x[6];
-    if (tag(modifier) === "ing-modifier") {
-      const [, form, vp] = modifier;
-      const label = tag(form) === "perfect-ing" ? "完了分詞" : "現在分詞";
-      const voice = tag(head(vp)) === "passive-head" ? "受動" : "能動";
-      parts.push(nonfinite(label + "・後置修飾（" + voice + "）", form, vp, conc(x), name, { ing: true }));
-    } else {
-      // A reduced passive has no pronounced form of be.
-      const passive = modifier[1];
-      const children = [
-        node("意味上の主語", name, [], "implicit"),
-        ...predicate(passive, conc(x), ["present"], ["participle"], "", name),
-      ];
-      parts.push(node("過去分詞・後置修飾（受動）", "", children, "clause"));
-    }
-  }
+  if (tag(x) === "post-modified") parts.push(participle(x[6], x, name));
   if (tag(x) === "to-modified") {
     const modifier = x[6],
       [aspect, vp] = modifier.slice(-2);
@@ -192,10 +176,40 @@ function nonfinite(
     const form = tag(actor) === "genitive" ? "所有格" : tag(actor[1]) === "name-ref" ? "普通格" : "目的格";
     parts[0] = node("意味上の主語・" + form, cap(L["ing-actor-text"](actor), first), [], "noun");
   }
-  if (aux.length) parts.push(node("助動詞・be", aux.join(" "), [], "verb"));
+  if (aux.length) {
+    const label = aux.length === 1 && aux[0] === "having" ? "完了の助動詞" : "助動詞・be";
+    parts.push(node(label, aux.join(" "), [], "verb"));
+  }
   parts.push(...predicate(vp, who, ["present"], form, gapWord, ref, subjectNP));
   if (ing && first && !actor) parts[1].word = L.capitalize(parts[1].word);
   return node(label, ing ? "" : cap(explicit ? "for" : "to", first), parts, "clause");
+}
+
+function participle(part, x, ref, role) {
+  const label = (form, voice) =>
+    (role ? role + "・" + form : form + "・後置修飾") + "（" + voice + "）";
+  if (tag(part) === "ing-part") {
+    const [aspect, vp] = part.slice(-2);
+    const form = tag(aspect) === "perfect-ing" ? "完了分詞" : "現在分詞";
+    const voice = tag(head(vp)) === "passive-head" ? "受動" : "能動";
+    return nonfinite(label(form, voice), aspect, vp, conc(x), ref, { ing: true });
+  }
+  // A reduced passive has no pronounced form of be.
+  return node(label("過去分詞", "受動"), "", [
+    node("意味上の主語", ref, [], "implicit"),
+    ...predicate(part[1], conc(x), ["present"], ["participle"], "", ref),
+  ], "clause");
+}
+
+function supplement(clause, matrix, first) {
+  const absolute = tag(clause) === "absolute-part";
+  const x = absolute ? clause.at(-3) : matrix;
+  const [polarity, part] = clause.slice(-2);
+  const t = participle(part, x, npText(x, sub), absolute ? "独立分詞構文" : "分詞構文");
+  if (absolute) t.children[0] = np("分詞節の主語", x, sub, first);
+  if (tag(polarity) === "negative") t.children.splice(1, 0, node("分詞節の否定", "not"));
+  if (first && !absolute) t.children[1].word = L.capitalize(t.children[1].word);
+  return t;
 }
 
 function predicate(v, b, t, f, fill, subject, subjectNP = null) {
@@ -380,6 +394,14 @@ function spellings(a) {
 function view([_, tree, form]) {
   const k = tag(tree);
   if (k === "wh") return dependency("直接疑問文", tree[1], form.at(-1), tree[2], true);
+  if (k === "supplemented") {
+    const [, , x, v, clause] = tree;
+    const [placement, i] = form.slice(-2);
+    const front = tag(placement) === "before-main";
+    const main = node(clauseLabel("主節", v), inflName(i), finite(x, v, i, false, !front), "clause");
+    const part = supplement(clause, x, front);
+    return node(clauseLabel("平叙文", v), "", front ? [part, main] : [main, part], "clause");
+  }
   if (k === "simple") {
     const i = form[3].at(-1),
       q = tag(form[2]) === "interrogative";
@@ -465,6 +487,8 @@ function explain([, consumed, remaining, expectation]) {
       return "この読みでは形容詞の後に to ＋ 動詞の原形が続きます。不定詞の主語を明示するときは to の前に for ＋ 名詞句を置きます。";
     case "gerund-start":
       return "ここでは動名詞を使います。動作をする人を明示する場合は his reading や him reading のように置きます。";
+    case "participle-start":
+      return "この読みでは分詞節が続きます。reading や having read、受動の examined などの形を確認してください。";
     case "embedded-order":
       return "間接疑問文では疑問句の後を平叙文の語順にします。疑問句が主語なら、続けて動詞を置きます。";
     case "clause-end":

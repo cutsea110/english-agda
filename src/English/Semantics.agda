@@ -11,6 +11,9 @@ open _×_
 data Proposition : Set where
   queried : WhPhrase → Proposition → Proposition
   restricted : Entity → Inflection → Proposition → Proposition → Proposition
+  -- Keep the participle's polarity local. The discourse relation
+  -- (time, cause, condition, etc.) is left open.
+  circumstance : Polarity → Proposition → Proposition → Proposition
   participle-restriction : Entity → Proposition → Proposition → Proposition
   infinitive-restriction : Entity → Proposition → Proposition → Proposition
   evaluates : ClauseAdjective → Proposition → Proposition
@@ -64,6 +67,7 @@ record ClauseMeaning : Set where
 Appropriate : Proposition → Set
 Appropriate (queried w p) = Appropriate p
 Appropriate (restricted x i condition p) = Appropriate condition × Appropriate p
+Appropriate (circumstance _ condition p) = Appropriate condition × Appropriate p
 Appropriate (participle-restriction _ condition p) = Appropriate condition × Appropriate p
 Appropriate (infinitive-restriction _ condition p) = Appropriate condition × Appropriate p
 Appropriate (evaluates _ p) = Appropriate p
@@ -151,6 +155,8 @@ noun-entity deerN = deerE
 noun-entity throneN = throneE
 noun-entity castleN = castleE
 noun-entity waterN = waterE
+noun-entity weatherN = weatherE
+noun-entity timeN = timeE
 
 -- Interpret each NP once. A modifier contributes its restriction at
 -- the predicate that assigns the argument its role. Voice and dative
@@ -237,6 +243,7 @@ module _ (ρ : Context) where
   to-meaning : ToClause → Proposition
   gerund-meaning : Entity → Gerund → Proposition
   modifier-meaning : NPMeaning referential → ToModifier → Entity → Proposition
+  participle-value : ∀ {k} → NPMeaning k → Participle k → Proposition
   participle-meaning : Entity → PostParticiple → Proposition
   read-vp : ∀ {k g} → NPMeaning k → VP k g → Filler g → Proposition
 
@@ -259,8 +266,10 @@ module _ (ρ : Context) where
   denote (post-modified _ _ n p) = part-qualified x (participle-meaning x p)
     where x = noun-entity n
 
-  participle-meaning x (ing-modifier a v) = nonfinite-meaning (ing-aspect a) (read-vp (ordinary x) v tt)
-  participle-meaning x (past-modifier v _) = read-vp (ordinary x) v tt
+  participle-value x (ing-part a v) = nonfinite-meaning (ing-aspect a) (read-vp x v tt)
+  participle-value x (past-part v _) = read-vp x v tt
+
+  participle-meaning x = participle-value (ordinary x)
 
   actor implicit-subject x = ordinary x
   actor (for-subject y) _ = denote y
@@ -416,12 +425,17 @@ module _ (ρ : Context) where
 
   meaning : Sentence → Proposition
   meaning (simple x v) = vp-meaning x v
+  meaning (supplemented x v (shared-part p part)) =
+    circumstance p (participle-meaning (entity x) part) (vp-meaning x v)
+  meaning (supplemented x v (absolute-part y p part)) =
+    circumstance p (participle-value (denote y) part) (vp-meaning x v)
   meaning (wh w d) = wh-meaning w d
   meaning (linked x v c y i w) = connection c (vp-meaning x v) i (vp-meaning y w)
 
   interpret : (s : Sentence) → ClauseForm s → ClauseMeaning
   interpret (simple x v) (utter m (clause i)) = clause-meaning m i (vp-meaning x v)
   interpret (wh w d) (ask i) = clause-meaning interrogative i (meaning (wh w d))
+  interpret s (with-participle _ i) = clause-meaning declarative i (meaning s)
   interpret s (connect i) = clause-meaning declarative i (meaning s)
   interpret s (fronted i) = clause-meaning declarative i (meaning s)
   interpret s (share-subject t) = clause-meaning declarative (infl t positive no-modal simple-aspect) (meaning s)

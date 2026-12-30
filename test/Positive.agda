@@ -2877,3 +2877,164 @@ no-first-person-arent = refl
 
 no-aux-on-coordinator : known-rejection (parse "John sleeps and’s tired.") ≡ true
 no-aux-on-coordinator = refl
+
+-- The comma marks a supplement to the clause. Moving it changes
+-- neither the participant supplied by the matrix nor the inflection.
+same-supplement : ∀ ρ {k} (x : NP k) (v : VP k closed) (p : ParticipialClause k) i →
+  interpret ρ (supplemented x v p) (with-participle before-main i) ≡
+  interpret ρ (supplemented x v p) (with-participle after-main i)
+same-supplement ρ x v p i = refl
+
+having-read : Participle referential
+having-read = ing-part perfect-ing (read-book this-book)
+
+after-reading : Sentence
+after-reading = supplemented mary leave (shared-part positive having-read)
+
+after-reading-text : RoundTrip after-reading (with-participle before-main past-simple)
+  "Having read this book, Mary left."
+after-reading-text = refl , refl
+
+after-reading-roles : ∀ ρ → meaning ρ after-reading ≡
+  circumstance positive (aspectual perfect (two readV maryE bookE)) (one leaveV maryE)
+after-reading-roles ρ = refl
+
+other-reader : Sentence
+other-reader = supplemented mary leave (absolute-part john positive having-read)
+
+other-reader-text : RoundTrip other-reader (with-participle before-main past-simple)
+  "John having read this book, Mary left."
+other-reader-text = refl , refl
+
+other-reader-roles : ∀ ρ → meaning ρ other-reader ≡
+  circumstance positive (aspectual perfect (two readV johnE bookE)) (one leaveV maryE)
+other-reader-roles ρ = refl
+
+part-negative : Sentence
+part-negative = supplemented mary leave (shared-part negative having-read)
+
+part-negative-first : RoundTrip part-negative (with-participle before-main past-simple)
+  "Not having read this book, Mary left."
+part-negative-first = refl , refl
+
+part-negative-last : RoundTrip part-negative (with-participle after-main past-simple)
+  "Mary left, not having read this book."
+part-negative-last = refl , refl
+
+part-negative-local : ∀ ρ → interpret ρ part-negative (with-participle after-main past-simple) ≡
+  clause-meaning declarative past-simple
+    (circumstance negative (aspectual perfect (two readV maryE bookE)) (one leaveV maryE))
+part-negative-local ρ = refl
+
+-- Compare the nominal, attributive and progressive readings above.
+while-reading : RoundTrip (supplemented mary leave (shared-part positive (ing-part simple-ing read-books)))
+  (with-participle before-main past-simple) "Reading books, Mary left."
+while-reading = refl , refl
+
+-- With no overt subject the matrix supplies the antecedent of herself.
+shared-reflexive : RoundTrip (supplemented mary leave (shared-part positive (ing-part simple-ing self-exam)))
+  (with-participle before-main past-simple) "Examining herself, Mary left."
+shared-reflexive = refl , refl
+
+absolute-reflexive : RoundTrip
+  (supplemented mary leave (absolute-part john positive (ing-part simple-ing self-exam)))
+  (with-participle after-main past-simple) "Mary left, John examining himself."
+absolute-reflexive = refl , refl
+
+no-shared-himself : known-rejection (parse "Examining himself, Mary left.") ≡ true
+no-shared-himself = refl
+
+no-matrix-binding : known-rejection (parse "Mary left, John examining herself.") ≡ true
+no-matrix-binding = refl
+
+examined-then-left : Participle referential → Sentence
+examined-then-left p = supplemented mary leave (shared-part positive p)
+
+reduced-exam being-exam after-exam : Sentence
+reduced-exam = examined-then-left (past-part (be-examined-by john) refl)
+being-exam = examined-then-left (ing-part simple-ing (be-examined-by john))
+after-exam = examined-then-left (ing-part perfect-ing (be-examined-by john))
+
+reduced-exam-text : RoundTrip reduced-exam (with-participle before-main past-simple)
+  "Examined by John, Mary left."
+reduced-exam-text = refl , refl
+
+being-exam-text : RoundTrip being-exam (with-participle before-main past-simple)
+  "Being examined by John, Mary left."
+being-exam-text = refl , refl
+
+after-exam-text : RoundTrip after-exam (with-participle before-main past-simple)
+  "Having been examined by John, Mary left."
+after-exam-text = refl , refl
+
+reduced-exam-roles : ∀ ρ → meaning ρ reduced-exam ≡
+  circumstance positive (two examineV johnE maryE) (one leaveV maryE)
+reduced-exam-roles ρ = refl
+
+after-exam-roles : ∀ ρ → meaning ρ after-exam ≡
+  circumstance positive (aspectual perfect (two examineV johnE maryE)) (one leaveV maryE)
+after-exam-roles ρ = refl
+
+-- Unlike weather it, the mass noun weather has a referent of its own.
+weather-permitting : Sentence
+weather-permitting = supplemented (pro weP) (unary goV)
+  (absolute-part (ref weatherE) positive (ing-part simple-ing (unary permitV)))
+
+weather-permitting-text : RoundTrip weather-permitting (with-participle before-main will-present)
+  "Weather permitting, we will go."
+weather-permitting-text = refl , refl
+
+weather-permitting-roles : ∀ ρ → meaning ρ weather-permitting ≡
+  circumstance positive (one permitV weatherE) (one goV (ρ weP))
+weather-permitting-roles ρ = refl
+
+weather-permitting-literal : Literal (λ _ → personE) weather-permitting
+weather-permitting-literal = refl , refl
+
+weather-permitting-short : ShortPair (written weather-permitting (with-participle before-main will-present)
+  (unchanged ∷ unchanged ∷ unchanged ∷ attach-aux ascii ∷ []))
+  "Weather permitting, we'll go." "Weather permitting, we will go."
+weather-permitting-short = refl , (refl , (refl , refl))
+
+absolute-it : RoundTrip (supplemented mary leave (absolute-part it positive (ing-part simple-ing rain)))
+  (with-participle before-main past-simple) "It raining, Mary left."
+absolute-it = refl , refl
+
+absolute-there : RoundTrip (supplemented mary leave
+  (absolute-part there positive (ing-part simple-ing be-a-problem)))
+  (with-participle before-main past-simple) "There being a problem, Mary left."
+absolute-there = refl , refl
+
+absolute-with-rain : RoundTrip (supplemented it rain (absolute-part john positive (ing-part perfect-ing leave)))
+  (with-participle before-main past-simple) "John having left, it rained."
+absolute-with-rain = refl , refl
+
+no-shared-weather : known-rejection (parse "Having read this book, it rained.") ≡ true
+no-shared-weather = refl
+
+no-part-object : known-rejection (parse "Reading, Mary left.") ≡ true
+no-part-object = refl
+
+no-finite-absolute : known-rejection (parse "Weather permits, we will go.") ≡ true
+no-finite-absolute = refl
+
+no-part-comma : known-rejection (parse "Weather permitting we will go.") ≡ true
+no-part-comma = refl
+
+absolute-pronoun : RoundTrip (supplemented john leave (absolute-part (pro sheP) positive having-read))
+  (with-participle before-main past-simple) "She having read this book, John left."
+absolute-pronoun = refl , refl
+
+no-objective-absolute : known-rejection (parse "Her having read this book, John left.") ≡ true
+no-objective-absolute = refl
+
+-- A referential subject can be shared even when it fails a selectional restriction.
+odd-supplement : Sentence
+odd-supplement = supplemented (common thisD plain chairN) (unary fallV) (shared-part positive having-read)
+
+odd-supplement-text : RoundTrip odd-supplement (with-participle before-main past-simple)
+  "Having read this book, this chair fell."
+odd-supplement-text = refl , refl
+
+no-literal-supplement : ∀ ρ → Literal ρ odd-supplement → ⊥
+no-literal-supplement ρ ((() , _) , _)

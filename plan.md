@@ -156,8 +156,8 @@ Raising・Control の不定詞48件、動名詞6件の計246件で綴りと解�
 | 14（完了） | [動名詞と分詞の区別](README.md#動名詞と分詞の見分け方) | *Reading books is fun.* | 主語・補語になる -ing 節と名詞を修飾する -ing 節、明示した意味上の主語 |
 | 14 追加（完了） | [主語を説明する二次述語](README.md#主語を説明する二次述語) | *She came home a famous singer.* / *Tom left his office tired.* | 移動の際の主語の状態・身分を表す付加詞、目的格補語との区別 |
 | 14.5（完了） | [短縮形](README.md#短縮形を展開する) | *I'll read this book.* / *I've read this book.* / *He's reading a book.* | 主語と助動詞の短縮、*'s* の *is / has* の判別、否定短縮形、元の綴りと展開形の表示 |
-| 15 | 分詞構文と独立分詞構文 | *Weather permitting, we will go.* | 主節と主語を共有する場合と独自の主語を持つ場合、完了・受動の組み合わせ |
-| 16 | 知覚・使役構文と判断を表す目的格補語 | *I saw him cross the street.* / *They make Mary see it.* / *Mary finds the book easy.* | 述語による原形・分詞・to 不定詞の選択、目的格、受動化に伴う形の変化、判断を表す *find O C* と *see O as C* |
+| 15（完了） | [分詞構文と独立分詞構文](README.md#分詞構文と独立分詞構文) | *Weather permitting, we will go.* | 主節と主語を共有する場合と独自の主語を持つ場合、完了・受動の組み合わせ |
+| 16 | 知覚・使役構文、判断を表す目的格補語と [ECM](#第16段階で点検する-ecm例外的格付与) | *I saw him cross the street.* / *They make Mary see it.* / *Mary finds the book easy.* | 述語による原形・分詞・to 不定詞の選択、目的格、受動化に伴う形の変化、判断を表す *find O C* と *see O as C* |
 | 17 | 形式主語と形式目的語 | *I found it difficult to leave.* | 天候・指示・外置の *it* の区別、外置される節と補語の関係 |
 | 17.5 | 法助動詞と準助動詞 | *Mary should have left.* | 語形と時の解釈、義務・推量・許可などの読み、否定の作用域 |
 | 18 | 仮定法と条件文 | *If I were you, I would leave.* | 条件節と帰結節の時制・法助動詞の組み合わせ、過去と反実仮想の読み |
@@ -239,6 +239,13 @@ Raising・Control の不定詞48件、動名詞6件の計246件で綴りと解�
 - *can't / won't* などの否定短縮形を扱い、*Which book doesn't John read?* や *Aren't I tired?* で倒置と *not* の位置を検査した。*I'd* の *had / would* は第18段階の *would* と合わせて検査する。
 - 直線と曲線のアポストロフィで35組の短縮形と展開形をビューアで照合した。元の綴りの再生成、展開前後の構文・意味・作用域の一致、入力語に対応する失敗位置を検査した。コンパイル失敗例は48件になった。
 
+### 15. 分詞構文と独立分詞構文（完了）
+
+- *Having read this book, Mary left.* に *John* を補った *John having read this book, Mary left.* と比べ、読者だけが変わることを検査した。分詞節の再帰形もその節の主語に合わせる。
+- 名詞の後置修飾と分詞構文で `Participle` を共用した。*Weather permitting, we will go.* の *weather* は不可算名詞で、*It raining, Mary left.* の形式主語 *it* と区別する。
+- 分詞節の否定と完了を意味表示に残し、前置と後置で解釈が一致することを証明した。時・理由・条件の区別、*with* を伴う独立構文や文中への挿入は今後の課題とする。
+- ビューアでは分詞の5形に主語の共有・独立、肯定・否定、前置・後置を組み合わせた40件を検査した。Agda 両版でコンパイル失敗例は51件になった。
+
 ### 第16段階で確認する使役の対比例
 
 *They make Mary happy.* は形容詞補語、*They make Mary see it.* は原形不定詞を取る。後者では Mary が *see* の主語、*it* が目的語になる。
@@ -249,6 +256,17 @@ Raising・Control の不定詞48件、動名詞6件の計246件で綴りと解�
 - *The book is easy.* と *Mary finds the book easy.* で、単独の形容詞 *easy* が主格補語にも目的格補語にもなることを確認する。後者では Mary が判断する人、the book が評価の対象になる。
 - *Mary saw the book.* の「見た」と *Mary saw the book as easy.* の「簡単だとみなした」を別の語義として扱う。判断の読みで *find* は形容詞を直接取り、*see* は *as* を伴う。*Mary saw the book easy.* をこの読みで受理しないことも検査する。
 - *Mary finds the book easy to read.* では *the book* が *read* の目的語の空所に対応する。第17段階で *Mary finds it easy to read the book.* と比べて、形式目的語の *it* と *the book* の位置を区別する。
+
+### 第16段階で点検する ECM（例外的格付与）
+
+- *I believe him to be a teacher.* と *I believe him to have read the book.* は既存の Object Raising で解析できる。*him* は目的格を取り、意味上は下位の述語の主語になる。*he* に替えた場合の拒否と診断も検査する。
+- *Mary believes there to be a problem.* と *Mary expects it to rain.* で、上位動詞が下位主語に独自の意味役割を与えないことを確かめる。目的語に役割を与える *persuade* と比べる。
+- 受動の *He is believed to be a teacher.* と *He is believed to have read the book.* を加え、主格と主節の一致、下位の意味役割の保存を検査する。定形補文の *I believe (that) he is a teacher.* も別のフレームとして扱い、主語の格を比べる。
+
+### 第17段階で確認する形式主語と形容詞の補文
+
+- *The book is difficult for Mary to read.* は *read* の目的語が空所になる。*It is difficult for Mary to read the book.* では形式主語の *it* を使い、*read* の目的語を不定詞節内で満たす。両方で Mary が読む人、the book が読まれる対象になることを検査する。
+- 「メアリーにはその本を読むのが難しい」という読みで *It is difficult that Mary reads the book.* は許さない。*It is clear that Mary reads the book.* と比べて形容詞が許す節の種類を調べる。*It is difficult to believe that Mary reads the book.* の *that* 節は *believe* が選ぶ。
 
 ### 17.5. 法助動詞と準助動詞
 

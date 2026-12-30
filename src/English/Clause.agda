@@ -12,7 +12,12 @@ data Mood : Set where
 data Clause : Sentence → Set where
   clause : ∀ {k} {x : NP k} {v} → Inflection → Clause (simple x v)
 
+data Placement : Set where
+  before-main after-main : Placement
+
 data ClauseForm : Sentence → Set where
+  with-participle : ∀ {k} {x : NP k} {v p} → Placement → Inflection →
+                    ClauseForm (supplemented x v p)
   utter : ∀ {s} → Mood → Clause s → ClauseForm s
   ask : ∀ {w d} → Inflection → ClauseForm (wh w d)
   connect : ∀ {k l} {x : NP k} {y : NP l} {v c j w} →

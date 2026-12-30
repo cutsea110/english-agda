@@ -151,6 +151,8 @@ private
   stem throneN = "throne"
   stem castleN = "castle"
   stem waterN = "water"
+  stem weatherN = "weather"
+  stem timeN = "time"
 
   plural-form : Noun count → String
   plural-form personN = "people"
@@ -212,7 +214,7 @@ private
   inflect : Tense → Agreement → VerbForm → String → String → String → String → String → String
   inflect _ _ bare base _ _ _ _ = base
   inflect _ _ ing _ _ _ continuous _ = continuous
-  inflect _ _ participle _ _ _ _ past-part = past-part
+  inflect _ _ participle _ _ _ _ past-form = past-form
   inflect past _ finite _ _ preterite _ _ = preterite
   inflect present (agr third singular) finite _ third-sg _ _ _ = third-sg
   inflect present _ finite base _ _ _ _ = base
@@ -241,6 +243,7 @@ module _ (t : Tense) (a : Agreement) (f : VerbForm) where
   unary-form comeV = word "come" "comes" "came" "coming" "come"
   unary-form goV = word "go" "goes" "went" "going" "gone"
   unary-form liveV = word "live" "lives" "lived" "living" "lived"
+  unary-form permitV = word "permit" "permits" "permitted" "permitting" "permitted"
   unary-form learnV = word "learn" "learns" "learned" "learning" "learned"
   unary-form runV = word "run" "runs" "ran" "running" "run"
   unary-form fallV = word "fall" "falls" "fell" "falling" "fallen"

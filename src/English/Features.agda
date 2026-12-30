@@ -44,7 +44,7 @@ data Entity : Set where
   johnE maryE benE dentistE patE personE manE boyE studentE teacherE : Entity
   treeE penE goalE tomE officeE singerE : Entity
   problemE bookE computerE hospitalE chairE riverE redE appleE telescopeE thingE : Entity
-  deerE throneE castleE waterE : Entity
+  deerE throneE castleE waterE weatherE timeE : Entity
 
 data Person : Set where
   first second third : Person
@@ -165,6 +165,8 @@ properties riverE = object-profile
 properties throneE = object-profile
 properties castleE = object-profile
 properties waterE = object-profile
+properties weatherE = abstract-profile
+properties timeE = abstract-profile
 properties problemE = abstract-profile
 properties redE = abstract-profile
 

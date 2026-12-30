@@ -10,7 +10,12 @@ data Relative : HeadClass → Set
 data ToClause : Set
 data Gerund : Set
 data ToModifier : Set
-data PostParticiple : Set
+data Participle : SubjectKind → Set
+
+-- A noun supplies a referential subject. An absolute construction
+-- can instead have an overt expletive ("It raining, ...").
+PostParticiple : Set
+PostParticiple = Participle referential
 
 NP : SubjectKind → Set
 NP = NounPhrase Relative ToClause ToModifier PostParticiple Gerund
@@ -143,10 +148,19 @@ head _ = lexical
 
 -- A bare -en modifier omits passive be. The head test excludes
 -- perfects and ordinary finite pasts, including intransitive slept.
--- Both forms bind the noun as subject and leave no open object.
-data PostParticiple where
-  ing-modifier : IngAspect → VP referential closed → PostParticiple
-  past-modifier : (v : VP referential closed) → head v ≡ passive-head → PostParticiple
+-- Both forms leave no open object.
+data Participle where
+  ing-part : ∀ {k} → IngAspect → VP k closed → Participle k
+  past-part : (v : VP referential closed) → head v ≡ passive-head → Participle referential
+
+pattern ing-modifier a v = ing-part {referential} a v
+pattern past-modifier v e = past-part v e
+
+-- Index by the matrix subject requirement. Only a referential
+-- subject can supply the implicit participant of a free adjunct.
+data ParticipialClause : SubjectKind → Set where
+  shared-part : Polarity → Participle referential → ParticipialClause referential
+  absolute-part : ∀ {k l} → NP l → Polarity → Participle l → ParticipialClause k
 
 pre-vp : PreParticiple → VP referential closed
 pre-vp p with pre-source p
@@ -228,6 +242,7 @@ fill-gap e x (in-class v) = in-class (fill-gap e x v)
 data Sentence : Set where
   simple : ∀ {k} → NP k → VP k closed → Sentence
   wh : WhPhrase → Dependency → Sentence
+  supplemented : ∀ {k} → NP k → VP k closed → ParticipialClause k → Sentence
   -- The main/first clause receives its inflection from ClauseForm.
   -- A second finite clause has its own subject, inflection and closed VP.
   linked : ∀ {k l} → NP k → VP k closed → Connector →
