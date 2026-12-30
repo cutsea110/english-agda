@@ -157,6 +157,14 @@ state-predicates = secondary-adj tiredA tired-state ∷ secondary-adj happyA hap
 data Adverb : Set where
   carefullyAdv quicklyAdv slowlyAdv : Adverb
 
+-- Frequency modifiers with negative force can trigger subject–auxiliary
+-- inversion when preposed. Ordinary manner adverbs do not license it.
+data Frequency : Set where
+  neverAdv rarelyAdv seldomAdv hardlyEverAdv : Frequency
+
+frequencies : List Frequency
+frequencies = neverAdv ∷ rarelyAdv ∷ seldomAdv ∷ hardlyEverAdv ∷ []
+
 data Comparison : Set where
   greater equal-degree no-greater : Comparison
 

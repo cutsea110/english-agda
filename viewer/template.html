@@ -404,6 +404,7 @@
     }
     // Pronouns may give two trees with the same five-pattern label.
     function pronounReading(t) {
+      if (t.name.startsWith("分裂文")) return "分裂文の it";
       if (t.name.startsWith("形式主語 S")) return "形式主語";
       if (t.name.startsWith("形式目的語 O")) return "形式目的語";
       if (t.name.includes("人称代名詞") && t.word.toLowerCase() === "it") return "指示の it";
@@ -537,6 +538,20 @@
         tips.push("過去分詞の read は /red/ と発音します。");
       if (nodes.some((x) => x.word === "read" && x.form === "bare"))
         tips.push("原形の read は /riːd/ と発音します。");
+      if (has("否定の副詞句"))
+        tips.push("否定の副詞句を文頭に置くと、助動詞や be が主語の前に出ます。この倒置で強調された文も平叙文です。");
+      if (has("頻度の副詞"))
+        tips.push("ここでは頻度を表す語句を、一般動詞の前、または最初の助動詞や be の後ろに置きます。");
+      if (has("倒置の do"))
+        tips.push("一般動詞の単純形では do / does / did を主語の前に置き、主語の後には動詞の原形を使います。");
+      if (has("強調の do"))
+        tips.push("肯定を強調する do / does / did に強勢を置きます。時制と主語との一致は do が受け持つので、後ろは動詞の原形です。");
+      if (has("分裂文の it")) {
+        tips.push("It と be に続く焦点を、矢印の位置に戻して読んでみましょう。最初の be は焦点が複数でも it に合わせます。");
+        tips.push(has("主語 S の対応先")
+          ? "焦点が後ろの節の主語に対応します。この場合、who や that は残します。"
+          : "焦点が後ろの節の目的語に対応します。この場合、that などの標識を省略できます。");
+      }
       if (has("仮定法の be"))
         tips.push("ここでは仮定を表すために、普通の過去形なら was を使う主語にも were を使います。");
       if (possessive)
@@ -577,7 +592,7 @@
         tips.push("形式目的語の it は、補語の後ろにある節を受けます。形容詞が評価する内容は真目的語の枝にあります。");
       if (has("天候の it"))
         tips.push("天候の it は rain の主語を満たします。人や物を指す必要はありません。");
-      if (patternTip && !has("真主語") && !has("真目的語")) tips.push(patternTip);
+      if (patternTip && !has("真主語") && !has("真目的語") && !has("分裂文の it")) tips.push(patternTip);
       if (has("名詞的用法"))
         tips.push("不定詞節全体が、文の中で主語 S・目的語 O・補語 C のいずれかを担います。");
       if (has("形容詞的用法・名詞が目的語"))
@@ -742,6 +757,13 @@
       ["SVO", "Mary persuaded John."],
       ["SVOO", "They gave Mary a book."],
       ["SVOC", "They made Mary a teacher."],
+      ["通常語順", "I have never seen such a thing."],
+      ["否定語の前置", "Never have I seen such a thing."],
+      ["倒置の do", "Never did John see Mary."],
+      ["強調の do", "John does read this book."],
+      ["分裂文・主語", "It was Mary who saw John."],
+      ["分裂文・目的語", "It was Mary that John saw."],
+      ["分裂文と関係節", "It was the book that Mary read."],
       ["too と不定詞", "John is too young to read this book."],
       ["形容詞と enough", "John is old enough to read this book."],
       ["enough と空所", "The book is easy enough for Mary to read."],

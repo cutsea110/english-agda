@@ -53,6 +53,9 @@
 | [法助動詞と否定の作用域](README.md#否定と法助動詞) | `ModalReading` / `modalized` / `neg` | `prohibition` / `no-obligation` / `no-obligation-have` | 往復 | — | `must-not-scope` / `need-not-scope` / `unnecessary` / `may-not-orders` / `could-times` / `might-time` |
 | [主語と助動詞の短縮](README.md#短縮形を展開する) | `written` / `attach-aux` | `short-will` / `short-have` / `short-has` | `ShortPair` で両表記を往復。曖昧性は `two-expansions`、所有格は `curly-owner` | `no-short-agreement` / `short-modal-detail` / `short-perfect-detail` | `left-meanings` / `same-contraction-content` / `short-odd-literal` |
 | 否定の短縮と倒置 | `contract-not` / `inverted-negative` | `short-negative` / `short-cannot` | `inverted-do` / `inverted-cannot` / `wh-negative-contraction` / `first-person-inversion` | `no-first-person-arent` / `no-double-not` | `same-contraction-scope` |
+| [否定語の前置と倒置](README.md#倒置強調分裂文) | `frequent` / `frequency-form` | `never-middle` / `never-front` / `inverted-do-support` | 往復。`inverted-be` / `inverted-passive` / `need-never` / `never-need` | `missing-auxiliary` / `no-inverted-agreement` / `no-inverted-finite` | `frequency-order` / `inverted-not-request` |
+| [強調の *do*](README.md#倒置強調分裂文) | `emphatic` | `emphatic-present` / `emphatic-past` | 往復。`emphatic-have` | `emphatic-bare` / `no-emphatic-modal` / `no-emphatic-copula` | `emphatic-content` / `emphatic-scope` |
+| [分裂文](README.md#倒置強調分裂文) | `cleft` / `FocusCase` / `CleftMarker` | `cleft-subject-text` / `cleft-object-text` / `cleft-preposition` | 往復。`cleft-distance` / `cleft-object-zero` / `cleft-or-relative` / `cleft-plural` | `no-cleft-omission` / `no-cleft-resumption` / `no-cleft-agreement` | `cleft-subject-role` / `cleft-object-role` / `odd-cleft-impossible` |
 | [知覚動詞](README.md#知覚と使役の目的格補語) | `event-object` / `passive-event` | `see-whole` / `see-ongoing` / `seen-whole` / `seen-ongoing` | 往復。名詞修飾との曖昧性は `two-perceptions` | `no-see-to` / `no-seen-bare` / `no-perceiver-binding` | `whole-roles` / `ongoing-roles` / `event-voice` / `no-literal-perceiver` |
 | 使役動詞 | `event-object` / `result-object` | `make-understand` / `make-see-it` / `made-to-see` / `let-leave` / `have-fixed-text` | 往復。疑問文は `make-read-gap` / `made-to-read-gap` | `no-make-to` / `no-made-bare` / `no-make-ing` | `make-see-roles` / `have-fixed-roles` / `no-book-initiator` |
 | [判断の形容詞補語](README.md#判断を表す-find-と-see-as) | `object-predicate` / `object-tough` | `find-easy` / `see-as-easy` / `find-to-read` | 往復。独自の不定詞主語は `find-for-text` | `no-see-easy` / `no-find-as` / `no-find-filled` | `judgment-roles` / `find-for-roles` |
@@ -121,7 +124,7 @@
 | [形式主語・形式目的語](README.md#形式主語と形式目的語) | 天候・指示・外置の *it*、不定詞節と定形平叙節の外置 | 疑問節・動名詞節の外置、文脈による読みの選択 |
 | [法助動詞と準助動詞](README.md#法助動詞の読みを比べる) | *must / shall / should / ought to / have to / be able to* など、*need / dare* の両用法、完了と否定の読み | 様相を重ねた場合の作用域、話法（23）との組み合わせ |
 | [仮定法と条件文](README.md#仮定法と条件文) | *if* 節の前置と後置、仮定法過去・過去完了、混合仮定法、過去の習慣 | *wish* の補文、*if* を省く倒置、条件節の *will* の用法 |
-| 倒置・強調（19） | 疑問文の倒置 | 否定句前置の倒置、強調・分裂文 |
+| [倒置・強調・分裂文](README.md#倒置強調分裂文) | *never / rarely / seldom / hardly ever* の前置、肯定の強調の *do*、名詞句を焦点にする分裂文 | *not only* や場所句による倒置、副詞句の焦点化、疑似分裂文 |
 | [程度表現と冠詞](README.md#程度表現と冠詞の位置) | *too / enough* と不定詞、*such a ... / so ... a ...*、*all / both / half the ...*、*no* の働き | 感嘆・譲歩の句から節への拡張（21・22）、数量の作用域 |
 | [比較（20）](plan.md#20-原級比較級最上級) | 形容詞の比較級・同等比較と名詞句 | 最上級、副詞・数量の比較、比較節と省略、相関比較 |
 | 文の種類（21） | 平叙文・疑問文 | *what / how* の感嘆文 |

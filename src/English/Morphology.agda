@@ -115,6 +115,24 @@ degree-form : Degree → Gradable → String
 degree-form tooDeg a = "too " ++ adjective-form a
 degree-form enoughDeg a = adjective-form a ++ " enough"
 
+frequency-words : Frequency → List String → List String
+frequency-words neverAdv ws = "never" ∷ ws
+frequency-words rarelyAdv ws = "rarely" ∷ ws
+frequency-words seldomAdv ws = "seldom" ∷ ws
+frequency-words hardlyEverAdv ws = "hardly" ∷ "ever" ∷ ws
+
+-- Use the everyday postcopular pronoun (It was me who ...).
+-- The cleft copula itself always agrees with singular it.
+cleft-concord : Case → NP referential → Concord
+cleft-concord accusative (pro iP) = concord (agr third singular) (self-form (pronoun-concord iP))
+cleft-concord _ x = referential-concord x
+
+cleft-prefix : ∀ {x d} → CleftMarker x d → List String
+cleft-prefix cleft-that = "that" ∷ []
+cleft-prefix (cleft-who _) = "who" ∷ []
+cleft-prefix (cleft-whom _) = "whom" ∷ []
+cleft-prefix cleft-zero = []
+
 adverb-form : Adverb → String
 adverb-form carefullyAdv = "carefully"
 adverb-form quicklyAdv = "quickly"

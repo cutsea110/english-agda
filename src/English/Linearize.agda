@@ -51,6 +51,20 @@ body-layout : Mood → Inflection → Head → Agreement → Layout
 body-layout m i h a = position m (Inflection.polarity i)
   (spell (Inflection.tense i) a (chain m i h))
 
+-- An initial negative adverb occupies the first position. Only
+-- the order of the auxiliaries is shared with a direct question.
+frequency-layout : FrequencyPosition → Frequency → Inflection → Head → Agreement → Layout
+frequency-layout initial-position _ i h b = body-layout interrogative i h b
+frequency-layout mid-position a i h b with body-layout declarative i h b
+... | layout pre [] f = layout pre (frequency-words a []) f
+... | layout pre (w ∷ ws) f = layout pre (w ∷ frequency-words a ws) f
+
+emphatic-layout : Tense → Agreement → Layout
+emphatic-layout t a = position declarative positive (spell t a (support ▹ main bare))
+
+cleft-be : Tense → Polarity → Layout
+cleft-be t p = body-layout declarative (cleft-inflection t p) linking (verb-agr (pronoun-concord itP))
+
 -- Change just the finite word. In particular the local subject still
 -- supplies the features of any reflexive in its own VP.
 were-layout : Inflection → Head → Agreement → Layout
@@ -288,7 +302,21 @@ subject-form interrogative x = np-form nominative x
 ellipsis-text : ∀ {k} → Agreement → Inflection → VP k closed → String
 ellipsis-text a i v = prefix (Layout.before (body-layout interrogative i (head v) a)) "too"
 
+private
+  frequency-start : FrequencyPosition → Frequency → String → String
+  frequency-start mid-position _ s = capitalize s
+  frequency-start initial-position a s = capitalize (prefix (frequency-words a []) s)
+
 linearize : (s : Sentence) → ClauseForm s → String
+linearize (simple x v) (emphatic t _) =
+  finite-text (capitalize (np-form nominative x)) (emphatic-layout t (agreement x))
+    (predicate t (subject-concord x) v) ++ "."
+linearize (frequent a x v) (frequency-form pos i _) =
+  frequency-start pos a (finite-text (np-form nominative x) (frequency-layout pos a i (head v) (agreement x))
+    (predicate (Inflection.tense i) (subject-concord x) v)) ++ "."
+linearize (cleft x i d) (it-cleft t p c marker) =
+  prefix ("It" ∷ Layout.after (cleft-be t p)) (np-form (focus-case c) x ++ " " ++
+    prefix (cleft-prefix marker) (dependency-text declarative (cleft-concord (focus-case c) x) i d)) ++ "."
 linearize (simple x v) (utter m (clause i)) =
   finite-text (subject-form m x) (verb-layout m i (head v) (agreement x))
     (predicate (Inflection.tense i) (subject-concord x) v) ++ punctuation m

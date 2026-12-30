@@ -4118,3 +4118,228 @@ no-as-than = refl
 
 no-less-as : known-rejection (parse "John is no less a scientist as Mary.") ≡ true
 no-less-as = refl
+
+-- Negative fronting changes word order, not the clause's mood.
+never-seen : Sentence
+never-seen = frequent neverAdv (pro iP) (transitive seeV (common (suchD oneCount) plain thingN))
+
+never-middle : RoundTrip never-seen (frequency-form mid-position now-perfect refl)
+  "I have never seen such a thing."
+never-middle = refl , refl
+
+never-front : RoundTrip never-seen (frequency-form initial-position now-perfect refl)
+  "Never have I seen such a thing."
+never-front = refl , refl
+
+never-short : ShortPair (written never-seen (frequency-form mid-position now-perfect refl) (attach-aux ascii ∷ []))
+  "I've never seen such a thing." "I have never seen such a thing."
+never-short = refl , (refl , (refl , refl))
+
+never-content : ∀ ρ → interpret ρ never-seen (frequency-form initial-position now-perfect refl) ≡
+  clause-meaning declarative now-perfect (frequency-of neverAdv (two seeV (ρ iP) thingE))
+never-content ρ = refl
+
+frequency-order : ∀ ρ {k} a (x : NP k) v i ok →
+  let s = frequent a x v in
+  interpret ρ s (frequency-form initial-position i ok) ≡ interpret ρ s (frequency-form mid-position i ok)
+frequency-order ρ a x v i ok = refl
+
+inverted-do-support : RoundTrip (frequent neverAdv john (transitive seeV mary))
+  (frequency-form initial-position past-simple refl) "Never did John see Mary."
+inverted-do-support = refl , refl
+
+ordinary-frequency : RoundTrip (frequent neverAdv john (transitive seeV mary))
+  (frequency-form mid-position past-simple refl) "John never saw Mary."
+ordinary-frequency = refl , refl
+
+inverted-be : RoundTrip (frequent neverAdv john (copular tiredA))
+  (frequency-form initial-position present-simple refl) "Never is John tired."
+inverted-be = refl , refl
+
+inverted-passive : RoundTrip (frequent rarelyAdv mary (be-examined-by john))
+  (frequency-form initial-position now-perfect refl) "Rarely has Mary been examined by John."
+inverted-passive = refl , refl
+
+inverted-seldom : RoundTrip (frequent seldomAdv (pro theyP) read-books)
+  (frequency-form initial-position present-simple refl) "Seldom do they read books."
+inverted-seldom = refl , refl
+
+inverted-hardly : RoundTrip (frequent hardlyEverAdv mary leave)
+  (frequency-form initial-position present-simple refl) "Hardly ever does Mary leave."
+inverted-hardly = refl , refl
+
+inverted-weather : RoundTrip (frequent neverAdv it rain)
+  (frequency-form initial-position now-perfect refl) "Never has it rained."
+inverted-weather = refl , refl
+
+rare-ability : Analysis
+rare-ability = analysis (frequent rarelyAdv mary leave)
+  (frequency-form initial-position (infl present positive (with-modal canM) simple-aspect) refl)
+
+need-never : RoundTrip (frequent neverAdv mary leave)
+  (frequency-form mid-position (unmarked-modal needM positive simple-aspect) refl)
+  "Mary need never leave."
+need-never = refl , refl
+
+never-need : RoundTrip (frequent neverAdv mary leave)
+  (frequency-form initial-position (unmarked-modal needM positive simple-aspect) refl)
+  "Never need Mary leave."
+never-need = refl , refl
+
+inverted-modal : parse "Rarely can Mary leave." ≡ analyses (rare-ability ∷ [])
+inverted-modal = refl
+
+-- Inversion alone does not add the request reading of a question.
+inverted-not-request : main-readings rare-ability ≡
+  modal-reading ability open-time unnegated ∷ modal-reading permission open-time unnegated ∷ []
+inverted-not-request = refl
+
+missing-auxiliary : parse "Never I have seen such a thing." ≡ rejected
+  (stopped ("Never" ∷ []) ("I" ∷ "have" ∷ "seen" ∷ "such" ∷ "a" ∷ "thing" ∷ []) negative-inversion)
+missing-auxiliary = refl
+
+no-inverted-agreement : known-rejection (parse "Never does they read books.") ≡ true
+no-inverted-agreement = refl
+
+no-inverted-finite : known-rejection (parse "Never does John reads books.") ≡ true
+no-inverted-finite = refl
+
+no-inverted-manner : known-rejection (parse "Carefully does John read this book.") ≡ true
+no-inverted-manner = refl
+
+-- The emphatic form has the same arguments, tense and scope as the plain one.
+emphatic-present : RoundTrip reading-example (emphatic present refl) "John does read this book."
+emphatic-present = refl , refl
+
+emphatic-past : RoundTrip reading-example (emphatic past refl) "John did read this book."
+emphatic-past = refl , refl
+
+emphatic-have : RoundTrip (john does (possess a-book)) (emphatic present refl) "John does have a book."
+emphatic-have = refl , refl
+
+emphatic-content : ∀ ρ {k} (x : NP k) v t ok →
+  interpret ρ (simple x v) (emphatic t ok) ≡ interpret ρ (simple x v) (affirmative t)
+emphatic-content ρ x v t ok = refl
+
+emphatic-scope : ∀ ρ (x : NP referential) v t ok →
+  scope ρ (simple x v) (emphatic t ok) ≡ scope ρ (simple x v) (affirmative t)
+emphatic-scope ρ x v t ok = refl
+
+emphatic-bare : parse "Mary does leaves." ≡ rejected
+  (stopped ("Mary" ∷ "does" ∷ []) ("leaves" ∷ []) emphatic-verb)
+emphatic-bare = refl
+
+no-emphatic-modal : known-rejection (parse "John did could leave.") ≡ true
+no-emphatic-modal = refl
+
+no-emphatic-copula : known-rejection (parse "John does be tired.") ≡ true
+no-emphatic-copula = refl
+
+-- A focus supplies one argument. The outer it is never that participant.
+subject-cleft object-cleft : Sentence
+subject-cleft = cleft mary past-simple (subject-site (transitive seeV john))
+object-cleft = cleft mary past-simple (object-site direct john (object-gap seeV))
+
+cleft-subject-text : RoundTrip subject-cleft (it-cleft past positive ordinary-focus (cleft-who refl))
+  "It was Mary who saw John."
+cleft-subject-text = refl , refl
+
+cleft-object-text : RoundTrip object-cleft (it-cleft past positive ordinary-focus cleft-that)
+  "It was Mary that John saw."
+cleft-object-text = refl , refl
+
+cleft-object-whom : RoundTrip object-cleft (it-cleft past positive ordinary-focus (cleft-whom refl))
+  "It was Mary whom John saw."
+cleft-object-whom = refl , refl
+
+cleft-object-zero : RoundTrip object-cleft (it-cleft past positive ordinary-focus cleft-zero)
+  "It was Mary John saw."
+cleft-object-zero = refl , refl
+
+cleft-subject-role : ∀ ρ → meaning ρ subject-cleft ≡ focused maryE past-simple (two seeV maryE johnE)
+cleft-subject-role ρ = refl
+
+cleft-object-role : ∀ ρ → meaning ρ object-cleft ≡ focused maryE past-simple (two seeV johnE maryE)
+cleft-object-role ρ = refl
+
+cleft-preposition : RoundTrip (cleft mary past-simple (object-site prep john talk-to-gap))
+  (it-cleft past positive ordinary-focus cleft-that) "It was Mary that John talked to."
+cleft-preposition = refl , refl
+
+cleft-distance : RoundTrip (cleft john past-simple (object-site direct mary
+  (declarative-clause sayV zeroC (pro sheP) past-simple (object-gap seeV))))
+  (it-cleft past positive ordinary-focus cleft-that) "It was John that Mary said she saw."
+cleft-distance = refl , refl
+
+cleft-negative : ShortPair (written object-cleft (it-cleft past negative ordinary-focus cleft-that)
+  (unchanged ∷ contract-not ascii ∷ []))
+  "It wasn't Mary that John saw." "It was not Mary that John saw."
+cleft-negative = refl , (refl , (refl , refl))
+
+cleft-short : ShortPair (written (cleft john present-simple (subject-site (read-book the-book)))
+  (it-cleft present positive ordinary-focus (cleft-who refl)) (attach-aux curly ∷ []))
+  "It’s John who reads the book." "It is John who reads the book."
+cleft-short = refl , (refl , (refl , refl))
+
+-- Matrix and lower tenses, polarity and agreement remain independent.
+cleft-negated-focus : ∀ ρ → interpret ρ object-cleft (it-cleft present negative ordinary-focus cleft-that) ≡
+  clause-meaning declarative now-negative (focused maryE past-simple (two seeV johnE maryE))
+cleft-negated-focus ρ = refl
+
+cleft-me : RoundTrip (cleft (pro iP) present-simple (subject-site (copular happyA)))
+  (it-cleft present positive ordinary-focus (cleft-who refl)) "It is me who is happy."
+cleft-me = refl , refl
+
+cleft-I : RoundTrip (cleft (pro iP) present-simple (subject-site (copular happyA)))
+  (it-cleft present positive formal-focus (cleft-who refl)) "It is I who am happy."
+cleft-I = refl , refl
+
+cleft-binding : RoundTrip (cleft john past-simple (subject-site (reflexive examineV)))
+  (it-cleft past positive ordinary-focus (cleft-who refl)) "It was John who examined himself."
+cleft-binding = refl , refl
+
+cleft-or-relative : parse "It was the book that Mary read." ≡ analyses
+  (analysis (pro itP does (copular-np book-relative)) past-affirmative ∷
+   analysis (cleft the-book past-simple mary-read) (it-cleft past positive ordinary-focus cleft-that) ∷ [])
+cleft-or-relative = refl
+
+cleft-plural : parse "It is the boys who are tired." ≡ analyses
+  (analysis (pro itP does (copular-np (relativized thePluralD plain boyN present-simple
+    (marked whoR (subject-site (copular tiredA)))))) present-affirmative ∷
+   analysis (cleft (common thePluralD plain boyN) present-simple (subject-site (copular tiredA)))
+     (it-cleft present positive ordinary-focus (cleft-who refl)) ∷ [])
+cleft-plural = refl
+
+odd-cleft : Sentence
+odd-cleft = cleft this-book past-simple (subject-site sleep)
+
+odd-cleft-text : linearize odd-cleft (it-cleft past positive ordinary-focus cleft-that) ≡
+  "It was this book that slept."
+odd-cleft-text = refl
+
+odd-cleft-impossible : ∀ ρ → Literal ρ odd-cleft → ⊥
+odd-cleft-impossible ρ ()
+
+no-cleft-omission : known-rejection (parse "It was John saw Mary.") ≡ true
+no-cleft-omission = refl
+
+no-cleft-whom-subject : known-rejection (parse "It was John whom saw Mary.") ≡ true
+no-cleft-whom-subject = refl
+
+no-cleft-who-book : known-rejection (parse "It was the book who Mary read.") ≡ true
+no-cleft-who-book = refl
+
+no-cleft-resumption : known-rejection (parse "It was John who Mary saw him.") ≡ true
+no-cleft-resumption = refl
+
+no-cleft-inversion : known-rejection (parse "It was John that did Mary see.") ≡ true
+no-cleft-inversion = refl
+
+no-cleft-agreement : known-rejection (parse "It is the boys who reads the book.") ≡ true
+no-cleft-agreement = refl
+
+no-cleft-copula-plural : known-rejection (parse "It were the boys who read the book.") ≡ true
+no-cleft-copula-plural = refl
+
+no-cleft-misbinding : known-rejection (parse "It was John who examined herself.") ≡ true
+no-cleft-misbinding = refl

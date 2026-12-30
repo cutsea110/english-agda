@@ -20,6 +20,8 @@
 | *I believe him to be a teacher.* | [ECM](#ecm-と定形補文) では不定詞の意味上の主語に目的格の *him* を使う |
 | *I found it difficult to leave.* | [形式目的語](#形式主語と形式目的語)の *it* と、立ち去る場所を指す *it* の2通りを比較できる |
 | *John is easy to persuade.* | [Tough 構文](#主語要求と空所)で John は説得される側になる |
+| *Never have I seen such a thing.* | [否定語の前置](#倒置強調分裂文)で *have* が主語の前に出る平叙文 |
+| *It was the book that Mary read.* | [分裂文](#倒置強調分裂文)の焦点と、関係節が修飾する名詞句を比べられる |
 | *Which book did Mary read?* | 直接疑問文では *did* が Mary の前に出る |
 | *Does John know which book Mary read?* | [間接疑問文](#間接疑問文)を含むときは主節だけが倒置する |
 | *Does John know which book did Mary read?* | 埋め込み節も倒置すると、この文法では解析候補がなくなる |
@@ -50,7 +52,7 @@ Agda が PATH にあれば、以下のコマンドを直接実行できます。
 | コマンド | 内容 |
 |---|---|
 | `make` または `make build` | `test/Positive.agda` と依存するモジュールを `--safe` で型検査 |
-| `make test` | ビルドと72件の失敗例の検査をまとめて実行 |
+| `make test` | ビルドと78件の失敗例の検査をまとめて実行 |
 | `make viewer` | ブラウザで開ける `_build/tree-demo.html` を生成 |
 | `make test-viewer` | ビューアを生成し、構文木の表示と名詞句の位置を検査 |
 | `make clean` | ビューアの生成物と各バージョンの Agda のキャッシュを含む `_build/` を削除 |
@@ -472,7 +474,7 @@ negative-text = refl
 **この断片での扱い**
 
 - `HasForm` は *can/could*、*will/would*、*may/might* に二つの語形を認めます。*must / shall / should / ought / need / dare* はそれぞれ一つの語形を登録し、`present` を無標の形に使います。[過去形の *must*](test/negative/PastMust.agda) や[法助動詞の連続](test/negative/DoubleModal.agda)は型検査に失敗します。過去の義務には *Mary had to leave.*、将来の能力には *She will be able to leave.* を使えます。
-- 助動詞 *need / dare* を探す条件は [Clause](src/English/Clause.agda) の `licensed` で指定します。解析対象は *not* のある節と倒置の起きる疑問文です。否定語を含む主語による認可などは未対応です。この制限は解析時に適用し、手で作った `Inflection` の型だけでは検査しません。
+- 助動詞 *need / dare* を探す条件は [Clause](src/English/Clause.agda) の `licensed` と `frequency-licensed` で指定します。*not* のある節や倒置の起きる疑問文に加え、*Mary need never leave.* と *Never need Mary leave.* の両方を解析します。否定語を含む主語による認可などは未対応です。この制限は解析時に適用し、手で作った `Inflection` の型だけでは検査しません。
 - *have to / need to* には主語要求を引き継ぐ `raise-s-with` を使います。*It has to rain.* の天候の *it* や *There needs to be a problem.* の *there* も扱えます。*be able to* と一般動詞 *dare* は指示対象を持つ主語を要求し、不定詞の動作主と共有します。五文型の表示には下位の述語を使います。
 
 ### 法助動詞の読みを比べる
@@ -1143,6 +1145,48 @@ VP 省略は時制・法助動詞・相を共有する肯定の *and … too* �
 未分類の組み合わせには `other-condition` を返します。過去形や完了形から推定した読みだけでは、実際に何が起きたかは確定しません。
 *wish* の補文や、*Were I …* のように *if* を省く倒置は未対応です。用法の参考に Cambridge の[条件文の解説](https://dictionary.cambridge.org/grammar/british-grammar/second-conditional)があります。
 
+## 倒置・強調・分裂文
+
+*Never have I seen such a thing.* は「そんなものは一度も見たことがない」という平叙文です。
+ビューアの「通常語順」と「否定語の前置」で、*have* と *I* の位置を比べられます。
+
+| 通常の語順 | 否定の副詞句を文頭に置いた語順 | 主語の前に出る語 |
+|---|---|---|
+| *I have never seen such a thing.* | *Never have I seen such a thing.* | 完了の *have* |
+| *John is never tired.* | *Never is John tired.* | 連結動詞の *is* |
+| *Mary can rarely leave.* | *Rarely can Mary leave.* | 法助動詞の *can* |
+| *John never saw Mary.* | *Never did John see Mary.* | 過去を示す *did*。後ろは原形の *see* |
+
+[否定表現による倒置](https://learnenglish.britishcouncil.org/free-resources/grammar/c1/inversion-after-negative-adverbials)のうち、ここでは *never / rarely / seldom / hardly ever* を扱います。
+`frequency-form` が語順を選び、`frequency-order` は両方の `interpret` が等しいことを示します。
+*Rarely can Mary leave.* に疑問文の依頼の読みは加わりません。
+*Never I have seen such a thing.* では *Never* の直後で倒置が必要だと表示します。
+
+**強調の *do***　*John reads this book.* に対し、*John does read this book.* は「ジョンは確かにこの本を読む」と肯定を強調できます。
+[強調の助動詞](https://dictionary.cambridge.org/grammar/british-grammar/do)の *do / does / did* が主語と時制に合い、後続の一般動詞は原形です。
+*Mary does leaves.* はこの制約に触れます。強調の有無は `ClauseForm` に残し、命題と量化の作用域は通常の肯定文と同じにしています。
+
+**分裂文**　[It で始まる分裂文](https://dictionary.cambridge.org/grammar/british-grammar/cleft-sentences)では、*It was* などの直後に伝えたい情報の中心（焦点）が来ます。
+ビューアでは外側を SVC と表示し、焦点の名詞句と後ろの節の対応を矢印で示します。
+
+| 分裂文 | 焦点を戻した文 | 焦点の役割 |
+|---|---|---|
+| *It was Mary who saw John.* | *Mary saw John.* | 見た人。後続節の主語 |
+| *It was Mary that John saw.* | *John saw Mary.* | 見られた人。動詞の目的語 |
+| *It was Mary that John talked to.* | *John talked to Mary.* | 話しかけた相手。前置詞の目的語 |
+
+後続節の主語に対応する場合、この断片では *that* か、人を表す場合の *who* を残します。
+目的語なら *It was John whom Mary saw.* のように人に *whom* も使え、*It was John Mary saw.* のように標識を省略できます。
+*It was John who Mary saw him.* では *him* が目的語の位置を埋めるため、焦点を対応付けられません。
+[Syntax](src/English/Syntax.agda) の `Dependency` で主語の要求と非主語の空所を分け、[意味表示](src/English/Semantics.agda)の `focused` に焦点と後続節の時制・項の対応を残します。
+
+*It was the book that Mary read.* には二つの構文木があります。「指示の it」では「それはメアリーが読んだ本だった」と読み、関係節が *book* を修飾します。
+「分裂文の it」では「メアリーが読んだのはその本だった」と読み、*the book* が焦点になります。
+
+**この断片の仮定**　外側の *be* は常に単数の *it* に合わせます。*It is the boys who are tired.* の後続節では複数の *boys* に合わせます。
+主語に対応する代名詞は、日常的な *It is me who is happy.* と、改まった *It is I who am happy.* を区別して検査します。
+この段階では独立した平叙文を対象にします。*not only* による倒置、時や場所の副詞句を焦点にする分裂文、疑似分裂文、焦点の排他性や頻度の作用域は未対応です。
+
 ## 量化と作用域
 
 *Every student read a book.* の解析候補は1件です。主語が単数なので、現在形なら *reads* になります。
@@ -1256,7 +1300,7 @@ HPSG の主語要求の共有や結合価を、依存型のインデックスと
 
 - HPSG の素性構造の一部を型で近似しています。1つの VP が保持する非主語の空所は最大1個です。
 - wh 句は *who*、*what*、*which* ＋可算名詞、関係節は普通名詞を修飾する制限用法を扱います。
-  *where* や *why* などの疑問副詞、非制限用法、*whose / whom*、前置詞を伴う wh 句の前置、定形補文を越える主語の取り出しは未実装です。
+  *where* や *why* などの疑問副詞、非制限用法、疑問文・関係節の *whose / whom*、前置詞を伴う wh 句の前置、定形補文を越える主語の取り出しは未実装です。
 - `meaning` は暗黙の一般人と省略された動作主を暫定的に `personE` で代表させています。`scope` は節をまたぐ量化や程度の閾値を扱いません。
 - 有生性などは小さな固定の語彙表で与えています。擬人化、比喩、語義や文脈による違いは今後の課題です。
 - 証明の対象はこの断片に明記した仮定から導かれる性質です。自然言語としての容認度は例文と照らし合わせて改善していきます。

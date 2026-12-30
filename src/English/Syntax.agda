@@ -288,9 +288,50 @@ fill-gap e x (manner v a) = manner (fill-gap e x v) a
 fill-gap e x (with-instrument v y) = with-instrument (fill-gap e x v) y
 fill-gap e x (in-class v) = in-class (fill-gap e x v)
 
+-- The marker belongs to the cleft clause. Its site is shared with
+-- relatives and questions, while the focus is an independent NP.
+focus-class : NP referential → HeadClass
+focus-class (fixed colorRed) = nonpersonal
+focus-class (fixed _) = personal
+focus-class (pro itP) = nonpersonal
+focus-class (pro thisP) = nonpersonal
+focus-class (pro thatP) = nonpersonal
+focus-class (pro theseP) = nonpersonal
+focus-class (pro thoseP) = nonpersonal
+focus-class (pro _) = personal
+focus-class (possessed _ n) = head-class n
+focus-class (common _ _ n) = head-class n
+focus-class (article-noun _ n) = head-class n
+focus-class (pre-modified _ _ n) = head-class n
+focus-class (post-modified _ _ n _) = head-class n
+focus-class (to-modified _ _ n _) = head-class n
+focus-class (with-noun _ _ n _) = head-class n
+focus-class (relativized _ _ n _ _) = head-class n
+focus-class this-one = nonpersonal
+focus-class that-one = nonpersonal
+
+-- A subject focus may also take the formal nominative. Pronouns
+-- with identical spellings in both cases need only one analysis.
+data FocusCase : NP referential → Dependency → Set where
+  ordinary-focus : ∀ {x d} → FocusCase x d
+  formal-focus : ∀ {p v} → FocusCase (pro p) (subject-site v)
+
+focus-case : ∀ {x d} → FocusCase x d → Case
+focus-case ordinary-focus = accusative
+focus-case formal-focus = nominative
+
+data CleftMarker (x : NP referential) : Dependency → Set where
+  cleft-that : ∀ {d} → CleftMarker x d
+  cleft-who : ∀ {d} → focus-class x ≡ personal → CleftMarker x d
+  cleft-whom : ∀ {k g} {e : NonSubject g} {y : NP k} {v} →
+               focus-class x ≡ personal → CleftMarker x (object-site e y v)
+  cleft-zero : ∀ {k g} {e : NonSubject g} {y : NP k} {v} → CleftMarker x (object-site e y v)
+
 data Sentence : Set where
   simple : ∀ {k} → NP k → VP k closed → Sentence
   wh : WhPhrase → Dependency → Sentence
+  frequent : ∀ {k} → Frequency → NP k → VP k closed → Sentence
+  cleft : NP referential → Inflection → Dependency → Sentence
   supplemented : ∀ {k} → NP k → VP k closed → ParticipialClause k → Sentence
   -- The main/first clause receives its inflection from ClauseForm.
   -- A second finite clause has its own subject, inflection and closed VP.

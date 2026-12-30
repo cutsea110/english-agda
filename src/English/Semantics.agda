@@ -10,6 +10,8 @@ open _×_
 -- placeholder, NOT a complete account of existential/passive semantics.
 data Proposition : Set where
   queried : WhPhrase → Proposition → Proposition
+  frequency-of : Frequency → Proposition → Proposition
+  focused : Entity → Inflection → Proposition → Proposition
   restricted : Entity → Inflection → Proposition → Proposition → Proposition
   -- Keep the participle's polarity local. The discourse relation
   -- (time, cause, condition, etc.) is left open.
@@ -78,6 +80,8 @@ record ClauseMeaning : Set where
 -- It represents the default literal reading in this finite ontology.
 Appropriate : Proposition → Set
 Appropriate (queried w p) = Appropriate p
+Appropriate (frequency-of _ p) = Appropriate p
+Appropriate (focused _ _ p) = Appropriate p
 Appropriate (restricted x i condition p) = Appropriate condition × Appropriate p
 Appropriate (circumstance _ condition p) = Appropriate condition × Appropriate p
 Appropriate (participle-restriction _ condition p) = Appropriate condition × Appropriate p
@@ -514,10 +518,15 @@ module _ (ρ : Context) where
   meaning (supplemented x v (absolute-part y p part)) =
     circumstance p (participle-value (denote y) part) (vp-meaning x v)
   meaning (wh w d) = wh-meaning w d
+  meaning (frequent a x v) = frequency-of a (vp-meaning x v)
+  meaning (cleft x i d) = focused (entity x) i (body (denote x) d)
   meaning (linked x v c y i w) = connection c (vp-meaning x v) i (vp-meaning y w)
 
   interpret : (s : Sentence) → ClauseForm s → ClauseMeaning
   interpret (simple x v) (utter m (clause i)) = clause-meaning m i (vp-meaning x v)
+  interpret s (emphatic t _) = clause-meaning declarative (simple-positive t) (meaning s)
+  interpret s (frequency-form _ i _) = clause-meaning declarative i (meaning s)
+  interpret s (it-cleft t p _ _) = clause-meaning declarative (cleft-inflection t p) (meaning s)
   interpret (wh w d) (ask i) = clause-meaning interrogative i (meaning (wh w d))
   interpret s (with-participle _ i) = clause-meaning declarative i (meaning s)
   interpret s (connect i) = clause-meaning declarative i (meaning s)

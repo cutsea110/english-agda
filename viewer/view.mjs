@@ -2,6 +2,7 @@
 import P from "../_build/tree-demo/jAgda.English.Parse.mjs";
 import M from "../_build/tree-demo/jAgda.English.Morphology.mjs";
 import L from "../_build/tree-demo/jAgda.English.Linearize.mjs";
+import Clause from "../_build/tree-demo/jAgda.English.Clause.mjs";
 import Conditionals from "../_build/tree-demo/jAgda.English.Conditionals.mjs";
 import Modals from "../_build/tree-demo/jAgda.English.Modals.mjs";
 import Patterns from "../_build/tree-demo/jAgda.English.Patterns.mjs";
@@ -172,16 +173,33 @@ function phrases(input) {
 function finite(subject, v, i, invert, first, fill = "", subjectNode = true, binder = null, options = {}) {
   const b = binder || conc(subject);
   const mood = invert ? question : decl;
-  const layout = options.were ? L["were-layout"] : L["body-layout"](mood);
-  const [, front, after, f] = layout(i)(head(v))(b[1]);
+  const layout = options.frequency ? L["frequency-layout"](options.position)(options.frequency) :
+    options.were ? L["were-layout"] : L["body-layout"](mood);
+  const [, front, after, f] = options.emphatic
+    ? L["emphatic-layout"](i[1])(b[1]) : layout(i)(head(v))(b[1]);
   const children = [], group = [];
   const modal = modalWord(i);
-  if (front.length)
-    children.push(node(modal ? "前置した法助動詞" : "前置した定形動詞", cap(front.join(" "), first), [], "verb"));
+  const frequency = options.frequency && M["frequency-words"](options.frequency)([]);
+  if (front.length) {
+    if (frequency) children.push(node("否定の副詞句", L.capitalize(frequency.join(" "))));
+    const label = modal ? "前置した法助動詞" :
+      frequency && ["do", "does", "did"].includes(front[0]) ? "倒置の do" : "前置した定形動詞";
+    children.push(node(label, cap(front.join(" "), first && !frequency), [], "verb"));
+  }
   if (subjectNode) children.push(np("主語 S", subject, sub, first && !front.length));
-  if (modal) {
+  if (options.emphatic) {
+    group.push(node("強調の do", after[0], [], "verb"));
+  } else if (modal || frequency) {
     const words = [...after];
-    if (!front.length) group.push(node("法助動詞", words.shift(), [], "verb"));
+    if (!front.length) {
+      // In mid position the adverb follows the first auxiliary, if present.
+      if (!frequency || words.length > frequency.length) {
+        const label = modal ? "法助動詞" : ["perfect", "perfect-progressive"].includes(tag(i[4])) ?
+          "完了の助動詞" : tag(head(v)) === "linking" ? "動詞 V・be" : "助動詞・be";
+        group.push(node(label, words.shift(), [], "verb"));
+      }
+      if (frequency) group.push(node("頻度の副詞", words.splice(0, frequency.length).join(" ")));
+    }
     if (words[0] === "not") group.push(node("否定", words.shift()));
     if (words[0] === "to") group.push(node("不定詞の標識", words.shift()));
     if (words[0] === "have") group.push(node("完了の助動詞", words.shift(), [], "verb"));
@@ -592,6 +610,28 @@ function spellings(a) {
   };
 }
 
+function cleftView([, focus, i, d], form) {
+  const [t, p, focusCase, marker] = form.slice(-4);
+  const c = Syntax["focus-case"](null)(null)(focusCase);
+  const fill = npText(focus, c), markerWord = M["cleft-prefix"](null)(null)(marker).join(" ");
+  const isSubject = tag(d) === "subject-site";
+  const role = isSubject ? "主語" : tag(d[2]) === "prep-object" ? "前置詞の目的語" : "目的語";
+  const body = isSubject
+    ? [node("主語 S の対応先", "← " + fill, [], "gap"),
+       ...finite(null, d[1], i, false, false, fill, false, M["cleft-concord"](c)(focus))]
+    : finite(d[4], d[5], i, false, false, fill);
+  return node("分裂文・SVC", inflName(Clause["cleft-inflection"](t)(p)), [
+    node("分裂文の it", "It", [], "noun"),
+    node("動詞句 VP", "", [
+      node("動詞 V・be", L["cleft-be"](t)(p)[2].join(" "), [], "verb"),
+      np("焦点 C・後続節の" + role, focus, c),
+    ], "phrase"),
+    node(clauseLabel("焦点に続く節", d.at(-1)), inflName(i), [
+      node("分裂文の標識", markerWord || "∅", [], markerWord ? "" : "implicit"), ...body,
+    ], "clause"),
+  ], "clause");
+}
+
 function view(entry) {
   const [, tree, form] = entry;
   const k = tag(tree);
@@ -604,7 +644,19 @@ function view(entry) {
     const part = supplement(clause, x, front);
     return node(clauseLabel("平叙文", v), "", front ? [part, main] : [main, part], "clause");
   }
+  if (k === "cleft") return cleftView(tree, form);
+  if (k === "frequent") {
+    const [, , frequency, x, v] = tree, [position, i] = form.slice(-3);
+    const label = tag(position) === "initial-position" ? "倒置した平叙文" : "平叙文";
+    return node(clauseLabel(label, v), inflName(i),
+      finite(x, v, i, false, true, "", true, null, { frequency, position, main: entry }), "clause");
+  }
   if (k === "simple") {
+    if (tag(form) === "emphatic") {
+      const i = Clause["simple-positive"](form.at(-2));
+      return node(clauseLabel("強調の平叙文", tree[3]), inflName(i),
+        finite(tree[2], tree[3], i, false, true, "", true, null, { emphatic: true }), "clause");
+    }
     const i = form[3].at(-1),
       q = tag(form[2]) === "interrogative";
     return node(
@@ -663,6 +715,16 @@ function explain([, consumed, remaining, expectation]) {
       return "ここから主語になる名詞句を探しました。人称代名詞なら主格を使います。";
     case "object-np":
       return "ここから名詞句を探しました。人称代名詞なら目的格を使います。";
+    case "negative-inversion":
+      return "否定の副詞句で文を始めたら、助動詞か be を主語の前に置いて倒置します。一般動詞の単純形なら do / does / did を使います。";
+    case "emphatic-verb":
+      return "強調の do / does / did の後ろには一般動詞の原形を置きます。時制と主語との一致は do の形で示します。";
+    case "cleft-subject-marker":
+      if (consumed.at(-1) === "whom")
+        return "whom は目的語に対応するので、後ろに節の主語が必要です。人を表す焦点が主語になる場合は who か that を使います。";
+      return "分裂文で焦点が後ろの節の主語になる場合は that か、人なら who を置きます。主語を表す標識は省略できません。";
+    case "cleft-person":
+      return "分裂文で who / whom は人を表す焦点に使います。物を表す焦点には that を使います。";
     case "enough-position":
       return "形容詞の程度なら old enough のように後ろへ置きます。数量なら enough books や enough water のように複数名詞・不可算名詞の前です。";
     case "such-article":

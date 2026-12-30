@@ -33,6 +33,9 @@ function checkTree(sentence, pattern, expected) {
 // Exercise every contraction entry with both apostrophes. The expanded
 // inputs must recover precisely the same trees and inflections.
 const shortForms = [
+  ["I've never seen such a thing.", "I have never seen such a thing."],
+  ["It's John who reads the book.", "It is John who reads the book."],
+  ["It wasn't Mary that John saw.", "It was not Mary that John saw."],
   ["I'm tired.", "I am tired."],
   ["It's easy to read the book.", "It is easy to read the book."],
   ["It's clear that he's a teacher.", "It is clear that he is a teacher."],
@@ -138,6 +141,63 @@ assert.deepEqual(viewer.spellings(unique("John’s reading books is fun.", "SVC"
 });
 assert.deepEqual(viewer.spellings(unique("Can't John read the book Mary’s written?", "SVO")).changes,
   [["Can't", "Can … not"], ["Mary’s", "Mary has"]]);
+// Both orders express the same proposition. Only the initial adverb
+// triggers auxiliary inversion, with no request reading for can.
+const frequencyChains = [
+  ["SV", "Mary _ leaves", "does Mary leave"],
+  ["SV", "Mary _ left", "did Mary leave"],
+  ["SVC", "Mary is _ tired", "is Mary tired"],
+  ["SV", "Mary has _ left", "has Mary left"],
+  ["SVO", "Mary is _ reading this book", "is Mary reading this book"],
+  ["other", "Mary has _ been examined by John", "has Mary been examined by John"],
+  ["SV", "Mary can _ leave", "can Mary leave"],
+  ["SV", "Mary will _ have left", "will Mary have left"],
+];
+for (const adv of ["never", "rarely", "seldom", "hardly ever"]) {
+  for (const [pattern, ordinary, inverted] of frequencyChains) {
+    const first = L.capitalize(adv);
+    const mid = unique(ordinary.replace("_", adv) + ".", pattern);
+    const front = unique(first + " " + inverted + ".", pattern);
+    assert.deepEqual(mid[1], front[1]);
+    assert.deepEqual(mid[2].at(-2), front[2].at(-2));
+    const a = view(mid), b = view(front);
+    assert.ok(labelsOf(a).some(([l, w]) => l === "頻度の副詞" && w === adv));
+    assert.ok(b.name.startsWith("倒置した平叙文"));
+    assert.deepEqual(b.children.slice(0, 3).map((n) => n.word), [first, inverted.split(" ")[0], "Mary"]);
+    assert.deepEqual(b.children.at(-1).modal, a.children.at(-1).modal);
+  }
+}
+console.log(`Checked 4 negative adverbials with ${frequencyChains.length} chains in both orders.`);
+checkTree("Mary need never leave.", "SV", [["法助動詞", "need"], ["頻度の副詞", "never"]]);
+checkTree("Never need Mary leave.", "SV", [["前置した法助動詞", "need"]]);
+checkTree("Mary dare never leave.", "SV", [["法助動詞", "dare"], ["頻度の副詞", "never"]]);
+checkTree("Never dare Mary leave.", "SV", [["前置した法助動詞", "dare"]]);
+checkTree("Never have I seen such a thing.", "SVO", [
+  ["否定の副詞句", "Never"], ["前置した定形動詞", "have"], ["動詞 V", "seen"],
+]);
+checkTree("Never did John see Mary.", "SVO", [["倒置の do", "did"], ["動詞 V", "see"]]);
+checkTree("John does read this book.", "SVO", [["強調の do", "does"], ["動詞 V", "read"]]);
+checkTree("It was Mary who saw John.", "SVC", [
+  ["分裂文の it", "It"], ["焦点 C・後続節の主語", "Mary"], ["分裂文の標識", "who"], ["主語 S の対応先", "← Mary"],
+]);
+checkTree("It was John whom Mary saw.", "SVC", [
+  ["焦点 C・後続節の目的語", "John"], ["分裂文の標識", "whom"], ["目的語 O の空所", "← John"],
+]);
+checkTree("It was John Mary saw.", "SVC", [["分裂文の標識", "∅"], ["目的語 O の空所", "← John"]]);
+checkTree("It was John that Mary said she saw.", "SVC", [["目的語 O の空所", "← John"]]);
+checkTree("It was Mary that John talked to.", "SVC", [["前置詞の目的語 の空所", "← Mary"]]);
+checkTree("It is I who am happy.", "SVC", [["主語 S の対応先", "← I"], ["動詞 V・be", "am"]]);
+checkTree("It is me who is happy.", "SVC", [["主語 S の対応先", "← me"]]);
+{
+  const sentence = "It was the book that Mary read.";
+  const [tag, choices] = P.parse(sentence);
+  assert.equal(tag, "analyses");
+  assert.deepEqual(choices.map((a) => view(a).name), ["平叙文・SVC", "分裂文・SVC"]);
+  assert.deepEqual(choices.map(P.reproduce), [sentence, sentence]);
+  assert.ok(labelsOf(view(choices[0])).some(([label]) => label.includes("関係節")));
+  assert.ok(labelsOf(view(choices[1])).some(([label, w]) => label === "目的語 O の空所" && w === "← the book"));
+}
+
 checkTree("Doesn't he read this book?", "SVO", [
   ["前置した定形動詞", "Does"],
   ["主語 S・人称代名詞", "he"],
@@ -747,6 +807,12 @@ for (const [subject, object, be] of forms) {
 console.log(`Checked ${forms.length} NP forms in 8 positions.`);
 
 for (const [sentence, prefix, kind, tip] of [
+  ["Never I have seen such a thing.", "Never", "negative-inversion", "倒置"],
+  ["Mary does leaves.", "Mary does", "emphatic-verb", "原形"],
+  ["It was John saw Mary.", "It was John", "cleft-subject-marker", "who"],
+  ["It was John whom saw Mary.", "It was John whom", "cleft-subject-marker", "節の主語"],
+  ["It was the book who Mary read.", "It was the book", "cleft-person", "that"],
+  ["It was John who Mary saw him.", "It was John who Mary saw him", "required-gap", "空所"],
   ["John has enough book.", "John has enough", "enough-position", "複数名詞"],
   ["John is enough old to read this book.", "John is enough old", "enough-position", "old enough"],
   ["This is such a good news.", "This is such a good", "such-article", "不可算名詞"],

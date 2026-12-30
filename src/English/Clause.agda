@@ -31,7 +31,21 @@ remote-result (infl past _ (with-modal mayM) _) = true
 remote-result (infl present _ (with-modal shouldM) _) = true
 remote-result _ = false
 
+data FrequencyPosition : Set where
+  mid-position initial-position : FrequencyPosition
+
+simple-positive : Tense → Inflection
+simple-positive t = infl t positive no-modal simple-aspect
+
+cleft-inflection : Tense → Polarity → Inflection
+cleft-inflection t p = infl t p no-modal simple-aspect
+
 data ClauseForm : Sentence → Set where
+  -- Emphatic do carries the only tense of a positive simple lexical VP.
+  emphatic : ∀ {k} {x : NP k} {v} → Tense → head v ≡ lexical → ClauseForm (simple x v)
+  frequency-form : ∀ {k} {x : NP k} {v a} → FrequencyPosition → (i : Inflection) →
+                   Inflection.polarity i ≡ positive → ClauseForm (frequent a x v)
+  it-cleft : ∀ {x i d} → Tense → Polarity → FocusCase x d → CleftMarker x d → ClauseForm (cleft x i d)
   with-participle : ∀ {k} {x : NP k} {v p} → Placement → Inflection →
                     ClauseForm (supplemented x v p)
   utter : ∀ {s} → Mood → Clause s → ClauseForm s
@@ -58,12 +72,18 @@ pattern affirmative t = statement (clause (infl t positive no-modal simple-aspec
 pattern present-affirmative = affirmative present
 pattern past-affirmative = affirmative past
 
--- The semi-modals need and dare are licensed by negation or
--- inversion in this fragment. Lexical need/dare have no such filter.
+-- In ordinary clauses the semi-modals need and dare require negation
+-- or inversion. Lexical need/dare have no such filter.
 licensed : ∀ {t} → Mood → Polarity → Modality t → Bool
 licensed declarative positive (with-modal needM) = false
 licensed declarative positive (with-modal dareM) = false
 licensed _ _ _ = true
+
+-- A negative adverbial licenses need/dare in either order. We exclude
+-- a second negative (not), independently of the adverb's position.
+frequency-licensed : ∀ {t} → Polarity → Modality t → Bool
+frequency-licensed positive _ = true
+frequency-licensed negative _ = false
 
 -- Each auxiliary selects the form of the next verb, even if it is another auxiliary.
 data VerbForm : Set where

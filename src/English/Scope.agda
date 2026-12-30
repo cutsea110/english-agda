@@ -164,8 +164,8 @@ private
   combine (readings xs) (readings ys) = readings (append xs ys)
   combine _ _ = outside-fragment
 
-scope : Context → (s : Sentence) → ClauseForm s → ScopeResult
-scope ρ (simple {referential} x v) (statement (clause i@(infl t p _ a))) with modal-view i v
+statement-scope : Context → NP referential → VP referential closed → Inflection → ScopeResult
+statement-scope ρ x v i@(infl t p _ a) with modal-view i v
 ... | plain-vp = clause-scope (ops t (plain-negation p) nothing a) ρ (operand ρ x) v
 ... | operator m b w = alternatives (modal-readings declarative i v)
   where
@@ -176,6 +176,10 @@ scope ρ (simple {referential} x v) (statement (clause i@(infl t p _ a))) with m
   ... | false =
     combine (clause-scope (ops (anchor i time) n (just m) b) ρ (operand ρ x) w)
             (alternatives rs)
+
+scope : Context → (s : Sentence) → ClauseForm s → ScopeResult
+scope ρ (simple {referential} x v) (statement (clause i)) = statement-scope ρ x v i
+scope ρ (simple {referential} x v) (emphatic t _) = statement-scope ρ x v (simple-positive t)
 scope _ _ _ = outside-fragment
 
 scope-of : Context → Analysis → ScopeResult

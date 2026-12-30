@@ -43,7 +43,8 @@ data Expectation : Set where
   missing-as unexpected-as ecm-case finite-case : Expectation
   infinitival-evaluation : ClauseAdjective → Expectation
   check-consequent : Placement → Nat → Expectation
-  remote-consequent contracted-d conditional-comma : Expectation
+  remote-consequent contracted-d conditional-comma negative-inversion : Expectation
+  cleft-subject-marker cleft-person emphatic-verb : Expectation
   required-object required-gap infinitive-to to-or-for gerund-start participle-start embedded-order clause-end : Expectation
   relative-marker : HeadClass → Expectation
 
@@ -214,11 +215,14 @@ private
   modal-words no-modal = []
   modal-words {t} (with-modal m) = modal-form t m ∷ []
 
-  inflections : Mood → List String → List Inflection
-  inflections mood words = at-tense present ++ at-tense past
+  License : Set
+  License = ∀ {t} → Polarity → Modality t → Bool
+
+  inflections : License → List String → List Inflection
+  inflections allow words = at-tense present ++ at-tense past
     where
     forms : ∀ {t} → Polarity → Modality t → List Inflection
-    forms {t} p m with licensed mood p m
+    forms {t} p m with allow p m
     ... | false = []
     ... | true = map (infl t p m) aspects
 
@@ -412,17 +416,18 @@ module Search (Result : Set) (note : Note Result) where
     match : Head → List Result
     match h = concatMap (check h) (variants choices (order i h (verb-agr a)))
 
-  finite-vp : ∀ {k} → Grammar → (Inflection → Head → Agreement → Layout) → Concord →
-              List String → List String → (Inflection → FinishVP k) → List Result
-  finite-vp read order a front rest next = search (at-verb front rest)
+  finite-with : ∀ {k} → License → Grammar → (Inflection → Head → Agreement → Layout) → Concord →
+                List String → List String → (Inflection → FinishVP k) → List Result
+  finite-with allow read order a front rest next = search (at-verb front rest)
     where
-    order-mood : List String → Mood
-    order-mood [] = declarative
-    order-mood (_ ∷ _) = interrogative
-
     search : List Reduction → List Result
     search choices = concatMap (λ i → finite-at choices read order a front rest i (next i))
-      (inflections (order-mood front) (leads choices front rest))
+      (inflections allow (leads choices front rest))
+
+  finite-vp : ∀ {k} → Grammar → (Inflection → Head → Agreement → Layout) → Concord →
+              List String → List String → (Inflection → FinishVP k) → List Result
+  finite-vp read order a [] = finite-with (licensed declarative) read order a []
+  finite-vp read order a front@(_ ∷ _) = finite-with (licensed interrogative) read order a front
 
   -- A fronted negative auxiliary can fail to agree even when we
   -- recognize the subject. Keep that checkpoint on its first word.
@@ -977,6 +982,116 @@ module Sentences (Result : Set) (note : Note Result) (accept : Analysis → List
           finite-clause read declarative [] medial main-words λ x i →
             closed-only λ v → finish (linked x v (subordinate c) y j w) (fronted i)
 
+  -- Do carries agreement, leaving a bare lexical predicate. Keep
+  -- ordinary negative do and interrogative do on their usual paths.
+  read-emphatic : ∀ {k} → Grammar → NP k → Next
+  read-emphatic {k} read x input = choose (present ∷ past ∷ [])
+    (λ t → aux-form t (agreement x) support) input λ t rest →
+      note emphatic-verb rest ++ Grammar.vp read k t (subject-concord x) lexical bare rest (closed-only (check t))
+    where
+    check : Tense → VP k closed → Next
+    check t v with head v in eq
+    ... | lexical = finish (simple x v) (emphatic t eq)
+    ... | _ = λ _ → []
+
+  frequency-vp : ∀ {k} → Grammar → FrequencyPosition → Frequency → NP k → List String → Next
+  frequency-vp {k} read pos a x front rest =
+    finite-with frequency-licensed read (frequency-layout pos a) (subject-concord x) front rest
+      (λ i → closed-only (check i))
+    where
+    check : (i : Inflection) → VP k closed → Next
+    check i v with Inflection.polarity i in eq
+    ... | positive = finish (frequent a x v) (frequency-form pos i eq)
+    ... | negative = λ _ → []
+
+  -- In middle position the adverb follows the first auxiliary (or
+  -- finite be), but precedes a lexical verb without an auxiliary.
+  read-middle : ∀ {k} → Grammar → NP k → Next
+  read-middle read x [] = []
+  read-middle read x input@(_ ∷ tail) = concatMap try frequencies
+    where
+    try : Frequency → List Result
+    try a = consume (frequency-words a []) input match ++ consume (frequency-words a []) tail match
+      where
+      match : Next
+      match _ = frequency-vp read mid-position a x [] input
+
+  -- Keep speculative subject searches from reporting unrelated -ing
+  -- diagnostics when an auxiliary or a cleft marker is missing.
+  look-subject : List String → (∀ {k} → NP k → Next) → List Result
+  look-subject ws = Search.subject Result ignore (Search.readers Result ignore (length ws)) medial ws
+
+  read-inversion : Grammar → Next
+  read-inversion read input = concatMap try frequencies
+    where
+    inverted : Frequency → Next
+    inverted a [] = note negative-inversion []
+    inverted a rest@(aux ∷ ws) = note negative-inversion rest ++
+      look-subject ws (λ x → frequency-vp read initial-position a x (aux ∷ []))
+
+    try : Frequency → List Result
+    try a with frequency-words a []
+    ... | [] = []
+    ... | w ∷ ws = consume (capitalize w ∷ ws) input (inverted a)
+
+  -- A cleft has its own matrix it and copula. The focus supplies
+  -- the missing argument of an independently inflected dependency.
+  finish-cleft : Tense → Polarity → Case → (x : NP referential) → Inflection →
+                 (d : Dependency) → CleftMarker x d → Next
+  finish-cleft t p accusative x i d mark = finish (cleft x i d) (it-cleft t p ordinary-focus mark)
+  finish-cleft t p nominative x@(pro _) i d@(subject-site _) mark =
+    finish (cleft x i d) (it-cleft t p formal-focus mark)
+  finish-cleft _ _ nominative _ _ _ _ = λ _ → []
+
+  cleft-tail : Grammar → Tense → Polarity → Case → NP referential → Next
+  cleft-tail read t p c x rest =
+    consume ("that" ∷ []) rest (λ ws → dependency read declarative b ws
+      (λ i d → done i d cleft-that)) ++ personal-cleft ++
+    -- Only non-subject sites may omit the marker.
+    object-cleft cleft-zero rest
+    where
+    b = cleft-concord c x
+
+    done : (i : Inflection) → (d : Dependency) → CleftMarker x d → Next
+    done = finish-cleft t p c x
+
+    object-cleft : (∀ {k g} {e : NonSubject g} {y : NP k} {v} → CleftMarker x (object-site e y v)) → Next
+    object-cleft marker ws = note cleft-subject-marker ws ++ look-subject ws λ y tail →
+      finite-vp read (body-layout declarative) (subject-concord y) [] tail (λ i →
+        open-only λ e v → done i (object-site e y v) marker)
+
+    personal-cleft : List Result
+    personal-cleft with focus-class x in eq
+    ... | personal =
+      consume ("who" ∷ []) rest (λ ws → dependency read declarative b ws
+        (λ i d → done i d (cleft-who eq))) ++
+      consume ("whom" ∷ []) rest (object-cleft (cleft-whom eq))
+    ... | nonpersonal = consume ("who" ∷ []) rest (λ _ → note cleft-person rest) ++
+                        consume ("whom" ∷ []) rest (λ _ → note cleft-person rest)
+
+  read-cleft : Grammar → Next
+  read-cleft read ("It" ∷ rest) = at-tense present ++ at-tense past
+    where
+    formal : Tense → Polarity → FinishNP
+    formal t p x@(pro _) ws with primStringEquality (np-form nominative x) (np-form accusative x)
+    ... | true = []
+    ... | false = cleft-tail read t p nominative x ws
+    formal _ _ _ _ = []
+
+    copula : Tense → Polarity → List Result
+    copula t p = concatMap (λ order → consume (Layout.after order) rest λ ws →
+      object read ws (cleft-tail read t p accusative) ++
+      choose atomic-nominals (np-form nominative) ws (formal t p)) (variants (at-verb [] rest) (cleft-be t p))
+
+    at-tense : Tense → List Result
+    at-tense t = copula t positive ++ copula t negative
+  read-cleft _ _ = []
+
+  plain-start : Grammar → Next
+  plain-start read input = finite-subject read [] capitalize input λ x rest →
+    finite-vp read (verb-layout declarative) (subject-concord x) [] rest (complete read declarative x) ++
+    read-emphatic read x rest ++ read-middle read x rest
+
   wh-candidates : Grammar → List String → List Result
   wh-candidates read input = choose wh-phrases (λ w → capitalize (wh-form w)) input λ w rest →
     dependency read interrogative (wh-concord w) rest λ where
@@ -984,8 +1099,8 @@ module Sentences (Result : Set) (note : Note Result) (accept : Analysis → List
 
   candidates : Mood → List String → List Result
   candidates declarative input =
-    finite-clause read declarative [] capitalize
-      input (complete read declarative) ++ preposed read input ++ initial-part read input
+    plain-start read input ++ preposed read input ++ initial-part read input ++
+    read-inversion read input ++ read-cleft read input
     where read = readers (length input)
   candidates interrogative [] = []
   candidates interrogative (aux ∷ input) =
@@ -1026,8 +1141,8 @@ private
   -- Keep multi-word entries grouped. Flattening all inflected phrases
   -- makes a failed membership check exhaust the JS backend's stack.
   vocabulary : List (List String)
-  vocabulary = map (λ phrase → map lower (tokens phrase))
-    ("who" ∷ "what" ∷ "which" ∷ "to" ∷ "for" ∷ "by" ∷ "not" ∷ "cannot" ∷ "that" ∷ "too" ∷ "there" ∷ "admitted" ∷ "in this class" ∷
+  vocabulary = map (λ a → frequency-words a []) frequencies ++ map (λ phrase → map lower (tokens phrase))
+    ("whom" ∷ "who" ∷ "what" ∷ "which" ∷ "to" ∷ "for" ∷ "by" ∷ "not" ∷ "cannot" ∷ "that" ∷ "too" ∷ "there" ∷ "admitted" ∷ "in this class" ∷
       "enough" ∷ "so" ∷ "less" ∷ "such" ∷ "no" ∷ "both" ∷ "all" ∷ "half" ∷
       "with" ∷ "home" ∷ (map short-form reductions ++ map possessive-form personal-refs ++ map activity-form activity-nouns ++
        map marker-form polar-markers ++ map adverb-form adverbs ++ map connector-form connectors ++
@@ -1077,6 +1192,8 @@ private
   prefer unexpected-as _ = at-least-as-far
   prefer finite-case _ = at-least-as-far
   prefer conditional-comma _ = at-least-as-far
+  prefer cleft-person _ = at-least-as-far
+  prefer cleft-subject-marker clause-end = at-least-as-far
   prefer _ _ xs ys = shorter xs ys
 
   furthest : Checkpoint → List Checkpoint → Checkpoint

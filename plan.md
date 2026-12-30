@@ -7,7 +7,8 @@
 当面の対象は一文とその中の埋め込み節。方言差、談話全体の照応、比喩や世界知識に基づく容認判断は範囲外とする。
 
 第一期（1〜9）で単文の生成・解析から量化と束縛までの代表例を実装した。
-[第二期](#第二期の開発順序)（10〜19）では、節の種類、準動詞の使い分け、語順の変化を中心に統語判断の範囲を広げる。
+[第二期](#第二期の開発順序)（10〜19）で、節の種類、準動詞の使い分け、語順の変化を中心に統語判断の範囲を広げた。
+第20段階以降は比較構文を起点に、感嘆文や複合関係詞などを扱う。
 [対応表](coverage.md)で構文木・生成・解析・不適格な例の排除・意味解釈を個別に確認できるようにする。
 Raising、Control、Tough、Degree の対比は既存の区別が失われていないかを検査する回帰例として残す。
 
@@ -162,7 +163,7 @@ Raising・Control の不定詞48件、動名詞6件の計246件で綴りと解�
 | 17.5（完了） | [法助動詞と準助動詞](README.md#法助動詞と準助動詞) | *Mary should have left.* | 語形と時の解釈、義務・推量・許可などの読み、否定の作用域 |
 | 18（完了） | [仮定法と条件文](README.md#仮定法と条件文) | *If I were you, I would leave.* | 条件節と帰結節の時制・法助動詞の組み合わせ、過去と反実仮想の読み |
 | 18.5（完了） | [程度表現と冠詞の位置](README.md#程度表現と冠詞の位置) | *old enough to read this book* / *too difficult a book* / *such a good book* | 程度と不定詞の主語、形容詞・冠詞・名詞の語順、数と可算性 |
-| 19 | 倒置・強調・分裂文 | *Never have I seen such a thing.* | 否定句前置による倒置、強調の *do*、分裂文の焦点と空所の対応 |
+| 19（完了） | [倒置・強調・分裂文](README.md#倒置強調分裂文) | *Never have I seen such a thing.* | 否定句前置による倒置、強調の *do*、分裂文の焦点と空所の対応 |
 | 20 | 原級・比較級・最上級 | *John is the oldest boy in this class.* | 形容詞・副詞の語形、比較の基準と範囲、比較節の省略 |
 | 21 | 感嘆文 | *What a good book this is!* / *How good this book is!* | 文頭に出る句の種類、主語と定形動詞の順序、感嘆符 |
 | 22 | 複合関係詞と譲歩節 | *I will read whatever you recommend.* | 名詞句としての働き、節内の空所、時・場所・様態と譲歩の読み |
@@ -300,6 +301,14 @@ Raising・Control の不定詞48件、動名詞6件の計246件で綴りと解�
 - `parse-front-degree` で *what a good book / how difficult a problem / however difficult a problem* を通常の名詞句とは別に解析した。ビューアでも文末記号なしで句を確認できる。感嘆文と譲歩節への組み込みは第21・22段階で扱う。
 - **検査**　名詞句27種類を8か所に置く216件をビューアで検査した。*enough* と *both* の単複、冠詞と可算性、不定詞内の空所に関するコンパイル失敗例を加え、合計72件になった。
 
+### 19. 倒置・強調・分裂文
+
+- **倒置**　*I have never seen such a thing.* と *Never have I seen such a thing.* で平叙文の意味表示が一致することを示した。*Rarely can Mary leave.* では疑問文の依頼の読みを出さない。*Mary need never leave.* と *Never need Mary leave.* ではどちらの語順でも助動詞の *need* を認める。
+- **強調**　*John reads this book.* と *John does read this book.* は同じ構文木を使い、`ClauseForm` で強調を表した。*do / does / did* の一致と一般動詞の原形を検査し、命題と作用域が保たれることを示した。
+- **分裂文**　*It was Mary who saw John.* と *It was Mary that John saw.* で焦点の意味役割を比べた。前置詞の目的語、補文内の目的語、標識の省略、後続節の主語と動詞の一致も検査した。*It was the book that Mary read.* は分裂文と関係節を含む文の両方を表示する。
+- **検査**　否定の副詞句4種類、動詞・助動詞の組み合わせ8種類、語順2通りの計64件をビューアで検査した。主語要求と空所の混同、焦点と *who* の不一致、強調の *do* と *be* の併用、否定の重複などのコンパイル失敗例を加え、合計78件になった。
+- **今後**　*not only* や *only then* の前置、場所句による倒置、副詞句を焦点にする分裂文、疑似分裂文に広げる。
+
 ### 20〜22. 比較・感嘆・複合関係詞
 
 #### 20. 原級・比較級・最上級
@@ -310,6 +319,7 @@ Raising・Control の不定詞48件、動名詞6件の計246件で綴りと解�
 
 #### 21. 感嘆文
 
+- ビューアで試した *What a good book it is.* と *What a good book it is!* を回帰例にする。第18.5段階の句 *what a good book* を *It is a good book.* の補語に対応付け、主語 *it* の後に *is* が残ることを検査する。感嘆符とピリオドの扱いを区別し、記号を末尾の語に含めて未知語と判定しない。
 - *What a good book this is!* と *How good this book is!* で前置される名詞句と形容詞句を区別する。*What beautiful flowers!*、*What good news!*、*How carefully she reads!* で複数・不可算・副詞も比べる。
 - *How difficult a problem is it?* と *How difficult a problem it is!* で疑問と感嘆の語順を比べる。感嘆符、述語を伴わない感嘆表現、*I know how difficult it is.* のような埋め込みも検討する。
 

@@ -1,7 +1,7 @@
 {-# OPTIONS --safe #-}
 module English.Patterns where
 
-open import Agda.Builtin.List using (List)
+open import Agda.Builtin.List using (List; [])
 open import English.Clause
 open import English.Syntax
 open import English.Modals public
@@ -76,6 +76,8 @@ pattern-of _ = other
 main-pattern : Analysis → Pattern
 main-pattern (written (simple _ v) _ _) = pattern-of v
 main-pattern (written (supplemented _ v _) _ _) = pattern-of v
+main-pattern (written (frequent _ _ v) _ _) = pattern-of v
+main-pattern (written (cleft _ _ _) _ _) = SVC noun-C
 main-pattern (written (wh _ (subject-site v)) _ _) = pattern-of v
 main-pattern (written (wh _ (object-site _ _ v)) _ _) = pattern-of v
 main-pattern (written (linked _ v _ _ _ _) _ _) = pattern-of v
@@ -84,6 +86,9 @@ main-pattern (written (linked _ v _ _ _ _) _ _) = pattern-of v
 -- choices such as shouldn't do not change the candidate meanings.
 clause-readings : (s : Sentence) → ClauseForm s → List ModalReading
 clause-readings (simple _ v) (utter m (clause i)) = modal-readings m i v
+clause-readings (simple _ v) (emphatic t _) = modal-readings declarative (simple-positive t) v
+clause-readings (frequent _ _ v) (frequency-form _ i _) = modal-readings declarative i v
+clause-readings (cleft _ _ _) (it-cleft _ _ _ _) = []
 clause-readings (supplemented _ v _) (with-participle _ i) = modal-readings declarative i v
 clause-readings (wh _ (subject-site v)) (ask i) = modal-readings interrogative i v
 clause-readings (wh _ (object-site _ _ v)) (ask i) = modal-readings interrogative i v
