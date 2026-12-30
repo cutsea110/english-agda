@@ -165,21 +165,30 @@ function np(label, x, c = obj, first = false, owner = "一般の人") {
       label === "目的語 O" ? "形式目的語 O（外置）" : label + "（外置の it）";
   return node(label.replace(/^・/, "") || "名詞句", name, parts, "noun");
 }
+function degreePhrase(p, label, first) {
+  const text = cap(M["front-degree-form"](p), first), words = text.split(" "), parts = [];
+  if (tag(p) === "whatArt") {
+    parts.push(node("感嘆の what", words.shift()));
+    if (tag(p[3]) === "oneCount") parts.push(node("冠詞", words.shift()));
+    if (tag(p[4]) === "modified") parts.push(node("形容詞", words.shift()));
+    parts.push(node(tag(p[1]) === "mass" ? "不可算名詞" : tag(p[2]) === "plural" ? "名詞・複数" : "名詞・単数", words.shift()));
+  } else if (tag(p) === "howAdj" || tag(p) === "howAdv") {
+    parts.push(node("程度副詞の how", words.shift()), node(tag(p) === "howAdj" ? "形容詞" : "様態副詞", words.shift()));
+  } else {
+    parts.push(node("程度副詞・冠詞の前", words.shift()), node("形容詞", words.shift()),
+      node("冠詞", words.shift()), node("名詞・単数", words.shift()));
+  }
+  return node(label, text, parts, "phrase");
+}
+
 // Phrase entry points return lists, independently of sentence ParseResult.
 function phrases(input) {
   const front = P["parse-front-degree"](input);
-  if (front.length) return front.map((x) => {
-    const text = M["front-degree-form"](x), words = text.split(" "), parts = [];
-    if (tag(x) === "whatArt") {
-      parts.push(node("感嘆の what", words.shift()));
-      if (tag(x[3]) === "oneCount") parts.push(node("冠詞", words.shift()));
-      if (tag(x[4]) === "modified") parts.push(node("形容詞", words.shift()));
-      parts.push(node(tag(x[1]) === "mass" ? "不可算名詞" : tag(x[2]) === "plural" ? "名詞・複数" : "名詞・単数", words.shift()));
-    } else {
-      parts.push(node("程度副詞・冠詞の前", words.shift()), node("形容詞", words.shift()),
-        node("冠詞", words.shift()), node("名詞・単数", words.shift()));
-    }
-    return { raw: x, text, tree: node(tag(x) === "howeverArt" ? "譲歩節の冒頭の句" : "感嘆表現の句", text, parts, "phrase") };
+  if (front.length) return front.map((p) => {
+    const label = tag(p) === "howeverArt" ? "譲歩節の冒頭の句" :
+      tag(p) === "whatArt" ? "感嘆表現の句" : "感嘆・疑問の句";
+    const tree = degreePhrase(p, label, false);
+    return { raw: p, text: tree.word, tree };
   });
   return P["parse-np"](input).map((x) => ({
     raw: x, text: npText(x, sub), tree: np("", x, sub),
@@ -241,6 +250,32 @@ function clauseLabel(title, v) {
   const pattern = tag(Patterns["pattern-of"](null)(null)(v));
   return pattern === "other" ? title : title + "・" + pattern;
 }
+function degreeClause(title, p, body, direct = false, first = true) {
+  const kind = tag(body), i = Clause["degree-inflection"](null)(body);
+  const label = {
+    "nominal-predicate": "前置した補語 C・名詞句",
+    "adjectival-predicate": "前置した補語 C・形容詞句",
+    "fronted-object": "前置した目的語 O",
+    "fronted-manner": "前置した様態副詞句",
+  }[kind];
+  const phrase = degreePhrase(p, label, first);
+  const pattern = tag(Patterns["degree-pattern"](null)(body));
+  const clause = node(pattern === "other" ? title : title + "・" + pattern, inflName(i), [phrase], "clause");
+  const nominal = () => npText(Syntax["front-np"](p)(null));
+  if (kind === "fronted-object" || kind === "fronted-manner") {
+    const [x, , v] = body.slice(-3);
+    clause.children.push(...finite(x, v, i, direct, false, kind === "fronted-object" ? nominal() : ""));
+  } else {
+    const [x, t] = body.slice(-2);
+    const subject = np("主語 S", x, sub);
+    const be = node("動詞 V・be", M["be-form"](t)(conc(x)[1])(["finite"]), [], "verb");
+    const complement = kind === "nominal-predicate" ? nominal() : M["adjective-form"](p[1]);
+    clause.children.push(...(direct ? [be, subject] : [subject, be]),
+      node("主格補語 C の対応先", "← " + complement, [], "gap"));
+  }
+  return clause;
+}
+
 function dependency(title, w, i, d, direct = false, relative = "", binder = null) {
   const isSub = tag(d) === "subject-site",
     label = isSub ? "主語" : tag(d[2]) === "prep-object" ? "前置詞の目的語" : "目的語";
@@ -586,6 +621,8 @@ function predicate(v, b, t, f, fill, subject, subjectNP = null) {
     case "admitted-to":
     case "admitted-to-gap":
       return [verb("admitted to"), v[1] ? np("前置詞の目的語", v[1]) : gap("前置詞の目的語")];
+    case "how-clause":
+      return [comp(v[1]), degreeClause("目的語 O・間接疑問文", v[2], v[4], false, false)];
     case "wh-clause":
       return [comp(v[1]), dependency("目的語 O・間接疑問文", v[2], v[3], v[4])];
     case "polar-clause":
@@ -736,6 +773,9 @@ function cleftView([, focus, i, d], form) {
 function view(entry) {
   const [, tree, form] = entry;
   const k = tag(tree);
+  if (k === "short-exclamation") return degreePhrase(tree[1], "感嘆表現", true);
+  if (k === "exclamation") return degreeClause("感嘆文", tree[1], tree[2]);
+  if (k === "how-question") return degreeClause("直接疑問文", tree[1], tree[3], true);
   if (k === "wh") return dependency("直接疑問文", tree[1], form.at(-1), tree[2], true);
   if (k === "supplemented") {
     const [, , x, v, clause] = tree;
@@ -809,7 +849,17 @@ function explain([, consumed, remaining, expectation]) {
   const [kind, detail] = expectation;
   switch (kind) {
     case "final-punctuation":
-      return "平叙文の末尾にはピリオド、疑問文の末尾には疑問符が必要です。";
+      return "平叙文にはピリオド、疑問文には疑問符を付けます。What / How で始まる感嘆文には感嘆符も使えます。";
+    case "exclamation-start":
+      return "この文法で感嘆符を使えるのは What または How で始まる感嘆表現です。";
+    case "what-degree":
+      return "What a good book! のように単数の可算名詞には a / an が必要です。複数形や不可算名詞なら What beautiful flowers! や What good news! のように冠詞を付けません。";
+    case "how-degree":
+      return "how の直後に形容詞か副詞を置きます。単数の可算名詞を続ける場合は how difficult a problem の語順です。";
+    case "degree-order":
+      return tag(detail) === "interrogative"
+        ? "直接疑問文では How difficult is it? のように be や助動詞を主語の前に出します。"
+        : "ここでは感嘆文と間接疑問文は how difficult it is のように主語を動詞の前に置きます。句だけで感嘆を表すときは末尾に ! を付けます。";
     case "initial-capital":
       return "文頭の文字を大文字にしてください。";
     case "single-space":

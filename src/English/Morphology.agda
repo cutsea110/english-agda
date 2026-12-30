@@ -110,6 +110,7 @@ adjective-form easyAdj = "easy"
 adjective-form difficultAdj = "difficult"
 adjective-form youngA = "young"
 adjective-form goodA = "good"
+adjective-form beautifulA = "beautiful"
 adjective-form badA = "bad"
 adjective-form fastA = "fast"
 adjective-form bigA = "big"
@@ -279,6 +280,7 @@ private
   stem goalN = "goal"
   stem boyN = "boy"
   stem treeN = "tree"
+  stem flowerN = "flower"
   stem manN = "man"
   stem telescopeN = "telescope"
   stem riverN = "river"
@@ -367,6 +369,8 @@ front-degree-form : FrontDegree → String
 front-degree-form (whatArt n m x) = "what " ++ indefinite-body n (article m) (modifier m) x
 front-degree-form (howArt a x) = "how " ++ adjective-form a ++ " " ++ article-body x
 front-degree-form (howeverArt a x) = "however " ++ adjective-form a ++ " " ++ article-body x
+front-degree-form (howAdj a) = "how " ++ adjective-form a
+front-degree-form (howAdv a) = "how " ++ adverb-form a
 
 relative-form : ∀ {h} → Relativizer h → String
 relative-form whoR = "who"
@@ -428,6 +432,7 @@ module _ (t : Tense) (a : Agreement) (f : VerbForm) where
   unary-form permitV = word "permit" "permits" "permitted" "permitting" "permitted"
   unary-form singV = word "sing" "sings" "sang" "singing" "sung"
   unary-form understandV = word "see" "sees" "saw" "seeing" "seen"
+  unary-form readActivityV = word "read" "reads" "read" "reading" "read"
   unary-form learnV = word "learn" "learns" "learned" "learning" "learned"
   unary-form runV = word "run" "runs" "ran" "running" "run"
   unary-form fallV = word "fall" "falls" "fell" "falling" "fallen"
@@ -442,7 +447,7 @@ module _ (t : Tense) (a : Agreement) (f : VerbForm) where
   binary-form : Binary → String
   binary-form leavePlaceV = unary-form leaveV
   binary-form mentionV = word "mention" "mentions" "mentioned" "mentioning" "mentioned"
-  binary-form readV = word "read" "reads" "read" "reading" "read"
+  binary-form readV = unary-form readActivityV
   binary-form examineV = word "examine" "examines" "examined" "examining" "examined"
   binary-form writeV = word "write" "writes" "wrote" "writing" "written"
   binary-form breakV = word "break" "breaks" "broke" "breaking" "broken"

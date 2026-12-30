@@ -40,6 +40,7 @@ private
   split (',' ∷ ' ' ∷ cs) = [] ∷ (',' ∷ []) ∷ split cs
   split ('.' ∷ cs) = [] ∷ ('.' ∷ []) ∷ split cs
   split ('?' ∷ cs) = [] ∷ ('?' ∷ []) ∷ split cs
+  split ('!' ∷ cs) = [] ∷ ('!' ∷ []) ∷ split cs
   split (c ∷ cs) with split cs
   ... | [] = (c ∷ []) ∷ []
   ... | w ∷ ws = (c ∷ w) ∷ ws
@@ -164,6 +165,8 @@ private
   inverted-subject : (s : Sentence) → ClauseForm s → List String
   inverted-subject (simple x _) (question _) = words-of (np-form nominative x)
   inverted-subject (wh _ (object-site _ x _)) _ = words-of (np-form nominative x)
+  inverted-subject (how-question _ _ (fronted-manner x _ _)) _ = words-of (np-form nominative x)
+  inverted-subject (how-question _ _ (fronted-object _ x _ _)) _ = words-of (np-form nominative x)
   inverted-subject _ _ = []
 
   remove-not : List String → List String → List String
@@ -232,6 +235,7 @@ private
   join (w ∷ []) = w
   join (w ∷ "." ∷ []) = w ++ "."
   join (w ∷ "?" ∷ []) = w ++ "?"
+  join (w ∷ "!" ∷ []) = w ++ "!"
   join (w ∷ "," ∷ ws) = w ++ ", " ++ join ws
   join (w ∷ ws) = w ++ " " ++ join ws
 

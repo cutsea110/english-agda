@@ -156,6 +156,10 @@ missing-period = refl
 RoundTrip : (s : Sentence) → ClauseForm s → String → Set
 RoundTrip s f text = (linearize s f ≡ text) × UniqueRoundTrip s f
 
+TwoReadings : String → Analysis → Analysis → Set
+TwoReadings text a b = (parse text ≡ analyses (a ∷ b ∷ [])) ×
+  (reproduce a ≡ text) × (reproduce b ≡ text)
+
 singular-book : RoundTrip (this-book does (copular oldA)) present-affirmative
                 "This book is old."
 singular-book = refl , refl
@@ -650,9 +654,16 @@ no-finite-infinitive = refl
 no-bare-gerund : known-rejection (parse "John enjoys read this book.") ≡ true
 no-bare-gerund = refl
 
--- A grammatical reading outside this lexicon: readV requires a direct object.
-unregistered-intransitive-read : known-rejection (parse "John enjoys reading.") ≡ true
-unregistered-intransitive-read = refl
+-- Reading can name an activity with no overt object. Examine still needs one.
+reading-activity : VP referential closed
+reading-activity = unary readActivityV
+
+enjoy-reading-activity : RoundTrip (john does (gerund-clause enjoyV simple-ing reading-activity))
+  present-affirmative "John enjoys reading."
+enjoy-reading-activity = refl , refl
+
+no-examining : known-rejection (parse "John enjoys examining.") ≡ true
+no-examining = refl
 
 -- Only raisers share an expletive requirement. Raised pronouns take object case.
 weather-text : RoundTrip weather-example present-affirmative "It seems to rain."
@@ -761,9 +772,10 @@ degree-subject-only : RoundTrip (john seems-to (be-degree tiredG (transitive lea
   present-affirmative "John seems to be too tired to leave the office."
 degree-subject-only = refl , refl
 
-degree-object : RoundTrip (this-book seems-to (be-degree difficultG read-gap))
-  present-affirmative "This book seems to be too difficult to read."
-degree-object = refl , refl
+degree-object : TwoReadings "This book seems to be too difficult to read."
+  (analysis (this-book seems-to (be-degree difficultG reading-activity)) present-affirmative)
+  (analysis (this-book seems-to (be-degree difficultG read-gap)) present-affirmative)
+degree-object = refl , (refl , refl)
 
 no-tough-passive : known-rejection (parse "This problem seems to be difficult to be mentioned.") ≡ true
 no-tough-passive = refl
@@ -893,16 +905,24 @@ wh-object-subject-case : known-rejection (parse "Which book did her read?") ≡ 
 wh-object-subject-case = refl
 
 -- "her" cannot be the subject of perfect have. With causative have,
--- only a subject question survives, with her as the patient of read.
+-- "her" can be the reader (bare infinitive) or the patient (participle).
+odd-reader-question : Sentence
+odd-reader-question = wh which-book (subject-site (event-object haveEvent (pro sheP) whole reading-activity))
+
 odd-causative-question : Sentence
 odd-causative-question = wh which-book
   (subject-site (result-object haveEvent refl (pro sheP) readV implicit-agent))
 
-only-causative : RoundTrip odd-causative-question (ask present-simple) "Which book has her read?"
-only-causative = refl , refl
+only-causative : TwoReadings "Which book has her read?"
+  (analysis odd-reader-question (ask present-simple))
+  (analysis odd-causative-question (ask present-simple))
+only-causative = refl , (refl , refl)
 
 no-book-initiator : ∀ ρ → Literal ρ odd-causative-question → ⊥
 no-book-initiator ρ (() , _)
+
+no-book-initiator-active : ∀ ρ → Literal ρ odd-reader-question → ⊥
+no-book-initiator-active ρ (() , _)
 
 plural-relative : NP referential
 plural-relative = relative thePluralD plain personN present-simple (subject-site (examine john))
@@ -2191,8 +2211,17 @@ reading-material s = to-modified aD plain bookN (head-object direct s simple-asp
 have-book : Sentence
 have-book = pro iP does (possess (reading-material implicit-subject))
 
-have-book-text : RoundTrip have-book present-affirmative "I have a book to read."
-have-book-text = refl , refl
+-- The other syntax makes the book the reader. Literal excludes that reading.
+reading-as-subject : NP referential
+reading-as-subject = to-modified aD plain bookN (head-subject simple-aspect reading-activity)
+
+have-book-text : TwoReadings "I have a book to read."
+  (analysis (pro iP does (possess reading-as-subject)) present-affirmative)
+  (analysis have-book present-affirmative)
+have-book-text = refl , (refl , refl)
+
+no-reading-book : ∀ ρ → Literal ρ (pro iP does (possess reading-as-subject)) → ⊥
+no-reading-book ρ (() , _)
 
 have-book-roles : ∀ ρ → meaning ρ have-book ≡
   infinitive-restriction bookE (two readV (ρ iP) bookE) (owns (ρ iP) bookE)
@@ -2201,9 +2230,10 @@ have-book-roles ρ = refl
 have-book-literal : Literal (λ _ → johnE) have-book
 have-book-literal = (refl , refl) , (refl , refl)
 
-have-book-question : RoundTrip (john does (possess (reading-material implicit-subject)))
-  (question (clause present-simple)) "Does John have a book to read?"
-have-book-question = refl , refl
+have-book-question : TwoReadings "Does John have a book to read?"
+  (analysis (john does (possess reading-as-subject)) (question (clause present-simple)))
+  (analysis (john does (possess (reading-material implicit-subject))) (question (clause present-simple)))
+have-book-question = refl , (refl , refl)
 
 possessive-wh : RoundTrip (wh what (object-site direct mary possess-gap))
   (ask present-simple) "What does Mary have?"
@@ -3028,7 +3058,11 @@ absolute-with-rain = refl , refl
 no-shared-weather : known-rejection (parse "Having read this book, it rained.") ≡ true
 no-shared-weather = refl
 
-no-part-object : known-rejection (parse "Reading, Mary left.") ≡ true
+while-reading-activity : RoundTrip (supplemented mary leave (shared-part positive (ing-part simple-ing reading-activity)))
+  (with-participle before-main past-simple) "Reading, Mary left."
+while-reading-activity = refl , refl
+
+no-part-object : known-rejection (parse "Examining, Mary left.") ≡ true
 no-part-object = refl
 
 no-finite-absolute : known-rejection (parse "Weather permits, we will go.") ≡ true
@@ -3190,8 +3224,11 @@ no-make-to = refl
 no-make-ing : known-rejection (parse "They make Mary seeing it.") ≡ true
 no-make-ing = refl
 
-no-make-read-gap : known-rejection (parse "They make Mary read.") ≡ true
-no-make-read-gap = refl
+make-read : RoundTrip (make-mary reading-activity) present-affirmative "They make Mary read."
+make-read = refl , refl
+
+no-make-examine-gap : known-rejection (parse "They make Mary examine.") ≡ true
+no-make-examine-gap = refl
 
 no-made-bare : known-rejection (parse "Mary was made see it.") ≡ true
 no-made-bare = refl
@@ -3350,8 +3387,16 @@ delayed-literal ρ = refl , refl
 it-as-book : Sentence
 it-as-book = pro itP does (tough-with difficultA direct (for-subject mary) simple-aspect read-gap)
 
-tough-it : RoundTrip it-as-book present-affirmative "It is difficult for Mary to read."
-tough-it = refl , refl
+it-as-placeholder : Sentence
+it-as-placeholder = anticipatory-it does (extrapose-s
+  (delayed-to (toughClause difficultA) (for-subject mary) simple-aspect reading-activity))
+
+tough-it : TwoReadings "It is difficult for Mary to read."
+  (analysis it-as-book present-affirmative) (analysis it-as-placeholder present-affirmative)
+tough-it = refl , (refl , refl)
+
+activity-it-roles : ∀ ρ → meaning ρ it-as-placeholder ≡ difficulty difficultA (one readActivityV maryE)
+activity-it-roles ρ = refl
 
 tough-it-roles : ∀ ρ → meaning ρ it-as-book ≡ difficulty difficultA (two readV maryE (ρ itP))
 tough-it-roles ρ = refl
@@ -3952,17 +3997,21 @@ enough-preposition : RoundTrip (chair does (enough-with easyAdj
   present-affirmative "The chair is easy enough for her to sit on."
 enough-preposition = refl , refl
 
-enough-raising : RoundTrip (the-book seems-to (enough-with easyAdj
-  (head-object direct implicit-subject simple-aspect read-gap)))
-  present-affirmative "The book seems to be easy enough to read."
-enough-raising = refl , refl
+enough-raising : TwoReadings "The book seems to be easy enough to read."
+  (analysis (the-book seems-to (enough-with easyAdj (head-subject simple-aspect reading-activity))) present-affirmative)
+  (analysis (the-book seems-to (enough-with easyAdj
+    (head-object direct implicit-subject simple-aspect read-gap))) present-affirmative)
+enough-raising = refl , (refl , refl)
 
 enough-material : Sentence
 enough-material = john does (possess (to-modified enoughPlural plain bookN
   (head-object direct implicit-subject simple-aspect read-gap)))
 
-enough-books : RoundTrip enough-material present-affirmative "John has enough books to read."
-enough-books = refl , refl
+enough-books : TwoReadings "John has enough books to read."
+  (analysis (john does (possess (to-modified enoughPlural plain bookN
+    (head-subject simple-aspect reading-activity)))) present-affirmative)
+  (analysis enough-material present-affirmative)
+enough-books = refl , (refl , refl)
 
 enough-books-reader : ∀ ρ → meaning ρ enough-material ≡
   infinitive-restriction bookE (two readV johnE bookE) (owns johnE bookE)
@@ -4058,7 +4107,7 @@ no-less-standard : ∀ ρ → meaning ρ (mary does (copular-np (article-noun (n
   scaled-nominal maryE (noLessArt johnE) scientistN
 no-less-standard ρ = refl
 
--- These fragments await the exclamative and concessive clause layers.
+-- Phrase-level checks independent of the surrounding clause.
 what-book : parse-front-degree "what a good book" ≡ whatArt oneCount (modified goodA) bookN ∷ []
 what-book = refl
 
@@ -4473,18 +4522,27 @@ adverb-shared-object : ∀ ρ → generic-reading ρ direct this-book
   compared-events greater carefullyAdv present (two readV personE bookE) (two readV maryE bookE)
 adverb-shared-object ρ = refl
 
--- The first read is homographic. Retain its two possible tenses.
+-- Read has two tenses here. More can modify the activity or supply its object.
+reading-more : Tense → Sentence
+reading-more t = correlative (extent-change moreT (pro iP) t reading-activity)
+  (extent-change moreT (pro iP) present (unary learnV))
+
 reading-and-learning : Tense → Sentence
 reading-and-learning t = correlative (amount-change moreT (pro iP) t read-gap)
   (extent-change moreT (pro iP) present (unary learnV))
 
 paired-readings : parse "The more I read, the more I learn." ≡ analyses
-  (analysis (reading-and-learning present) paired ∷ analysis (reading-and-learning past) paired ∷ [])
+  (analysis (reading-more present) paired ∷ analysis (reading-and-learning present) paired ∷
+   analysis (reading-more past) paired ∷ analysis (reading-and-learning past) paired ∷ [])
 paired-readings = refl
 
 paired-roles : ∀ ρ t → meaning ρ (reading-and-learning t) ≡ correlated
   t (varying moreT (two readV (ρ iP) thingE)) present (varying moreT (one learnV (ρ iP)))
 paired-roles ρ t = refl
+
+paired-activity-roles : ∀ ρ t → meaning ρ (reading-more t) ≡ correlated
+  t (varying moreT (one readActivityV (ρ iP))) present (varying moreT (one learnV (ρ iP)))
+paired-activity-roles ρ t = refl
 
 paired-adjectives : RoundTrip (correlative
   (property-change oldA john present) (property-change happyA mary present))
@@ -4546,3 +4604,160 @@ no-second-degree = refl
 
 no-paired-inversion : known-rejection (parse "The more does John read, the more Mary learns.") ≡ true
 no-paired-inversion = refl
+
+-- Degree fronting preserves the grammatical role of the initial phrase.
+book-front : FrontDegree
+book-front = whatArt oneCount (modified goodA) bookN
+
+book-exclamation : Sentence
+book-exclamation = exclamation book-front (nominal-predicate refl (pro itP) present)
+
+book-bang : RoundTrip book-exclamation (exclaim bang) "What a good book it is!"
+book-bang = refl , refl
+
+book-period : RoundTrip book-exclamation (exclaim period) "What a good book it is."
+book-period = refl , refl
+
+same-exclamation : ∀ ρ → interpret ρ book-exclamation (exclaim period) ≡
+  interpret ρ book-exclamation (exclaim bang)
+same-exclamation ρ = refl
+
+book-complement : ∀ ρ → meaning ρ book-exclamation ≡ high-degree book-front
+  (meaning ρ (pro itP does (copular-np (common aD (modified goodA) bookN))))
+book-complement ρ = refl
+
+this-exclamation : RoundTrip (exclamation book-front (nominal-predicate refl (pro thisP) present))
+  (exclaim bang) "What a good book this is!"
+this-exclamation = refl , refl
+
+book-as-object : Sentence
+book-as-object = exclamation book-front (fronted-object refl mary present-simple read-gap)
+
+object-exclamation : RoundTrip book-as-object (exclaim bang) "What a good book Mary reads!"
+object-exclamation = refl , refl
+
+object-exclamation-roles : ∀ ρ → meaning ρ book-as-object ≡
+  high-degree book-front (two readV maryE bookE)
+object-exclamation-roles ρ = refl
+
+good-exclamation : RoundTrip (exclamation (howAdj goodA) (adjectival-predicate this-book present))
+  (exclaim bang) "How good this book is!"
+good-exclamation = refl , refl
+
+-- The same degree and predicate in a direct question and an exclamation.
+problem-front : FrontDegree
+problem-front = howArt difficultAdj problemN
+
+problem-body : DegreeBody problem-front
+problem-body = nominal-predicate refl (pro itP) present
+
+problem-question : RoundTrip (how-question problem-front refl problem-body)
+  ask-how "How difficult a problem is it?"
+problem-question = refl , refl
+
+problem-exclamation : RoundTrip (exclamation problem-front problem-body)
+  (exclaim bang) "How difficult a problem it is!"
+problem-exclamation = refl , refl
+
+problem-inquiry : ∀ ρ → meaning ρ (how-question problem-front refl problem-body) ≡
+  degree-inquiry problem-front (nominal-property (ρ itP) aD (modified difficultAdj) problemN)
+problem-inquiry ρ = refl
+
+embedded-how : Sentence
+embedded-how = pro iP does (how-clause knowV (howAdj difficultAdj) refl (adjectival-predicate (pro itP) present))
+
+embedded-how-text : RoundTrip embedded-how present-affirmative "I know how difficult it is."
+embedded-how-text = refl , refl
+
+embedded-how-roles : ∀ ρ → meaning ρ embedded-how ≡
+  inquiry knowV (ρ iP) present-simple (degree-inquiry (howAdj difficultAdj) (property difficultAdj (ρ itP)))
+embedded-how-roles ρ = refl
+
+careful-body : DegreeBody (howAdv carefullyAdv)
+careful-body = fronted-manner (pro sheP) present-simple reading-activity
+
+careful-exclamation : RoundTrip (exclamation (howAdv carefullyAdv) careful-body)
+  (exclaim bang) "How carefully she reads!"
+careful-exclamation = refl , refl
+
+careful-inquiry : RoundTrip (how-question (howAdv carefullyAdv) refl careful-body)
+  ask-how "How carefully does she read?"
+careful-inquiry = refl , refl
+
+embedded-careful : RoundTrip (pro iP does (how-clause knowV (howAdv carefullyAdv) refl careful-body))
+  present-affirmative "I know how carefully she reads."
+embedded-careful = refl , refl
+
+manner-exclamation : ∀ ρ → degree-content ρ (howAdv carefullyAdv) careful-body ≡
+  manner-of carefullyAdv (one readActivityV (ρ sheP))
+manner-exclamation ρ = refl
+
+careful-progressive : ShortPair (written (exclamation (howAdv carefullyAdv)
+  (fronted-manner (pro sheP) now-progressive (read-book this-book))) (exclaim bang)
+  (unchanged ∷ unchanged ∷ attach-aux ascii ∷ []))
+  "How carefully she's reading this book!" "How carefully she is reading this book!"
+careful-progressive = refl , (refl , (refl , refl))
+
+odd-careful-reader : Sentence
+odd-careful-reader = exclamation (howAdv carefullyAdv) (fronted-manner this-book present-simple reading-activity)
+
+odd-careful-text : RoundTrip odd-careful-reader (exclaim bang) "How carefully this book reads!"
+odd-careful-text = refl , refl
+
+no-literal-careful-reader : ∀ ρ → Literal ρ odd-careful-reader → ⊥
+no-literal-careful-reader ρ ()
+
+-- No tense or subject is supplied by a free-standing phrase.
+flower-front : FrontDegree
+flower-front = whatArt manyCount (modified beautifulA) flowerN
+
+short-flowers : RoundTrip (short-exclamation flower-front refl) exclaim-alone "What beautiful flowers!"
+short-flowers = refl , refl
+
+no-flower-tense : ∀ ρ → interpret ρ (short-exclamation flower-front refl) exclaim-alone ≡
+  message (exclamative nothing) (exclamative-phrase flower-front)
+no-flower-tense ρ = refl
+
+short-news : RoundTrip (short-exclamation (whatArt uncounted (modified goodA) newsN) refl)
+  exclaim-alone "What good news!"
+short-news = refl , refl
+
+short-beautiful : RoundTrip (short-exclamation (howAdj beautifulA) refl) exclaim-alone "How beautiful!"
+short-beautiful = refl , refl
+
+short-old : RoundTrip (short-exclamation (whatArt oneCount (modified oldA) bookN) refl)
+  exclaim-alone "What an old book!"
+short-old = refl , refl
+
+no-what-singular : known-rejection (parse "What good book it is!") ≡ true
+no-what-singular = refl
+
+no-what-plural-article : known-rejection (parse "What a beautiful flowers!") ≡ true
+no-what-plural-article = refl
+
+no-what-mass-article : known-rejection (parse "What a good news!") ≡ true
+no-what-mass-article = refl
+
+no-what-resumption : known-rejection (parse "What a good book Mary reads it!") ≡ true
+no-what-resumption = refl
+
+no-how-object-gap : known-rejection (parse "How carefully she examines!") ≡ true
+no-how-object-gap = refl
+
+no-how-agreement : known-rejection (parse "How good these books is!") ≡ true
+no-how-agreement = refl
+
+no-how-direct-order : known-rejection (parse "How difficult a problem it is?") ≡ true
+no-how-direct-order = refl
+
+no-how-embedded-order : known-rejection (parse "I know how difficult is it.") ≡ true
+no-how-embedded-order = refl
+
+no-how-article-first : known-rejection (parse "How a good book it is!") ≡ true
+no-how-article-first = refl
+
+no-however-exclamation : known-rejection (parse "However difficult a problem!") ≡ true
+no-however-exclamation = refl
+
+no-fragment-period : known-rejection (parse "What good news.") ≡ true
+no-fragment-period = refl

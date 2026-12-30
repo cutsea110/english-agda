@@ -35,11 +35,16 @@
 | 項目 | 構文木 | 生成 | 解析 | 不適格例 | 意味 |
 |---|---|---|---|---|---|
 | SV・SVO | `unary` / `transitive` | `sleeping-book-text` / `reading-text` | `sleeping-book-round-trip` / `book-round-trip` | `missing-object` | `reading-roles` / `no-literal-sleeping-book` |
+| 自動詞 *read* | `readActivityV` | `enjoy-reading-activity` / `make-read` / `while-reading-activity` | 往復。外置は `tough-it` | `no-examining` / `no-make-examine-gap` | `activity-it-roles` |
 | 人称・数・格 | `pro` | `she-text` | `she-round-trip` / `ambiguous-you` | `subject-case-mismatch` / `plural-mismatch` | `pronoun-roles` |
 | [程度表現と冠詞](README.md#程度表現と冠詞の位置) | `suchD` / `article-noun` | `such-an` / `so-old-a` / `so-good-an` / `too-difficult-a` | `such-plural` / `such-news` / `as-good-a` | `no-bare-such` / `no-such-news-article` / `no-so-before-article` / `no-wrong-so-article` | `as-good-standard` |
 | 定冠詞の前の数量表現 | `allThe` / `bothThe` / `halfThe` | `all-books` / `both-books` / `both-participle` | `half-book` / `half-books` | `no-both-singular` / `no-all-singular-verb` | 数量の計算は対象外 |
 | *no* と比較 | `noD` / `noSuchD` / `no-greater` / `noLessArt` | `no-books` / `no-such-book` | `no-taller` / `no-less` | `no-such-indefinite` / `no-less-as` | `no-less-standard` |
-| 感嘆・譲歩の句 | `FrontDegree` | `front-degree-form` | `parse-front-degree` で `what-book` / `how-problem` / `however-problem` | `no-what-article` / `no-front-object` | 節の解釈は今後 |
+| 譲歩の句 | `howeverArt` | `front-degree-form` | `parse-front-degree` で `however-problem` | `no-however-exclamation` | 譲歩節は第22段階 |
+| [感嘆文](README.md#感嘆文と程度を尋ねる疑問文)の補語 | `exclamation` / `DegreeBody` | `book-bang` / `book-period` / `this-exclamation` / `good-exclamation` | 往復。句は `what-book` / `how-problem` | `no-what-singular` / `no-how-agreement` / `no-front-object` | `book-complement` / `same-exclamation` |
+| 感嘆文の目的語・副詞 | `fronted-object` / `fronted-manner` | `object-exclamation` / `careful-exclamation` | 往復。短縮形は `careful-progressive` | `no-what-resumption` / `no-how-object-gap` | `object-exclamation-roles` / `manner-exclamation` / `no-literal-careful-reader` |
+| 句だけの感嘆 | `FrontDegree` / `short-exclamation` | `short-flowers` / `short-news` / `short-beautiful` / `short-old` | 往復。句は `parse-front-degree` | `no-what-plural-article` / `no-what-mass-article` / `no-fragment-period` | `no-flower-tense` |
+| 程度を尋ねる疑問文 | `how-question` / `how-clause` | `problem-question` / `problem-exclamation` / `careful-inquiry` | 往復。埋め込みは `embedded-how-text` / `embedded-careful` | `no-how-direct-order` / `no-how-embedded-order` | `problem-inquiry` / `embedded-how-roles` |
 | 限定詞・可算性 | `common` | `indefinite-apple` | 往復 | `wrong-article` / `no-indefinite-water` | 代表個体。*every* と *a/an* は後述 |
 | 形容詞の SVC・SVOC | `copular` / `object-predicate` | `singular-book` / `make-text` | 往復 | `no-object-complement` | `happy-mary` / `make-roles` |
 | [主語を説明する二次述語](README.md#主語を説明する二次述語) | `depictive` / `homeward` / `possessed` | `home-as-singer-text` / `left-tired-text` | 往復。空所は `office-question-text`、複数は `plural-singers` | `no-weather-depictive` / `no-singular-role` | `home-as-singer-roles` / `left-tired-roles` / `no-literal-depictive` |
@@ -57,11 +62,11 @@
 | [強調の *do*](README.md#倒置強調分裂文) | `emphatic` | `emphatic-present` / `emphatic-past` | 往復。`emphatic-have` | `emphatic-bare` / `no-emphatic-modal` / `no-emphatic-copula` | `emphatic-content` / `emphatic-scope` |
 | [分裂文](README.md#倒置強調分裂文) | `cleft` / `FocusCase` / `CleftMarker` | `cleft-subject-text` / `cleft-object-text` / `cleft-preposition` | 往復。`cleft-distance` / `cleft-object-zero` / `cleft-or-relative` / `cleft-plural` | `no-cleft-omission` / `no-cleft-resumption` / `no-cleft-agreement` | `cleft-subject-role` / `cleft-object-role` / `odd-cleft-impossible` |
 | [知覚動詞](README.md#知覚と使役の目的格補語) | `event-object` / `passive-event` | `see-whole` / `see-ongoing` / `seen-whole` / `seen-ongoing` | 往復。名詞修飾との曖昧性は `two-perceptions` | `no-see-to` / `no-seen-bare` / `no-perceiver-binding` | `whole-roles` / `ongoing-roles` / `event-voice` / `no-literal-perceiver` |
-| 使役動詞 | `event-object` / `result-object` | `make-understand` / `make-see-it` / `made-to-see` / `let-leave` / `have-fixed-text` | 往復。疑問文は `make-read-gap` / `made-to-read-gap` | `no-make-to` / `no-made-bare` / `no-make-ing` | `make-see-roles` / `have-fixed-roles` / `no-book-initiator` |
+| 使役動詞 | `event-object` / `result-object` | `make-understand` / `make-see-it` / `made-to-see` / `let-leave` / `have-fixed-text` | 往復。疑問文は `make-read-gap` / `made-to-read-gap` | `no-make-to` / `no-made-bare` / `no-make-ing` | `make-see-roles` / `have-fixed-roles` / `no-book-initiator` / `no-book-initiator-active` |
 | [判断の形容詞補語](README.md#判断を表す-find-と-see-as) | `object-predicate` / `object-tough` | `find-easy` / `see-as-easy` / `find-to-read` | 往復。独自の不定詞主語は `find-for-text` | `no-see-easy` / `no-find-as` / `no-find-filled` | `judgment-roles` / `find-for-roles` |
 | [ECM と定形補文](README.md#ecm-と定形補文) | `raise-o-with` / `passive-ecm` / `declarative-clause` | `ecm-teacher` / `believed-perfect` / `believe-that` / `believe-zero` | 往復。形式主語は `expected-rain` / `believed-there`、空所は `passive-ecm-gap` | `no-ecm-he` / `no-finite-him` / `no-ecm-agreement` | `ecm-voice` / `ecm-by-roles` / `believe-content` |
 | Raising・Control | `raise-s` / `control-o` など | `raised-weather-text` / `object-controller-text` | 往復 | `no-weather-control` | `raising-voice` / `control-voice-differs` |
-| [形式主語](README.md#形式主語と形式目的語) | `extrapose-s` / `delayed-to` / `delayed-that` | `delayed-reading` / `formal-and-weather` / `clear-explicit` / `clear-implicit` | 往復。指示代名詞は `tough-it`、疑問文は `formal-wh` | `no-difficult-that` / `no-delayed-resumption` | `to-extraposition` / `tough-extraposition` / `odd-delayed-impossible` |
+| [形式主語](README.md#形式主語と形式目的語) | `extrapose-s` / `delayed-to` / `delayed-that` | `delayed-reading` / `formal-and-weather` / `clear-explicit` / `clear-implicit` | 往復。指示代名詞と形式主語の両方は `tough-it`、疑問文は `formal-wh` | `no-difficult-that` / `no-delayed-resumption` | `to-extraposition` / `tough-extraposition` / `odd-delayed-impossible` |
 | [形式目的語](README.md#形式主語と形式目的語) | `extrapose-o` / `findIt` / `makeIt` | `find-delayed` / `find-delayed-for` / `made-clear` | 往復。曖昧性は `two-readings-of-it`、空所は `find-delayed-wh` | `no-formal-him` / `no-delayed-misbinding` | `find-delayed-roles` / `leaving-roles` / `leaving-place-roles` |
 | [形容詞と *enough*](README.md#程度表現と冠詞の位置) | `degree-to` / `degree-adjective` | `too-young-text` / `old-enough-text` / `enough-for-text` | `enough-preposition` / `enough-raising` / `enough-passive` / `enough-perfect` | `no-enough-before-adj` / `no-for-nominative-enough` / `no-filled-enough` | `old-enough-roles` / `enough-for-roles` / `odd-enough-impossible` |
 | 数量の *enough* | `enoughPlural` / `enoughMass` | `enough-books` / `enough-mass` | 往復 | `no-enough-count` | `enough-books-reader` |
@@ -78,7 +83,7 @@
 | 不定詞の主語・補語 | `to-subject` / `copular-to` / `equate-clauses` | `infinitive-subject-text` / `infinitive-complement-text` / `equative-actions` | 往復。完了受動は `perfect-passive-subject` | `infinitive-subject-agreement` / `infinitive-subject-open` | `infinitive-subject-roles` / `infinitive-complement-roles` |
 | *for* と意味上の主語 | `for-subject` / `to-clause` | `for-subject-text` / `for-weather` | 往復。再帰形は `for-reflexive` | `no-for-nominative` / `no-for-misbinding` | `for-subject-roles` |
 | [Tough・Degree の *for*](README.md#tough-構文で見る人を明示する) | `tough-with` / `degree-with` | `tough-for-text` / `degree-for-text` | 往復。前置詞の空所は `tough-for-prep` | `tough-for-filled` / `tough-for-nominative` / `tough-no-for` | `tough-for-roles` / `tough-for-reading` / `tough-for-inanimate` |
-| 不定詞の名詞修飾 | `to-modified` / `head-subject` / `head-object` | `have-book-text` / `have-for-text` / `infinitive-preposition` | 往復。能動と受動も検査 | `no-doubled-infinitive-object` / `no-finite-to-modifier` | `have-book-roles` / `modifier-voice` / `no-literal-reader` |
+| 不定詞の名詞修飾 | `to-modified` / `head-subject` / `head-object` | `have-book-text` / `have-for-text` / `infinitive-preposition` | 往復。能動と受動も検査 | `no-doubled-infinitive-object` / `no-finite-to-modifier` | `have-book-roles` / `no-reading-book` / `modifier-voice` / `no-literal-reader` |
 | 移動の目的 | `purpose` | `purpose-text` / `purpose-question-text` | 往復。再帰形は `purpose-self` | `no-purpose-gap` / `no-purpose-resumptive` | `purpose-roles` / `purpose-question-roles` |
 | 直接 wh 疑問文 | `wh` / `Dependency` | `book-question-text` / `direct-what` | 往復 | `no-missing-inversion` | `question-roles` |
 | 制限用法の *that* 関係節 | `relative` | `relative-text` | `relative-parse` / `relative-ambiguity` | `no-relative-escape` | `relative-roles` |
@@ -104,7 +109,7 @@
 | 最上級と数 | `Rank` / `ranked` / `Domain` | `oldest-boy` / `oldest-of-three` / `best-books` | 往復。`oldest-subject` / `one-of-books` / `one-of-complement` | `no-one-of-singular` / `no-one-of-agreement` / `no-double-superlative` | `oldest-set` |
 | 様態副詞・副詞の比較 | `manner` / `degree-manner` | `careful-reading` / `runs-faster` / `fastest` | 往復。`adverb-comparison` / `adverb-question` | `no-split-object` / `no-adverb-double` | `adverb-shared-object` |
 | 数量と比較節 | `amount-noun` / `compare-amount` / `Standard` | `more-water-np` / `more-books-text` / `less-water` | 往復。`as-many-books` / `as-much-water` / `fewer-books` | `no-fewer-water` / `no-less-books` / `no-comparison-case` / `no-comparison-agreement` | `more-books-roles` / `no-elided-reader` |
-| 相関比較 | `correlative` / `ScaleClause` | `paired-adjectives` / `paired-adverb` | 往復。*read* の時制は `paired-readings` | `no-second-degree` / `no-paired-inversion` | `paired-roles` |
+| 相関比較 | `correlative` / `ScaleClause` | `paired-adjectives` / `paired-adverb` | 往復。*read* の時制と自他は `paired-readings` | `no-second-degree` / `no-paired-inversion` | `paired-roles` / `paired-activity-roles` |
 | 条件節・従属節 | `linked` / `fronted` | `initial-condition` / `final-condition` | 往復 | `no-conditional-inversion` | `conditional-roles` |
 | [仮定法の *were*](README.md#仮定法と条件文) | `were-if` / `were-slot` / `remote-result` | `teacher-were` / `teacher-were-final` / `were-progressive` / `were-passive` | 往復。*you* の単複は `were-you-number` | `no-main-were` / `no-interrogative-were` / `no-were-misbinding` / `no-were-will` | `were-order` / `were-you-roles` / `odd-conditional-impossible` |
 | 条件と帰結の時 | `conditional-readings` / `condition-uses` | `past-or-remote` / `past-counterfactual` | 混合仮定法は `present-consequence` / `past-consequence` | `no-final-were-will` | `two-conditional-uses` / `both-earlier` / `mixed-result-use` / `mixed-premise-use` |
@@ -129,9 +134,9 @@
 | [法助動詞と準助動詞](README.md#法助動詞の読みを比べる) | *must / shall / should / ought to / have to / be able to* など、*need / dare* の両用法、完了と否定の読み | 様相を重ねた場合の作用域、話法（23）との組み合わせ |
 | [仮定法と条件文](README.md#仮定法と条件文) | *if* 節の前置と後置、仮定法過去・過去完了、混合仮定法、過去の習慣 | *wish* の補文、*if* を省く倒置、条件節の *will* の用法 |
 | [倒置・強調・分裂文](README.md#倒置強調分裂文) | *never / rarely / seldom / hardly ever* の前置、肯定の強調の *do*、名詞句を焦点にする分裂文 | *not only* や場所句による倒置、副詞句の焦点化、疑似分裂文 |
-| [程度表現と冠詞](README.md#程度表現と冠詞の位置) | *too / enough* と不定詞、*such a ... / so ... a ...*、*all / both / half the ...*、*no* の働き | 感嘆・譲歩の句から節への拡張（21・22）、数量の作用域 |
+| [程度表現と冠詞](README.md#程度表現と冠詞の位置) | *too / enough* と不定詞、*such a ... / so ... a ...*、*all / both / half the ...*、*no* の働き | 譲歩の句から節への拡張（22）、数量の作用域 |
 | [比較](README.md#副詞と形容詞の比較) | 形容詞・副詞の原級、比較級、最上級、数量、比較節の省略、反復と相関比較 | 任意の差・倍率や比較範囲、動詞句を明示する比較節、法助動詞・完了形による省略 |
-| 文の種類（21） | 平叙文・疑問文 | *what / how* の感嘆文 |
+| [感嘆文と程度を尋ねる疑問文](README.md#感嘆文と程度を尋ねる疑問文) | *what / how* の感嘆、句だけの感嘆、直接・間接疑問文 | 倒置を伴う感嘆、埋め込みの感嘆、補語を前置した完了形や法助動詞のある文 |
 | 名詞句の働き（24〜25） | 主語・目的語・補語、前置詞の目的語 | 副詞的目的格、名詞句どうしの同格 |
 | 意味解釈 | 単文の一部で量化と否定・様相の作用域を列挙 | 埋め込み節や関係節における量化子の作用域。現在の `scope` は `outside-fragment` を返す |
 

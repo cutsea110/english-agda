@@ -7,6 +7,7 @@ open import English.Lexicon public
 -- Questions and restrictive relatives bind exactly one dependency.
 -- Subject extraction uses the ordinary subject slot, never a VP gap.
 data Dependency : Set
+data DegreeBody : FrontDegree → Set
 data Relative : HeadClass → Set
 data ToClause : Set
 data Extraposition : Gap → Set
@@ -123,6 +124,8 @@ data VP : SubjectKind → Gap → Set where
                  NP k → Inflection → VP k closed → VP referential closed
   wh-clause : ComplementPredicate finite-question → WhPhrase → Inflection →
               Dependency → VP referential closed
+  how-clause : ComplementPredicate finite-question → (p : FrontDegree) → how-front p ≡ true →
+               DegreeBody p → VP referential closed
   gerund-clause : ∀ {g} → ComplementPredicate gerund → IngAspect →
                   VP referential g → VP referential g
 
@@ -149,6 +152,26 @@ data VP : SubjectKind → Gap → Set where
   degree-manner : ∀ {g} → VP referential g → Adverb → AdverbDegree (NP referential) → VP referential g
   with-instrument : ∀ {k g} → VP k g → NP referential → VP k g
   in-class : ∀ {k g} → VP k g → VP k g
+
+-- A preposed predicative complement leaves only the subject and be.
+-- An object needs a direct-object gap, a manner modifier a complete VP.
+data DegreeBody where
+  nominal-predicate : ∀ {p} → nominal-front p ≡ true → NP referential → Tense → DegreeBody p
+  adjectival-predicate : ∀ {a} → NP referential → Tense → DegreeBody (howAdj a)
+  fronted-object : ∀ {p} → nominal-front p ≡ true → NP referential → Inflection →
+                   VP referential direct-object → DegreeBody p
+  fronted-manner : ∀ {a} → NP referential → Inflection → VP referential closed → DegreeBody (howAdv a)
+
+-- Recover the ordinary nominal without introducing a recursive NP.
+front-nominal : ∀ {A : Set} → (p : FrontDegree) → nominal-front p ≡ true →
+                (∀ {c n} → Determiner c n → Modifier → Noun c → A) → A
+front-nominal (whatArt oneCount m n) _ build = build aD m n
+front-nominal (whatArt manyCount m n) _ build = build barePlural m n
+front-nominal (whatArt uncounted m n) _ build = build bareMass m n
+front-nominal (howArt a n) _ build = build aD (modified a) n
+
+front-np : (p : FrontDegree) → nominal-front p ≡ true → NP referential
+front-np p ok = front-nominal p ok common
 
 data Head : Set where
   lexical linking passive-head : Head
@@ -356,6 +379,9 @@ scale-tense (property-change _ _ t) = t
 scale-tense (manner-change _ _ t _) = t
 
 data Sentence : Set where
+  exclamation : (p : FrontDegree) → DegreeBody p → Sentence
+  short-exclamation : (p : FrontDegree) → exclamatory-front p ≡ true → Sentence
+  how-question : (p : FrontDegree) → how-front p ≡ true → DegreeBody p → Sentence
   correlative : ScaleClause → ScaleClause → Sentence
   simple : ∀ {k} → NP k → VP k closed → Sentence
   wh : WhPhrase → Dependency → Sentence

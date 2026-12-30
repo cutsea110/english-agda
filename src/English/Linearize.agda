@@ -127,6 +127,11 @@ np-form : ∀ {k} → Case → NP k → String
 
 private
   dependency-text : Mood → Concord → Inflection → Dependency → String
+  degree-body-text : ∀ {p} → Mood → DegreeBody p → String
+  degree-copula : Mood → NP referential → Tense → String
+  degree-copula declarative x t = np-form nominative x ++ " " ++ be-form t (agreement x) finite
+  degree-copula interrogative x t = be-form t (agreement x) finite ++ " " ++ np-form nominative x
+
   relative-text : ∀ {h} → Concord → Inflection → Relative h → String
   predicate : ∀ {k g} → Tense → Concord → VP k g → VerbForm → String
 
@@ -152,12 +157,20 @@ private
   were-text y j w = finite-text (np-form nominative y) (were-layout j (head w) (agreement y))
     (predicate (Inflection.tense j) (subject-concord y) w)
 
+  ordered-clause : ∀ {k g} → Mood → NP k → Inflection → VP k g → String
+  ordered-clause m x i v =
+    finite-text (np-form nominative x) (body-layout m i (head v) (agreement x))
+      (predicate (Inflection.tense i) (subject-concord x) v)
+
   -- Only a direct non-subject question calls for inversion and possible do.
   -- Relatives and embedded questions both use declarative order.
   dependency-text m a i (subject-site v) = vp-text a i v
-  dependency-text m _ i (object-site e x v) =
-    finite-text (np-form nominative x) (body-layout m i (head v) (agreement x))
-      (predicate (Inflection.tense i) (subject-concord x) v)
+  dependency-text m _ i (object-site e x v) = ordered-clause m x i v
+
+  degree-body-text m (nominal-predicate _ x t) = degree-copula m x t
+  degree-body-text m (adjectival-predicate x t) = degree-copula m x t
+  degree-body-text m (fronted-object _ x i v) = ordered-clause m x i v
+  degree-body-text m (fronted-manner x i v) = ordered-clause m x i v
 
   relative-text a i (marked r d) = relative-form r ++ " " ++ dependency-text declarative a i d
   relative-text a i (contact e y v) = dependency-text declarative a i (object-site e y v)
@@ -270,6 +283,8 @@ private
   predicate t a (wh-clause c w i d) f =
     complement-form t (verb-agr a) f c ++ " " ++ wh-form w ++ " " ++
     dependency-text declarative (wh-concord w) i d
+  predicate t a (how-clause c p _ b) f =
+    complement-form t (verb-agr a) f c ++ " " ++ front-degree-form p ++ " " ++ degree-body-text declarative b
   predicate t a (gerund-clause c b v) f =
     complement-form t (verb-agr a) f c ++ " " ++ nonfinite-text a (ing-form b) v
   predicate t a (overt-gerund c _ s b v) f =
@@ -340,7 +355,16 @@ private
   frequency-start mid-position _ s = capitalize s
   frequency-start initial-position a s = capitalize (prefix (frequency-words a []) s)
 
+exclamation-mark : ExclamationMark → String
+exclamation-mark bang = "!"
+exclamation-mark period = "."
+
 linearize : (s : Sentence) → ClauseForm s → String
+linearize (exclamation p b) (exclaim mark) =
+  capitalize (front-degree-form p) ++ " " ++ degree-body-text declarative b ++ exclamation-mark mark
+linearize (short-exclamation p _) exclaim-alone = capitalize (front-degree-form p) ++ "!"
+linearize (how-question p _ b) ask-how =
+  capitalize (front-degree-form p) ++ " " ++ degree-body-text interrogative b ++ "?"
 linearize (correlative p q) paired = "The " ++ scale-text p ++ ", the " ++ scale-text q ++ "."
 linearize (simple x v) (emphatic t _) =
   finite-text (capitalize (np-form nominative x)) (emphatic-layout t (agreement x))

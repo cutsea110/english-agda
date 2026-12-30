@@ -8,7 +8,7 @@
 
 第一期（1〜9）で単文の生成・解析から量化と束縛までの代表例を実装した。
 [第二期](#第二期の開発順序)（10〜19）で、節の種類、準動詞の使い分け、語順の変化を中心に統語判断の範囲を広げた。
-第20段階以降は比較構文を起点に、感嘆文や複合関係詞などを扱う。
+第20・21段階で比較構文と感嘆文を扱った。次の第22段階では複合関係詞と譲歩節に進む。
 [対応表](coverage.md)で構文木・生成・解析・不適格な例の排除・意味解釈を個別に確認できるようにする。
 Raising、Control、Tough、Degree の対比は既存の区別が失われていないかを検査する回帰例として残す。
 
@@ -165,7 +165,7 @@ Raising・Control の不定詞48件、動名詞6件の計246件で綴りと解�
 | 18.5（完了） | [程度表現と冠詞の位置](README.md#程度表現と冠詞の位置) | *old enough to read this book* / *too difficult a book* / *such a good book* | 程度と不定詞の主語、形容詞・冠詞・名詞の語順、数と可算性 |
 | 19（完了） | [倒置・強調・分裂文](README.md#倒置強調分裂文) | *Never have I seen such a thing.* | 否定句前置による倒置、強調の *do*、分裂文の焦点と空所の対応 |
 | 20（完了） | [原級・比較級・最上級](README.md#副詞と形容詞の比較) | *John is the oldest boy in this class.* | 形容詞・副詞の語形、比較の基準と範囲、比較節の省略 |
-| 21 | 感嘆文 | *What a good book this is!* / *How good this book is!* | 文頭に出る句の種類、主語と定形動詞の順序、感嘆符 |
+| 21（完了） | [感嘆文](README.md#感嘆文と程度を尋ねる疑問文) | *What a good book this is!* / *How good this book is!* | 文頭に出る句の種類、主語と定形動詞の順序、感嘆符 |
 | 22 | 複合関係詞と譲歩節 | *I will read whatever you recommend.* | 名詞句としての働き、節内の空所、時・場所・様態と譲歩の読み |
 | 23 | 直接話法と間接話法 | *Mary said, "I am happy."* / *Mary said that she was happy.* | 引用の境界、発話者と指示対象、時制、疑問・命令の伝達 |
 | 24 | 副詞的目的格 | *Mary reads a book every day.* | 時・期間・距離・程度を表す名詞句の修飾先と、動詞が要求する項の区別 |
@@ -298,7 +298,7 @@ Raising・Control の不定詞48件、動名詞6件の計246件で綴りと解�
 - *John is too young to read this book.* と *John is old enough to read this book.* で、形容詞の前の *too* と後ろの *enough* を比較した。*The book is easy enough for Mary to read.* では Mary が読む人、本が読む対象になる。*John has enough books to read.* の *enough* は名詞の前に置く。
 - *such a good book / what a good book*、*so good a book / as good a book as this one / too difficult a book* の語順を比較した。*a / an* は直後の発音に合わせた。*such good books / such good news* で数と可算性も検査した。
 - *all the books / both the books / half the book* では定冠詞の前の語と名詞の単複、主語と動詞の一致を検査した。*no books / no such book* と、比較表現を修飾する *no taller than Mary / no less a scientist than John* の *no* を分けた。
-- `parse-front-degree` で *what a good book / how difficult a problem / however difficult a problem* を通常の名詞句とは別に解析した。ビューアでも文末記号なしで句を確認できる。感嘆文と譲歩節への組み込みは第21・22段階で扱う。
+- `parse-front-degree` で *what a good book / how difficult a problem / however difficult a problem* を通常の名詞句とは別に解析した。ビューアでも文末記号なしで句を確認できる。第21段階で感嘆文に組み込んだ。譲歩節は第22段階で扱う。
 - **検査**　名詞句27種類を8か所に置く216件をビューアで検査した。*enough* と *both* の単複、冠詞と可算性、不定詞内の空所に関するコンパイル失敗例を加え、合計72件になった。
 
 ### 19. 倒置・強調・分裂文
@@ -322,9 +322,12 @@ Raising・Control の不定詞48件、動名詞6件の計246件で綴りと解�
 
 #### 21. 感嘆文
 
-- ビューアで試した *What a good book it is.* と *What a good book it is!* を回帰例にする。第18.5段階の句 *what a good book* を *It is a good book.* の補語に対応付け、主語 *it* の後に *is* が残ることを検査する。感嘆符とピリオドの扱いを区別し、記号を末尾の語に含めて未知語と判定しない。
-- *What a good book this is!* と *How good this book is!* で前置される名詞句と形容詞句を区別する。*What beautiful flowers!*、*What good news!*、*How carefully she reads!* で複数・不可算・副詞も比べる。
-- *How difficult a problem is it?* と *How difficult a problem it is!* で疑問と感嘆の語順を比べる。感嘆符、述語を伴わない感嘆表現、*I know how difficult it is.* のような埋め込みも検討する。
+- **句と節**　[感嘆文と程度を尋ねる疑問文](README.md#感嘆文と程度を尋ねる疑問文)で第18.5段階の句を使い、名詞句・形容詞句の補語、直接目的語、様態副詞を区別した。*What a good book it is!* と *What a good book it is.* はどちらも *It is a good book.* の補語に対応し、入力した文末記号を復元する。
+- **語順**　*How difficult a problem it is!* と *How difficult a problem is it?* では、前置した句に続く主語と *be* の順序が異なる。*I know how difficult it is.* は倒置しない間接疑問文として扱った。
+- **短い表現**　*What beautiful flowers!*、*What good news!*、*How beautiful!* のような句だけの感嘆には、時制や主語を補わない。文末記号なしの句の解析も残した。
+- **自動詞の追加**　*How carefully she reads!* の *read* を読書の活動を表す自動詞としても登録した。*It is difficult for Mary to read.* の指示代名詞と形式主語、*The more I read, the more I learn.* の時制と *more* の役割の違いを、解析とビューアの両方で確認した。
+- **検査**　可算性、句の種類、目的語の空所についてコンパイル失敗例を6件追加し、合計90件になった。Agda 2.6.4.3 と 2.9.0 で検査し、ビューアで短縮形と文末記号も確認した。
+- **今後**　補語の前置で完了形や法助動詞を伴う場合、口語の倒置、埋め込み節が感嘆を表す読み、平叙文に感嘆符を付ける形は未対応。
 
 #### 22. 複合関係詞と譲歩節
 

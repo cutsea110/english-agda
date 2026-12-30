@@ -371,7 +371,7 @@
       <pre></pre>
     </details>
     <footer>
-      文は大文字で始め、末尾に . または ? を置きます。名詞句や感嘆・譲歩の句は文末記号を付けず、通常の小文字で入力できます。単語間は半角スペース1つです。<br />収録した語彙と文法の範囲で解析します。候補数は構文の数です。意味上の自然さや真偽は判定しません。<br />English.Parse
+      文は大文字で始め、末尾に . または ? を置きます。What / How の感嘆表現には ! も使えます。名詞句や感嘆・譲歩の句は文末記号を付けず、通常の小文字で入力できます。単語間は半角スペース1つです。<br />収録した語彙と文法の範囲で解析します。候補数は構文の数です。意味上の自然さや真偽は判定しません。<br />English.Parse
       · Agda 2.9.0 · 試作版　入力はブラウザ内で処理します。
     </footer>
   </main>
@@ -404,7 +404,13 @@
     }
     // Distinguish analyses even when the five-pattern labels coincide.
     function choiceLabel(t) {
-      if (t.name === "相関比較") return t.children.map((c) => c.name.split("・")[0] + " " + c.word).join(" / ");
+      if (t.name === "相関比較")
+        return t.children.map((c) => c.name.split("・")[0] + " " + c.word + "・" + c.children[1].name).join(" / ");
+      if (t.name === "形容詞的用法・名詞が主語" || t.name === "不定詞節・主語を共有") return "不定詞の主語";
+      if (t.name === "形容詞的用法・名詞が目的語" || t.name === "不定詞節・目的語が空所") return "不定詞の目的語";
+      if (t.name === "感嘆表現" || t.name === "感嘆・疑問の句") return t.children.at(-1).name;
+      if (t.name.startsWith("目的格補語 C・原形不定詞")) return "原形不定詞";
+      if (t.name.startsWith("目的格補語 C・過去分詞")) return "過去分詞";
       if (t.name.startsWith("分裂文")) return "分裂文の it";
       if (t.name.startsWith("形式主語 S")) return "形式主語";
       if (t.name.startsWith("形式目的語 O")) return "形式目的語";
@@ -577,6 +583,20 @@
         tips.push("形容詞の主語を、不定詞節の動詞や前置詞の目的語の位置に戻してみましょう。");
       if (has("数量を表す限定詞"))
         tips.push("数量の enough は複数名詞や不可算名詞の前に置きます。形容詞があれば enough good books の順です。");
+      if (t.name.startsWith("感嘆文"))
+        tips.push("感嘆の気持ちを表す句を文頭に置きます。後ろは主語、動詞の順です。文末がピリオドでもこの語順は同じです。");
+      if (t.name === "感嘆表現")
+        tips.push("句だけで感嘆を表しています。主語や時制を決めずに読めます。");
+      if (t.name.startsWith("直接疑問文") && t.children[0].word.startsWith("How "))
+        tips.push("程度を尋ねる直接疑問文です。How で始まる句に続いて、be や助動詞が主語の前に来ます。");
+      if (has("間接疑問文") && (has("程度副詞の how") || has("程度副詞・冠詞の前")))
+        tips.push("ここでは how で始まる節が「どのくらい〜か」という内容を表します。節の中は主語、動詞の順です。");
+      if (has("前置した補語 C"))
+        tips.push("文頭の句に対応する補語を矢印の位置に戻すと、主語について何を述べているかが分かります。");
+      if (has("前置した目的語 O"))
+        tips.push("文頭にある名詞句が、矢印の位置で動詞の目的語になります。");
+      if (has("前置した様態副詞句"))
+        tips.push("how は副詞の程度を強めたり尋ねたりします。どんなふうに動作をするのかに注目しましょう。");
       if (has("前位限定詞・such") || has("感嘆の what"))
         tips.push("単数の可算名詞には a / an を置きます。such an old book のように冠詞の直後の音で選びます。複数名詞と不可算名詞には付けません。");
       if (has("程度副詞・冠詞の前"))
@@ -749,8 +769,11 @@
           return;
         }
         get("status").textContent = (phrase ? "句の構文木　" : "構文木　") + items.length + " 件";
+        let initial = 0;
         if (items.length > 1) {
           const uses = items.map((a) => choiceLabel(phrase ? a.tree : view(a)));
+          // Keep ParseResult numbering. Open the object reading of an ambiguous infinitive first.
+          if (uses.includes("不定詞の主語") && uses.includes("不定詞の目的語")) initial = uses.indexOf("不定詞の目的語");
           items.forEach((a, i) => {
             const values = phrase ? [] : spellings(a).changes.map(([, full]) => full);
             const pattern = phrase ? "other" : mainPattern(a);
@@ -761,7 +784,7 @@
             get("tabs").append(btn);
           });
         }
-        show(items[0], 0, items.length, phrase);
+        show(items[initial], initial, items.length, phrase);
       } catch (err) {
         console.error(err);
         problem(
@@ -781,6 +804,14 @@
       ["SVO", "Mary persuaded John."],
       ["SVOO", "They gave Mary a book."],
       ["SVOC", "They made Mary a teacher."],
+      ["感嘆文・what", "What a good book it is!"],
+      ["感嘆文・目的語", "What a good book Mary reads!"],
+      ["感嘆文・形容詞", "How good this book is!"],
+      ["感嘆文・副詞", "How carefully she reads!"],
+      ["句だけの感嘆", "What beautiful flowers!"],
+      ["how の感嘆文", "How difficult a problem it is!"],
+      ["how の疑問文", "How difficult a problem is it?"],
+      ["how の間接疑問文", "I know how difficult it is."],
       ["原級と否定", "John is not as old as Mary."],
       ["原級と倍率", "John is twice as old as Mary."],
       ["差を表す数量", "John is two years older than Mary."],
@@ -838,7 +869,7 @@
       ["定形節・主格", "I believe that he is a teacher."],
       ["Tough 構文", "John is easy to persuade."],
       ["Tough と for", "John is difficult for Mary to see."],
-      ["指示の it", "It is difficult for Mary to read."],
+      ["指示と形式主語の it", "It is difficult for Mary to read."],
       ["形式主語と for", "It is difficult for Mary to read the book."],
       ["Tough との対比", "The book is difficult for Mary to read."],
       ["外置する前の不定詞節", "For Mary to read the book is difficult."],

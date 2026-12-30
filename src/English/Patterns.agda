@@ -52,6 +52,7 @@ pattern-of (reflexive _) = SVO noun-O
 pattern-of (declarative-clause _ _ _ _ _) = SVO that-O
 pattern-of (polar-clause _ _ _ _ _) = SVO question-O
 pattern-of (wh-clause _ _ _ _) = SVO question-O
+pattern-of (how-clause _ _ _ _) = SVO question-O
 pattern-of (gerund-clause _ _ _) = SVO gerund-O
 pattern-of (overt-gerund _ _ _ _ _) = SVO gerund-O
 pattern-of (raise-s-with haveToV _ v) = pattern-of v
@@ -76,9 +77,18 @@ pattern-of (with-instrument v _) = pattern-of v
 pattern-of (in-class v) = pattern-of v
 pattern-of _ = other
 
+degree-pattern : ∀ {p} → DegreeBody p → Pattern
+degree-pattern (nominal-predicate _ _ _) = SVC noun-C
+degree-pattern (adjectival-predicate _ _) = SVC adjective-C
+degree-pattern (fronted-object _ _ _ v) = pattern-of v
+degree-pattern (fronted-manner _ _ v) = pattern-of v
+
 -- A linked sentence has two local patterns. Select the main/first
 -- clause here, irrespective of whether a subordinate clause is fronted.
 main-pattern : Analysis → Pattern
+main-pattern (written (exclamation _ b) _ _) = degree-pattern b
+main-pattern (written (short-exclamation _ _) _ _) = other
+main-pattern (written (how-question _ _ b) _ _) = degree-pattern b
 main-pattern (written (correlative _ _) _ _) = other
 main-pattern (written (simple _ v) _ _) = pattern-of v
 main-pattern (written (supplemented _ v _) _ _) = pattern-of v
@@ -88,9 +98,17 @@ main-pattern (written (wh _ (subject-site v)) _ _) = pattern-of v
 main-pattern (written (wh _ (object-site _ _ v)) _ _) = pattern-of v
 main-pattern (written (linked _ v _ _ _ _) _ _) = pattern-of v
 
+degree-readings : ∀ {p} → Mood → DegreeBody p → List ModalReading
+degree-readings m (fronted-object _ _ i v) = modal-readings m i v
+degree-readings m (fronted-manner _ i v) = modal-readings m i v
+degree-readings _ _ = []
+
 -- As for main-pattern, return the matrix / first clause. Spelling
 -- choices such as shouldn't do not change the candidate meanings.
 clause-readings : (s : Sentence) → ClauseForm s → List ModalReading
+clause-readings (exclamation _ b) _ = degree-readings declarative b
+clause-readings (short-exclamation _ _) _ = []
+clause-readings (how-question _ _ b) _ = degree-readings interrogative b
 clause-readings (correlative _ _) paired = []
 clause-readings (simple _ v) (utter m (clause i)) = modal-readings m i v
 clause-readings (simple _ v) (emphatic t _) = modal-readings declarative (simple-positive t) v

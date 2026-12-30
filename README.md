@@ -5,6 +5,7 @@
 
 | 英文 | 検査できること |
 |---|---|
+| *What a good book it is!* | [感嘆文](#感嘆文と程度を尋ねる疑問文)の *what* に続く名詞句が、*is* の補語に対応する |
 | *This is a book.* | [基本五文型](#名詞句と基本五文型)の SVC。*This* は単独で主語になり、*a book* は主語を説明する |
 | *The book is easy enough for Mary to read.* | [程度表現](#程度表現と冠詞の位置)の *enough* は形容詞の後ろ。Mary が読む人で、主語の本が読む対象 |
 | *I have a book to read.* | [不定詞の形容詞的用法](#不定詞の各用法)。読む人は I、読む対象は a book |
@@ -35,7 +36,7 @@
 
 - **試す**　[実行方法](#実行方法) ／ [英文の解析](#英文から構文木を探す) ／ [例文の追加](#例文を追加する)
 - **文を組み立てる**　[名詞句と五文型](#名詞句と基本五文型) ／ [助動詞と態](#定形節助動詞態) ／ [補文](#補文を選ぶ語彙) ／ [不定詞](#不定詞の各用法) ／ [主語要求と空所](#主語要求と空所)
-- **節を広げる**　[wh 疑問文と関係節](#wh-疑問文と関係節) ／ [間接疑問文](#間接疑問文) ／ [修飾と比較](#修飾と比較) ／ [程度と冠詞](#程度表現と冠詞の位置) ／ [接続と省略](#節の接続と省略) ／ [仮定法](#仮定法と条件文)
+- **節を広げる**　[wh 疑問文と関係節](#wh-疑問文と関係節) ／ [間接疑問文](#間接疑問文) ／ [感嘆文](#感嘆文と程度を尋ねる疑問文) ／ [修飾と比較](#修飾と比較) ／ [程度と冠詞](#程度表現と冠詞の位置) ／ [接続と省略](#節の接続と省略) ／ [仮定法](#仮定法と条件文)
 - **読みを調べる**　[量化と作用域](#量化と作用域) ／ [再帰代名詞](#再帰代名詞の束縛) ／ [証明とモジュール](#何を証明しているか)
 
 ## 実行方法
@@ -54,7 +55,7 @@ Agda が PATH にあれば、以下のコマンドを直接実行できます。
 | コマンド | 内容 |
 |---|---|
 | `make` または `make build` | `test/Positive.agda` と依存するモジュールを `--safe` で型検査 |
-| `make test` | ビルドと84件の失敗例の検査をまとめて実行 |
+| `make test` | ビルドと90件の失敗例の検査をまとめて実行 |
 | `make viewer` | ブラウザで開ける `_build/tree-demo.html` を生成 |
 | `make test-viewer` | ビューアを生成し、構文木の表示と名詞句の位置を検査 |
 | `make clean` | ビューアの生成物と各バージョンの Agda のキャッシュを含む `_build/` を削除 |
@@ -131,11 +132,11 @@ roles ρ = refl
 | *This book sleeps.* | 解析は1件。文字どおりの読みは `Literal` が排除 |
 | *She glorps him.* | 語彙にない最初の単語を `unknown-word "glorps"` として返す |
 
-文を解析する `parse` は文頭の大文字、単語間の空白1個、末尾のピリオドまたは疑問符を含めて生成時の表記を要求します。
+文を解析する `parse` は文頭の大文字、単語間の空白1個、文末記号（平叙文は `.`、疑問文は `?`、[感嘆文](#感嘆文と程度を尋ねる疑問文)は `!` または `.`）を含めて生成時の表記を要求します。
 [短縮形](#短縮形を展開する)は直線のアポストロフィ `'` と曲線の `’` のどちらでも入力できます。
 候補がない場合だけ、大文字・小文字を区別せずに未知語を調べます。
 語彙にない語があれば `unknown-word`、すべての語が既知でも解析できなければ `rejected` を返します。
-例えば *John enjoys reading.* は自然な英文ですが、ここでは *read* の自動詞用法が未登録なので候補がありません。
+例えば *John enjoys reading.* は自動詞の *read*（読書をする）で解析できます。*John enjoys examining.* は、この断片の *examine* が目的語を要求するため `rejected` になります。
 VP や名詞句の内部に再帰するときは、上位の述語や主要部を少なくとも1語消費しています。
 そのため入力の語数から探索の深さの上限を決められます。
 
@@ -342,12 +343,12 @@ SVC と SVOC の補語には形容詞と名詞句を、SVC では[不定詞節](
 *He was seen by me to cross the street.* のように *by* 句で明示すると、[テスト](test/Positive.agda) の `event-voice` が能動と受動で意味表示が一致することを示します。
 
 - **補語の選択**　[語彙](src/English/Lexicon.agda)の `eventFrame` で各語義の主語の選択制限、分詞補語の可否、受動化の可否を指定します。*see / hear / make / let / have* は原形を取り、このうち *see / hear / have* には現在分詞と受動の過去分詞も許しています。*I had it fixed by John.* で修理した人は John、修理された対象は *it* です。
-- **目的語の要否**　*They make Mary see.* は「メアリーに分からせる」という読みで解析できます。下位の *see* に、*Mary sees.* のように目的語を明示しない「分かる」の語義を登録しています。*They make Mary read.* は、この断片の *read* が目的語を要求するため解析できません。*Which book did they make Mary read?* なら疑問句が空所を埋めます。
+- **目的語の要否**　*They make Mary see.* は「メアリーに分からせる」という読みで解析できます。下位の *see* に、*Mary sees.* のように目的語を明示しない「分かる」の語義を登録しています。*They make Mary read.* は自動詞の *read*、*Which book did they make Mary read?* は他動詞の *read* で、後者では疑問句が空所を埋めます。
 - **二つの構文木**　*I saw the boy reading a book.* で **SVOC** を選ぶと、少年が読んでいるところを見たという読みになります。**SVO** を選ぶと *the boy reading a book* が一つの名詞句になり、分詞がどの少年かを説明します。*I had the chair fixed.* でも使役の読みと、修理された椅子を持っていたという読みが残ります。
 - **断片での仮定**　知覚・使役では上位の述語が出来事を取り、目的格の名詞句が下位の主語要求を満たす分析を採りました。*I heard it raining.* の天候の *it* も扱えます。現在分詞の読みは `aspectual progressive` で近似し、話者が出来事の完了まで知覚したかは判定しません。*let / have* の使役の受動、*make oneself understood* のような結果を表す過去分詞は対象外です。
 
-*Which book has she read?* の *she* を *her* に替えると、現在完了の読みは失われます。ただし、*has* を使役、*her* を *read* の受動の主語と取る主語疑問文の木が1件残ります。
-この読みでは本が使役者になるので `Literal` を満たしません。*Which book did her read?* には構文木もありません。綴りだけからの解析と自然な読みの違いが分かる例です。
+*Which book has she read?* の *she* を *her* に替えると、現在完了の読みは失われます。一方、*Which book has her read?* には *has* を使役と取る主語疑問文の木が2件残ります。*read* を原形と取れば *her* が読む側、過去分詞と取れば読まれる側です。
+どちらも本が使役者になるので `Literal` を満たしません。*Which book did her read?* には構文木もありません。綴りだけからの解析と自然な読みの違いが分かる例です。
 
 ### 判断を表す find と see as
 
@@ -590,7 +591,8 @@ Raising と Control の不定詞は単純形・進行形・完了形・完了進
 
 ### 不定詞の主語と名詞の役割
 
-*I have a book to read.* の目的語全体は *a book to read* です。ビューアでは *read* の下に「意味上の主語 I」と「目的語 O の空所 ← a book」が出ます。
+*I have a book to read.* の目的語全体は *a book to read* です。ビューアが最初に表示する「不定詞の目的語」の木では、*read* の下に「意味上の主語 I」と「目的語 O の空所 ← a book」が出ます。
+「不定詞の主語」に切り替えると、自動詞の *read* に対して本が読み手になります。`no-reading-book` は、この木が `Literal` を満たせないことを示します。
 この読みでは所有者を読む人とします。文脈によって別の人が読む可能性は列挙しません。
 
 | 名詞を修飾する不定詞 | 不定詞の主語 | 本を読む人 | 本の役割 |
@@ -670,12 +672,13 @@ Raising と Control の不定詞は単純形・進行形・完了形・完了進
 
 ### 形式主語と形式目的語
 
-*It is difficult for Mary to read.* の末尾に *the book* を加えると、文頭の *It* の役割も変わります。
-この断片では *read* が目的語を取る用法を登録しています。ビューアで *read* の下の枝を見比べてください。
+*It is difficult for Mary to read.* は「それを読むのはメアリーには難しい」と「読書はメアリーには難しい」の2通りに解析できます。
+ビューアで「指示の it」と「形式主語」を切り替えると、*read* の目的語の空所があるかどうかを比べられます。末尾に *the book* を加えると形式主語の読みだけが残ります。
 
 | 英文 | 主節の主語 | *read* の目的語 |
 |---|---|---|
 | *It is difficult for Mary to read.* | 指示代名詞の *It* | 空所に *It* の指すものが入る |
+| *It is difficult for Mary to read.* | 形式主語の *It* | 自動詞のため目的語はない |
 | *The book is difficult for Mary to read.* | *The book* | 空所に *the book* が入る |
 | *It is difficult for Mary to read the book.* | 形式主語の *It* | 不定詞節の中の *the book* |
 | *For Mary to read the book is difficult.* | 不定詞節全体 | 不定詞節の中の *the book* |
@@ -1030,7 +1033,7 @@ both = refl
 1文目を *John is too young to read this book.* に変えても、読む人と読むものは同じです。
 [Syntax](src/English/Syntax.agda) の `degree-to` は *too* と *enough* で `ToModifier` を共有します。
 `head-subject` は主語を共有し、`head-object` は動詞または前置詞の目的語に空所を要求します。
-2文目の末尾に *it* を加えると、この読みでは目的語が重なります。3文目は名詞を修飾する `to-modified` です。
+2文目の末尾に *it* を加えると、この読みでは目的語が重なります。3文目は名詞を修飾する `to-modified` です。[*a book to read*](#不定詞の各用法) と同じく、本を読み手とする構文木もあります。
 形容詞の後と名詞の前の *enough* は British Council の[用法解説](https://learnenglish.britishcouncil.org/free-resources/grammar/b1-b2/using-enough)も参照してください。
 
 **どの語が冠詞の次に来るか**　ビューアに次の句を文末記号なしで入力すると、左から順に各語の働きを確認できます。
@@ -1052,9 +1055,39 @@ both = refl
 形容詞が冠詞より前に来る語順は [The Big Mess Construction](https://www.cambridge.org/core/journals/english-language-and-linguistics/article/abs/big-mess-construction-interactions-between-the-lexicon-and-constructions1/D45206A42B4A6255127FA55CE008CCAF) を参考にしました。
 
 **扱う範囲**　通常の名詞句は `parse-np`、*what a good book*、*how difficult a problem*、*however difficult a problem* は
-`parse-front-degree` で調べます。後者は句までの対応です。感嘆文の *!* や譲歩節と主節の接続は今後扱います。
+`parse-front-degree` で調べます。*what / how* は[感嘆文](#感嘆文と程度を尋ねる疑問文)の中でも解析できます。*however* の譲歩節と主節の接続は第22段階で扱います。
 `meaning` では過剰と十分を `excessive` と `sufficient` で区別します。数量を表す限定詞の作用域、実際の冊数や程度の基準は計算しません。
-*The book is easy enough for this book to read.* のように *this book* が読む側に来る文 は構文を作れますが、読み手の選択制限により `Literal` は成立しません。
+*The book is easy enough for this book to read.* のように *this book* が読む側に来る文は構文を作れますが、読み手の選択制限により `Literal` は成立しません。
+
+### 感嘆文と程度を尋ねる疑問文
+
+*It is a good book.* の補語を文頭に出して、感嘆の *what* を付けると *What a good book it is!* になります。
+ビューアでは **前置した補語 C・名詞句** と、*is* の後ろの **← a good book** が対応します。
+*What a good book it is.* と入力しても同じ構文と意味になり、再生成では入力した文末記号が残ります。
+
+| 入力 | 文頭にある句の働き | 対応する語順 |
+|---|---|---|
+| *What a good book this is!* | *a good book* が主語を説明する名詞句 C | *This is a good book.* |
+| *How good this book is!* | *good* が主語を説明する形容詞 C | *This book is good.* |
+| *What a good book Mary reads!* | *a good book* が *reads* の目的語 O | *Mary reads a good book.* |
+| *How carefully she reads!* | *carefully* が読み方を表す副詞 | *She reads carefully.* |
+
+**主語と動詞の順序**　同じ *How difficult a problem* に続く部分を比べてください。
+
+- *How difficult a problem **it is**!* は「なんて難しい問題なんだ」。主語の後に *is* が残ります。
+- *How difficult a problem **is it**?* は「どれくらい難しい問題ですか」。直接疑問文なので *is* が主語の前に出ます。一般動詞なら *How carefully **does she read**?* のように *do* の活用形を使います。
+- *I know how difficult **it is**.* の *how* 以下は *know* の目的語です。ここでは「どれほど難しいか」という間接疑問文として解析します。話し手が難しさに驚いているかどうかは判定しません。
+
+**句だけの感嘆**　*What an old book!* では単数の可算名詞に冠詞を付けます。*What beautiful flowers!* は複数、*What good news!* は不可算なので冠詞を付けません。
+*How beautiful!* も含め、述語がない場合は `short-exclamation` で句を保持し、主語や時制は補いません。文として入力するときは末尾に `!` が必要です。句の構造だけを見るには小文字で `what good news` と入力できます。
+
+**モデルと範囲**　[Syntax](src/English/Syntax.agda) の `DegreeBody` は前置した句の種類と節内の役割を対応付けます。
+目的語を前置すると動詞句に直接目的語の空所が必要です。副詞を前置するときは動詞句の目的語をすべて満たします。
+[Semantics](src/English/Semantics.agda) では同じ節の内容に、程度の高さを表す `high-degree` と、程度を尋ねる `degree-inquiry` を区別して付けます。
+`ClauseMeaning.force` は通常の定形節と感嘆を区別し、句だけの感嘆を `exclamative nothing` とします。
+
+補語の前置は単純現在・過去の *be* までです。ここで `!` を使えるのは *What / How* の感嘆表現です。
+[Cambridge の感嘆表現の解説](https://dictionary.cambridge.org/grammar/british-grammar/exclamations)にある口語の倒置や、平叙文に感嘆符を付ける形は未対応です。
 
 ### 副詞と形容詞の比較
 
@@ -1101,8 +1134,8 @@ both = refl
 *more* は複数名詞と不可算名詞の両方に使えます。[less と fewer](https://dictionary.cambridge.org/grammar/british-grammar/less-and-fewer) は学校文法の区別を採り、口語で聞かれる *less books* は対象外にしています。
 
 **反復と相関比較**　*This book is more and more difficult.* では一つの性質が次第に変化します。
-*The more I read, the more I learn.* では二つの節の変化が対応します。この分析では、最初の *more* が *read* の目的語に対応し、二つ目の *more* は目的語なしで使える *learn* の程度を表します。
-ビューアの「相関比較」では、第1節の *read* について現在形 /riːd/ と過去形 /red/ を切り替えられます。一般的な傾向を述べるなら現在形が自然です。解析では文脈から意図した時制を絞り込みません。
+*The more I read, the more I learn.* では二つの節の変化が対応します。最初の *more* は他動詞の *read* の目的語（読むものの量）、または自動詞の *read* の程度（どれだけ読書するか）に対応します。二つ目の *more* は *learn* の程度を表します。
+ビューアの「相関比較」では、第1節の *read* について、上の2通りと現在形 /riːd/・過去形 /red/ を組み合わせた4件を切り替えられます。一般的な傾向を述べるなら現在形が自然です。解析では文脈から意図した時制を絞り込みません。
 
 **範囲**　副詞の比較は動詞句の末尾、比較節は名詞句と定形の *do / be* が残る形、相関比較は単純現在・過去の二つの節で扱います。
 年齢差は *two years older / younger*、倍率は *twice*、最上級の明示的な範囲は *in this class / of the three* を実装しました。

@@ -9,7 +9,7 @@ data Fixed : Set where
 data Noun : Countability → Set where
   bookN problemN appleN computerN chairN hospitalN dentistN personN : Noun count
   riverN deerN throneN castleN manN telescopeN studentN thingN : Noun count
-  boyN treeN teacherN penN goalN officeN singerN streetN scientistN : Noun count
+  boyN treeN teacherN penN goalN officeN singerN streetN scientistN flowerN : Noun count
   waterN weatherN timeN newsN : Noun mass
 
 -- A determiner that accepts any ordinary noun still excludes mass plurals.
@@ -29,7 +29,7 @@ data Determiner : Countability → Number → Set where
 
 data Adjective : Set where
   redA oldA carefulA happyA tiredA famousA easyAdj difficultAdj : Adjective
-  youngA goodA valuableA tallA fastA badA bigA smallA : Adjective
+  youngA goodA valuableA tallA fastA badA bigA smallA beautifulA : Adjective
 
 -- The number of the ranked set and the number of the whole NP
 -- can differ: "one of the oldest books" takes singular agreement.
@@ -62,11 +62,29 @@ data ArticleDegree (A : Set) : Set where
   asArt : Adjective → A → ArticleDegree A
   noLessArt : A → ArticleDegree A
 
+data Adverb : Set where
+  carefullyAdv quicklyAdv slowlyAdv fastAdv wellAdv : Adverb
+
 -- Fronted phrases used in exclamatives and concessives have a
 -- separate distribution. They cannot become ordinary object NPs.
 data FrontDegree : Set where
   whatArt : ∀ {c n} → NounNumber c n → Modifier → Noun c → FrontDegree
   howArt howeverArt : Adjective → Noun count → FrontDegree
+  howAdj : Adjective → FrontDegree
+  howAdv : Adverb → FrontDegree
+
+nominal-front how-front exclamatory-front : FrontDegree → Bool
+nominal-front (whatArt _ _ _) = true
+nominal-front (howArt _ _) = true
+nominal-front _ = false
+
+how-front (howArt _ _) = true
+how-front (howAdj _) = true
+how-front (howAdv _) = true
+how-front _ = false
+
+exclamatory-front (whatArt _ _ _) = true
+exclamatory-front d = how-front d
 
 -- Lexical antecedent classes for restrictive relatives. This choice
 -- depends on the head noun, independently of a context's referents.
@@ -157,6 +175,7 @@ ref manE = common aD plain manN
 ref telescopeE = common aD plain telescopeN
 ref boyE = common aD plain boyN
 ref treeE = common aD plain treeN
+ref flowerE = common aD plain flowerN
 ref studentE = common aD plain studentN
 ref teacherE = common aD plain teacherN
 ref penE = common aD plain penN

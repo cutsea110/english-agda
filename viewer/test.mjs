@@ -19,7 +19,20 @@ function labelsOf(tree) {
 }
 
 function checkTree(sentence, pattern, expected) {
-  const tree = view(unique(sentence, pattern));
+  checkLabels(sentence, unique(sentence, pattern), pattern, expected);
+}
+
+function checkReading(sentence, index, pattern, expected) {
+  const [tag, candidates] = P.parse(sentence);
+  assert.equal(tag, "analyses", sentence);
+  assert.equal(candidates.length, 2, sentence);
+  for (const a of candidates) assert.equal(P.reproduce(a), sentence);
+  checkLabels(sentence, candidates[index], pattern, expected);
+}
+
+function checkLabels(sentence, analysis, pattern, expected) {
+  const tree = view(analysis);
+  assert.equal(mainPattern(analysis), pattern, sentence);
   assert.ok(tree.name.endsWith(pattern), sentence);
   const labels = labelsOf(tree);
   for (const [label, word] of expected) {
@@ -30,9 +43,55 @@ function checkTree(sentence, pattern, expected) {
   }
 }
 
+// An exclamation and a direct how question share the fronted phrase.
+// The remaining words give away the clause type.
+for (const end of ["!", "."]) {
+  const s = "What a good book it is" + end;
+  const t = view(unique(s, "SVC"));
+  assert.equal(t.name, "感嘆文・SVC");
+  assert.deepEqual(t.children.map((n) => n.word), ["What a good book", "it", "is", "← a good book"]);
+}
+for (const [order, mark, label] of [["it is", "!", "感嘆文"], ["is it", "?", "直接疑問文"]]) {
+  const t = view(unique("How difficult a problem " + order + mark, "SVC"));
+  assert.equal(t.name, label + "・SVC");
+  assert.deepEqual(t.children.map((n) => n.word), ["How difficult a problem", ...order.split(" "), "← a difficult problem"]);
+}
+checkTree("How good this book is!", "SVC", [
+  ["前置した補語 C・形容詞句", "How good"], ["主格補語 C の対応先", "← good"],
+]);
+checkTree("What a good book Mary reads!", "SVO", [
+  ["前置した目的語 O", "What a good book"], ["目的語 O の空所", "← a good book"],
+]);
+checkTree("How difficult a problem does John examine?", "SVO", [
+  ["前置した目的語 O", "How difficult a problem"], ["目的語 O の空所", "← a difficult problem"],
+]);
+checkTree("How carefully she reads!", "SV", [
+  ["前置した様態副詞句", "How carefully"], ["様態副詞", "carefully"], ["動詞 V", "reads"],
+]);
+checkTree("How carefully does she read?", "SV", [
+  ["前置した定形動詞", "does"], ["動詞 V", "read"],
+]);
+checkTree("I know how difficult it is.", "SVO", [
+  ["目的語 O・間接疑問文・SVC", "現在"], ["前置した補語 C・形容詞句", "how difficult"],
+]);
+for (const [sentence, label, word] of [
+  ["What beautiful flowers!", "名詞・複数", "flowers"],
+  ["What good news!", "不可算名詞", "news"],
+  ["What an old book!", "冠詞", "an"],
+  ["How beautiful!", "形容詞", "beautiful"],
+]) {
+  const t = view(unique(sentence, "other"));
+  assert.equal(t.name, "感嘆表現");
+  assert.equal(t.word + "!", sentence);
+  assert.ok(t.children.some((n) => n.name === label && n.word === word));
+  assert.ok(t.children.every((n) => !n.name.includes("主語")));
+}
+
 // Exercise every contraction entry with both apostrophes. The expanded
 // inputs must recover precisely the same trees and inflections.
 const shortForms = [
+  ["How carefully she's reading this book!", "How carefully she is reading this book!"],
+  ["How carefully doesn't she read?", "How carefully does she not read?"],
   ["I've never seen such a thing.", "I have never seen such a thing."],
   ["It's John who reads the book.", "It is John who reads the book."],
   ["It wasn't Mary that John saw.", "It was not Mary that John saw."],
@@ -478,7 +537,7 @@ checkTree("John is old enough to read this book.", "SVC", [
 checkTree("The book is easy enough for Mary to read.", "SVC", [
   ["意味上の主語", "Mary"], ["目的語 O の空所", "← the book"],
 ]);
-checkTree("John has enough books to read.", "SVO", [
+checkReading("John has enough books to read.", 1, "SVO", [
   ["数量を表す限定詞", "enough"], ["名詞・複数", "books"],
   ["意味上の主語", "John"], ["目的語 O の空所", "← enough books"],
 ]);
@@ -492,6 +551,7 @@ const adjectiveGrades = [
   ["red", "redder", "reddest"], ["small", "smaller", "smallest"],
   ["fast", "faster", "fastest"], ["famous", "more famous", "most famous"],
   ["careful", "more careful", "most careful"], ["tired", "more tired", "most tired"],
+  ["beautiful", "more beautiful", "most beautiful"],
   ["difficult", "more difficult", "most difficult"], ["valuable", "more valuable", "most valuable"],
 ];
 for (const [base, comparative, superlative] of adjectiveGrades) {
@@ -537,12 +597,14 @@ for (const [subject, aux] of [["Mary", "does"], ["they", "do"], ["she", "did"]])
   const s = "The more I read, the more I learn.";
   const [tag, choices] = P.parse(s);
   assert.equal(tag, "analyses");
-  assert.deepEqual(choices.map((a) => view(a).children[0].word), ["現在", "過去"]);
-  for (const a of choices) {
+  assert.deepEqual(choices.map((a) => view(a).children[0].word), ["現在", "現在", "過去", "過去"]);
+  for (const [index, a] of choices.entries()) {
     assert.equal(P.reproduce(a), s);
     const tree = view(a);
     assert.equal(tree.name, "相関比較");
-    assert.ok(labelsOf(tree.children[0]).some(([l, w]) => l === "目的語 O の空所" && w === "← more"));
+    const object = index % 2 === 1;
+    assert.equal(tree.children[0].children[1].name, object ? "数量・目的語" : "程度");
+    assert.equal(labelsOf(tree.children[0]).some(([l, w]) => l === "目的語 O の空所" && w === "← more"), object);
     assert.equal(tree.children[1].word, "現在");
   }
 }
@@ -616,7 +678,10 @@ checkTree("They made Mary a teacher.", "SVOC", [
 ]);
 
 checkTree("It is raining.", "SV", [["主語 S（天候の it）", "It"]]);
-checkTree("It is difficult for Mary to read.", "SVC", [
+checkReading("It is difficult for Mary to read.", 1, "SVC", [
+  ["形式主語 S（外置）", "It"], ["真主語・不定詞節", "for"], ["動詞 V", "read"],
+]);
+checkReading("It is difficult for Mary to read.", 0, "SVC", [
   ["主語 S・人称代名詞", "It"], ["目的語 O の空所", "← it"],
 ]);
 checkTree("The book is difficult for Mary to read.", "SVC", [
@@ -657,7 +722,10 @@ checkTree("To live is to learn.", "SVC", [
   ["主語 S・名詞的用法", "To"],
   ["主格補語 C・名詞的用法", "to"],
 ]);
-checkTree("I have a book to read.", "SVO", [
+checkReading("I have a book to read.", 0, "SVO", [
+  ["形容詞的用法・名詞が主語", "to"], ["意味上の主語", "a book"],
+]);
+checkReading("I have a book to read.", 1, "SVO", [
   ["形容詞的用法・名詞が目的語", "to"],
   ["意味上の主語", "I"],
   ["目的語 O の空所", "← a book"],
@@ -875,6 +943,12 @@ for (const [subject, object, be] of forms) {
 console.log(`Checked ${forms.length} NP forms in 8 positions.`);
 
 for (const [sentence, prefix, kind, tip] of [
+  ["She reads!", "", "exclamation-start", "What"],
+  ["What a good news!", "What", "what-degree", "不可算名詞"],
+  ["How a good book it is!", "How", "how-degree", "形容詞"],
+  ["How difficult a problem it is?", "How difficult a problem", "degree-order", "直接疑問文"],
+  ["What a good book is it!", "What a good book", "degree-order", "主語"],
+  ["I know how difficult is it.", "I know how difficult", "degree-order", "間接疑問文"],
   ["John is older as Mary.", "John is older", "comparison-than", "than"],
   ["John is as old than Mary.", "John is as old", "comparison-as", "原級"],
   ["John is more older than Mary.", "John is more", "comparison-degree", "重ねません"],
@@ -916,7 +990,7 @@ for (const [sentence, prefix, kind, tip] of [
   ["I believe he to be a teacher.", "I believe", "ecm-case", "目的格"],
   ["I believe that him is a teacher.", "I believe that", "finite-case", "主格"],
   ["Mary left, not examine John.", "Mary left , not", "participle-start", "分詞節"],
-  ["Mary left, reading.", "Mary left , reading", "required-object", "目的語"],
+  ["Mary left, examining.", "Mary left , examining", "required-object", "目的語"],
   ["I’ll reads this book.", "I’ll", "selected-verb", "原形"],
   ["I've reading this book.", "I've", "selected-verb", "過去分詞"],
   ["Doesn’t he reads this book?", "Doesn’t he", "selected-verb", "原形"],
@@ -957,7 +1031,7 @@ assert.deepEqual(P.parse("She glorps him."), ["unknown-word", "glorps"]);
 // Exercise the adapter for every analysis of the quoted examples,
 // including readings that are ambiguous or semantically implausible.
 const examples = readFileSync(new URL("../test/Positive.agda", import.meta.url), "utf8");
-const sentences = new Set([...examples.matchAll(/"([A-Z][^"\n]+[.?])"/g)].map((m) => m[1]));
+const sentences = new Set([...examples.matchAll(/"([A-Z][^"\n]+[.?!])"/g)].map((m) => m[1]));
 let count = 0;
 for (const sentence of sentences) {
   const [tag, candidates] = P.parse(sentence);

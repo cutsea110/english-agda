@@ -10,6 +10,8 @@ open _×_
 -- placeholder, NOT a complete account of existential/passive semantics.
 data Proposition : Set where
   queried : WhPhrase → Proposition → Proposition
+  high-degree degree-inquiry : FrontDegree → Proposition → Proposition
+  exclamative-phrase : FrontDegree → Proposition
   frequency-of : Frequency → Proposition → Proposition
   focused : Entity → Inflection → Proposition → Proposition
   restricted : Entity → Inflection → Proposition → Proposition → Proposition
@@ -80,17 +82,26 @@ pattern object-assessment v x y p = describes-object {adjective-C} v x y p
 
 -- Preserve the force and verbal features. Do-support and word order
 -- leave no trace in the proposition.
+-- A short exclamation has no unspoken tense or invented subject.
+data Force : Set where
+  finite-force : Mood → Inflection → Force
+  exclamative : Maybe Inflection → Force
+
 record ClauseMeaning : Set where
-  constructor clause-meaning
+  constructor message
   field
-    mood : Mood
-    inflection : Inflection
+    force : Force
     proposition : Proposition
+
+pattern clause-meaning m i p = message (finite-force m i) p
 
 -- A second judgment, deliberately NOT a condition on Sentence construction.
 -- It represents the default literal reading in this finite ontology.
 Appropriate : Proposition → Set
 Appropriate (queried w p) = Appropriate p
+Appropriate (high-degree _ p) = Appropriate p
+Appropriate (degree-inquiry _ p) = Appropriate p
+Appropriate (exclamative-phrase _) = ⊤
 Appropriate (frequency-of _ p) = Appropriate p
 Appropriate (focused _ _ p) = Appropriate p
 Appropriate (restricted x i condition p) = Appropriate condition × Appropriate p
@@ -194,6 +205,7 @@ noun-entity thingN = thingE
 noun-entity manN = manE
 noun-entity boyN = boyE
 noun-entity treeN = treeE
+noun-entity flowerN = flowerE
 noun-entity studentN = studentE
 noun-entity teacherN = teacherE
 noun-entity penN = penE
@@ -303,6 +315,7 @@ module _ (ρ : Context) where
   scale-value : ArticleDegree (NP referential) → ArticleDegree Entity
   denote : ∀ {k} → NP k → NPMeaning k
   body : NPMeaning referential → Dependency → Proposition
+  degree-content : (p : FrontDegree) → DegreeBody p → Proposition
   relative-body : ∀ {h} → NPMeaning referential → Relative h → Proposition
   actor : ∀ {k} → InfinitiveSubject k → Entity → NPMeaning k
   agent-of : PassiveAgent → NPMeaning referential
@@ -433,6 +446,13 @@ module _ (ρ : Context) where
     admitted : NPMeaning referential → NPMeaning referential → Proposition
     admitted x y = add-modifiers x (add-modifiers y (admission (referent x) (referent y)))
 
+  degree-content p (nominal-predicate ok x _) =
+    add-modifiers (denote x) (front-nominal p ok (nominal-property (referent (denote x))))
+  degree-content (howAdj a) (adjectival-predicate x _) =
+    add-modifiers (denote x) (property a (referent (denote x)))
+  degree-content p (fronted-object ok x _ v) = read-vp (denote x) v (front-nominal p ok (λ _ _ n → ordinary (noun-entity n)))
+  degree-content (howAdv a) (fronted-manner x _ v) = manner-of a (read-vp (denote x) v tt)
+
   read-vp x (unary v) _ = add-modifiers x (one v (referent x))
   read-vp x (homeward m) _ = add-modifiers x (toward-home (one (home-verb m) (referent x)))
   read-vp x (depictive v d) z = simultaneous (read-vp x v z) (secondary-meaning (referent x) d)
@@ -495,6 +515,8 @@ module _ (ρ : Context) where
     add-modifiers x (inquiry c (referent x) i (read-vp (denote y) v tt))
   read-vp x (wh-clause c w i d) _ =
     add-modifiers x (inquiry c (referent x) i (wh-meaning w d))
+  read-vp x (how-clause c p _ b) _ =
+    add-modifiers x (inquiry c (referent x) (degree-inflection b) (degree-inquiry p (degree-content p b)))
   read-vp x (gerund-clause c a v) z = activity c (referent x) a (read-vp x v z)
   read-vp x (overt-gerund c _ s a v) _ =
     add-modifiers x (activity c (referent x) a (read-vp (ordinary (ing-actor s)) v tt))
@@ -585,6 +607,9 @@ module _ (ρ : Context) where
   scale-meaning (manner-change a x t v) = manner-degree a adverb-comparative (vp-meaning x v)
 
   meaning : Sentence → Proposition
+  meaning (exclamation p b) = high-degree p (degree-content p b)
+  meaning (short-exclamation p _) = exclamative-phrase p
+  meaning (how-question p _ b) = degree-inquiry p (degree-content p b)
   meaning (correlative p q) = correlated (scale-tense p) (scale-meaning p) (scale-tense q) (scale-meaning q)
   meaning (simple x v) = vp-meaning x v
   meaning (supplemented x v (shared-part p part)) =
@@ -597,6 +622,9 @@ module _ (ρ : Context) where
   meaning (linked x v c y i w) = connection c (vp-meaning x v) i (vp-meaning y w)
 
   interpret : (s : Sentence) → ClauseForm s → ClauseMeaning
+  interpret s@(exclamation _ b) (exclaim _) = message (exclamative (just (degree-inflection b))) (meaning s)
+  interpret s@(short-exclamation _ _) exclaim-alone = message (exclamative nothing) (meaning s)
+  interpret s@(how-question _ _ b) ask-how = clause-meaning interrogative (degree-inflection b) (meaning s)
   interpret s@(correlative p q) paired = clause-meaning declarative (simple-positive (scale-tense q)) (meaning s)
   interpret (simple x v) (utter m (clause i)) = clause-meaning m i (vp-meaning x v)
   interpret s (emphatic t _) = clause-meaning declarative (simple-positive t) (meaning s)

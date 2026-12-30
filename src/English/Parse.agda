@@ -35,6 +35,8 @@ wording (written s f edits) = segments s f edits
 -- a judgment that the input is ungrammatical in English.
 data Expectation : Set where
   final-punctuation single-space initial-capital : Expectation
+  exclamation-start what-degree how-degree : Expectation
+  degree-order : Mood → Expectation
   subject-np object-np noun-tail be-complement : Expectation
   quantity-number-error rank-number comparison-degree comparison-case comparison-than comparison-as paired-comparison : Expectation
   comparison-aux : Head → Expectation
@@ -112,6 +114,18 @@ private
   nominal-bodies : ∀ {c} {B : Set} → (Modifier → Noun c → B) → List String → List B
   nominal-bodies {c} build ws = map (build plain) (nouns c) ++
     choose adjectives adjective-form ws (λ a _ → map (build (modified a)) (nouns c))
+
+  -- Generate the same fronted phrases for fragments, complete clauses,
+  -- and embedded questions. The continuation checks their exact extent.
+  front-candidates : String → List String → List FrontDegree
+  front-candidates "what" ws =
+    with-numbers (λ num → nominal-bodies (whatArt num) (after-article ws))
+  front-candidates "how" ws =
+    choose adjectives adjective-form ws (λ a _ → map (howArt a) (nouns count) ++ (howAdj a ∷ [])) ++
+    choose adverbs adverb-form ws (λ a _ → howAdv a ∷ [])
+  front-candidates "however" ws =
+    choose adjectives adjective-form ws (λ a _ → map (howeverArt a) (nouns count))
+  front-candidates _ _ = []
 
   -- Hand the rest of the input to the adjective or participle reader
   -- at the position immediately after the determiner and article.
@@ -517,6 +531,51 @@ module Search (Result : Set) (note : Note Result) where
     finite-subject read front start input (λ x rest →
       finite-vp read (verb-layout m) (subject-concord x) front rest (next x))
 
+  -- A degree question inverts only when it is a direct question.
+  -- An exclamation or an embedded question keeps subject-first order.
+  degree-body : Grammar → Mood → (p : FrontDegree) → List String → (DegreeBody p → Next) → List Result
+  degree-body read m p input next = note (degree-order m) input ++ ordered m input
+    where
+    copula : List String → NP referential → List String → (Tense → Next) → List Result
+    copula [] x ws done = note (finite-verb (agreement x)) ws ++
+      choose (present ∷ past ∷ []) (λ t → be-form t (agreement x) finite) ws done
+    copula front x ws done =
+      choose (present ∷ past ∷ []) (λ t → be-form t (agreement x) finite) front (λ t _ → done t ws)
+
+    nominal : ∀ {p} → nominal-front p ≡ true → List String → NP referential → List String →
+              (DegreeBody p → Next) → List Result
+    nominal ok front x ws done =
+      copula front x ws (λ t → done (nominal-predicate ok x t)) ++
+      finite-vp read (body-layout m) (subject-concord x) front ws λ i → λ where
+        {direct-object} v → done (fronted-object ok x i v)
+        {_} _ → note required-gap
+
+    site : (d : FrontDegree) → List String → NP referential → List String →
+           (DegreeBody d → Next) → List Result
+    site (whatArt _ _ _) = nominal refl
+    site (howArt _ _) = nominal refl
+    site (howAdj _) = λ front x ws done → copula front x ws (λ t → done (adjectival-predicate x t))
+    site (howAdv _) = λ front x ws done →
+      finite-vp read (body-layout m) (subject-concord x) front ws
+        (λ i → closed-only (λ v → done (fronted-manner x i v)))
+    site (howeverArt _ _) = λ _ _ _ _ → []
+
+    ordered : Mood → Next
+    ordered declarative ws = np read (np-form nominative) ws (λ x tail → site p [] x tail next)
+    ordered interrogative [] = []
+    ordered interrogative (v ∷ ws) =
+      np read (np-form nominative) ws (λ x tail → site p (v ∷ []) x tail next)
+
+  how-body : Grammar → Mood → (String → String) → List String →
+             ((p : FrontDegree) → how-front p ≡ true → DegreeBody p → Next) → List Result
+  how-body read m start input next = consume (start "how" ∷ []) input λ rest →
+    note how-degree rest ++ choose (front-candidates "how" rest) (λ p → start (front-degree-form p)) input match
+    where
+    match : FrontDegree → Next
+    match p with how-front p in ok
+    ... | true = λ ws → degree-body read m p ws (next p ok)
+    ... | false = λ _ → []
+
   -- A subject dependency has no overt NP in the clause and no VP gap.
   -- A non-subject dependency needs both an overt subject and a gap.
   dependency : Grammar → Mood → Concord → List String →
@@ -754,6 +813,7 @@ module Search (Result : Set) (note : Note Result) where
     -- have all its arguments when the outer VP is built.
     indirect : ComplementPredicate finite-question → Next
     indirect c input =
+      how-body read declarative medial input (λ p ok b → next (how-clause c p ok b)) ++
       choose polar-markers marker-form input (λ m rest →
         finite-clause read declarative [] medial rest
           (λ y i → closed-only (λ v → next (polar-clause c m y i v)))) ++
@@ -941,23 +1001,13 @@ parse-np s = Search.Grammar.np (Search.readers (NP referential) ignore (length i
 -- In particular, licensing "what a good book" must not license it as
 -- the ordinary direct object of a verb.
 parse-front-degree : String → List FrontDegree
-parse-front-degree s = parse-phrase (tokens s)
-  where
-  check : FrontDegree → List FrontDegree
-  check p with primStringEquality s (front-degree-form p)
-  ... | true = p ∷ []
-  ... | false = []
+parse-front-degree s with tokens s
+... | [] = []
+... | lead ∷ ws = choose (front-candidates lead ws) front-degree-form (lead ∷ ws)
+  (λ where p [] → p ∷ [] ; _ (_ ∷ _) → [])
 
-  how-phrase : (Adjective → Noun count → FrontDegree) → List String → List FrontDegree
-  how-phrase build ws = choose adjectives adjective-form ws
-    (λ a _ → concatMap (λ n → check (build a n)) (nouns count))
-
-  parse-phrase : List String → List FrontDegree
-  parse-phrase ("what" ∷ ws) =
-    concatMap check (with-numbers (λ num → nominal-bodies (whatArt num) (after-article ws)))
-  parse-phrase ("how" ∷ ws) = how-phrase howArt ws
-  parse-phrase ("however" ∷ ws) = how-phrase howeverArt ws
-  parse-phrase _ = []
+data End : Set where
+  statement-end question-end exclamation-end : End
 
 module Sentences (Result : Set) (note : Note Result) (accept : Analysis → List Result) where
   open Search Result note
@@ -1215,22 +1265,47 @@ module Sentences (Result : Set) (note : Note Result) (accept : Analysis → List
     dependency read interrogative (wh-concord w) rest λ where
       i d tail → finish (wh w d) (ask i) tail
 
-  candidates : Mood → List String → List Result
-  candidates declarative input =
+  exclamations : Grammar → ExclamationMark → Next
+  exclamations read mark [] = []
+  exclamations read mark input@(lead ∷ ws) = intro lead ++
+    choose (front-candidates (lower lead) ws) (λ p → capitalize (front-degree-form p)) input match
+    where
+    intro : String → List Result
+    intro "What" = note what-degree ws
+    intro "How" = note how-degree ws
+    intro _ = []
+
+    short : (p : FrontDegree) → exclamatory-front p ≡ true → ExclamationMark → Next
+    short p ok bang [] = finish (short-exclamation p ok) exclaim-alone []
+    short _ _ _ _ = []
+
+    match : FrontDegree → Next
+    match p rest with exclamatory-front p in ok
+    ... | false = []
+    ... | true = short p ok mark rest ++
+      degree-body read declarative p rest (λ b → finish (exclamation p b) (exclaim mark))
+
+  candidates : End → List String → List Result
+  candidates exclamation-end input =
+    note exclamation-start input ++ exclamations (readers (length input)) bang input
+  candidates statement-end input =
     plain-start read input ++ preposed read input ++ initial-part read input ++
-    read-inversion read input ++ read-cleft read input ++ read-pair read input
+    read-inversion read input ++ read-cleft read input ++ read-pair read input ++
+    exclamations read period input
     where read = readers (length input)
-  candidates interrogative [] = []
-  candidates interrogative (aux ∷ input) =
-    finite-clause read interrogative (aux ∷ []) medial
-      input (complete read interrogative) ++ wh-candidates read (aux ∷ input)
+  candidates question-end [] = []
+  candidates question-end input@(aux ∷ rest) =
+    finite-clause read interrogative (aux ∷ []) medial rest (complete read interrogative) ++
+    wh-candidates read input ++
+    how-body read interrogative capitalize input (λ p ok b → finish (how-question p ok b) ask-how)
     where read = readers (length input)
 
   -- Separate the final punctuation before looking for a complete clause.
   sentences : List String → List String → List Result
   sentences [] _ = []
-  sentences ("." ∷ []) rev = candidates declarative (reverse rev [])
-  sentences ("?" ∷ []) rev = candidates interrogative (reverse rev [])
+  sentences ("." ∷ []) rev = candidates statement-end (reverse rev [])
+  sentences ("?" ∷ []) rev = candidates question-end (reverse rev [])
+  sentences ("!" ∷ []) rev = candidates exclamation-end (reverse rev [])
   sentences (w ∷ ws) rev = sentences ws (w ∷ rev)
 
 private
@@ -1260,7 +1335,7 @@ private
   -- makes a failed membership check exhaust the JS backend's stack.
   vocabulary : List (List String)
   vocabulary = map (λ a → frequency-words a []) frequencies ++ map (λ phrase → map lower (tokens phrase))
-    ("whom" ∷ "who" ∷ "what" ∷ "which" ∷ "to" ∷ "for" ∷ "by" ∷ "not" ∷ "cannot" ∷ "that" ∷ "too" ∷ "there" ∷ "admitted" ∷ "in this class" ∷
+    ("whom" ∷ "who" ∷ "what" ∷ "how" ∷ "however" ∷ "which" ∷ "to" ∷ "for" ∷ "by" ∷ "not" ∷ "cannot" ∷ "that" ∷ "too" ∷ "there" ∷ "admitted" ∷ "in this class" ∷
       "enough" ∷ "so" ∷ "less" ∷ "such" ∷ "no" ∷ "both" ∷ "all" ∷ "half" ∷
       "with" ∷ "home" ∷ (map short-form reductions ++ map possessive-form personal-refs ++ map activity-form activity-nouns ++
        map marker-form polar-markers ++ map adverb-form adverbs ++ map connector-form connectors ++
@@ -1313,6 +1388,8 @@ private
   prefer finite-case _ = at-least-as-far
   prefer conditional-comma _ = at-least-as-far
   prefer (comparison-aux _) clause-end = at-least-as-far
+  prefer exclamation-start subject-np = at-least-as-far
+  prefer (degree-order _) _ = at-least-as-far
   prefer comparison-case clause-end = at-least-as-far
   prefer comparison-degree _ = at-least-as-far
   prefer comparison-than clause-end = at-least-as-far
@@ -1360,9 +1437,9 @@ private
   trace : Note Checkpoint
   trace e rest = at e rest ∷ []
 
-  explain : Mood → List String → Diagnostic
-  explain mood input = restore input [] (locate parts []
-    (furthest (at subject-np parts) (Sentences.candidates Checkpoint trace (λ _ → []) mood parts)))
+  explain : End → List String → Diagnostic
+  explain ending input = restore input [] (locate parts []
+    (furthest (at subject-np parts) (Sentences.candidates Checkpoint trace (λ _ → []) ending parts)))
     where
     parts = prepare input
 
@@ -1378,8 +1455,9 @@ private
 
   check-format : List String → List String → Diagnostic
   check-format [] acc = stopped (reverse acc []) [] final-punctuation
-  check-format ("." ∷ []) acc = explain declarative (reverse acc [])
-  check-format ("?" ∷ []) acc = explain interrogative (reverse acc [])
+  check-format ("." ∷ []) acc = explain statement-end (reverse acc [])
+  check-format ("?" ∷ []) acc = explain question-end (reverse acc [])
+  check-format ("!" ∷ []) acc = explain exclamation-end (reverse acc [])
   check-format rest@("" ∷ _) acc = stopped (reverse acc []) rest single-space
   check-format (w ∷ ws) acc = check-format ws (w ∷ acc)
 
@@ -1397,6 +1475,7 @@ private
 
   diagnose : List String → List String → ParseResult
   diagnose input [] = rejected (syntax-error input)
+  diagnose input ("!" ∷ ws) = diagnose input ws
   diagnose input ("?" ∷ ws) = diagnose input ws
   diagnose input ("." ∷ ws) = diagnose input ws
   diagnose input ("," ∷ ws) = diagnose input ws

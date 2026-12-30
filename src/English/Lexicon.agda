@@ -7,7 +7,7 @@ open import English.Nominal public
 -- Lexical classes encode syntactic subcategorization; semantic frames are
 -- separate from those classes. Adding a word typically extends a class.
 data Unary : Set where
-  leaveV arriveV comeV goV sleepV runV fallV liveV learnV permitV understandV singV favoriteColorV : Unary
+  leaveV arriveV comeV goV sleepV runV fallV liveV learnV permitV understandV readActivityV singV favoriteColorV : Unary
 
 -- Purpose adjuncts initially attach to motion verbs. A controller
 -- selecting an infinitive has a different lexical frame.
@@ -154,9 +154,6 @@ indefinite plural = barePlural
 state-predicates : List Secondary
 state-predicates = secondary-adj tiredA tired-state ∷ secondary-adj happyA happy-state ∷ []
 
-data Adverb : Set where
-  carefullyAdv quicklyAdv slowlyAdv fastAdv wellAdv : Adverb
-
 -- Frequency modifiers with negative force can trigger subject–auxiliary
 -- inversion when preposed. Ordinary manner adverbs do not license it.
 data Frequency : Set where
@@ -222,7 +219,7 @@ activity-nouns = hobbyN ∷ jobN ∷ []
 nouns : (c : Countability) → List (Noun c)
 nouns count = bookN ∷ problemN ∷ appleN ∷ computerN ∷ chairN ∷ hospitalN ∷ dentistN ∷
               personN ∷ riverN ∷ deerN ∷ throneN ∷ castleN ∷ manN ∷ telescopeN ∷
-              boyN ∷ treeN ∷ studentN ∷ teacherN ∷ penN ∷ goalN ∷ thingN ∷ officeN ∷ singerN ∷ streetN ∷ scientistN ∷ []
+              boyN ∷ treeN ∷ studentN ∷ teacherN ∷ penN ∷ goalN ∷ thingN ∷ officeN ∷ singerN ∷ streetN ∷ scientistN ∷ flowerN ∷ []
 nouns mass = waterN ∷ weatherN ∷ timeN ∷ newsN ∷ []
 
 relativizers : (h : HeadClass) → List (Relativizer h)
@@ -231,7 +228,7 @@ relativizers nonpersonal = thatR ∷ whichR ∷ []
 
 adjectives : List Adjective
 adjectives = redA ∷ oldA ∷ carefulA ∷ happyA ∷ tiredA ∷ famousA ∷ easyAdj ∷ difficultAdj ∷
-             youngA ∷ goodA ∷ valuableA ∷ tallA ∷ fastA ∷ badA ∷ bigA ∷ smallA ∷ []
+             youngA ∷ goodA ∷ valuableA ∷ tallA ∷ fastA ∷ badA ∷ bigA ∷ smallA ∷ beautifulA ∷ []
 
 adverbs : List Adverb
 adverbs = carefullyAdv ∷ quicklyAdv ∷ slowlyAdv ∷ fastAdv ∷ wellAdv ∷ []
@@ -252,7 +249,7 @@ subordinators : List Subordinator
 subordinators = becauseC ∷ whenC ∷ ifC ∷ []
 
 intransitives fixed-complements : List Unary
-intransitives = leaveV ∷ arriveV ∷ comeV ∷ goV ∷ sleepV ∷ runV ∷ fallV ∷ liveV ∷ learnV ∷ permitV ∷ understandV ∷ singV ∷ []
+intransitives = leaveV ∷ arriveV ∷ comeV ∷ goV ∷ sleepV ∷ runV ∷ fallV ∷ liveV ∷ learnV ∷ permitV ∷ understandV ∷ readActivityV ∷ singV ∷ []
 fixed-complements = favoriteColorV ∷ []
 
 binary-lexicon : List Binary
@@ -358,6 +355,7 @@ unaryFrame comeV = arg theme physical
 unaryFrame goV = arg agent physical
 unaryFrame liveV = arg experiencer animate
 unaryFrame learnV = arg experiencer sentient
+unaryFrame readActivityV = arg agent sentient
 unaryFrame singV = arg agent animate
 unaryFrame understandV = arg experiencer sentient
 -- Intransitive permit as in "if time permits".
@@ -378,6 +376,7 @@ adjectiveFrame easyAdj = arg theme any
 adjectiveFrame difficultAdj = arg theme any
 adjectiveFrame youngA = arg theme any
 adjectiveFrame goodA = arg theme any
+adjectiveFrame beautifulA = arg theme any
 adjectiveFrame valuableA = arg theme any
 adjectiveFrame tallA = arg theme physical
 adjectiveFrame fastA = arg theme any
