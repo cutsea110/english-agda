@@ -12,6 +12,7 @@
 | *Weather permitting, we will go.* | [独立分詞構文](#分詞構文と独立分詞構文)。*permitting* の主語は *weather*、*will go* の主語は *we* |
 | *Tom left his office tired.* | [二次述語](#主語を説明する二次述語)の *tired* が、その場を離れたときの Tom の状態を表す |
 | *He's read this book.* | [短縮形](#短縮形を展開する)の *'s* はこの文では *has*。*He's left.* では *is* と *has* の両方が残る |
+| *Mary should have left.* | [法助動詞と完了](#法助動詞の読みを比べる)で、後悔・非難と予想の読みを比べられる |
 | *I saw the boy reading a book.* | [知覚動詞](#知覚と使役の目的格補語)の補語にする SVOC と、*boy* を修飾する SVO を切り替えられる |
 | *Mary finds the book easy to read.* | [判断の対象](#判断を表す-find-と-see-as)の *the book* が *read* の目的語に対応する |
 | *I believe him to be a teacher.* | [ECM](#ecm-と定形補文) では不定詞の意味上の主語に目的格の *him* を使う |
@@ -47,7 +48,7 @@ Agda が PATH にあれば、以下のコマンドを直接実行できます。
 | コマンド | 内容 |
 |---|---|
 | `make` または `make build` | `test/Positive.agda` と依存するモジュールを `--safe` で型検査 |
-| `make test` | ビルドと60件の失敗例の検査をまとめて実行 |
+| `make test` | ビルドと64件の失敗例の検査をまとめて実行 |
 | `make viewer` | ブラウザで開ける `_build/tree-demo.html` を生成 |
 | `make test-viewer` | ビューアを生成し、構文木の表示と名詞句の位置を検査 |
 | `make clean` | ビューアの生成物と各バージョンの Agda のキャッシュを含む `_build/` を削除 |
@@ -160,7 +161,7 @@ VP や名詞句の内部に再帰するときは、上位の述語や主要部�
 | *Aren't the boys who don't read books tired?* | *Are the boys who do not read books not tired?* |
 
 [短縮形の表](src/English/Contractions.agda)には *'m / 're / 's / 've / 'll* と、*be / do / have*、一部の法助動詞の否定形があります。
-所有を表す一般動詞 *have* の短縮や *I'd*、*shouldn't* は未対応です。*'d* の *had / would* は第18段階で扱います。
+*mustn't / shan't / shouldn't / oughtn't / needn't / daren't* も展開できます。所有の *have* の短縮や *I'd* は未対応です。*'d* の *had / would* は第18段階で扱います。
 
 Agda では `parse "He's left."` の各候補 `a` に対して、次の値を比較できます。
 
@@ -437,10 +438,50 @@ negative-text = refl
 [passive-roles](test/Positive.agda) で任意の他動詞と項について証明しています。
 動作主を省くと、意味解釈では `personE` を使います。
 
-この断片は *can/could*、*will/would*、*may/might* をそれぞれ現在形と過去形の組として扱います。
-時制・否定・法助動詞の作用域については[単文の解釈](#量化と作用域)で扱います。仮定の読みは未実装です。
 完了・進行・受動を重ねた *might have been being read* のような形は語形の連鎖を検査する例です。
 個々の述語が進行形で自然かどうかや、使用頻度は判定しません。
+
+### 法助動詞と準助動詞
+
+「メアリーは出発すべきですか」と「メアリーは出発する必要がありますか」では、疑問文の先頭に来る語が変わります。
+ビューアでは前に出た語と、主語の後ろに残った部分を見比べられます。
+
+| 平叙文 | 疑問文 | 形の手がかり |
+|---|---|---|
+| Mary should leave. | Should Mary leave? | *should* が前に出て *leave* は原形 |
+| Mary ought to leave. | Ought Mary to leave? | *ought* が前に出て *to* が残る |
+| Mary has to leave. | Does Mary have to leave? | *does* が三人称単数を示し、*has* が *have* に戻る |
+| Mary is able to leave. | Is Mary able to leave? | *be* が前に出る |
+| Mary needs to leave. | Does Mary need to leave? | 一般動詞 *need* は *to* を伴う |
+| Mary need not leave. | Need Mary leave? | 助動詞 *need* では *do* も *to* も使わない |
+
+*Mary dares to leave.* と *Mary dares leave.* では一般動詞 *dare* が三人称単数の形を取ります。疑問文は *Does Mary dare (to) leave?* です。助動詞の用法では *Dare Mary leave?* となります。
+用法の比較は Cambridge の [need](https://dictionary.cambridge.org/grammar/british-grammar/need)・[dare](https://dictionary.cambridge.org/grammar/british-grammar/dare)・[ought to](https://dictionary.cambridge.org/grammar/british-grammar/ought-to) も参照してください。
+
+**この断片での扱い**
+
+- `HasForm` は *can/could*、*will/would*、*may/might* に二つの語形を認めます。*must / shall / should / ought / need / dare* はそれぞれ一つの語形を登録し、`present` を無標の形に使います。[過去形の *must*](test/negative/PastMust.agda) や[法助動詞の連続](test/negative/DoubleModal.agda)は型検査に失敗します。過去の義務には *Mary had to leave.*、将来の能力には *She will be able to leave.* を使えます。
+- 助動詞 *need / dare* を探す条件は [Clause](src/English/Clause.agda) の `licensed` で指定します。解析対象は *not* のある節と倒置の起きる疑問文です。否定語を含む主語による認可などは未対応です。この制限は解析時に適用し、手で作った `Inflection` の型だけでは検査しません。
+- *have to / need to* には主語要求を引き継ぐ `raise-s-with` を使います。*It has to rain.* の天候の *it* や *There needs to be a problem.* の *there* も扱えます。*be able to* と一般動詞 *dare* は指示対象を持つ主語を要求し、不定詞の動作主と共有します。五文型の表示には下位の述語を使います。
+
+### 法助動詞の読みを比べる
+
+*Mary should have left.* には構文木が1件あり、読みの候補が2件あります。*should* の後の *have* は原形、*left* は過去分詞です。完了は基準時より前の出来事を表します。
+
+| 英文 | 読みの例 |
+|---|---|
+| *Mary should have left.* | 「出発すべきだった」という振り返り、「もう出発したはずだ」という予想 |
+| *Mary must have left.* | 「出発したに違いない」という推量。期限などがあれば「出発を済ませていなければならない」という義務 |
+| *Mary must not leave.* | 禁止の読みでは「出発してはいけない」 |
+| *Mary need not leave.* / *Mary does not have to leave.* | 必要性の否定。「出発しなくてよい」 |
+| *Mary may not leave.* | 「出発しないかもしれない」と「出発は許されていない」 |
+
+[Modals](src/English/Modals.agda) の `ModalReading` は用法、出来事の時、否定の位置を記録します。
+[Patterns](src/English/Patterns.agda) の `main-readings a` は解析候補 `a` の主節の読みを返します。
+*could* の過去の能力と控えめな可能性や依頼を区別し、*might* の形だけから過去の出来事とは決めません。
+読みの候補には文脈を要するものもあります。人称や語彙による絞り込み、実際に出発したかどうかの判定、仮定法や話法の時制の一致は扱いません。
+
+用法の参考として Cambridge の [should](https://dictionary.cambridge.org/grammar/british-grammar/should)・[could](https://dictionary.cambridge.org/grammar/british-grammar/could)・[may](https://dictionary.cambridge.org/us/grammar/british-grammar/may)、British Council の [許可と義務](https://learnenglish.britishcouncil.org/free-resources/grammar/b1-b2/modals-permission-obligation)があります。
 
 ## 補文を選ぶ語彙
 
@@ -1063,7 +1104,8 @@ two-readings ρ = refl
 
 この断片では両方を候補にします。実際にどの読みが自然かは文脈や強勢にもよります。
 時制は一番外側、相は述語のすぐ外側に固定します。否定と法助動詞が共起するときはまとめて扱い、
-*cannot* は「可能」の外に否定、*will not* と *may not* は法助動詞の内側に否定を置きます。
+*cannot* と *need not* は法助動詞の外に否定、*must not* と *will not* は内側に否定を置きます。
+*may not* では[二通りの順序](#法助動詞の読みを比べる)を残します。同じ時制・否定の位置に対応する複数の用法は一つの式にまとめます。
 量化子が二つならその前・間・後にこのまとまりを置きます。隣接する全称同士や存在同士は順序を一つにまとめます。
 時制・様相・相の具体的な解釈は `Model` で指定します。テストでは *can* を二つの状況のうち少なくとも一方で
 成り立つこととし、各状況で一人ずつしか去れない場合に上の二つの読みの真偽が分かれることを確認します。
@@ -1072,7 +1114,8 @@ two-readings ρ = refl
 動作主を示す *by* 付き受動文です。名詞句は *every* と *a/an* による量化、固有名などの固定表現、
 代名詞、無修飾の単数の *this/that/the* を扱います。この三つの限定詞には主要部の代表個体を使います。
 *This is a book.* の *a book* は `has-noun` で主語の性質を表します。新たに本を表す変数を導入することはありません。
-関係節や補文を含む文などには `outside-fragment` を返します。これは作用域の計算範囲を示します。
+*have to / need to / be able to* と一般動詞の *dare* は、単純形で一段だけ使う場合に下位の述語の作用域を計算します。
+*Mary need not leave.* と *Mary does not have to leave.* は同じ式になります。*She will have to leave.* など様相を重ねた文、関係節や他の補文を含む文などには `outside-fragment` を返します。これは作用域の計算範囲を示します。
 構文の成否は `parse` で、*Every book sleeps.* のような選択制限の違反は `Literal` で確認できます。
 
 ## 再帰代名詞の束縛
@@ -1114,6 +1157,7 @@ HPSG の主語要求の共有や結合価を、依存型のインデックスと
 | [Scope](src/English/Scope.agda) | 束縛変数、量化と作用域の候補、有限モデルでの真偽の評価 |
 | [Clause](src/English/Clause.agda) | 定形節、文の種類、節の前置と省略の条件、定形・非定形で共有する助動詞の順序と語形の要求 |
 | [Morphology](src/English/Morphology.agda) | 名詞の単複、冠詞、代名詞の格変化、定形・原形・分詞 |
+| [Modals](src/English/Modals.agda) | 法助動詞・準助動詞の用法、時の解釈、否定の作用域の候補 |
 | [Linearize](src/English/Linearize.agda) | 助動詞の配置、語順、文頭の大文字化と句読点 |
 | [Contractions](src/English/Contractions.agda) | 語の分割、助動詞の位置に応じた短縮形、元の綴りの復元 |
 | [Parse](src/English/Parse.agda) | 語形と語順に合う構文木の列挙、未知語と解析が止まった位置の報告 |

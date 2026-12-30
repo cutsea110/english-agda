@@ -28,7 +28,7 @@ data ClauseForm : Sentence → Set where
   -- words or denotations can license a different second subject or VP.
   share-subject : ∀ {k} {x : NP k} {v c w} (t : Tense) →
     ClauseForm (linked x v (coordinate c) x (infl t positive no-modal simple-aspect) w)
-  elide-vp : ∀ {k} {x y : NP k} {v} (t : Tense) (m : Modality) (a : Aspect) →
+  elide-vp : ∀ {k} {x y : NP k} {v} (t : Tense) (m : Modality t) (a : Aspect) →
     ClauseForm (linked x v (coordinate andC) y (infl t positive m a) v)
 
 pattern statement c = utter declarative c
@@ -36,6 +36,13 @@ pattern question c = utter interrogative c
 pattern affirmative t = statement (clause (infl t positive no-modal simple-aspect))
 pattern present-affirmative = affirmative present
 pattern past-affirmative = affirmative past
+
+-- The semi-modals need and dare are licensed by negation or
+-- inversion in this fragment. Lexical need/dare have no such filter.
+licensed : ∀ {t} → Mood → Polarity → Modality t → Bool
+licensed declarative positive (with-modal needM) = false
+licensed declarative positive (with-modal dareM) = false
+licensed _ _ _ = true
 
 -- Each auxiliary selects the form of the next verb, even if it is another auxiliary.
 data VerbForm : Set where

@@ -3478,3 +3478,219 @@ no-formal-him = refl
 
 no-delayed-resumption : known-rejection (parse "Which book is it easy to read it?") ≡ true
 no-delayed-resumption = refl
+
+-- A modal inverts on its own. Lexical have / need / dare require
+-- do-support, while the copula of able moves across the subject.
+mary-leaves : Sentence
+mary-leaves = mary does leave
+
+unmarked-modal : Modal → Polarity → Aspect → Inflection
+unmarked-modal m p = infl present p (with-modal m)
+
+must-leave : RoundTrip mary-leaves (statement (clause (unmarked-modal mustM positive simple-aspect)))
+  "Mary must leave."
+must-leave = refl , refl
+
+should-question : RoundTrip mary-leaves (question (clause (unmarked-modal shouldM positive simple-aspect)))
+  "Should Mary leave?"
+should-question = refl , refl
+
+shall-question : RoundTrip (pro weP does leave) (question (clause (unmarked-modal shallM positive simple-aspect)))
+  "Shall we leave?"
+shall-question = refl , refl
+
+must-perfect : RoundTrip mary-leaves (statement (clause (unmarked-modal mustM positive perfect)))
+  "Mary must have left."
+must-perfect = refl , refl
+
+should-perfect : RoundTrip mary-leaves (statement (clause (unmarked-modal shouldM positive perfect)))
+  "Mary should have left."
+should-perfect = refl , refl
+
+should-progressive : RoundTrip (mary does (read-book the-book))
+  (statement (clause (unmarked-modal shouldM positive perfect-progressive)))
+  "Mary should have been reading the book."
+should-progressive = refl , refl
+
+ought-passive : RoundTrip (this-book does (passive-by readV mary))
+  (statement (clause (unmarked-modal oughtM positive perfect))) "This book ought to have been read by Mary."
+ought-passive = refl , refl
+
+ought-inversion : RoundTrip mary-leaves (question (clause (unmarked-modal oughtM positive simple-aspect)))
+  "Ought Mary to leave?"
+ought-inversion = refl , refl
+
+ought-negative : ShortPair (written mary-leaves (question (clause (unmarked-modal oughtM negative simple-aspect)))
+  (inverted-negative ascii ∷ [])) "Oughtn't Mary to leave?" "Ought Mary not to leave?"
+ought-negative = refl , (refl , (refl , refl))
+
+should-negative : ShortPair (written mary-leaves (statement (clause (unmarked-modal shouldM negative perfect)))
+  (unchanged ∷ contract-not curly ∷ [])) "Mary shouldn’t have left." "Mary should not have left."
+should-negative = refl , (refl , (refl , refl))
+
+have-to-question : RoundTrip (mary does (raise-s haveToV leave))
+  (question (clause present-simple)) "Does Mary have to leave?"
+have-to-question = refl , refl
+
+obligation-past : RoundTrip (mary does (raise-s haveToV leave)) past-affirmative "Mary had to leave."
+obligation-past = refl , refl
+
+obligation-perfect : RoundTrip (mary does (raise-s haveToV leave))
+  (statement (clause now-perfect)) "Mary has had to leave."
+obligation-perfect = refl , refl
+
+have-to-gap : RoundTrip (wh which-book (object-site direct mary (raise-s haveToV read-gap)))
+  (ask present-simple) "Which book does Mary have to read?"
+have-to-gap = refl , refl
+
+have-to-weather : RoundTrip (it does (raise-s haveToV rain)) present-affirmative "It has to rain."
+have-to-weather = refl , refl
+
+able-inversion : RoundTrip (mary does (control-s ableA leave))
+  (question (clause present-simple)) "Is Mary able to leave?"
+able-inversion = refl , refl
+
+able-future : RoundTrip (pro sheP does (control-s ableA leave))
+  (statement (clause will-present)) "She will be able to leave."
+able-future = refl , refl
+
+able-perfect : RoundTrip (mary does (control-s ableA leave))
+  (statement (clause now-perfect)) "Mary has been able to leave."
+able-perfect = refl , refl
+
+need-inversion : RoundTrip mary-leaves (question (clause (unmarked-modal needM positive simple-aspect)))
+  "Need Mary leave?"
+need-inversion = refl , refl
+
+need-lexical : RoundTrip (mary does (raise-s needToV leave))
+  (question (clause present-simple)) "Does Mary need to leave?"
+need-lexical = refl , refl
+
+need-there : RoundTrip (there does (raise-s needToV be-a-problem))
+  present-affirmative "There needs to be a problem."
+need-there = refl , refl
+
+dare-inversion : RoundTrip mary-leaves (question (clause (unmarked-modal dareM positive simple-aspect)))
+  "Dare Mary leave?"
+dare-inversion = refl , refl
+
+dare-lexical : RoundTrip (mary does (control-s dareV leave))
+  (question (clause present-simple)) "Does Mary dare to leave?"
+dare-lexical = refl , refl
+
+dare-bare : RoundTrip (mary does (bare-dare simple-aspect leave))
+  (question (clause present-simple)) "Does Mary dare leave?"
+dare-bare = refl , refl
+
+dare-agreement : RoundTrip (mary does (bare-dare simple-aspect self-exam))
+  present-affirmative "Mary dares examine herself."
+dare-agreement = refl , refl
+
+dare-roles : ∀ ρ x a v → meaning ρ (x does (bare-dare a v)) ≡
+  meaning ρ (x does (control-s-with dareV a v))
+dare-roles ρ x a v = refl
+
+-- The lower argument and its literal restrictions survive raising.
+obligation-roles : ∀ ρ {k} (x : NP k) v → meaning ρ (x does (raise-s haveToV v)) ≡
+  sr haveToV (meaning ρ (x does v))
+obligation-roles ρ x v = refl
+
+odd-obligation : RoundTrip (this-book does (raise-s haveToV sleep))
+  present-affirmative "This book has to sleep."
+odd-obligation = refl , refl
+
+odd-obligation-impossible : ∀ ρ → Literal ρ (this-book does (raise-s haveToV sleep)) → ⊥
+odd-obligation-impossible ρ ()
+
+-- Scope and modal interpretation are separate from structural ambiguity.
+prohibition : RoundTrip mary-leaves (statement (clause (unmarked-modal mustM negative simple-aspect)))
+  "Mary must not leave."
+prohibition = refl , refl
+
+no-obligation : RoundTrip mary-leaves (statement (clause (unmarked-modal needM negative simple-aspect)))
+  "Mary need not leave."
+no-obligation = refl , refl
+
+no-obligation-have : RoundTrip (mary does (raise-s haveToV leave))
+  (statement (clause now-negative)) "Mary does not have to leave."
+no-obligation-have = refl , refl
+
+mary-departure : Formula 0
+mary-departure = pred₁ leaveV (constant maryE)
+
+must-not-scope : ∀ ρ → scope ρ mary-leaves (statement (clause (unmarked-modal mustM negative simple-aspect))) ≡
+  readings (tensed present (modalized mustM (neg mary-departure)) ∷ [])
+must-not-scope ρ = refl
+
+need-not-scope : ∀ ρ → scope ρ mary-leaves (statement (clause (unmarked-modal needM negative simple-aspect))) ≡
+  readings (tensed present (neg (modalized needM mary-departure)) ∷ [])
+need-not-scope ρ = refl
+
+unnecessary : ∀ ρ → scope ρ (mary does (raise-s haveToV leave)) (statement (clause now-negative)) ≡
+  scope ρ mary-leaves (statement (clause (unmarked-modal needM negative simple-aspect)))
+unnecessary ρ = refl
+
+may-not-orders : ∀ ρ → scope ρ mary-leaves (statement (clause (unmarked-modal mayM negative simple-aspect))) ≡
+  readings (tensed present (modalized mayM (neg mary-departure)) ∷
+            tensed present (neg (modalized mayM mary-departure)) ∷ [])
+may-not-orders ρ = refl
+
+must-perfect-uses : modal-readings declarative (unmarked-modal mustM positive perfect) leave ≡
+  modal-reading inference prior-completion unnegated ∷ modal-reading obligation prior-completion unnegated ∷ []
+must-perfect-uses = refl
+
+should-perfect-uses : modal-readings declarative (unmarked-modal shouldM positive perfect) leave ≡
+  modal-reading retrospective prior-completion unnegated ∷ modal-reading expectation prior-completion unnegated ∷ []
+should-perfect-uses = refl
+
+should-perfect-scope : ∀ ρ → scope ρ mary-leaves (statement (clause (unmarked-modal shouldM positive perfect))) ≡
+  readings (tensed present (modalized shouldM (aspectualized perfect mary-departure)) ∷ [])
+should-perfect-scope ρ = refl
+
+could-uses : modal-readings interrogative (infl past positive (with-modal canM) simple-aspect) leave ≡
+  modal-reading ability past-time unnegated ∷ modal-reading possibility open-time unnegated ∷
+  modal-reading request open-time unnegated ∷ []
+could-uses = refl
+
+could-times : ∀ ρ → scope ρ mary-leaves (statement (clause (infl past positive (with-modal canM) simple-aspect))) ≡
+  readings (tensed past (modalized canM mary-departure) ∷ tensed present (modalized canM mary-departure) ∷ [])
+could-times ρ = refl
+
+might-time : ∀ ρ → scope ρ mary-leaves (statement (clause (infl past positive (with-modal mayM) perfect))) ≡
+  readings (tensed present (modalized mayM (aspectualized perfect mary-departure)) ∷ [])
+might-time ρ = refl
+
+same-modal-uses : ∀ a → main-readings a ≡ main-readings (expanded a)
+same-modal-uses (written s f edits) = refl
+
+no-double-modal : known-rejection (parse "Mary must can leave.") ≡ true
+no-double-modal = refl
+
+no-modal-do : known-rejection (parse "Does Mary should leave?") ≡ true
+no-modal-do = refl
+
+no-ought-bare : parse "Ought Mary leave?" ≡ rejected
+  (stopped ("Ought" ∷ "Mary" ∷ []) ("leave" ∷ []) infinitive-to)
+no-ought-bare = refl
+
+no-participle-after-have : parse "Mary should have leave." ≡ rejected
+  (stopped ("Mary" ∷ "should" ∷ "have" ∷ []) ("leave" ∷ []) (selected-verb participle))
+no-participle-after-have = refl
+
+no-have-agreement : known-rejection (parse "Does Mary has to leave?") ≡ true
+no-have-agreement = refl
+
+no-plain-need : known-rejection (parse "Mary need leave.") ≡ true
+no-plain-need = refl
+
+no-need-inverted-to : known-rejection (parse "Need Mary to leave?") ≡ true
+no-need-inverted-to = refl
+
+no-dare-inverted-to : known-rejection (parse "Dare Mary to leave?") ≡ true
+no-dare-inverted-to = refl
+
+no-lexical-need-bare : known-rejection (parse "Mary needs leave.") ≡ true
+no-lexical-need-bare = refl
+
+no-able-weather : known-rejection (parse "It is able to rain.") ≡ true
+no-able-weather = refl

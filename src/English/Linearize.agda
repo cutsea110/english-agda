@@ -31,6 +31,9 @@ private
   spell : ∀ {f} → Tense → Agreement → Chain f → Group
   spell t a (main f) = group [] f
   spell t a (linking-be f) = group (be-form t a f ∷ []) f
+  -- The marker stays with the infinitive across negation and inversion.
+  spell t a (modal oughtM ▹ rest) with spell t a rest
+  ... | group words f = group (modal-form t oughtM ∷ "to" ∷ words) f
   spell t a (aux ▹ rest) with spell t a rest
   ... | group words f = group (aux-form t a aux ∷ words) f
 
@@ -223,6 +226,8 @@ private
     complement-form t (verb-agr a) f c ++ " " ++ gerund-text a (explicit-ing s b v)
   predicate t a (raise-s-with r b v) f =
     raiser-form t (verb-agr a) f r ++ " to " ++ nonfinite-text a (infinitive b) v
+  predicate t a (bare-dare b v) f =
+    complement-form t (verb-agr a) f dareV ++ " " ++ nonfinite-text a (infinitive b) v
   predicate t a (control-s-with c b v) f =
     complement-form t (verb-agr a) f c ++ " to " ++ nonfinite-text a (infinitive b) v
   predicate t a (raise-o-with r y b v) f =

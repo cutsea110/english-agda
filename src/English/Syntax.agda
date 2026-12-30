@@ -126,6 +126,9 @@ data VP : SubjectKind → Gap → Set where
   -- Infinitives preserve outstanding dependencies. A raiser shares the
   -- subject requirement k. A controller supplies a referential argument.
   raise-s-with : ∀ {k g} → SubjectRaiser → Aspect → VP k g → VP k g
+  -- Lexical dare also permits a bare complement. It still inflects
+  -- and assigns a subject role, unlike auxiliary dare.
+  bare-dare : ∀ {g} → Aspect → VP referential g → VP referential g
   control-s-with : ∀ {g} → SubjectController → Aspect → VP referential g → VP referential g
   raise-o-with : ∀ {k g} → ObjectRaiser → NP k → Aspect → VP k g → VP referential g
   passive-ecm : ∀ {k g} → ObjectRaiser → PassiveAgent → Aspect → VP k g → VP k g
@@ -156,6 +159,7 @@ head be-a-problem = linking
 head (raise-s-with likelyA _ _) = linking
 head (control-s-with eagerA _ _) = linking
 head (control-s-with readyA _ _) = linking
+head (control-s-with ableA _ _) = linking
 head (tough-with _ _ _ _ _) = linking
 head (degree-with _ _) = linking
 head (passive _) = passive-head
@@ -267,6 +271,7 @@ fill-gap _ x admitted-to-gap = admitted-to x
 fill-gap e x (declarative-clause c m y i v) = declarative-clause c m y i (fill-gap e x v)
 fill-gap e x (gerund-clause c a v) = gerund-clause c a (fill-gap e x v)
 fill-gap e x (raise-s-with r a v) = raise-s-with r a (fill-gap e x v)
+fill-gap e x (bare-dare a v) = bare-dare a (fill-gap e x v)
 fill-gap e x (control-s-with c a v) = control-s-with c a (fill-gap e x v)
 fill-gap e x (raise-o-with r y a v) = raise-o-with r y a (fill-gap e x v)
 fill-gap e x (passive-ecm r y a v) = passive-ecm r y a (fill-gap e x v)

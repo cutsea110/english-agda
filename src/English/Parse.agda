@@ -10,7 +10,7 @@ open import English.Morphology
 open import English.Linearize
 open import English.Contractions public using (Apostrophe; ascii; curly; Spelling; unchanged; attach-aux;
                                               contract-not; inverted-negative; curly-possessive; Segment)
-open import English.Contractions using (Reduction; reductions; short-form; words-of; tokens; word-parts; prepare;
+open import English.Contractions using (Reduction; attached; negated; reductions; short-form; words-of; tokens; word-parts; prepare;
                                        at-verb; variants; spelling; spell-as; segments)
 
 record Analysis : Set where
@@ -134,8 +134,11 @@ private
   binaries = binary-lexicon ++ map transfer (transfers alternating) ++
              map transfer (transfers to-only)
 
-  modals : List Modal
-  modals = canM ∷ willM ∷ mayM ∷ []
+  modals : (t : Tense) → List (Modality t)
+  modals present = with-modal canM ∷ with-modal willM ∷ with-modal mayM ∷
+    with-modal mustM ∷ with-modal shallM ∷ with-modal shouldM ∷
+    with-modal oughtM ∷ with-modal needM ∷ with-modal dareM ∷ []
+  modals past = with-modal canM ∷ with-modal willM ∷ with-modal mayM ∷ []
 
   aspects : List Aspect
   aspects = simple-aspect ∷ progressive ∷ perfect ∷ perfect-progressive ∷ []
@@ -150,13 +153,37 @@ private
   wh-phrases = who ∷ what ∷ concatMap (λ n → concatMap (λ m → map (which n m) (nouns count))
     (plain ∷ map modified adjectives)) (singular ∷ plural ∷ [])
 
-  inflections : List Inflection
-  inflections = concatMap (λ t →
-    concatMap (λ p →
-      concatMap (λ m → map (infl t p m) aspects)
-        (no-modal ∷ map with-modal modals))
-      (positive ∷ negative ∷ []))
-    (present ∷ past ∷ [])
+  -- Only try modal chains whose finite word could match. The ordinary
+  -- verb branch must remain open, e.g. for lexical need and dare.
+  -- Keep every expansion of a shared spelling, not just the first one.
+  leads : List Reduction → List String → List String → List String
+  leads (r ∷ rs) _ _ = map full-form (r ∷ rs)
+    where
+    full-form : Reduction → String
+    full-form (negated _ full) = full
+    full-form (attached _ full) = full
+  leads [] (w ∷ _) _ = lower w ∷ []
+  leads [] [] ("cannot" ∷ _) = "can" ∷ []
+  leads [] [] (w ∷ _) = w ∷ []
+  leads [] [] [] = []
+
+  modal-words : ∀ {t} → Modality t → List String
+  modal-words no-modal = []
+  modal-words {t} (with-modal m) = modal-form t m ∷ []
+
+  inflections : Mood → List String → List Inflection
+  inflections mood words = at-tense present ++ at-tense past
+    where
+    forms : ∀ {t} → Polarity → Modality t → List Inflection
+    forms {t} p m with licensed mood p m
+    ... | false = []
+    ... | true = map (infl t p m) aspects
+
+    at-tense : (t : Tense) → List Inflection
+    at-tense t = concatMap (λ p → forms {t} p no-modal ++
+      concatMap (λ m → concatMap (λ w → consume (modal-words m) (w ∷ []) (λ _ → forms p m)) words)
+        (modals t))
+      (positive ∷ negative ∷ [])
 
   reverse : List String → List String → List String
   reverse [] acc = acc
@@ -326,9 +353,16 @@ module Search (Result : Set) (note : Note Result) where
               List String → List String → Inflection → FinishVP k → List Result
   finite-at {k} choices read order a front rest i next = concatMap match heads
     where
+    -- Preserve the point between ought (not) and the required to,
+    -- including across an inverted subject and a contracted negative.
+    match-tail : List String → List String → Next → List Result
+    match-tail [] input done = done input
+    match-tail ("to" ∷ ws) input done = note infinitive-to input ++ consume ("to" ∷ ws) input done
+    match-tail (w ∷ ws) input done = consume (w ∷ []) input (λ tail → match-tail ws tail done)
+
     check : Head → Layout → List Result
     check h (layout before after f) = consume before front λ where
-      [] → consume after rest λ tail →
+      [] → match-tail after rest λ tail →
         vp read k (Inflection.tense i) a h f tail next
       (_ ∷ _) → []
 
@@ -339,8 +373,13 @@ module Search (Result : Set) (note : Note Result) where
               List String → List String → (Inflection → FinishVP k) → List Result
   finite-vp read order a front rest next = search (at-verb front rest)
     where
+    order-mood : List String → Mood
+    order-mood [] = declarative
+    order-mood (_ ∷ _) = interrogative
+
     search : List Reduction → List Result
-    search choices = concatMap (λ i → finite-at choices read order a front rest i (next i)) inflections
+    search choices = concatMap (λ i → finite-at choices read order a front rest i (next i))
+      (inflections (order-mood front) (leads choices front rest))
 
   -- A fronted negative auxiliary can fail to agree even when we
   -- recognize the subject. Keep that checkpoint on its first word.
@@ -610,6 +649,8 @@ module Search (Result : Set) (note : Note Result) where
         (λ c rest → independent c rest ++
           ing-vp read medial binder rest (λ b v → next (gerund-clause c b v))) ++
       control control-verbs input ++
+      consume (complement-form t a f dareV ∷ []) input
+        (λ rest → after-to read binder referential rest (λ b v → next (bare-dare b v))) ++
       choose object-controllers (object-controller-form t a f) input
         (λ c rest → object read rest λ y tail →
           to-vp read (subject-concord y) referential tail (λ b v → next (control-o-with c y b v)))
@@ -834,7 +875,7 @@ private
      map (predicator-form t a f) (object-predicators noun-C))
 
   finite-forms : Tense → List String
-  finite-forms t = map (modal-form t) modals ++ concatMap
+  finite-forms t = concatMap modal-words (modals t) ++ concatMap
     (λ a → aux-form t a support ∷ verb-forms t a finite)
     (agr first singular ∷ agr third singular ∷ agr third plural ∷ [])
 
@@ -879,20 +920,22 @@ private
   ... | true = false
   ... | false = true
 
-  prefer : Expectation → List String → List String → Bool
-  prefer (negative-agreement _) = at-least-as-far
+  prefer : Expectation → Expectation → List String → List String → Bool
+  prefer (negative-agreement _) _ = at-least-as-far
   -- A saturated Tough complement explains the missing gap even when
   -- its verb could also begin a longer perception construction.
-  prefer required-gap = at-least-as-far
-  prefer (infinitival-evaluation _) = at-least-as-far
-  prefer missing-as = at-least-as-far
-  prefer unexpected-as = at-least-as-far
-  prefer finite-case = at-least-as-far
-  prefer _ xs ys = shorter xs ys
+  prefer required-gap _ = at-least-as-far
+  -- After have, the perfect analysis competes with lexical have + NP.
+  prefer (selected-verb participle) object-np = at-least-as-far
+  prefer (infinitival-evaluation _) _ = at-least-as-far
+  prefer missing-as _ = at-least-as-far
+  prefer unexpected-as _ = at-least-as-far
+  prefer finite-case _ = at-least-as-far
+  prefer _ _ xs ys = shorter xs ys
 
   furthest : Checkpoint → List Checkpoint → Checkpoint
   furthest best [] = best
-  furthest best@(at _ xs) (p@(at e ys) ∷ ps) with prefer e ys xs
+  furthest best@(at previous xs) (p@(at e ys) ∷ ps) with prefer e previous ys xs
   ... | true = furthest p ps
   ... | false = furthest best ps
 

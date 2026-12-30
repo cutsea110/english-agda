@@ -46,6 +46,7 @@ for source in test/negative/*.agda; do
       reject "$name" InstanceNoCandidate 'No instance of type NonSubject closed was found in scope.' ;;
     SubjectControlExpletive|RaisingMismatch|InstrumentExpletive|NominalExpletive|ParticipleWeather|DepictiveWeather|AbsolutePartMismatch|PerceptionMismatch)
       reject_unequal "$name" weather referential SubjectKind ;;
+    PastMust) reject "$name" InstanceNoCandidate 'No instance of type HasForm past mustM was found in scope.' ;;
     DepictiveManner) reject_unequal "$name" happyA carefulA Adjective ;;
     KeepNominal|FindNominal) reject_unequal "$name" adjective-C noun-C ComplementCategory ;;
     ObjectControlExpletive) reject_unequal "$name" existential referential SubjectKind ;;
@@ -56,7 +57,7 @@ for source in test/negative/*.agda; do
       reject "$name" UnequalTypes 'ClauseAdjective !=< FiniteAdjective' \
         'The type ClauseAdjective is not a subtype of FiniteAdjective' ;;
     UnfilledGap|RelativeEscape|UnfilledAdjunct|UnfilledPolar|NominalInfinitiveGap|PurposeGap|\
-    ParticipleGap|GerundSubjectGap|DepictiveGap|AbsolutePartGap|PassiveEcmGap|ExtrapositionGap)
+    ParticipleGap|GerundSubjectGap|DepictiveGap|AbsolutePartGap|PassiveEcmGap|ExtrapositionGap|ModalGap)
       reject_unequal "$name" direct-object closed Gap ;;
     GerundComplementSubject) reject_unequal "$name" eventive referential SubjectKind ;;
     TryOvertGerund) reject_unequal "$name" enjoyV try-ingV '(ComplementPredicate gerund)' ;;
@@ -74,9 +75,9 @@ for source in test/negative/*.agda; do
     ExplainDoubleObject) reject_unequal "$name" to-only alternating DativeFrame ;;
     IndefiniteMass) reject_unequal "$name" mass count Countability ;;
     EveryPlural) reject_unequal "$name" singular plural Number ;;
-    ReflexiveExpletive|ForMismatch|SharedPartWeather) reject_unequal "$name" referential weather SubjectKind ;;
+    ReflexiveExpletive|ForMismatch|SharedPartWeather|AbleWeather) reject_unequal "$name" referential weather SubjectKind ;;
     FreeVariable) reject_unequal "$name" 1 0 Agda.Builtin.Nat.Nat ;;
-    FiniteAfterDo|FiniteAfterModal) reject_unequal "$name" finite bare VerbForm ;;
+    FiniteAfterDo|FiniteAfterModal|DoubleModal) reject_unequal "$name" finite bare VerbForm ;;
     IngAfterPerfect) reject_unequal "$name" ing participle VerbForm ;;
     SelectionViolation|MakeParticiple|LetPassive) reject_unequal "$name" false true Bool ;;
     *) echo "Missing expected diagnostic for $source" >&2; exit 1 ;;

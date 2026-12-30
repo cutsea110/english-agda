@@ -2,9 +2,11 @@
 module English.Scope where
 
 open import Agda.Builtin.List using (List; []; _∷_)
+open import Agda.Builtin.Maybe using (Maybe; nothing; just)
 open import Agda.Builtin.Nat using (Nat; zero; suc)
 open import English.Semantics
 open import English.Clause
+open import English.Modals
 open import English.Parse using (Analysis; written)
 
 -- The index counts available binders. A closed formula cannot refer
@@ -60,9 +62,17 @@ private
   when-mixed _ _ xs = xs
 
   -- Tense takes widest scope. Aspect stays next to the predicate.
-  -- Treat negation and a modal as a block with one default order.
-  module _ (i : Inflection) where
-    open Inflection i
+  -- Each reading fixes the relative order of the modal and negation.
+  record Operators : Set where
+    constructor ops
+    field
+      tense : Tense
+      polarity : ModalNegation
+      modality : Maybe Modal
+      aspect : Aspect
+
+  module _ (o : Operators) where
+    open Operators o
 
     inner : ∀ {n} → Formula n → Formula n
     inner p with aspect
@@ -71,17 +81,17 @@ private
 
     block : ∀ {n} → Formula n → Formula n
     block p with polarity | modality
-    ... | positive | no-modal = p
-    ... | negative | no-modal = neg p
-    ... | positive | with-modal m = modalized m p
-    ... | negative | with-modal canM = neg (modalized canM p)
-    ... | negative | with-modal m = modalized m (neg p)
+    ... | unnegated | nothing = p
+    ... | _ | nothing = neg p
+    ... | unnegated | just m = modalized m p
+    ... | negates-modal | just m = neg (modalized m p)
+    ... | negates-event | just m = modalized m (neg p)
 
     single : Operand → (∀ {n} → Term n → Formula n) → ScopeResult
     single unsupported _ = outside-fragment
     single (known x) f = readings (tensed tense (block (inner (f (constant x)))) ∷ [])
     single (quantified q) f with polarity | modality
-    ... | positive | no-modal = readings (tensed tense (quantify q (inner (f (bound here)))) ∷ [])
+    ... | unnegated | nothing = readings (tensed tense (quantify q (inner (f (bound here)))) ∷ [])
     ... | _ | _ = readings
       (tensed tense (quantify q (block (inner (f (bound here))))) ∷
        tensed tense (block (quantify q (inner (f (bound here))))) ∷ [])
@@ -90,7 +100,7 @@ private
     -- argument order stays fixed, including under passive-by.
     orders : Binder → Binder → Formula 2 → Formula 2 → ScopeResult
     orders x y p r with polarity | modality
-    ... | positive | no-modal = readings
+    ... | unnegated | nothing = readings
       (tensed tense (quantify x (quantify y p)) ∷
        when-mixed x y (tensed tense (quantify y (quantify x r)) ∷ []))
     ... | _ | _ = readings
@@ -120,8 +130,52 @@ private
     clause-scope ρ x (passive-by v y) = pair x (operand ρ y) (λ a b → pred₂ v b a)
     clause-scope _ _ _ = outside-fragment
 
+  plain-negation : Polarity → ModalNegation
+  plain-negation positive = unnegated
+  plain-negation negative = negates-event
+
+  -- Different uses need not yield different scope formulas. Project
+  -- each reading to time and order before enumerating binder positions.
+  anchor : Inflection → ModalTime → Tense
+  anchor (infl t _ no-modal _) _ = t
+  anchor _ past-time = past
+  anchor _ _ = present
+
+  same-time : ModalTime → ModalTime → Bool
+  same-time past-time past-time = true
+  same-time past-time _ = false
+  same-time _ past-time = false
+  same-time _ _ = true
+
+  occurs : ModalTime → ModalNegation → List ModalReading → Bool
+  occurs _ _ [] = false
+  occurs t n (modal-reading _ u m ∷ rs) with same-time t u | n | m
+  ... | true | unnegated | unnegated = true
+  ... | true | negates-event | negates-event = true
+  ... | true | negates-modal | negates-modal = true
+  ... | _ | _ | _ = occurs t n rs
+
+  append : List (Formula zero) → List (Formula zero) → List (Formula zero)
+  append [] ys = ys
+  append (x ∷ xs) ys = x ∷ append xs ys
+
+  -- Do not silently drop an unsupported predicate.
+  combine : ScopeResult → ScopeResult → ScopeResult
+  combine (readings xs) (readings ys) = readings (append xs ys)
+  combine _ _ = outside-fragment
+
 scope : Context → (s : Sentence) → ClauseForm s → ScopeResult
-scope ρ (simple {referential} x v) (statement (clause i)) = clause-scope i ρ (operand ρ x) v
+scope ρ (simple {referential} x v) (statement (clause i@(infl t p _ a))) with modal-view i v
+... | plain-vp = clause-scope (ops t (plain-negation p) nothing a) ρ (operand ρ x) v
+... | operator m b w = alternatives (modal-readings declarative i v)
+  where
+  alternatives : List ModalReading → ScopeResult
+  alternatives [] = readings []
+  alternatives (modal-reading _ time n ∷ rs) with occurs time n rs
+  ... | true = alternatives rs
+  ... | false =
+    combine (clause-scope (ops (anchor i time) n (just m) b) ρ (operand ρ x) w)
+            (alternatives rs)
 scope _ _ _ = outside-fragment
 
 scope-of : Context → Analysis → ScopeResult

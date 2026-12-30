@@ -23,7 +23,9 @@ reductions =
   negated "don't" "do" ∷ negated "doesn't" "does" ∷ negated "didn't" "did" ∷
   negated "haven't" "have" ∷ negated "hasn't" "has" ∷ negated "hadn't" "had" ∷
   negated "can't" "can" ∷ negated "couldn't" "could" ∷
-  negated "won't" "will" ∷ negated "wouldn't" "would" ∷ negated "mightn't" "might" ∷ []
+  negated "won't" "will" ∷ negated "wouldn't" "would" ∷ negated "mightn't" "might" ∷
+  negated "mustn't" "must" ∷ negated "shan't" "shall" ∷ negated "shouldn't" "should" ∷
+  negated "oughtn't" "ought" ∷ negated "needn't" "need" ∷ negated "daren't" "dare" ∷ []
 
 short-form : Reduction → String
 short-form (attached w _) = w

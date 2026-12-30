@@ -1,7 +1,10 @@
 {-# OPTIONS --safe #-}
 module English.Patterns where
 
+open import Agda.Builtin.List using (List)
+open import English.Clause
 open import English.Syntax
+open import English.Modals public
 open import English.Parse using (Analysis; written)
 
 -- A teaching view of a clause after parsing. Source categories survive
@@ -45,6 +48,11 @@ pattern-of (polar-clause _ _ _ _ _) = SVO question-O
 pattern-of (wh-clause _ _ _ _) = SVO question-O
 pattern-of (gerund-clause _ _ _) = SVO gerund-O
 pattern-of (overt-gerund _ _ _ _ _) = SVO gerund-O
+pattern-of (raise-s-with haveToV _ v) = pattern-of v
+pattern-of (raise-s-with needToV _ v) = pattern-of v
+pattern-of (control-s-with ableA _ v) = pattern-of v
+pattern-of (control-s-with dareV _ v) = pattern-of v
+pattern-of (bare-dare _ v) = pattern-of v
 pattern-of (control-s-with wantV _ _) = SVO infinitive-O
 pattern-of (control-s-with tryV _ _) = SVO infinitive-O
 pattern-of (double-object _ _ _) = SVOO
@@ -69,3 +77,18 @@ main-pattern (written (supplemented _ v _) _ _) = pattern-of v
 main-pattern (written (wh _ (subject-site v)) _ _) = pattern-of v
 main-pattern (written (wh _ (object-site _ _ v)) _ _) = pattern-of v
 main-pattern (written (linked _ v _ _ _ _) _ _) = pattern-of v
+
+-- As for main-pattern, return the matrix / first clause. Spelling
+-- choices such as shouldn't do not change the candidate meanings.
+clause-readings : (s : Sentence) → ClauseForm s → List ModalReading
+clause-readings (simple _ v) (utter m (clause i)) = modal-readings m i v
+clause-readings (supplemented _ v _) (with-participle _ i) = modal-readings declarative i v
+clause-readings (wh _ (subject-site v)) (ask i) = modal-readings interrogative i v
+clause-readings (wh _ (object-site _ _ v)) (ask i) = modal-readings interrogative i v
+clause-readings (linked _ v _ _ _ _) (connect i) = modal-readings declarative i v
+clause-readings (linked _ v _ _ _ _) (fronted i) = modal-readings declarative i v
+clause-readings (linked _ v _ _ i _) (share-subject _) = modal-readings declarative i v
+clause-readings (linked _ v _ _ i _) (elide-vp _ _ _) = modal-readings declarative i v
+
+main-readings : Analysis → List ModalReading
+main-readings (written s form _) = clause-readings s form

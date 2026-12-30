@@ -414,6 +414,48 @@
       }
       return "";
     }
+    function showModals(aside, info) {
+      const labels = {
+        ability: "能力", permission: "許可", possibility: "可能性", request: "依頼",
+        prediction: "予測", intention: "意志", offer: "提案・申し出", obligation: "義務",
+        inference: "強い推量", advice: "助言", expectation: "予想",
+        retrospective: "後悔・非難", necessity: "必要性", courage: "勇気",
+      };
+      const meanings = {
+        retrospective: ["～すべきだった", "～すべきではなかった"],
+        expectation: ["～のはずだ", "～しないはずだ"],
+        inference: ["～に違いない", "～しないに違いない"],
+        obligation: ["～しなければならない", "禁止。～してはいけない"],
+        necessity: ["～する必要がある", "不要。～する必要はない"],
+        possibility: ["～かもしれない", "～しないかもしれない"],
+        permission: ["～してよい", "～する許可がない"],
+        ability: ["～できる", "～できない"],
+        advice: ["～したほうがよい", "～しないほうがよい"],
+        courage: ["あえて～する", "～する勇気がない"],
+      };
+      const perfect = {
+        expectation: ["もう～したはずだ", "～しなかったはずだ"],
+        inference: ["～したに違いない", "～しなかったに違いない"],
+        obligation: ["～を済ませておく義務がある", "～していてはいけない"],
+        necessity: ["～しておく必要がある", "～する必要はなかった"],
+        possibility: ["～したかもしれない", "～しなかったかもしれない"],
+        ability: ["～できたはずだ", "～したはずがない"],
+      };
+      aside.append(el("h2", info.word + " の読みの候補", "hint"));
+      for (const { use, time, negation } of info.readings) {
+        const p = el("p");
+        p.append(el("strong", labels[use]));
+        const pair = time === "prior-completion" ? perfect[use] || meanings[use] : meanings[use];
+        const gloss = pair?.[Number(negation !== "unnegated")];
+        if (gloss) p.append("　" + gloss);
+        if (time === "past-time") p.append("（過去）");
+        const order = { "negates-modal": "法助動詞の意味を否定", "negates-event": "後ろの動作・状態を否定" }[negation];
+        if (order) p.append(el("br"), el("span", order, "muted"));
+        aside.append(p);
+      }
+      if (info.readings.some((r) => r.time === "prior-completion"))
+        aside.append(el("p", "have ＋ 過去分詞で、基準時より前の出来事を表します。", "muted"));
+    }
     function show(a, n, count) {
       const t = view(a),
         list = el("ul");
@@ -454,6 +496,15 @@
         tips.push("この ’s は is です。補語が続く場合のほか、進行形や受動態を作る場合もあります。");
       if (possessive)
         tips.push("名詞や動名詞の前の所有格の ’s はそのまま残ります。所有格の枝で誰を表すか確認しましょう。");
+      for (const n of nodes) if (n.modal) showModals(aside, n.modal);
+      if (has("前置した法助動詞"))
+        tips.push(nodes.some((n) => n.modal?.word === "ought")
+          ? "ought を主語の前に出し、to は主語の後ろに残します。"
+          : "法助動詞を主語の前に出します。do は使いません。");
+      if (has("準助動詞・一般動詞") || has("一般動詞・dare"))
+        tips.push("この用法では一般動詞として活用します。単純形の疑問文や否定文では do が時制と一致を担います。");
+      if (has("形容詞・能力"))
+        tips.push("able の前の be が活用します。will be able to のように、法助動詞の後に be の原形を置けます。");
       if (has("真主語"))
         tips.push("形式主語の it が主語の位置を占め、後ろの節全体が形容詞の評価対象になります。真主語の枝で、誰が何をするかを確認しましょう。");
       if (has("真目的語"))
@@ -622,6 +673,15 @@
       ["SVO", "Mary persuaded John."],
       ["SVOO", "They gave Mary a book."],
       ["SVOC", "They made Mary a teacher."],
+      ["法助動詞の倒置", "Should Mary leave?"],
+      ["have to の疑問文", "Does Mary have to leave?"],
+      ["should と完了", "Mary should have left."],
+      ["must と完了", "Mary must have left."],
+      ["禁止", "Mary mustn't leave."],
+      ["不要", "Mary needn’t leave."],
+      ["may not の2つの読み", "Mary may not leave."],
+      ["ought to の倒置", "Ought Mary to leave?"],
+      ["能力", "She will be able to leave."],
       ["知覚・原形", "I saw him cross the street."],
       ["知覚・現在分詞", "I saw him crossing the street."],
       ["補語と名詞修飾", "I saw the boy reading a book."],

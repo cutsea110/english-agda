@@ -59,11 +59,29 @@ data Polarity : Set where
   positive negative : Polarity
 
 data Modal : Set where
-  canM willM mayM : Modal
+  canM willM mayM mustM shallM shouldM oughtM needM dareM : Modal
 
-data Modality : Set where
-  no-modal : Modality
-  with-modal : Modal → Modality
+-- A present slot here means unmarked morphology. For example, should
+-- is invariant, and past obligation uses had to, not a past of must.
+data HasForm : Tense → Modal → Set where
+  unmarked : ∀ {m} → HasForm present m
+  could : HasForm past canM
+  would : HasForm past willM
+  might : HasForm past mayM
+
+instance
+  current-form : ∀ {m} → HasForm present m
+  current-form = unmarked
+  could-form : HasForm past canM
+  could-form = could
+  would-form : HasForm past willM
+  would-form = would
+  might-form : HasForm past mayM
+  might-form = might
+
+data Modality (t : Tense) : Set where
+  no-modal : Modality t
+  with-modal : (m : Modal) → ⦃ HasForm t m ⦄ → Modality t
 
 data Aspect : Set where
   simple-aspect progressive perfect perfect-progressive : Aspect
@@ -73,7 +91,7 @@ record Inflection : Set where
   field
     tense : Tense
     polarity : Polarity
-    modality : Modality
+    modality : Modality tense
     aspect : Aspect
 
 -- Gerunds and present participles share the -ing auxiliary chain.

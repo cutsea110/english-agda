@@ -63,6 +63,13 @@ const shortForms = [
   ["He won't read it.", "He will not read it."],
   ["Wouldn't he read it?", "Would he not read it?"],
   ["They mightn't read it.", "They might not read it."],
+  ["Mary mustn't leave.", "Mary must not leave."],
+  ["I shan't leave.", "I shall not leave."],
+  ["Shouldn't Mary have left?", "Should Mary not have left?"],
+  ["Oughtn't Mary to leave?", "Ought Mary not to leave?"],
+  ["Mary needn't have left.", "Mary need not have left."],
+  ["Daren't they leave?", "Dare they not leave?"],
+  ["She won't have to leave.", "She will not have to leave."],
   ["He's not happy.", "He is not happy."],
   ["Who doesn't read this book?", "Who does not read this book?"],
   ["Which book doesn't John read?", "Which book does John not read?"],
@@ -107,6 +114,36 @@ checkTree("Doesn't he read this book?", "SVO", [
   ["主語 S・人称代名詞", "he"],
   ["助動詞・否定", "not"],
 ]);
+checkTree("Should Mary leave?", "SV", [["前置した法助動詞", "Should"], ["動詞 V", "leave"]]);
+checkTree("Does Mary have to leave?", "SV", [
+  ["前置した定形動詞", "Does"], ["準助動詞・一般動詞", "have"], ["主語を共有する不定詞節", "to"],
+]);
+checkTree("Ought Mary not to leave?", "SV", [
+  ["前置した法助動詞", "Ought"], ["否定", "not"], ["不定詞の標識", "to"],
+]);
+checkTree("Mary should have left.", "SV", [
+  ["法助動詞", "should"], ["完了の助動詞", "have"], ["動詞 V", "left"],
+]);
+checkTree("Mary will be able to read the book.", "SVO", [
+  ["法助動詞", "will"], ["助動詞・be", "be"], ["形容詞・能力", "able"], ["目的語 O・名詞句", "the book"],
+]);
+checkTree("Mary dares examine herself.", "SVO", [
+  ["一般動詞・dare", "dares"], ["原形不定詞", ""], ["再帰目的語 O", "herself ← Mary"],
+]);
+checkTree("Which book does Mary have to read?", "SVO", [["目的語 O の空所", "← which book"]]);
+
+const modalOf = (s) => view(unique(s, "SV")).children.at(-1).modal;
+assert.deepEqual(modalOf("Mary should have left."), { word: "should", readings: [
+  { use: "retrospective", time: "prior-completion", negation: "unnegated" },
+  { use: "expectation", time: "prior-completion", negation: "unnegated" },
+] });
+assert.deepEqual(modalOf("Mary need not leave.").readings, modalOf("Mary does not have to leave.").readings);
+assert.equal(modalOf("Mary must not leave.").readings[0].negation, "negates-event");
+assert.equal(modalOf("Mary need not leave.").readings[0].negation, "negates-modal");
+assert.deepEqual(modalOf("Mary may not leave.").readings.map((r) => r.negation), ["negates-event", "negates-modal"]);
+assert.deepEqual(modalOf("Could Mary leave?").readings.map((r) => r.time), ["past-time", "open-time", "open-time"]);
+assert.equal(modalOf("Mary was able to leave.").readings[0].time, "past-time");
+
 checkTree("Reading books is fun.", "SVC", [
   ["主語 S・動名詞節", ""],
   ["動詞 V", "Reading"],
@@ -519,6 +556,23 @@ for (const [pattern, frame] of sites) {
 }
 console.log(`Checked ${infinitives.length} infinitive forms in ${sites.length} positions.`);
 
+// Check the entire auxiliary chain after each new finite modal,
+// including the marker after ought and the licensing of need / dare.
+const addedModals = ["must", "shall", "should", "ought", "need", "dare"];
+for (const modal of addedModals) {
+  for (const v of infinitives) {
+    const tail = (modal === "ought" ? "to " : "") + v;
+    const pattern = v.endsWith("by Mary") ? "other" : "SVO";
+    const statement = "John " + modal + " " + tail + ".";
+    if (["need", "dare"].includes(modal)) assert.equal(P.parse(statement)[0], "rejected", statement);
+    else unique(statement, pattern);
+    unique("John " + modal + " not " + tail + ".", pattern);
+    unique(L.capitalize(modal) + " John " + tail + "?", pattern);
+    unique(L.capitalize(modal) + " John not " + tail + "?", pattern);
+  }
+}
+console.log(`Checked ${addedModals.length} modals with ${infinitives.length} chains in 4 environments.`);
+
 // Cross NP shapes with argument positions, irrespective of Literal.
 // Each row supplies the nominative, accusative, and finite agreement.
 const forms = [
@@ -559,6 +613,10 @@ for (const [subject, object, be] of forms) {
 console.log(`Checked ${forms.length} NP forms in 8 positions.`);
 
 for (const [sentence, prefix, kind, tip] of [
+  ["Mary must leaves.", "Mary must", "selected-verb", "原形"],
+  ["Mary should have leave.", "Mary should have", "selected-verb", "過去分詞"],
+  ["Ought Mary leave?", "Ought Mary", "infinitive-to", "to"],
+  ["Mary needs leave.", "Mary needs", "infinitive-to", "to"],
   ["It is difficult that Mary reads the book.", "It is difficult", "infinitival-evaluation", "不定詞節"],
   ["It is clear that her reads the book.", "It is clear that", "finite-case", "主格"],
   ["They make Mary to see it.", "They make Mary", "event-start", "原形"],

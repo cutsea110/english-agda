@@ -304,6 +304,8 @@ module _ (t : Tense) (a : Agreement) (f : VerbForm) where
   raiser-form : SubjectRaiser → String
   raiser-form seemV = word "seem" "seems" "seemed" "seeming" "seemed"
   raiser-form likelyA = "likely"
+  raiser-form haveToV = have-form
+  raiser-form needToV = word "need" "needs" "needed" "needing" "needed"
 
   object-raiser-form : ObjectRaiser → String
   object-raiser-form expectV = word "expect" "expects" "expected" "expecting" "expected"
@@ -321,6 +323,8 @@ module _ (t : Tense) (a : Agreement) (f : VerbForm) where
   complement-form wantV = word "want" "wants" "wanted" "wanting" "wanted"
   complement-form eagerA = "eager"
   complement-form readyA = "ready"
+  complement-form ableA = "able"
+  complement-form dareV = word "dare" "dares" "dared" "daring" "dared"
   complement-form mindV = word "mind" "minds" "minded" "minding" "minded"
   complement-form enjoyV = word "enjoy" "enjoys" "enjoyed" "enjoying" "enjoyed"
 
@@ -413,6 +417,12 @@ modal-form present willM = "will"
 modal-form past willM = "would"
 modal-form present mayM = "may"
 modal-form past mayM = "might"
+modal-form _ mustM = "must"
+modal-form _ shallM = "shall"
+modal-form _ shouldM = "should"
+modal-form _ oughtM = "ought"
+modal-form _ needM = raiser-form present (agr third singular) bare needToV
+modal-form _ dareM = complement-form present (agr third singular) bare dareV
 
 aux-form : ∀ {f g} → Tense → Agreement → Auxiliary f g → String
 aux-form present (agr third singular) support = "does"

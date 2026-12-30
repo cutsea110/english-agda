@@ -232,7 +232,7 @@ data PrepVerb : Set where
   talkToV sitOnV swimInV : PrepVerb
 
 data SubjectRaiser : Set where
-  seemV likelyA : SubjectRaiser
+  seemV likelyA haveToV needToV : SubjectRaiser
 
 -- A verb can have several frames with the same inflection.
 data ComplementForm : Set where
@@ -241,7 +241,7 @@ data ComplementForm : Set where
 data ComplementPredicate : ComplementForm → Set where
   thinkV sayV know-thatV believe-thatV : ComplementPredicate finite-that
   wonderV knowV : ComplementPredicate finite-question
-  tryV wantV eagerA readyA : ComplementPredicate to-infinitive
+  tryV wantV dareV eagerA readyA ableA : ComplementPredicate to-infinitive
   enjoyV mindV try-ingV : ComplementPredicate gerund
 
 -- The experimental sense of try controls its complement's subject.
@@ -274,12 +274,12 @@ gerund-verbs : List (ComplementPredicate gerund)
 gerund-verbs = enjoyV ∷ mindV ∷ try-ingV ∷ []
 
 raising-verbs raising-adjectives : List SubjectRaiser
-raising-verbs = seemV ∷ []
+raising-verbs = seemV ∷ haveToV ∷ needToV ∷ []
 raising-adjectives = likelyA ∷ []
 
 control-verbs control-adjectives : List SubjectController
-control-verbs = tryV ∷ wantV ∷ []
-control-adjectives = eagerA ∷ readyA ∷ []
+control-verbs = tryV ∷ wantV ∷ dareV ∷ []
+control-adjectives = eagerA ∷ readyA ∷ ableA ∷ []
 
 object-raisers : List ObjectRaiser
 object-raisers = expectV ∷ believeV ∷ []
@@ -392,6 +392,8 @@ complementFrame tryV = arg agent sentient
 complementFrame wantV = arg experiencer sentient
 complementFrame eagerA = arg experiencer sentient
 complementFrame readyA = arg experiencer any
+complementFrame ableA = arg experiencer any
+complementFrame dareV = arg agent sentient
 complementFrame mindV = arg experiencer sentient
 complementFrame enjoyV = arg experiencer sentient
 complementFrame try-ingV = arg agent sentient

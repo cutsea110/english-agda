@@ -2,6 +2,7 @@
 import P from "../_build/tree-demo/jAgda.English.Parse.mjs";
 import M from "../_build/tree-demo/jAgda.English.Morphology.mjs";
 import L from "../_build/tree-demo/jAgda.English.Linearize.mjs";
+import Modals from "../_build/tree-demo/jAgda.English.Modals.mjs";
 import Patterns from "../_build/tree-demo/jAgda.English.Patterns.mjs";
 import Syntax from "../_build/tree-demo/jAgda.English.Syntax.mjs";
 import Lexicon from "../_build/tree-demo/jAgda.English.Lexicon.mjs";
@@ -23,9 +24,27 @@ const npText = (x, c = obj) => L["np-form"](null)(c)(x);
 const head = (v) => Syntax.head(null)(null)(v);
 const conc = (x) => M["subject-concord"](null)(x);
 const cap = (s, isInitial) => (isInitial ? L.capitalize(s) : s);
+const modalWord = (i) => tag(i[3]) === "with-modal" ? M["modal-form"](i[1])(i[3][1]) : "";
+
+// The candidate meanings and the scope of not come from Agda. A single
+// parse can have multiple readings without duplicating the syntax tree.
+function modalInfo(i, v, mood) {
+  const candidates = Modals["modal-readings"](null)(null)(mood)(i)(v);
+  if (!candidates.length) return null;
+  const word = modalWord(i) || (tag(v) === "bare-dare" ? "dare" : {
+    haveToV: "have to", needToV: "need to", ableA: "be able to", dareV: "dare to",
+  }[tag(v.at(-3))]);
+  return {
+    word,
+    readings: candidates.map(([, use, time, negation]) => ({
+      use: tag(use), time: tag(time), negation: tag(negation),
+    })),
+  };
+}
+
 const inflName = (i) =>
   [
-    tag(i[1]) === "past" ? "過去" : "現在",
+    modalWord(i) || (tag(i[1]) === "past" ? "過去" : "現在"),
     tag(i[2]) === "negative" ? "否定" : "",
     { progressive: "進行", perfect: "完了", "perfect-progressive": "完了進行" }[tag(i[4])],
   ]
@@ -101,22 +120,29 @@ function np(label, x, c = obj, first = false, owner = "一般の人") {
 }
 function finite(subject, v, i, invert, first, fill = "", subjectNode = true, binder = null) {
   const b = binder || conc(subject);
-  const [, front, after, f] = L["body-layout"](invert ? question : decl)(i)(head(v))(b[1]);
-  const children = [];
-  if (front.length) children.push(node("前置した定形動詞", cap(front.join(" "), first), [], "verb"));
+  const mood = invert ? question : decl;
+  const [, front, after, f] = L["body-layout"](mood)(i)(head(v))(b[1]);
+  const children = [], group = [];
+  const modal = modalWord(i);
+  if (front.length)
+    children.push(node(modal ? "前置した法助動詞" : "前置した定形動詞", cap(front.join(" "), first), [], "verb"));
   if (subjectNode) children.push(np("主語 S", subject, sub, first && !front.length));
-  const group = [];
-  if (after.length)
-    group.push(
-      node(
-        tag(head(v)) === "linking" && !front.length ? "動詞 V・be" : "助動詞・否定",
-        after.join(" "),
-        [],
-        "verb",
-      ),
-    );
+  if (modal) {
+    const words = [...after];
+    if (!front.length) group.push(node("法助動詞", words.shift(), [], "verb"));
+    if (words[0] === "not") group.push(node("否定", words.shift()));
+    if (words[0] === "to") group.push(node("不定詞の標識", words.shift()));
+    if (words[0] === "have") group.push(node("完了の助動詞", words.shift(), [], "verb"));
+    if (words.length) group.push(node("助動詞・be", words.join(" "), [], "verb"));
+  } else if (after.length) {
+    const label = tag(head(v)) === "linking" && !front.length ? "動詞 V・be" : "助動詞・否定";
+    group.push(node(label, after.join(" "), [], "verb"));
+  }
   group.push(...predicate(v, b, i[1], f, fill, subject ? npText(subject, sub) : fill, subject));
-  children.push(node("動詞句 VP", "", group, "phrase"));
+  const vp = node("動詞句 VP", "", group, "phrase");
+  const info = modalInfo(i, v, mood);
+  if (info) vp.modal = info;
+  children.push(vp);
   return children;
 }
 function clauseLabel(title, v) {
@@ -412,11 +438,26 @@ function predicate(v, b, t, f, fill, subject, subjectNP = null) {
         nonfinite("目的語 O・動名詞節", v[3], end, b, subject, { ing: true, gapWord: fill }),
       ];
     case "raise-s-with":
+      if (["haveToV", "needToV"].includes(tag(v[3])))
+        return [
+          node("準助動詞・一般動詞", word("raiser", v[3]), [], "verb"),
+          nonfinite("主語を共有する不定詞節", v[4], end, b, subject, { gapWord: fill, subjectNP }),
+        ];
       return [
         verb(word("raiser", v[3])),
         nonfinite("主語繰り上げ", v[4], end, b, subject, { gapWord: fill, subjectNP }),
       ];
+    case "bare-dare":
+      return [
+        node("一般動詞・dare", word("complement", ["dareV"], true), [], "verb"),
+        nonfinite("原形不定詞", v[2], end, b, subject, { gapWord: fill, bare: true }),
+      ];
     case "control-s-with": {
+      if (["ableA", "dareV"].includes(tag(v[2])))
+        return [
+          node(tag(v[2]) === "ableA" ? "形容詞・能力" : "一般動詞・dare", word("complement", v[2], true), [], "verb"),
+          nonfinite("主語コントロール", v[3], end, b, subject, { gapWord: fill }),
+        ];
       const label =
         tag(Patterns["pattern-of"](null)(null)(v)) === "SVO"
           ? "目的語 O・名詞的用法・主語コントロール"

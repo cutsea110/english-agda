@@ -159,7 +159,7 @@ Raising・Control の不定詞48件、動名詞6件の計246件で綴りと解�
 | 15（完了） | [分詞構文と独立分詞構文](README.md#分詞構文と独立分詞構文) | *Weather permitting, we will go.* | 主節と主語を共有する場合と独自の主語を持つ場合、完了・受動の組み合わせ |
 | 16（完了） | [知覚・使役構文](README.md#知覚と使役の目的格補語)、[判断を表す目的格補語](README.md#判断を表す-find-と-see-as)と [ECM](README.md#ecm-と定形補文) | *I saw him cross the street.* / *They make Mary see it.* / *Mary finds the book easy.* | 述語による原形・分詞・to 不定詞の選択、目的格、受動化に伴う形の変化、判断を表す *find O C* と *see O as C* |
 | 17（完了） | [形式主語と形式目的語](README.md#形式主語と形式目的語) | *I found it difficult to leave.* | 天候・指示・外置の *it* の区別、外置される節と補語の関係 |
-| 17.5 | 法助動詞と準助動詞 | *Mary should have left.* | 語形と時の解釈、義務・推量・許可などの読み、否定の作用域 |
+| 17.5（完了） | [法助動詞と準助動詞](README.md#法助動詞と準助動詞) | *Mary should have left.* | 語形と時の解釈、義務・推量・許可などの読み、否定の作用域 |
 | 18 | 仮定法と条件文 | *If I were you, I would leave.* | 条件節と帰結節の時制・法助動詞の組み合わせ、過去と反実仮想の読み |
 | 18.5 | 程度表現と冠詞の位置 | *old enough to read* / *too difficult a book* / *such a good book* | 程度と不定詞の主語、形容詞・冠詞・名詞の語順、数と可算性 |
 | 19 | 倒置・強調・分裂文 | *Never have I seen such a thing.* | 否定句前置による倒置、強調の *do*、分裂文の焦点と空所の対応 |
@@ -274,11 +274,11 @@ Raising・Control の不定詞48件、動名詞6件の計246件で綴りと解�
 
 ### 17.5. 法助動詞と準助動詞
 
-現在は [定形節の助動詞](README.md#定形節助動詞態) として *can / could*、*will / would*、*may / might* を扱う。*Mary might have read this book.* の語順と語形を検査できる。過去形を使った依頼や控えめな推量を、過去の出来事から区別する作業が残る。
-
-- *must / shall / should* を加え、*Should Mary leave?* と *Does Mary have to leave?* で倒置と *do* の要否を比べる。*ought to / have to / be able to* や *need / dare* の助動詞用法と一般動詞用法も確認する。
-- *must leave / must have left / should have left* で、義務・推量・後悔などの読みと、完了が表す時の関係を調べる。語形だけで意味を一つに決められない場合は候補を残す。
-- *must not leave* の禁止と *need not leave / do not have to leave* の不要を比べる。第14.5段階の短縮形、第18段階の仮定法、第23段階の話法と組み合わせる。
+- **語順と動詞の形**　*must / shall / should / ought to* と *have to / be able to* を加えた。*Should Mary leave?* と *Does Mary have to leave?* の倒置を比べ、*need / dare* は助動詞と一般動詞の両用法を検査した。助動詞の *need / dare* は否定と倒置の環境を対象にした。
+- **時と用法**　[Modals](src/English/Modals.agda) で過去の能力と控えめな可能性・依頼を区別した。*Mary should have left.* では後悔・非難と予想の読みが一つの構文木に対応する。ビューアでも構文の候補数と用法の候補を分けて表示した。
+- **否定**　*must not leave* の禁止、*need not leave / do not have to leave* の不要、*may not leave* の可能性と許可の読みを [作用域の式](README.md#否定と法助動詞)で比較した。
+- **検査**　追加した法助動詞6語に完了・進行・受動の組み合わせ8通りと肯定・否定の平叙文・疑問文を掛け合わせ、192件をビューアで検査した。否定短縮形6種を加え、コンパイル失敗例は64件になった。
+- **今後**　重ねた準助動詞の作用域、否定語を含む主語と *need / dare*、文脈に応じた読みの絞り込みを残す。第18段階で仮定法の *would*、第23段階で話法と時制の一致を扱う。
 
 ### 第18段階で確認する短縮形 *'d*
 

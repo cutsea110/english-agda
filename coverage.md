@@ -44,6 +44,9 @@
 | *persuade* の目的語 | `transitive` / `control-o` / `object-gap` | `persuade-object` / `persuade-control` / `persuade-tough` | 往復 | `no-doubled-patient` | `persuade-roles` / `no-book-patient` |
 | SVOO・与格交替 | `double-object` / `to-dative` | `show-text` / `show-to-text` | 往復 | `no-double-explain` | `same-dative-roles` |
 | 疑問・否定・相・態 | `ClauseForm` / `passive-by` | `reading-negative` / `passive-question` | 往復 | `no-finite-after-do` / `no-past-after-passive` | `negative-content` / `passive-roles` |
+| [法助動詞](README.md#法助動詞と準助動詞) | `with-modal` / `chain` / `HasForm` | `must-perfect` / `should-progressive` / `ought-passive` | 往復。倒置は `should-question` / `shall-question` / `ought-inversion`、短縮は `ought-negative` / `should-negative` | `no-double-modal` / `no-modal-do` / `no-ought-bare` / `no-participle-after-have` | `should-perfect-uses` / `must-perfect-uses` / `could-uses` / `same-modal-uses` |
+| [準助動詞と一般動詞](README.md#法助動詞と準助動詞) | `haveToV` / `needToV` / `ableA` / `dareV` / `bare-dare` | `obligation-past` / `need-there` / `able-future` / `dare-bare` | 往復。`have-to-question` / `need-inversion` / `need-lexical` / `dare-inversion` / `dare-lexical` | `no-plain-need` / `no-need-inverted-to` / `no-lexical-need-bare` / `no-able-weather` | `obligation-roles` / `odd-obligation-impossible` / `dare-roles` |
+| [法助動詞と否定の作用域](README.md#否定と法助動詞) | `ModalReading` / `modalized` / `neg` | `prohibition` / `no-obligation` / `no-obligation-have` | 往復 | — | `must-not-scope` / `need-not-scope` / `unnecessary` / `may-not-orders` / `could-times` / `might-time` |
 | [主語と助動詞の短縮](README.md#短縮形を展開する) | `written` / `attach-aux` | `short-will` / `short-have` / `short-has` | `ShortPair` で両表記を往復。曖昧性は `two-expansions`、所有格は `curly-owner` | `no-short-agreement` / `short-modal-detail` / `short-perfect-detail` | `left-meanings` / `same-contraction-content` / `short-odd-literal` |
 | 否定の短縮と倒置 | `contract-not` / `inverted-negative` | `short-negative` / `short-cannot` | `inverted-do` / `inverted-cannot` / `wh-negative-contraction` / `first-person-inversion` | `no-first-person-arent` / `no-double-not` | `same-contraction-scope` |
 | [知覚動詞](README.md#知覚と使役の目的格補語) | `event-object` / `passive-event` | `see-whole` / `see-ongoing` / `seen-whole` / `seen-ongoing` | 往復。名詞修飾との曖昧性は `two-perceptions` | `no-see-to` / `no-seen-bare` / `no-perceiver-binding` | `whole-roles` / `ongoing-roles` / `event-voice` / `no-literal-perceiver` |
@@ -105,9 +108,9 @@
 | [分詞構文](README.md#分詞構文と独立分詞構文) | 主語の共有と独立、完了・受動・否定、文頭と文末 | *with* を伴う形、文中への挿入、接続詞を残す形 |
 | 準動詞 | 動名詞の主語・目的語・補語、知覚・使役の原形と分詞、ECM の能動と受動 | 進行形の動名詞、*make oneself understood*、知覚・使役動詞の語義の拡充 |
 | 二次述語 | 移動時の主語を説明する形容詞と名詞句 | 目的語を説明する付加詞、結果を表す構文 |
-| [短縮形](README.md#短縮形を展開する) | *'m / 're / 's / 've / 'll* と否定短縮形。構文木ごとに展開 | *'d* の *had / would*（18）、追加の法助動詞（17.5） |
+| [短縮形](README.md#短縮形を展開する) | *'m / 're / 's / 've / 'll* と否定短縮形。構文木ごとに展開 | *'d* の *had / would*（18） |
 | [形式主語・形式目的語](README.md#形式主語と形式目的語) | 天候・指示・外置の *it*、不定詞節と定形平叙節の外置 | 疑問節・動名詞節の外置、文脈による読みの選択 |
-| [法助動詞（17.5）](plan.md#175-法助動詞と準助動詞) | *can / could*、*will / would*、*may / might* の語形と助動詞の順序 | *must / shall / should / ought to* など、義務・推量と否定の作用域 |
+| [法助動詞と準助動詞](README.md#法助動詞の読みを比べる) | *must / shall / should / ought to / have to / be able to* など、*need / dare* の両用法、完了と否定の読み | 様相を重ねた場合の作用域、仮定法（18）・話法（23）との組み合わせ |
 | 条件・倒置（18〜19） | *if* 節の前置、疑問文の倒置 | 反実仮想、否定句前置の倒置、強調・分裂文 |
 | [程度・冠詞（18.5）](plan.md#185-程度表現と冠詞の位置) | *too difficult to ...*、限定詞と名詞の数・可算性 | *old enough to ...*、*such a ...*、*so ... a ...*、定冠詞の前に出る語 |
 | [比較（20）](plan.md#20-原級比較級最上級) | 形容詞の比較級・同等比較と名詞句 | 最上級、副詞・数量の比較、比較節と省略、相関比較 |

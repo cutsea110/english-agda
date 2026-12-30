@@ -409,6 +409,7 @@ module _ (ρ : Context) where
   read-vp x (overt-gerund c _ s a v) _ =
     add-modifiers x (activity c (referent x) a (read-vp (ordinary (ing-actor s)) v tt))
   read-vp x (raise-s-with r a v) z = sr r (infinitive-meaning a (read-vp x v z))
+  read-vp x (bare-dare a v) z = sc dareV (referent x) (infinitive-meaning a (read-vp x v z))
   read-vp x (control-s-with c a v) z = sc c (referent x) (infinitive-meaning a (read-vp x v z))
   read-vp x (raise-o-with r y a v) z =
     add-modifiers x (orise r (referent x) (infinitive-meaning a (read-vp (denote y) v z)))
@@ -453,6 +454,7 @@ module _ (ρ : Context) where
   fill-value s e x (declarative-clause c m y i v) rewrite fill-value (denote y) e x v = refl
   fill-value s e x (gerund-clause c a v) rewrite fill-value s e x v = refl
   fill-value s e x (raise-s-with r a v) rewrite fill-value s e x v = refl
+  fill-value s e x (bare-dare a v) rewrite fill-value s e x v = refl
   fill-value s e x (control-s-with c a v) rewrite fill-value s e x v = refl
   fill-value s e x (raise-o-with r y a v) rewrite fill-value (denote y) e x v = refl
   fill-value s e x (passive-ecm r y a v) rewrite fill-value s e x v = refl
