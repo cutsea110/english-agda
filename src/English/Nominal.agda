@@ -8,12 +8,12 @@ data Fixed : Set where
 
 data Noun : Countability → Set where
   bookN problemN appleN computerN chairN hospitalN dentistN personN : Noun count
-  riverN deerN throneN castleN manN telescopeN : Noun count
+  riverN deerN throneN castleN manN telescopeN studentN : Noun count
   waterN : Noun mass
 
 data Determiner : Countability → Number → Set where
   thisD theD : ∀ {c} → Determiner c singular
-  aD : Determiner count singular
+  aD everyD : Determiner count singular
   theseD thePluralD barePlural : Determiner count plural
   bareMass : Determiner mass singular
 
@@ -49,6 +49,7 @@ ref problemE = common thisD plain problemN
 ref personE = common aD plain personN
 ref manE = common aD plain manN
 ref telescopeE = common aD plain telescopeN
+ref studentE = common aD plain studentN
 ref appleE = common theD plain appleN
 ref computerE = common theD plain computerN
 ref chairE = common theD plain chairN

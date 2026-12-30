@@ -56,6 +56,9 @@ for source in test/negative/*.agda; do
     EnjoyThat) reject_unequal "$name" gerund finite-that ComplementForm ;;
     ExplainDoubleObject) reject_unequal "$name" to-only alternating DativeFrame ;;
     IndefiniteMass) reject_unequal "$name" mass count Countability ;;
+    EveryPlural) reject_unequal "$name" singular plural Number ;;
+    ReflexiveExpletive) reject_unequal "$name" referential weather SubjectKind ;;
+    FreeVariable) reject_unequal "$name" 1 0 Agda.Builtin.Nat.Nat ;;
     FiniteAfterDo) reject_unequal "$name" finite bare VerbForm ;;
     IngAfterPerfect) reject_unequal "$name" ing participle VerbForm ;;
     SelectionViolation) reject_unequal "$name" false true Bool ;;

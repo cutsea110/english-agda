@@ -6,6 +6,7 @@ open import Agda.Builtin.String using (String)
 open import English.DSL
 open import English.Linearize
 open import English.Parse
+open import English.Scope
 
 -- One tree determines both the word order and the semantic arguments.
 reading-example : Sentence
@@ -1258,3 +1259,259 @@ odd-ellipsis-text = refl , refl
 
 no-ellipsis-sleeper : ∀ ρ → Literal ρ odd-ellipsis → ⊥
 no-ellipsis-sleeper ρ (_ , ())
+
+-- One past-tense parse, two scope readings. The present has "reads".
+every-student a-book every-book : NP referential
+every-student = common everyD plain studentN
+a-book = common aD plain bookN
+every-book = common everyD plain bookN
+
+students-read : Sentence
+students-read = every-student does (read-book a-book)
+
+quantified-past : RoundTrip students-read past-affirmative "Every student read a book."
+quantified-past = refl , refl
+
+quantified-present : RoundTrip students-read present-affirmative "Every student reads a book."
+quantified-present = refl , refl
+
+no-every-plural : parse "Every students read a book." ≡ analyses []
+no-every-plural = refl
+
+no-every-mass : parse "Every water is red." ≡ analyses []
+no-every-mass = refl
+
+no-every-agreement : parse "Every student have read a book." ≡ analyses []
+no-every-agreement = refl
+
+quantified-literal : ∀ ρ → Literal ρ students-read
+quantified-literal ρ = refl , refl
+
+odd-quantified : RoundTrip (every-book does sleep) present-affirmative "Every book sleeps."
+odd-quantified = refl , refl
+
+no-sleeping-books : ∀ ρ → Literal ρ (every-book does sleep) → ⊥
+no-sleeping-books ρ ()
+
+no-free-index : Index 0 → ⊥
+no-free-index ()
+
+per-student shared-book : Formula 0
+per-student = tensed past (quantify (every plain studentN)
+  (quantify (some plain bookN) (pred₂ readV (bound (up here)) (bound here))))
+shared-book = tensed past (quantify (some plain bookN)
+  (quantify (every plain studentN) (pred₂ readV (bound here) (bound (up here)))))
+
+book-readings : ∀ ρ → scope-of ρ (analysis students-read past-affirmative) ≡
+  readings (per-student ∷ shared-book ∷ [])
+book-readings ρ = refl
+
+passive-scopes : ∀ ρ → scope ρ (a-book does (passive-by readV every-student)) past-affirmative ≡
+  readings (shared-book ∷ per-student ∷ [])
+passive-scopes ρ = refl
+
+passive-quantifiers : RoundTrip (a-book does (passive-by readV every-student))
+  past-affirmative "A book was read by every student."
+passive-quantifiers = refl , refl
+
+-- The construction generalizes to other predicates and restrictors.
+two-quantifiers : ∀ ρ v m n a b →
+  scope ρ (common everyD m n does (transitive v (common aD a b))) present-affirmative ≡
+  readings
+   (tensed present (quantify (every m n)
+     (quantify (some a b) (pred₂ v (bound (up here)) (bound here)))) ∷
+    tensed present (quantify (some a b)
+     (quantify (every m n) (pred₂ v (bound here) (bound (up here))))) ∷ [])
+two-quantifiers ρ v m n a b = refl
+
+adjacent-universals : ∀ ρ → scope ρ (every-student does (read-book every-book)) past-affirmative ≡
+  readings (tensed past (quantify (every plain studentN)
+    (quantify (every plain bookN) (pred₂ readV (bound (up here)) (bound here)))) ∷ [])
+adjacent-universals ρ = refl
+
+-- Each student takes the same argument position regardless of scope.
+none-left not-all-left each-can all-can : Formula 0
+none-left = tensed past (quantify (every plain studentN) (neg (pred₁ leaveV (bound here))))
+not-all-left = tensed past (neg (quantify (every plain studentN) (pred₁ leaveV (bound here))))
+each-can = tensed present (quantify (every plain studentN) (modalized canM (pred₁ leaveV (bound here))))
+all-can = tensed present (modalized canM (quantify (every plain studentN) (pred₁ leaveV (bound here))))
+
+negative-quantifier : RoundTrip (every-student does leave) (statement (clause embedded-negative))
+  "Every student did not leave."
+negative-quantifier = refl , refl
+
+negative-scopes : ∀ ρ → scope ρ (every-student does leave) (statement (clause embedded-negative)) ≡
+  readings (none-left ∷ not-all-left ∷ [])
+negative-scopes ρ = refl
+
+negative-object : ∀ ρ → scope ρ (john does (read-book a-book)) (statement (clause embedded-negative)) ≡
+  readings (tensed past (quantify (some plain bookN) (neg (pred₂ readV (constant johnE) (bound here)))) ∷
+            tensed past (neg (quantify (some plain bookN) (pred₂ readV (constant johnE) (bound here)))) ∷ [])
+negative-object ρ = refl
+
+modal-quantifier : RoundTrip (every-student does leave)
+  (statement (clause (infl present positive (with-modal canM) simple-aspect)))
+  "Every student can leave."
+modal-quantifier = refl , refl
+
+modal-scopes : ∀ ρ → scope ρ (every-student does leave)
+  (statement (clause (infl present positive (with-modal canM) simple-aspect))) ≡
+  readings (each-can ∷ all-can ∷ [])
+modal-scopes ρ = refl
+
+cannot-have-left : ∀ ρ → scope ρ (john does leave)
+  (statement (clause (infl present negative (with-modal canM) perfect))) ≡
+  readings (tensed present (neg (modalized canM (aspectualized perfect (pred₁ leaveV (constant johnE))))) ∷ [])
+cannot-have-left ρ = refl
+
+no-silent-loss : ∀ ρ → scope ρ (john does (transitive seeV man-with-telescope)) present-affirmative ≡
+  outside-fragment
+no-silent-loss ρ = refl
+
+-- Local reflexives share the subject's term. Ordinary pronouns consult ρ.
+self-exam : VP referential closed
+self-exam = reflexive examineV
+
+bound-text : RoundTrip (every-student does self-exam) present-affirmative
+  "Every student examines themselves."
+bound-text = refl , refl
+
+bound-once : ∀ ρ v m n → scope ρ (common everyD m n does (reflexive v)) present-affirmative ≡
+  readings (tensed present (quantify (every m n) (pred₂ v (bound here) (bound here))) ∷ [])
+bound-once ρ v m n = refl
+
+contextual-object : ∀ ρ → scope ρ (every-student does (examine (pro heP))) present-affirmative ≡
+  readings (tensed present (quantify (every plain studentN)
+    (pred₂ examineV (bound here) (constant (ρ heP)))) ∷ [])
+contextual-object ρ = refl
+
+local-text : RoundTrip (john does self-exam) present-affirmative "John examines himself."
+local-text = refl , refl
+
+wrong-self : parse "John examines herself." ≡ analyses []
+wrong-self = refl
+
+no-free-self : parse "Himself examines John." ≡ analyses []
+no-free-self = refl
+
+you-singular-self : RoundTrip (pro youSgP does self-exam) present-affirmative "You examine yourself."
+you-singular-self = refl , refl
+
+you-plural-self : RoundTrip (pro youPlP does self-exam) present-affirmative "You examine yourselves."
+you-plural-self = refl , refl
+
+subject-raising-self : RoundTrip (pro iP seems-to self-exam) present-affirmative
+  "I seem to examine myself."
+subject-raising-self = refl , refl
+
+wh-self : RoundTrip (wh (which plural plain studentN) (subject-site self-exam))
+  (ask present-simple) "Which students examine themselves?"
+wh-self = refl , refl
+
+no-resumptive-self : parse "Which student does Mary examine herself?" ≡ analyses []
+no-resumptive-self = refl
+
+object-control-self : RoundTrip (john persuades mary to self-exam) present-affirmative
+  "John persuades Mary to examine herself."
+object-control-self = refl , refl
+
+control-binder : ∀ ρ → meaning ρ (john persuades mary to self-exam) ≡
+  oc persuadeV johnE maryE (two examineV maryE maryE)
+control-binder ρ = refl
+
+no-matrix-binder : parse "John persuades Mary to examine himself." ≡ analyses []
+no-matrix-binder = refl
+
+embedded-self : RoundTrip (john does (that-clause thinkV mary present-simple self-exam))
+  present-affirmative "John thinks that Mary examines herself."
+embedded-self = refl , refl
+
+no-distant-self : parse "John thinks that Mary examines himself." ≡ analyses []
+no-distant-self = refl
+
+elided-self : Sentence
+elided-self = linked john self-exam (coordinate andC) mary present-simple self-exam
+
+elided-self-text : RoundTrip elided-self (elide-vp present no-modal simple-aspect)
+  "John examines himself and Mary does too."
+elided-self-text = refl , refl
+
+elided-self-roles : ∀ ρ → meaning ρ elided-self ≡ connection (coordinate andC)
+  (two examineV johnE johnE) present-simple (two examineV maryE maryE)
+elided-self-roles ρ = refl
+
+-- Two students, two books. They read either different books or the same
+-- book in the past. In each situation only one student leaves.
+module Classroom where
+  data Individual : Set where
+    pupil₁ pupil₂ book₁ book₂ : Individual
+
+  data Situation : Set where
+    separate together : Situation
+
+  Point = Tense × Situation
+
+  is-noun : Noun count → Point → Individual → Bool
+  is-noun studentN _ pupil₁ = true
+  is-noun studentN _ pupil₂ = true
+  is-noun bookN _ book₁ = true
+  is-noun bookN _ book₂ = true
+  is-noun _ _ _ = false
+
+  describes : Adjective → Point → Individual → Bool
+  describes oldA _ book₂ = true
+  describes _ _ _ = false
+
+  action : Unary → Point → Individual → Bool
+  action leaveV (_ , separate) pupil₁ = true
+  action leaveV (_ , together) pupil₂ = true
+  action _ _ _ = false
+
+  relates : Binary → Point → Individual → Individual → Bool
+  relates readV (past , _) pupil₁ book₁ = true
+  relates readV (past , separate) pupil₂ book₂ = true
+  relates readV (past , together) pupil₂ book₁ = true
+  relates _ _ _ _ = false
+
+  possible : Modal → (Point → Bool) → Point → Bool
+  possible canM p (t , _) with p (t , separate)
+  ... | true = true
+  ... | false = p (t , together)
+  possible _ p w = p w
+
+  classroom-model : Model Individual Point
+  classroom-model = record
+    { domain = pupil₁ ∷ pupil₂ ∷ book₁ ∷ book₂ ∷ []
+    ; individual = λ { maryE → pupil₂ ; bookE → book₁ ; _ → pupil₁ }
+    ; noun = is-noun
+    ; adjective = describes
+    ; intransitive = action
+    ; relation = relates
+    ; time = λ t p w → p (t , _×_.snd w)
+    ; mode = possible
+    ; viewpoint = λ _ p → p
+    }
+
+  holds : Formula 0 → Situation → Bool
+  holds p s = true-in classroom-model p (present , s)
+
+  different-books : (holds per-student separate ≡ true) × (holds shared-book separate ≡ false)
+  different-books = refl , refl
+
+  same-book : (holds per-student together ≡ true) × (holds shared-book together ≡ true)
+  same-book = refl , refl
+
+  no-reading-now : holds (tensed present (quantify (every plain studentN)
+    (quantify (some plain bookN) (pred₂ readV (bound (up here)) (bound here))))) together ≡ false
+  no-reading-now = refl
+
+  -- Only the second book is old. Neither situation supplies it to both.
+  adjective-restriction : ∀ s → holds (tensed past (quantify (every plain studentN)
+    (quantify (some (modified oldA) bookN) (pred₂ readV (bound (up here)) (bound here))))) s ≡ false
+  adjective-restriction s = refl
+
+  negation-matters : (holds none-left separate ≡ false) × (holds not-all-left separate ≡ true)
+  negation-matters = refl , refl
+
+  modality-matters : (holds each-can separate ≡ true) × (holds all-can separate ≡ false)
+  modality-matters = refl , refl

@@ -37,7 +37,7 @@ instance
 -- A tiny domain, not an exhaustive ontology. personE models the
 -- generic human participant used in the examples.
 data Entity : Set where
-  johnE maryE benE dentistE patE personE manE : Entity
+  johnE maryE benE dentistE patE personE manE studentE : Entity
   problemE bookE computerE hospitalE chairE riverE redE appleE telescopeE : Entity
   deerE throneE castleE waterE : Entity
 
@@ -131,6 +131,7 @@ properties dentistE = human-profile
 properties patE = human-profile
 properties personE = human-profile
 properties manE = human-profile
+properties studentE = human-profile
 properties telescopeE = object-profile
 properties deerE = profile false true true true false
 properties appleE = profile false false false true true

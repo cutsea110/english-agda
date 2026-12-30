@@ -10,26 +10,67 @@ private
     constructor forms
     field
       features : Agreement
-      subject object : String
+      subject object reflexive-form : String
 
   paradigm : Pronoun → Paradigm
-  paradigm iP     = forms (agr first  singular) "I"    "me"
-  paradigm youSgP = forms (agr second singular) "you"  "you"
-  paradigm heP    = forms (agr third  singular) "he"   "him"
-  paradigm sheP   = forms (agr third  singular) "she"  "her"
-  paradigm itP    = forms (agr third  singular) "it"   "it"
-  paradigm weP    = forms (agr first  plural)   "we"   "us"
-  paradigm youPlP = forms (agr second plural)   "you"  "you"
-  paradigm theyP  = forms (agr third  plural)   "they" "them"
+  paradigm iP     = forms (agr first  singular) "I"    "me"   "myself"
+  paradigm youSgP = forms (agr second singular) "you"  "you"  "yourself"
+  paradigm heP    = forms (agr third  singular) "he"   "him"  "himself"
+  paradigm sheP   = forms (agr third  singular) "she"  "her"  "herself"
+  paradigm itP    = forms (agr third  singular) "it"   "it"   "itself"
+  paradigm weP    = forms (agr first  plural)   "we"   "us"   "ourselves"
+  paradigm youPlP = forms (agr second plural)   "you"  "you"  "yourselves"
+  paradigm theyP  = forms (agr third  plural)   "they" "them" "themselves"
+
+-- Local binding and finite agreement travel together. In particular a
+-- singular gender-neutral human noun can select singular "themselves".
+record Concord : Set where
+  constructor concord
+  field
+    verb-agr : Agreement
+    self-form : String
+open Concord public
+
+pronoun-concord : Pronoun → Concord
+pronoun-concord p = concord (Paradigm.features (paradigm p)) (Paradigm.reflexive-form (paradigm p))
+
+generic : Concord
+generic = concord (agr third singular) (self-form (pronoun-concord theyP))
+
+private
+  noun-concord : ∀ {c} → Number → Noun c → Concord
+  noun-concord plural _ = pronoun-concord theyP
+  noun-concord singular manN = pronoun-concord heP
+  noun-concord singular personN = generic
+  noun-concord singular studentN = generic
+  noun-concord singular dentistN = generic
+  noun-concord singular _ = pronoun-concord itP
+
+subject-concord : ∀ {k} → NP k → Concord
+subject-concord it = pronoun-concord itP
+subject-concord there = pronoun-concord itP
+subject-concord (fixed johnName) = pronoun-concord heP
+subject-concord (fixed benName) = pronoun-concord heP
+subject-concord (fixed maryName) = pronoun-concord sheP
+subject-concord (fixed patName) = generic
+subject-concord (fixed colorRed) = pronoun-concord itP
+subject-concord (common {n = n} _ _ x) = noun-concord n x
+subject-concord (with-noun {n = n} _ _ x _) = noun-concord n x
+subject-concord (relative {n = n} _ _ x _ _) = noun-concord n x
+subject-concord (pro p) = pronoun-concord p
+
+wh-concord : WhPhrase → Concord
+wh-concord who = generic
+wh-concord (which n _ x) = noun-concord n x
 
 agreement : ∀ {k} → NP k → Agreement
-agreement it = agr third singular
-agreement there = agr third singular
-agreement (fixed _) = agr third singular
-agreement (common {n = n} _ _ _) = agr third n
-agreement (with-noun {n = n} _ _ _ _) = agr third n
-agreement (relative {n = n} _ _ _ _ _) = agr third n
-agreement (pro p) = Paradigm.features (paradigm p)
+agreement x = verb-agr (subject-concord x)
+
+-- A gap reading supplies a generic participant as the implicit subject.
+degree-concord : Gap → Concord → Concord
+degree-concord closed b = b
+degree-concord direct-object _ = generic
+degree-concord prep-object _ = generic
 
 adjective-form : Adjective → String
 adjective-form redA = "red"
@@ -67,6 +108,7 @@ private
   stem hospitalN = "hospital"
   stem dentistN = "dentist"
   stem personN = "person"
+  stem studentN = "student"
   stem manN = "man"
   stem telescopeN = "telescope"
   stem riverN = "river"
@@ -94,6 +136,7 @@ private
   nominal : ∀ {c n} → Determiner c n → Modifier → Noun c → String
   nominal thisD m x = "this " ++ modifier m ++ stem x
   nominal theD m x = "the " ++ modifier m ++ stem x
+  nominal everyD m x = "every " ++ modifier m ++ stem x
   nominal aD m x = article m x ++ modifier m ++ stem x
   nominal theseD m x = "these " ++ modifier m ++ plural-form x
   nominal thePluralD m x = "the " ++ modifier m ++ plural-form x
@@ -115,8 +158,7 @@ np-head _ (with-noun d m x _) = nominal d m x
 np-head _ (relative d m x _ _) = nominal d m x
 
 wh-agreement : WhPhrase → Agreement
-wh-agreement who = agr third singular
-wh-agreement (which n _ _) = agr third n
+wh-agreement w = verb-agr (wh-concord w)
 
 wh-form : WhPhrase → String
 wh-form who = "who"

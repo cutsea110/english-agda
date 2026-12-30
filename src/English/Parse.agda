@@ -66,7 +66,7 @@ private
 
   nominals : List (NP referential)
   nominals = atomic-nominals ++
-    determined (thisD {count}) ++ determined (theD {count}) ++ determined aD ++
+    determined (thisD {count}) ++ determined (theD {count}) ++ determined aD ++ determined everyD ++
     determined theseD ++ determined thePluralD ++ determined barePlural ++
     determined (thisD {mass}) ++ determined (theD {mass}) ++ determined bareMass
 
@@ -109,7 +109,7 @@ module Search (Result : Set) where
   FinishNP = NP referential → Next
 
   ReadVP : Set
-  ReadVP = (k : SubjectKind) → Tense → Agreement → Head → VerbForm →
+  ReadVP = (k : SubjectKind) → Tense → Concord → Head → VerbForm →
            List String → FinishVP k → List Result
 
   -- Each recursive descent into a VP or NP uses the smaller grammar.
@@ -158,18 +158,18 @@ module Search (Result : Set) where
   heads = lexical ∷ linking ∷ passive-head ∷ []
 
   -- Separate the finite predicate from the decision to pronounce a subject.
-  finite-at : ∀ {k} → Grammar → (Inflection → Head → Agreement → Layout) → Agreement →
+  finite-at : ∀ {k} → Grammar → (Inflection → Head → Agreement → Layout) → Concord →
               List String → List String → Inflection → FinishVP k → List Result
   finite-at {k} read order a front rest i next = concatMap match heads
     where
     match : Head → List Result
-    match h with order i h a
+    match h with order i h (verb-agr a)
     ... | layout before after f = consume before front λ where
       [] → consume after rest λ tail →
         vp read k (Inflection.tense i) a h f tail next
       (_ ∷ _) → []
 
-  finite-vp : ∀ {k} → Grammar → (Inflection → Head → Agreement → Layout) → Agreement →
+  finite-vp : ∀ {k} → Grammar → (Inflection → Head → Agreement → Layout) → Concord →
               List String → List String → (Inflection → FinishVP k) → List Result
   finite-vp read order a front rest next =
     concatMap (λ i → finite-at read order a front rest i (next i)) inflections
@@ -178,11 +178,11 @@ module Search (Result : Set) where
                   List String → FinishClause → List Result
   finite-clause read m front spell input next =
     argument read spell input λ x rest →
-      finite-vp read (verb-layout m) (agreement x) front rest (next x)
+      finite-vp read (verb-layout m) (subject-concord x) front rest (next x)
 
   -- A subject dependency has no overt NP in the clause and no VP gap.
   -- A non-subject dependency needs both an overt subject and a gap.
-  dependency : Grammar → Mood → Agreement → List String →
+  dependency : Grammar → Mood → Concord → List String →
                (Inflection → Dependency → Next) → List Result
   dependency read m a input next =
     finite-vp read (body-layout declarative) a [] input
@@ -190,7 +190,7 @@ module Search (Result : Set) where
     where
     overt : List String → List String → List Result
     overt front rest = argument read (np-form nominative) rest λ x tail →
-      finite-vp read (body-layout m) (agreement x) front tail
+      finite-vp read (body-layout m) (subject-concord x) front tail
         (λ i → open-only (λ e v → next i (object-site e x v)))
 
     with-subject : Mood → List String → List Result
@@ -206,30 +206,34 @@ module Search (Result : Set) where
     where
     extend : FinishNP
     extend x@(common d m n) ("that" ∷ rest) =
-      next x ("that" ∷ rest) ++ dependency read declarative (agreement x) rest
+      next x ("that" ∷ rest) ++ dependency read declarative (subject-concord x) rest
         (λ i dep → next (relative d m n i dep))
     extend x@(common d m n) ("with" ∷ rest) =
       next x ("with" ∷ rest) ++ object read rest (λ y → next (with-noun d m n y))
     extend x rest = next x rest
 
-  nonfinite : Grammar → Nonfinite → (k : SubjectKind) → List String → FinishVP k → List Result
-  nonfinite read form k input next = concatMap match heads
+  nonfinite : Grammar → Concord → Nonfinite → (k : SubjectKind) → List String → FinishVP k → List Result
+  nonfinite read b form k input next = concatMap match heads
     where
     match : Head → List Result
     match h with nonfinite-group form h
     ... | group words f = consume words input λ tail →
-      vp read k present (agr third singular) h f tail next
+      vp read k present b h f tail next
 
-  to-vp : Grammar → (k : SubjectKind) → List String → (Aspect → FinishVP k) → List Result
-  to-vp read k input next = consume ("to" ∷ []) input λ rest →
-    concatMap (λ a → nonfinite read (infinitive a) k rest (next a)) aspects
+  to-vp : Grammar → Concord → (k : SubjectKind) → List String → (Aspect → FinishVP k) → List Result
+  to-vp read b k input next = consume ("to" ∷ []) input λ rest →
+    concatMap (λ a → nonfinite read b (infinitive a) k rest (next a)) aspects
 
-  simple-to : Grammar → List String → FinishVP referential → List Result
-  simple-to read input next = consume ("to" ∷ []) input λ rest →
-    nonfinite read (infinitive simple-aspect) referential rest next
+  simple-to : Grammar → Concord → List String → FinishVP referential → List Result
+  simple-to read b input next = consume ("to" ∷ []) input λ rest →
+    nonfinite read b (infinitive simple-aspect) referential rest next
 
-  module _ (read : Grammar) (t : Tense) (a : Agreement) (f : VerbForm)
+  module _ (read : Grammar) (t : Tense) (binder : Concord) (f : VerbForm)
            (next : FinishVP referential) where
+    private
+      a : Agreement
+      a = verb-agr binder
+
     second-object : ∀ {d} → Transfer d → NP referential → Next
     second-object {alternating} v y rest = object read rest (λ z → next (double-object v y z))
     second-object {to-only} _ _ _ = []
@@ -242,7 +246,7 @@ module Search (Result : Set) where
 
     control : List SubjectController → Next
     control entries input = choose entries (complement-form t a f) input
-      (λ c rest → to-vp read referential rest (λ b v → next (control-s-with c b v)))
+      (λ c rest → to-vp read binder referential rest (λ b v → next (control-s-with c b v)))
 
     complements : Next
     complements input =
@@ -251,22 +255,24 @@ module Search (Result : Set) where
           finite-clause read declarative [] (np-form nominative) tail
             (λ y i v → next (that-clause c y i v))) ++
       choose gerund-verbs (complement-form t a f) input
-        (λ c rest → concatMap (λ b → nonfinite read (gerundive b) referential rest
+        (λ c rest → concatMap (λ b → nonfinite read binder (gerundive b) referential rest
           (λ v → next (gerund-clause c b v))) (simple-ing ∷ perfect-ing ∷ [])) ++
       control control-verbs input ++
       choose object-raisers (object-raiser-form t a f) input
         (λ r rest → argument read (np-form accusative) rest λ y tail →
-          to-vp read _ tail (λ b v → next (raise-o-with r y b v))) ++
+          to-vp read (subject-concord y) _ tail (λ b v → next (raise-o-with r y b v))) ++
       choose object-controllers (object-controller-form t a f) input
         (λ c rest → object read rest λ y tail →
-          to-vp read referential tail (λ b v → next (control-o-with c y b v)))
+          to-vp read (subject-concord y) referential tail (λ b v → next (control-o-with c y b v)))
 
     predicate : Head → Next
     predicate lexical input =
       choose intransitives (unary-form t a f) input (λ v → next (unary v)) ++
       choose binaries (binary-form t a f) input
-        (λ v rest → next (object-gap v) rest ++ object read rest (λ y tail →
-          next (transitive v y) tail ++ recipient-phrase v y tail)) ++
+        (λ v rest → next (object-gap v) rest ++
+          consume (self-form binder ∷ []) rest (next (reflexive v)) ++
+          object read rest (λ y tail →
+            next (transitive v y) tail ++ recipient-phrase v y tail)) ++
       choose prep-verbs (prep-form t a f) input (λ v rest →
         next (prep-gap v) rest ++ object read rest (λ y → next (with-prep v y))) ++
       choose object-predicators (predicator-form t a f) input
@@ -279,9 +285,10 @@ module Search (Result : Set) where
         (λ adj rest → object read rest (λ y → next (compare-to c adj y)))) comparisons ++
       choose fixed-complements (unary-form t a f) input (λ v → next (unary v)) ++
       control control-adjectives input ++
-      choose tough-adjectives tough-form input (λ c rest → simple-to read rest (open-only (λ e v → next (be-tough c e v)))) ++
+      choose tough-adjectives tough-form input (λ c rest → simple-to read generic rest (open-only (λ e v → next (be-tough c e v)))) ++
+      -- Only the closed reading can consume a local reflexive.
       consume ("too" ∷ []) input (λ rest → choose gradables gradable-form rest
-        (λ c tail → simple-to read tail (λ v → next (be-degree c v))))
+        (λ c tail → simple-to read binder tail (λ v → next (be-degree c v))))
     predicate passive-head input =
       choose binaries (binary-form t a f) input (λ v rest →
         next (passive v) rest ++
@@ -291,14 +298,14 @@ module Search (Result : Set) where
 
   local-vp : Grammar → ReadVP
   local-vp read referential t a h f input next = predicate read t a f next h input
-  local-vp read weather t a lexical f input next = consume (rain-form t a f ∷ []) input (next rain)
+  local-vp read weather t a lexical f input next = consume (rain-form t (verb-agr a) f ∷ []) input (next rain)
   local-vp read existential t a linking f input next =
     consume ("a" ∷ "problem" ∷ []) input (next be-a-problem)
   local-vp _ _ _ _ _ _ _ _ = []
 
   raising : Grammar → ReadVP
-  raising read k t a h f input next = choose (entries h) (raiser-form t a f) input
-    (λ r rest → to-vp read k rest (λ b v → next (raise-s-with r b v)))
+  raising read k t a h f input next = choose (entries h) (raiser-form t (verb-agr a) f) input
+    (λ r rest → to-vp read a k rest (λ b v → next (raise-s-with r b v)))
     where
     entries : Head → List SubjectRaiser
     entries lexical = raising-verbs
@@ -342,7 +349,7 @@ private
   module _ (read : Grammar) {k : SubjectKind} (x : NP k) (v : VP k closed) where
     shared : Inflection → Connector → Next
     shared i@(infl t positive no-modal simple-aspect) (coordinate c) rest =
-      finite-at read (body-layout declarative) (agreement x) [] rest i
+      finite-at read (body-layout declarative) (subject-concord x) [] rest i
         (closed-only (λ w → finish (linked x v (coordinate c) x i w) (share-subject t)))
     shared _ _ _ = []
 
@@ -379,7 +386,7 @@ private
 
   wh-candidates : Grammar → List String → List Analysis
   wh-candidates read input = choose wh-phrases (λ w → capitalize (wh-form w)) input λ w rest →
-    dependency read interrogative (wh-agreement w) rest λ where
+    dependency read interrogative (wh-concord w) rest λ where
       i d [] → analysis (wh w d) (ask i) ∷ []
       i d (_ ∷ _) → []
 
@@ -433,6 +440,7 @@ private
        concatMap (λ c → map (comparison-form c) adjectives) comparisons ++
        map tough-form tough-adjectives ++ map gradable-form gradables ++
        map (np-form nominative) nominals ++ map (np-form accusative) atomic-nominals ++
+       map (λ x → self-form (subject-concord x)) atomic-nominals ++
        finite-forms present ++ finite-forms past ++
        concatMap (verb-forms present (agr third singular)) (bare ∷ ing ∷ participle ∷ []))))
 

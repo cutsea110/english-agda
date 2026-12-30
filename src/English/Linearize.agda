@@ -100,70 +100,73 @@ private
 np-form : ∀ {k} → Case → NP k → String
 
 private
-  dependency-text : Mood → Agreement → Inflection → Dependency → String
-  predicate : ∀ {k g} → Tense → Agreement → VP k g → VerbForm → String
+  dependency-text : Mood → Concord → Inflection → Dependency → String
+  predicate : ∀ {k g} → Tense → Concord → VP k g → VerbForm → String
 
   -- An uninverted predicate may follow an overt, extracted or shared subject.
-  vp-text : ∀ {k g} → Agreement → Inflection → VP k g → String
-  vp-text a i v with body-layout declarative i (head v) a
+  vp-text : ∀ {k g} → Concord → Inflection → VP k g → String
+  vp-text a i v with body-layout declarative i (head v) (verb-agr a)
   ... | layout _ after f = prefix after (predicate (Inflection.tense i) a v f)
 
   clause-text : ∀ {k g} → NP k → Inflection → VP k g → String
-  clause-text x i v = np-form nominative x ++ " " ++ vp-text (agreement x) i v
+  clause-text x i v = np-form nominative x ++ " " ++ vp-text (subject-concord x) i v
 
   -- Subject questions and both relatives have declarative order.
   -- Only a non-subject question calls for inversion and possible do.
   dependency-text m a i (subject-site v) = vp-text a i v
   dependency-text m _ i (object-site e x v) =
     finite-text (np-form nominative x) (body-layout m i (head v) (agreement x))
-      (predicate (Inflection.tense i) (agreement x) v)
+      (predicate (Inflection.tense i) (subject-concord x) v)
 
-  nonfinite-text : ∀ {k g} → Nonfinite → VP k g → String
-  nonfinite-text form v with nonfinite-group form (head v)
-  ... | group words f = prefix words (predicate present (agr third singular) v f)
+  nonfinite-text : ∀ {k g} → Concord → Nonfinite → VP k g → String
+  nonfinite-text a form v with nonfinite-group form (head v)
+  ... | group words f = prefix words (predicate present a v f)
 
-  predicate t a (unary v) f = unary-form t a f v
+  predicate t a (unary v) f = unary-form t (verb-agr a) f v
   predicate t a (copular c) f = adjective-form c
   predicate t a (compare-to c adj y) f = comparison-form c adj ++ " " ++ np-form accusative y
-  predicate t a rain f = rain-form t a f
+  predicate t a rain f = rain-form t (verb-agr a) f
   predicate t a be-a-problem f = "a problem"
-  predicate t a (transitive v y) f = binary-form t a f v ++ " " ++ np-form accusative y
+  predicate t a (transitive v y) f = binary-form t (verb-agr a) f v ++ " " ++ np-form accusative y
+  predicate t a (reflexive v) f = binary-form t (verb-agr a) f v ++ " " ++ self-form a
   predicate t a (double-object v y z) f =
-    transfer-form t a f v ++ " " ++ np-form accusative y ++ " " ++ np-form accusative z
+    transfer-form t (verb-agr a) f v ++ " " ++ np-form accusative y ++ " " ++ np-form accusative z
   predicate t a (to-dative v z y) f =
-    transfer-form t a f v ++ " " ++ np-form accusative z ++ " to " ++ np-form accusative y
+    transfer-form t (verb-agr a) f v ++ " " ++ np-form accusative z ++ " to " ++ np-form accusative y
   predicate t a (object-predicate v y c) f =
-    predicator-form t a f v ++ " " ++ np-form accusative y ++ " " ++ adjective-form c
-  predicate t a (object-gap v) f = binary-form t a f v
-  predicate t a (passive v) f = binary-form t a f v
-  predicate t a (passive-by v y) f = binary-form t a f v ++ " by " ++ np-form accusative y
-  predicate t a (with-prep v y) f = prep-form t a f v ++ " " ++ np-form accusative y
-  predicate t a (prep-gap v) f = prep-form t a f v
+    predicator-form t (verb-agr a) f v ++ " " ++ np-form accusative y ++ " " ++ adjective-form c
+  predicate t a (object-gap v) f = binary-form t (verb-agr a) f v
+  predicate t a (passive v) f = binary-form t (verb-agr a) f v
+  predicate t a (passive-by v y) f = binary-form t (verb-agr a) f v ++ " by " ++ np-form accusative y
+  predicate t a (with-prep v y) f = prep-form t (verb-agr a) f v ++ " " ++ np-form accusative y
+  predicate t a (prep-gap v) f = prep-form t (verb-agr a) f v
   predicate t a (admitted-to y) f = "admitted to " ++ np-form accusative y
   predicate t a admitted-to-gap f = "admitted to"
   predicate t a (that-clause c y i v) f =
-    complement-form t a f c ++ " that " ++ clause-text y i v
+    complement-form t (verb-agr a) f c ++ " that " ++ clause-text y i v
   predicate t a (gerund-clause c b v) f =
-    complement-form t a f c ++ " " ++ nonfinite-text (gerundive b) v
+    complement-form t (verb-agr a) f c ++ " " ++ nonfinite-text a (gerundive b) v
   predicate t a (raise-s-with r b v) f =
-    raiser-form t a f r ++ " to " ++ nonfinite-text (infinitive b) v
+    raiser-form t (verb-agr a) f r ++ " to " ++ nonfinite-text a (infinitive b) v
   predicate t a (control-s-with c b v) f =
-    complement-form t a f c ++ " to " ++ nonfinite-text (infinitive b) v
+    complement-form t (verb-agr a) f c ++ " to " ++ nonfinite-text a (infinitive b) v
   predicate t a (raise-o-with r y b v) f =
-    object-raiser-form t a f r ++ " " ++ np-form accusative y ++ " to " ++ nonfinite-text (infinitive b) v
+    object-raiser-form t (verb-agr a) f r ++ " " ++ np-form accusative y ++ " to " ++
+    nonfinite-text (subject-concord y) (infinitive b) v
   predicate t a (control-o-with c y b v) f =
-    object-controller-form t a f c ++ " " ++ np-form accusative y ++ " to " ++ nonfinite-text (infinitive b) v
+    object-controller-form t (verb-agr a) f c ++ " " ++ np-form accusative y ++ " to " ++
+    nonfinite-text (subject-concord y) (infinitive b) v
   predicate t a (be-tough c _ v) f =
-    tough-form c ++ " to " ++ nonfinite-text (infinitive simple-aspect) v
-  predicate t a (be-degree c v) f =
-    "too " ++ gradable-form c ++ " to " ++ nonfinite-text (infinitive simple-aspect) v
+    tough-form c ++ " to " ++ nonfinite-text generic (infinitive simple-aspect) v
+  predicate t a (be-degree {g} c v) f =
+    "too " ++ gradable-form c ++ " to " ++ nonfinite-text (degree-concord g a) (infinitive simple-aspect) v
   predicate t a (manner v adv) f = predicate t a v f ++ " " ++ adverb-form adv
   predicate t a (with-instrument v y) f = predicate t a v f ++ " with " ++ np-form accusative y
   predicate t a (in-class v) f = predicate t a v f ++ " in this class"
 
 np-form c x@(with-noun _ _ _ y) = np-head c x ++ " with " ++ np-form accusative y
 np-form c x@(relative _ _ _ i d) =
-  np-head c x ++ " that " ++ dependency-text declarative (agreement x) i d
+  np-head c x ++ " that " ++ dependency-text declarative (subject-concord x) i d
 np-form c x = np-head c x
 
 subject-form : ∀ {k} → Mood → NP k → String
@@ -178,15 +181,15 @@ ellipsis-text a i v = prefix (Layout.before (body-layout interrogative i (head v
 linearize : (s : Sentence) → ClauseForm s → String
 linearize (simple x v) (utter m (clause i)) =
   finite-text (subject-form m x) (verb-layout m i (head v) (agreement x))
-    (predicate (Inflection.tense i) (agreement x) v) ++ punctuation m
+    (predicate (Inflection.tense i) (subject-concord x) v) ++ punctuation m
 linearize (wh w d) (ask i) =
-  capitalize (wh-form w) ++ " " ++ dependency-text interrogative (wh-agreement w) i d ++ "?"
+  capitalize (wh-form w) ++ " " ++ dependency-text interrogative (wh-concord w) i d ++ "?"
 linearize (linked x v c y j w) (connect i) =
   capitalize (clause-text x i v) ++ " " ++ connector-form c ++ " " ++ clause-text y j w ++ "."
 linearize (linked x v c y j w) (fronted i) =
   capitalize (connector-form c) ++ " " ++ clause-text y j w ++ ", " ++ clause-text x i v ++ "."
 linearize (linked x v c _ i w) (share-subject _) =
-  capitalize (clause-text x i v) ++ " " ++ connector-form c ++ " " ++ vp-text (agreement x) i w ++ "."
+  capitalize (clause-text x i v) ++ " " ++ connector-form c ++ " " ++ vp-text (subject-concord x) i w ++ "."
 linearize (linked x v c y i _) (elide-vp _ _ _) =
   capitalize (clause-text x i v) ++ " " ++ connector-form c ++ " " ++
   np-form nominative y ++ " " ++ ellipsis-text (agreement y) i v ++ "."

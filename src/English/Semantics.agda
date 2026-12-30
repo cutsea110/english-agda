@@ -82,7 +82,7 @@ Appropriate (excessive a x p) = Appropriate p
 Context : Set
 Context = Pronoun → Entity
 
--- One representative per head noun until we model quantification.
+-- Representatives for role and selection checks. English.Scope binds quantified NPs.
 noun-entity : ∀ {c} → Noun c → Entity
 noun-entity bookN = bookE
 noun-entity problemN = problemE
@@ -93,6 +93,7 @@ noun-entity hospitalN = hospitalE
 noun-entity dentistN = dentistE
 noun-entity personN = personE
 noun-entity manN = manE
+noun-entity studentN = studentE
 noun-entity telescopeN = telescopeE
 noun-entity riverN = riverE
 noun-entity deerN = deerE
@@ -182,6 +183,7 @@ module _ (ρ : Context) where
   read-vp weather-it rain _ = raining
   read-vp existential-there be-a-problem _ = existing-problem
   read-vp x (transitive v y) _ = binary v x (denote y)
+  read-vp x (reflexive v) _ = add-modifiers x (two v (referent x) (referent x))
   read-vp x (double-object v y z) _ = dative v x (denote y) (denote z)
   read-vp x (to-dative v z y) _ = dative v x (denote y) (denote z)
   read-vp x (object-predicate v y a) _ =

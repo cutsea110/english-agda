@@ -29,7 +29,7 @@ tough-active   = this-problem is-difficult-to mention-gap in-this-class
 | コマンド | 内容 |
 |---|---|
 | `make` または `make build` | `test/Positive.agda` と依存するモジュールを `--safe` で型検査 |
-| `make test` | ビルドと23件の失敗例の検査をまとめて実行 |
+| `make test` | ビルドと26件の失敗例の検査をまとめて実行 |
 | `make clean` | `_build/` を削除し、全バージョンの Agda のビルドキャッシュを消去 |
 
 Debian 13 では次のコマンドで準備できます。Agda 標準ライブラリは不要です。
@@ -123,14 +123,16 @@ reading-literal ρ = refl , refl
 | `common theseD (modified oldA) personN` | These old people sleep. |
 | `common aD (modified oldA) bookN` | John reads an old book. |
 | `common aD (modified redA) appleN` | Mary eats a red apple. |
+| `common everyD plain studentN` | Every student reads a book. |
 | `common thisD plain waterN` | This water is red. |
 
 `aD` は単数の可算名詞を要求します。*a* と *an* は直後の語に応じて選びます。
 ここでは *water* を物質の意味に限定し、飲み物の注文で一杯を表す用法は扱いません。
 [a water の構築](test/negative/IndefiniteMass.agda) は `mass` と `count` が一致せずに失敗します。
-形容詞は名詞の前に一つまで置けます。名詞句の内部構造は生成・解析で保持し、
-意味解釈では同じ主要部を持つ名詞句を一つの代表個体に対応させています。
-限定詞の量化や名詞を修飾する形容詞の意味は、まだ計算しません。
+`everyD` も単数の可算名詞を要求します。[複数を指定する項](test/negative/EveryPlural.agda)は型検査に失敗し、
+*Every students read a book.* と *Every water is red.* はどちらも解析候補が0件です。
+形容詞は名詞の前に一つまで置けます。`meaning` は項の対応を比較するために主要部ごとに代表個体を使い、
+[`scope`](#量化と作用域) は *every* と *a/an* の制限に名詞と形容詞の両方を使います。
 
 | 文型 | 構文木 | 英文 |
 |---|---|---|
@@ -222,7 +224,7 @@ negative-text = refl
 動作主を省くと、意味解釈では従来通り `personE` を使います。
 
 この断片は *can/could*、*will/would*、*may/might* をそれぞれ現在形と過去形の組として扱います。
-過去形が指す時点や仮定の読み、否定と法助動詞の作用域は計算しません。
+時制・否定・法助動詞の作用域については[単文の解釈](#量化と作用域)で扱います。仮定の読みは未実装です。
 完了・進行・受動を重ねた *might have been being read* のような形は語形の連鎖を検査する例です。
 個々の述語が進行形で自然かどうかや、使用頻度は判定しません。
 
@@ -320,7 +322,7 @@ VP や名詞句の内部に再帰するときは、上位の述語や主要部�
 この文の木は一つですが、`it` が鹿を指せば `Literal` が成立し、本を指せば成立しません。
 
 この段階では *they* を複数として扱い、複数の指示対象も一つの `Entity` で代表させます。
-同じ代名詞の出現ごとの指示の違いや束縛は未実装です。
+普通の代名詞は出現ごとに指示を変えられません。[再帰代名詞](#再帰代名詞の束縛)は局所的な主語に従います。
 
 ## 主語要求と空所
 
@@ -432,7 +434,7 @@ recovered = refl
 
 意味表示の `queried` は問う名詞句を、`restricted` は関係節の主要部・時制などの指定・条件・主節の命題を記録します。
 例えば *John reads the book that Mary read.* では、Mary が読んだ対象も John が読む対象も `bookE` です。
-代表個体は *who* で `personE`、*which* で主要部の名詞から決めます。答えの集合や限定詞の作用域は計算しません。
+代表個体は *who* で `personE`、*which* で主要部の名詞から決めます。疑問文や関係節では答えの集合や限定詞の作用域は計算しません。
 *Which book sleeps?* と *The book that sleeps is old.* は構文を復元できますが、どちらも `Literal` が成立しません。
 
 ### 長距離依存と関係節の島
@@ -540,6 +542,83 @@ initial-text = refl
 VP 省略は時制・法助動詞・相を共有する肯定の *and … too* に限ります。
 条件文では節の語順と独立した活用を検査します。反実仮想の読みや時制の組み合わせに関する制約は未実装です。
 
+## 量化と作用域
+
+*Every student read a book.* の解析候補は1件です。主語が単数なので、現在形なら *reads* になります。
+この過去形の構文木から [English.Scope](src/English/Scope.agda) は二つの読みを作ります。
+
+| 読み | 学生2人が別々の本を一冊ずつ読んだ | 学生2人が同じ一冊を読んだ |
+|---|---|---|
+| ∀学生 ∃本　各学生に読んだ本がある | 真 | 真 |
+| ∃本 ∀学生　全員が読んだ本がある | 偽 | 真 |
+
+最初の読みでは同じ本を選んでも構いません。[Positive.Classroom](test/Positive.agda) では学生2人と本2冊を
+含むモデルを作り、`true-in` でこの表の4通りを検査しています。
+
+```agda
+open import Agda.Builtin.List using ([]; _∷_)
+open import English.DSL
+open import English.Linearize
+open import English.Parse
+open import English.Scope
+
+s : Sentence
+s = common everyD plain studentN does (read-book (common aD plain bookN))
+
+one-tree : parse "Every student read a book." ≡ analyses (analysis s past-affirmative ∷ [])
+one-tree = refl
+
+two-readings : ∀ ρ → scope ρ s past-affirmative ≡ readings
+  (tensed past (quantify (every plain studentN)
+     (quantify (some plain bookN) (pred₂ readV (bound (up here)) (bound here)))) ∷
+   tensed past (quantify (some plain bookN)
+     (quantify (every plain studentN) (pred₂ readV (bound here) (bound (up here))))) ∷ [])
+two-readings ρ = refl
+```
+
+解析候補 `a : Analysis` からは `scope-of ρ a` を使えます。`here` は一番内側の量化子、
+`up here` は一つ外の量化子を指します。順序を入れ替えても `readV` の第1引数は学生、第2引数は本です。
+`Formula n` の `n` は参照できる変数の数です。結果は閉じた `Formula 0` なので、
+[束縛先のない変数](test/negative/FreeVariable.agda)は使えません。
+
+### 否定と法助動詞
+
+| 例 | 量化子が外側 | 否定や法助動詞が外側 |
+|---|---|---|
+| Every student did not leave. | 一人も去らなかった | 全員が去ったわけではない |
+| Every student can leave. | 各人に去れる状況がある | 全員が去れる状況がある |
+
+この断片では両方を候補にします。実際にどの読みが自然かは文脈や強勢にもよります。
+時制は一番外側、相は述語のすぐ外側に固定します。否定と法助動詞が共起するときはまとめて扱い、
+*cannot* は「可能」の外に否定、*will not* と *may not* は法助動詞の内側に否定を置きます。
+量化子が二つならその前・間・後にこのまとまりを置きます。隣接する全称同士や存在同士は順序を一つにまとめます。
+時制・様相・相の具体的な解釈は `Model` で指定します。テストでは *can* を二つの状況のうち少なくとも一方で
+成り立つこととし、各状況で一人ずつしか去れない場合に上の二つの読みの真偽が分かれることを確認します。
+
+`scope` の対象は、指示的な主語を取る単文の平叙文のうち、SV、形容詞の SVC、SVO、再帰形、
+動作主を示す *by* 付き受動文です。名詞句は *every* と *a/an* による量化、固有名などの固定表現、
+普通の代名詞、無修飾の単数の *this/the* を扱います。最後の二つの限定詞には主要部の代表個体を使います。
+関係節や補文を含む文などには `outside-fragment` を返します。これは作用域の計算範囲を示します。
+構文の成否は `parse` で、*Every book sleeps.* のような選択制限の違反は `Literal` で確認できます。
+
+## 再帰代名詞の束縛
+
+`reflexive examineV` は主語と直接目的語に同じ項を使う VP です。
+*Every student examines themselves.* では一つの量化子の下で `pred₂ examineV (bound here) (bound here)` を作ります。
+普通の代名詞を使った *Every student examines him.* では目的語が文脈 `ρ heP` で決まります。
+
+| 解析できる文 | 形を変えたときの結果 |
+|---|---|
+| John examines himself. | *John examines herself.* はこの語彙で候補0件 |
+| You examine yourself. | *You examine yourselves.* なら主語は複数 |
+| John persuades Mary to examine herself. | *himself* に替えると、不定詞の主語に合わず候補0件 |
+| John thinks that Mary examines herself. | *himself* に替えると、that 節の主語に合わず候補0件 |
+
+語彙上の仮定として John と Ben に *himself*、Mary に *herself*、Pat や *student* には単数でも
+*themselves* を使います。*John examines himself and Mary does too.* は省略部分の主語に合わせ、
+Mary が自分を診察する読みを与えます。対応するのは他動詞の直接目的語の再帰形です。
+強調用法、長距離の照応、普通の代名詞に対する同一指示の制限は扱いません。
+
 ## 何を証明しているか
 
 `meaning` が構文木を記号的な命題に変換し、`Literal` がその語彙の選択制限を満たすかを表します。
@@ -555,6 +634,7 @@ VP 省略は時制・法助動詞・相を共有する肯定の *and … too* �
 | [Lexicon](src/English/Lexicon.agda) | 語彙クラス、項ごとの役割と選択制限 |
 | [Syntax](src/English/Syntax.agda) | VP の結合、空所の伝播、wh 疑問文・関係節に共通する依存、文の形成 |
 | [Semantics](src/English/Semantics.agda) | 代名詞の解釈、引数の対応、態の正規化、選択制限の検査 |
+| [Scope](src/English/Scope.agda) | 束縛変数、量化と作用域の候補、有限モデルでの真偽の評価 |
 | [Clause](src/English/Clause.agda) | 定形節、文の種類、節の前置と省略の条件、定形・非定形で共有する助動詞の順序と語形の要求 |
 | [Morphology](src/English/Morphology.agda) | 名詞の単複、冠詞、代名詞の格変化、定形・原形・分詞 |
 | [Linearize](src/English/Linearize.agda) | 助動詞の配置、語順、文頭の大文字化と句読点 |
@@ -566,6 +646,6 @@ VP 省略は時制・法助動詞・相を共有する肯定の *and … too* �
 - HPSG の素性構造の一部を型で近似しています。1つの VP が保持する非主語の空所は最大1個です。
 - wh 句は *who* と *which* ＋可算名詞、関係節は普通名詞を修飾する制限用法の *that* 節を扱います。
   *what*、関係代名詞の省略、前置詞を伴う wh 句の前置、埋め込み疑問文、定形補文を越える主語の取り出しは未実装です。
-- 意味表現は例文間の項の対応を比較するためのものです。暗黙の一般人と省略された動作主を暫定的に `personE` で代表させています。量化、モダリティの真理条件、程度の閾値は計算しません。
+- `meaning` は暗黙の一般人と省略された動作主を暫定的に `personE` で代表させています。`scope` は節をまたぐ量化や程度の閾値を扱いません。
 - 有生性などは小さな固定の語彙表で与えています。擬人化、比喩、語義や文脈による違いは今後の課題です。
 - 証明の対象はこの断片に明記した仮定から導かれる性質です。自然言語としての容認度は例文と照らし合わせて改善していきます。

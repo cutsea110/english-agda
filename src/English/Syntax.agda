@@ -19,6 +19,8 @@ data VP : SubjectKind → Gap → Set where
   rain        : VP weather closed
   be-a-problem : VP existential closed
   transitive  : Binary → NP referential → VP referential closed
+  -- The local subject supplies both arguments. No free reflexive NP exists.
+  reflexive   : Binary → VP referential closed
   double-object : Transfer alternating → NP referential → NP referential → VP referential closed
   to-dative : ∀ {f} → Transfer f → NP referential → NP referential → VP referential closed
   object-predicate : ObjectPredicator → NP referential → Adjective → VP referential closed
