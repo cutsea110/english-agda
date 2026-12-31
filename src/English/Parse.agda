@@ -36,6 +36,7 @@ wording (written s f edits) = segments s f edits
 data Expectation : Set where
   quote-boundary quote-capital quote-endmark quote-kind quote-close : Expectation
   final-punctuation single-space initial-capital : Expectation
+  apposition-comma content-that : Expectation
   ever-site ever-comma ever-noun no-matter-np : Expectation
   exclamation-start what-degree how-degree : Expectation
   degree-order : Mood → Expectation
@@ -761,6 +762,54 @@ module Search (Result : Set) (note : Note Result) where
     start "no" = consume ("less" ∷ []) rest (body (noLessArt tt))
     start _ = []
 
+  -- A final appositive ends with the phrase or sentence. Medially the
+  -- closing comma can double as the boundary of a following clause.
+  close-apposition : Next → Next
+  close-apposition next [] = next []
+  close-apposition next ws@("," ∷ w ∷ rest) = next (w ∷ rest) ++ next ws
+  close-apposition next ws@("." ∷ _) = next ws
+  close-apposition next ws@("?" ∷ _) = next ws
+  close-apposition next ws@("!" ∷ _) = next ws
+  close-apposition next ws = note apposition-comma ws
+
+  appositions : NP referential → FinishNP → Next
+  appositions (fixed f) next ("," ∷ rest) with fixed-class f in ok
+  ... | nonpersonal = []
+  ... | personal = choose (nominal-candidates rest) (np-head accusative) rest pair-with
+    where
+    pair-with : FinishNP
+    pair-with (possessed p n) = close-apposition (next (apposed f ok (by-relation added-description p n)))
+    pair-with (common aD m n) = close-apposition (next (apposed f ok (by-class m n)))
+    pair-with _ = λ _ → []
+  appositions (possessed p n) next rest = names identifying rest ++ consume ("," ∷ []) rest (names added-name)
+    where
+    pair-with : Naming → FinishNP
+    pair-with a (fixed f) ws with fixed-class f in ok
+    ... | nonpersonal = []
+    ... | personal = finish a (next (apposed f ok (by-relation a p n))) ws
+      where
+      finish : Naming → Next → Next
+      finish identifying done = done
+      finish _ done = close-apposition done
+    pair-with a _ _ = []
+
+    names : Naming → Next
+    names a ws = choose atomic-nominals (np-head nominative) ws (pair-with a)
+  appositions _ _ _ = []
+
+  -- A complete finite clause can supply content only for a noun
+  -- admitting that marker. The relative search below still runs.
+  noun-content : ∀ {c j} → Grammar → Determiner c j → Modifier → (n : Noun c) →
+                 List String → FinishNP → List Result
+  noun-content read d a n rest next = try thatC ++ try zeroC
+    where
+    try : DeclarativeMarker → List Result
+    try m with licenses-content n m in ok
+    ... | false = []
+    ... | true = consume (declarative-prefix m) rest λ tail →
+      finite-clause read declarative [] medial tail λ y i →
+        closed-only (λ v → next (with-content d a n (noun-clause m ok y i v)))
+
   -- Pass on the unmodified NP as well. In particular, a following
   -- with-phrase may belong to the VP instead.
   read-np : Grammar → (NP referential → String) → List String → FinishNP → List Result
@@ -777,6 +826,7 @@ module Search (Result : Set) (note : Note Result) where
     extend : FinishNP
     extend x@(common d m n) rest@(_ ∷ _) =
       marker-check (head-class n) rest ++ next x rest ++
+      noun-content read d m n rest next ++
       choose (relativizers (head-class n)) relative-form rest
         (λ r tail → dependency read declarative (subject-concord x) tail
           (λ i dep → next (relativized d m n i (marked r dep)))) ++
@@ -786,9 +836,15 @@ module Search (Result : Set) (note : Note Result) where
       -- no open object. Do not misread a participle as their subject.
       argument read (np-form nominative) rest (λ y tail →
         finite-vp read (body-layout declarative) (subject-concord y) [] tail
-          (λ i → open-only (λ e v → next (relativized d m n i (contact e y v))))) ++
+          (λ i → contact-site y i)) ++
       consume ("with" ∷ []) rest (λ tail → object read tail (λ y → next (with-noun d m n y)))
-    extend x rest = next x rest
+      where
+      contact-site : ∀ {k} → NP k → Inflection → FinishVP k
+      contact-site y i {closed} v with licenses-content n thatC | licenses-content n zeroC
+      ... | true | false = note content-that
+      ... | _ | _ = note required-gap
+      contact-site y i v = open-only (λ e w → next (relativized d m n i (contact e y w))) v
+    extend x rest = next x rest ++ appositions x next rest
 
     -- A matched article or modifier is useful even if no entire NP
     -- matches. Do not treat the first word alone as a complete NP.
@@ -1608,6 +1664,8 @@ private
   -- A saturated Tough complement explains the missing gap even when
   -- its verb could also begin a longer perception construction.
   prefer required-gap _ = at-least-as-far
+  prefer apposition-comma _ = at-least-as-far
+  prefer content-that _ = at-least-as-far
   -- After have, the perfect analysis competes with lexical have + NP.
   prefer (selected-verb participle) object-np = at-least-as-far
   prefer (infinitival-evaluation _) _ = at-least-as-far

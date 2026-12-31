@@ -15,7 +15,7 @@
         sans-serif;
     }
     main {
-      max-width: 1020px;
+      max-width: 1360px;
       margin: 0 auto;
       padding: 26px 32px 50px;
     }
@@ -39,7 +39,7 @@
     form {
       display: flex;
       gap: 10px;
-      margin: 24px 0 10px;
+      margin: 0;
     }
     input {
       flex: 1;
@@ -84,12 +84,6 @@
     button[aria-pressed="true"]:hover {
       background: #104b44;
     }
-    nav {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 7px;
-      font-size: 13px;
-    }
     #status {
       font-size: 15px;
       font-weight: 600;
@@ -100,7 +94,7 @@
       gap: 12px;
       justify-content: space-between;
       flex-wrap: wrap;
-      margin: 25px 0 12px;
+      margin: 14px 0 10px;
     }
     #tabs {
       display: flex;
@@ -299,12 +293,106 @@
     article:has(#tree:empty) {
       display: block;
     }
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 288px;
+      align-items: start;
+      gap: 28px;
+      margin-top: 22px;
+    }
+    #library {
+      position: sticky;
+      top: 14px;
+      display: flex;
+      flex-direction: column;
+      max-height: max(180px, calc(100dvh - 122px));
+      border: 1px solid #cbd6cf;
+      border-radius: 12px;
+      background: #fff;
+      overflow: hidden;
+    }
+    .library-title, #examples summary {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 10px 14px;
+    }
+    .library-title {
+      justify-content: space-between;
+      background: #e5eee6;
+    }
+    .library-title h2 { margin: 0; }
+    #examples {
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      font-size: 13px;
+    }
+    #examples details { border-top: 1px solid #e0e7e2; }
+    #examples summary {
+      font-weight: 600;
+      list-style: none;
+      color: #224f48;
+    }
+    #examples summary::-webkit-details-marker { display: none; }
+    #examples summary:hover { background: #f4f8f5; }
+    #examples summary:focus-visible { outline: 2px solid #66b2ac; outline-offset: -3px; }
+    #examples summary::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      transform: rotate(45deg);
+      border: solid currentColor;
+      border-width: 2px 2px 0 0;
+      margin-right: 3px;
+    }
+    #examples details[open] summary::before { transform: rotate(135deg); }
+    #examples summary span {
+      margin-left: auto;
+      color: #56766c;
+      font: 12px monospace;
+    }
+    .examples-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 2px 12px 14px;
+    }
+    .examples-list button { padding: 5px 9px; }
+    .examples-list button[aria-current] {
+      background: #135d52;
+      border-color: #135d52;
+      color: #fff;
+    }
+    #open-library, #close-library { display: none; }
+    #drawer {
+      width: min(350px, 95vw);
+      max-width: none;
+      max-height: none;
+      padding: 0;
+      margin: 0 0 0 auto;
+      border: 0;
+      color: inherit;
+    }
+    #drawer::backdrop { background: #153a3855; }
+    #drawer #library { height: 100dvh; max-height: none; border: 0; border-radius: 0; }
+    #drawer #close-library { display: block; font-size: 13px; }
+    body:has(#drawer[open]) { overflow: hidden; }
+    @media (min-width: 961px) and (max-width: 1160px) {
+      article { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 960px) {
+      .workspace { display: block; margin-top: 14px; }
+      #examples summary { padding: 12px 14px; font-size: 14px; }
+      .examples-list button { padding: 9px 12px; font-size: 14px; }
+      .workspace #library, header span { display: none; }
+      #open-library { display: block; font-size: 14px; }
+    }
     @media (max-width: 775px) {
       main {
         padding: 18px 13px;
       }
       article {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
       }
       form {
         gap: 5px;
@@ -346,34 +434,46 @@
     <header>
       <h1>英文の構文を読む</h1>
       <span>english-agda</span>
+      <button id="open-library" aria-haspopup="dialog" aria-controls="drawer">例文集</button>
     </header>
-    <form>
-      <input
-        id="sentence"
-        aria-label="英文"
-        spellcheck="false"
-        required
-        maxlength="190"
-        value="This is a book."
-      /><button>解析する</button>
-    </form>
-    <nav aria-label="例文" id="examples"></nav>
-    <div id="bar">
-      <span role="status" id="status"></span>
-      <div id="tabs"></div>
+    <div id="workspace" class="workspace">
+      <div>
+        <form>
+          <input
+            id="sentence"
+            aria-label="英文"
+            spellcheck="false"
+            required
+            maxlength="190"
+            value="This is a book."
+          /><button>解析する</button>
+        </form>
+        <div id="bar">
+          <span role="status" id="status"></span>
+          <div id="tabs"></div>
+        </div>
+        <article>
+          <div id="tree"></div>
+          <aside id="notes"></aside>
+        </article>
+        <details id="raw">
+          <summary>Agda の ParseResult を見る</summary>
+          <pre></pre>
+        </details>
+        <footer>
+          文は大文字で始め、末尾に . または ? を置きます。What / How の感嘆表現には ! も使えます。直接話法は Mary said, "I am happy." のように書きます。名詞句や数量句、自由関係節、感嘆・譲歩の句は文末記号を付けず、通常の小文字で入力できます。単語間は半角スペース1つです。<br />収録した語彙と文法の範囲で解析します。候補数は構文の数です。意味上の自然さや真偽は判定しません。<br />English.Parse
+          · Agda 2.9.0 · 試作版　入力はブラウザ内で処理します。
+        </footer>
+      </div>
+      <section id="library" aria-labelledby="library-title">
+        <div class="library-title">
+          <h2 id="library-title">文法別の例文集</h2>
+          <button id="close-library">閉じる</button>
+        </div>
+        <nav aria-label="例文" id="examples"></nav>
+      </section>
     </div>
-    <article>
-      <div id="tree"></div>
-      <aside id="notes"></aside>
-    </article>
-    <details id="raw">
-      <summary>Agda の ParseResult を見る</summary>
-      <pre></pre>
-    </details>
-    <footer>
-      文は大文字で始め、末尾に . または ? を置きます。What / How の感嘆表現には ! も使えます。直接話法は Mary said, "I am happy." のように書きます。名詞句や数量句、自由関係節、感嘆・譲歩の句は文末記号を付けず、通常の小文字で入力できます。単語間は半角スペース1つです。<br />収録した語彙と文法の範囲で解析します。候補数は構文の数です。意味上の自然さや真偽は判定しません。<br />English.Parse
-      · Agda 2.9.0 · 試作版　入力はブラウザ内で処理します。
-    </footer>
+    <dialog id="drawer" aria-label="文法別の例文集"></dialog>
   </main>
   <script>
     "use strict";
@@ -405,6 +505,8 @@
     // Distinguish analyses even when the five-pattern labels coincide.
     function choiceLabel(t) {
       if (t.timeSite) return t.timeSite;
+      if (t.name.startsWith("名詞の内容節")) return "内容節・空所なし";
+      if (t.name.startsWith("関係節")) return "関係節・" + t.children[0].name.split("・").at(-1);
       if (t.name === "副詞的目的格・頻度") return t.word + " は頻度";
       if (t.intervalObject) return t.word + " は目的語";
       if (t.name === "相関比較")
@@ -724,6 +826,12 @@
         tips.push("この不定詞の意味上の主語は直前の目的語です。例えば told John to leave で立ち去るのは John です。");
       for (const n of nodes.filter((x) => x.intervalObject))
         tips.push("この読みでは " + n.word + " を動作の対象とします。「何を」と尋ねたときの答えとして意味が通るか考えてみましょう。");
+      if (has("限定同格"))
+        tips.push("二つの表現が同じ人を指します。後ろの名前でどの人かを特定し、全体で一つの名詞句を作ります。");
+      if (has("補足同格"))
+        tips.push("コンマの後ろは同じ人についての補足です。文の途中なら補足の終わりにもコンマを置きます。補足を外して主語と動詞のつながりを見てみましょう。");
+      if (has("名詞の内容節"))
+        tips.push("後ろの節が名詞の内容を示します。節内で必要な項はそろっていて、先行詞を入れる空所はありません。");
       if (has("副詞的目的格"))
         tips.push("この名詞句は動作の頻度・期間・距離を表します。前置詞を伴わず、動詞の目的語 O とは別に付けられます。");
       if (has("前置詞の目的語・数量句"))
@@ -779,6 +887,10 @@
       aside.append(el("p", "枝の見出しを押すと、その下を折りたためます。", "muted"));
     }
     function run(str) {
+      for (const button of examples.querySelectorAll("button")) {
+        if (button.title === str) button.setAttribute("aria-current", "true");
+        else button.removeAttribute("aria-current");
+      }
       get("tabs").replaceChildren();
       get("tree").replaceChildren();
       get("notes").replaceChildren();
@@ -789,7 +901,7 @@
         get("status").textContent = title;
         get("notes").replaceChildren(el("p", detail));
       };
-      if (!str) return problem("英文を入力してください", "上の例文からも試せます。");
+      if (!str) return problem("英文を入力してください", "例文集からも試せます。");
       try {
         const fragments = /[.?!]["”]?$/.test(str) ? [] : phrases(str);
         const phrase = fragments.length > 0;
@@ -852,167 +964,34 @@
       e.preventDefault();
       run(input.value.trim());
     };
-    for (const [label, str] of [
-      ["SV", "John sleeps."],
-      ["SVC", "This is a book."],
-      ["SVO", "Mary persuaded John."],
-      ["SVOO", "They gave Mary a book."],
-      ["SVOC", "They made Mary a teacher."],
-      ["目的語と頻度", "Mary reads a book every day."],
-      ["every day の役割", "Mary reads every day."],
-      ["期間", "John slept three hours."],
-      ["for と期間", "John slept for three hours."],
-      ["距離", "John walked three miles."],
-      ["幅", "The river is ten meters wide."],
-      ["価格", "The book costs ten dollars."],
-      ["直接話法", 'Mary said, "I am happy."'],
-      ["時制の一致", "Mary said that she was happy."],
-      ["現在形を維持", "Mary said she is happy."],
-      ["発話者と聞き手", 'Mary said to John, "I see you."'],
-      ["場所と時", 'Mary said, “I’m here now.”'],
-      ["then の修飾先", "Mary said that she was there then."],
-      ["質問の引用", 'Mary asked, "Did John leave?"'],
-      ["質問の伝達", "Mary asked whether John had left."],
-      ["依頼の引用", 'Mary asked John, "Please leave."'],
-      ["命令の伝達", "Mary told John to leave."],
-      ["電話・SV", "I called to tell him that I couldn't go to the party."],
-      ["電話・SVO", "I called him to tell him that I couldn't go to the party."],
-      ["tell 人 to", "I told him to go."],
-      ["複合関係詞・主語", "Whoever comes first wins."],
-      ["節内では目的語", "Whoever Mary sees wins."],
-      ["複合関係詞・目的語", "I will read whatever you recommend."],
-      ["whichever と名詞", "I will read whichever book you choose."],
-      ["whatever の譲歩", "Whatever happens, I will stay."],
-      ["no matter と譲歩", "No matter what happens, I will stay."],
-      ["時と譲歩", "John sleeps whenever Mary leaves."],
-      ["場所と譲歩", "Wherever he goes, I will go."],
-      ["様態と譲歩", "However she reads, I will stay."],
-      ["however と程度", "However difficult a problem he faces, he never gives up."],
-      ["感嘆文・what", "What a good book it is!"],
-      ["感嘆文・目的語", "What a good book Mary reads!"],
-      ["感嘆文・形容詞", "How good this book is!"],
-      ["感嘆文・副詞", "How carefully she reads!"],
-      ["句だけの感嘆", "What beautiful flowers!"],
-      ["how の感嘆文", "How difficult a problem it is!"],
-      ["how の疑問文", "How difficult a problem is it?"],
-      ["how の間接疑問文", "I know how difficult it is."],
-      ["原級と否定", "John is not as old as Mary."],
-      ["原級と倍率", "John is twice as old as Mary."],
-      ["差を表す数量", "John is two years older than Mary."],
-      ["最上級と範囲", "John is the oldest boy in this class."],
-      ["集合の中の一つ", "One of the oldest books is red."],
-      ["副詞の最上級", "John runs fastest."],
-      ["副詞と比較節", "John reads this book more carefully than Mary does."],
-      ["数量と比較節", "John reads more books than Mary does."],
-      ["原級と不可算名詞", "John has as much water as Mary."],
-      ["比較級の反復", "This book is more and more difficult."],
-      ["相関比較", "The more I read, the more I learn."],
-      ["通常語順", "I have never seen such a thing."],
-      ["否定語の前置", "Never have I seen such a thing."],
-      ["倒置の do", "Never did John see Mary."],
-      ["強調の do", "John does read this book."],
-      ["分裂文・主語", "It was Mary who saw John."],
-      ["分裂文・目的語", "It was Mary that John saw."],
-      ["分裂文と関係節", "It was the book that Mary read."],
-      ["too と不定詞", "John is too young to read this book."],
-      ["形容詞と enough", "John is old enough to read this book."],
-      ["enough と空所", "The book is easy enough for Mary to read."],
-      ["数量の enough", "John has enough books to read."],
-      ["such と冠詞", "such an old book"],
-      ["so と冠詞", "so old a book"],
-      ["as と比較対象", "This is as good a book as that one."],
-      ["不可算の news", "This is such good news."],
-      ["定冠詞の前", "Both the old books are red."],
-      ["比較級と no", "Mary is no less a scientist than John."],
-      ["感嘆の句", "what a good book"],
-      ["譲歩の句", "however difficult a problem"],
-      ["仮定法の were", "If I were you, I'd leave."],
-      ["過去の習慣と仮定", "If Mary left, John would leave."],
-      ["仮定法過去完了", "If he'd left, she'd have left."],
-      ["混合仮定法", "If Mary had left, John would be happy."],
-      ["’d の2つの読み", "I'd read the book."],
-      ["法助動詞の倒置", "Should Mary leave?"],
-      ["have to の疑問文", "Does Mary have to leave?"],
-      ["should と完了", "Mary should have left."],
-      ["must と完了", "Mary must have left."],
-      ["禁止", "Mary mustn't leave."],
-      ["不要", "Mary needn’t leave."],
-      ["may not の2つの読み", "Mary may not leave."],
-      ["ought to の倒置", "Ought Mary to leave?"],
-      ["能力", "She will be able to leave."],
-      ["知覚・原形", "I saw him cross the street."],
-      ["知覚・現在分詞", "I saw him crossing the street."],
-      ["補語と名詞修飾", "I saw the boy reading a book."],
-      ["使役・原形", "They make Mary see it."],
-      ["使役・受動", "Mary is made to see it."],
-      ["使役・過去分詞", "I had it fixed by John."],
-      ["判断・find", "Mary finds the book easy to read."],
-      ["判断・see as", "Mary saw the book as easy."],
-      ["ECM・目的格", "I believe him to be a teacher."],
-      ["ECM・受動", "He is believed to have read the book."],
-      ["定形節・主格", "I believe that he is a teacher."],
-      ["Tough 構文", "John is easy to persuade."],
-      ["Tough と for", "John is difficult for Mary to see."],
-      ["指示と形式主語の it", "It is difficult for Mary to read."],
-      ["形式主語と for", "It is difficult for Mary to read the book."],
-      ["Tough との対比", "The book is difficult for Mary to read."],
-      ["外置する前の不定詞節", "For Mary to read the book is difficult."],
-      ["形式主語と that 節", "It is clear that Mary reads the book."],
-      ["believe の that 節", "It is difficult to believe that Mary reads the book."],
-      ["形式目的語", "Mary finds it easy to read the book."],
-      ["it の2つの読み", "I found it difficult to leave."],
-      ["形式目的語と that 節", "Mary made it clear that John left."],
-      ["天候の it", "It is raining."],
-      ["コントロール", "Mary persuaded John to leave."],
-      ["繰り上げ", "This book seems to be easy to read."],
-      ["再帰代名詞", "John persuades Mary to examine herself."],
-      ["間接疑問文", "Does John know which book Mary read?"],
-      ["長距離の疑問文", "Which book does John know that Mary read?"],
-      ["接続詞の省略", "Which book does John know Mary read?"],
-      ["直接疑問文", "Which book did Mary read?"],
-      ["2つの読み", "I saw a man with a telescope."],
-      ["関係節", "The book that Mary read is old."],
-      ["主格の who", "The student who reads this book is happy."],
-      ["目的格の which", "The book which Mary read is old."],
-      ["関係詞の省略", "The book Mary read is old."],
-      ["不定詞の主語・補語", "To live is to learn."],
-      ["名詞を修飾", "I have a book to read."],
-      ["for と意味上の主語", "I have a book for him to read."],
-      ["目的の不定詞", "John came to see Mary."],
-      ["完了受動不定詞", "To have been examined by Mary is important."],
-      ["分詞の前置修飾", "The sleeping boy is John."],
-      ["現在分詞の後置修飾", "The boy reading a book is John."],
-      ["過去分詞の後置修飾", "The book written by Mary is old."],
-      ["受動の being", "The chairs being fixed by John are old."],
-      ["自動詞の過去分詞", "The fallen tree is old."],
-      ["主語の動名詞", "Reading books is fun."],
-      ["補語の動名詞", "My hobby is reading books."],
-      ["進行形との対比", "John is reading books."],
-      ["動名詞の主語の格", "Her reading books is fun."],
-      ["二次述語・名詞句", "She came home a famous singer."],
-      ["二次述語・形容詞", "Tom left his office tired."],
-      ["目的格補語との対比", "Tom made Mary tired."],
-      ["分詞構文・完了", "Having read this book, Mary left."],
-      ["分詞構文・完了受動", "Having been examined by John, Mary left."],
-      ["分詞構文・否定", "Not having read this book, Mary left."],
-      ["文末の分詞構文", "Mary left, reading a book."],
-      ["独立分詞構文", "Weather permitting, we will go."],
-      ["短縮形 ’ll", "I'll read this book."],
-      ["短縮形 ’ve", "I’ve read this book."],
-      ["’s と進行形", "He's reading a book."],
-      ["’s と完了形", "He's read this book."],
-      ["’s の2つの読み", "He's left."],
-      ["所有格の ’s", "John’s reading books is fun."],
-      ["否定疑問文の短縮", "Which book doesn't John read?"],
-      ["倒置の誤り", "Does John know which book did Mary read?"],
-    ]) {
-      const button = el("button", label);
-      button.title = str;
-      button.onclick = () => {
-        input.value = str;
-        run(str);
-      };
-      get("examples").append(button);
+    const library = get("library"), drawer = get("drawer"), examples = get("examples");
+    const narrow = matchMedia("(max-width: 960px)");
+    get("open-library").onclick = () => {
+      drawer.append(library);
+      drawer.showModal();
+    };
+    drawer.onclose = () => get("workspace").append(library);
+    get("close-library").onclick = () => drawer.close();
+    narrow.onchange = () => { if (!narrow.matches && drawer.open) drawer.close(); };
+
+    for (const [title, items] of chapters) {
+      const chapter = el("details"), heading = el("summary", title);
+      heading.append(el("span", String(items.length)));
+      const list = el("div", "", "examples-list");
+      for (const [label, str] of items) {
+        const button = el("button", label);
+        button.title = str;
+        button.onclick = () => {
+          if (drawer.open) drawer.close();
+          input.value = str;
+          run(str);
+          if (input.getBoundingClientRect().top < 0) window.scrollTo(0, 0);
+        };
+        list.append(button);
+      }
+      chapter.open = !examples.childElementCount;
+      chapter.append(heading, list);
+      examples.append(chapter);
     }
     run(input.value);
   </script>

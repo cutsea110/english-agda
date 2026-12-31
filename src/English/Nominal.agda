@@ -11,6 +11,7 @@ data Noun : Countability → Set where
   bookN partyN problemN appleN computerN chairN hospitalN dentistN personN : Noun count
   riverN deerN throneN castleN manN telescopeN studentN thingN : Noun count
   boyN treeN teacherN penN goalN officeN singerN streetN scientistN flowerN : Noun count
+  friendN brotherN sisterN factN ideaN : Noun count
   waterN weatherN timeN newsN : Noun mass
 
 -- A determiner that accepts any ordinary noun still excludes mass plurals.
@@ -105,6 +106,9 @@ data HeadClass : Set where
   personal nonpersonal : HeadClass
 
 head-class : ∀ {c} → Noun c → HeadClass
+head-class friendN = personal
+head-class brotherN = personal
+head-class sisterN = personal
 head-class personN = personal
 head-class boyN = personal
 head-class manN = personal
@@ -142,6 +146,23 @@ resolve-personal p _ weRef = p weP
 resolve-personal p _ theyRef = p theyP
 resolve-personal _ f (name-ref n) = f n
 
+fixed-class : Fixed → HeadClass
+fixed-class colorRed = nonpersonal
+fixed-class _ = personal
+
+-- In all three orders the description and the name share a referent.
+-- The second member can identify it or supply a separate comment.
+data Naming : Set where
+  identifying added-name added-description : Naming
+
+data Apposition : Set where
+  by-relation : Naming → PersonalRef → Noun count → Apposition
+  by-class : Modifier → Noun count → Apposition
+
+apposition-order : Apposition → Naming
+apposition-order (by-relation a _ _) = a
+apposition-order (by-class _ _) = added-description
+
 -- These nouns can name an activity expressed by a predicative gerund.
 data ActivityNoun : Set where
   hobbyN jobN : ActivityNoun
@@ -150,32 +171,35 @@ data WhPhrase : Set where
   who what : WhPhrase
   which : Number → Modifier → Noun count → WhPhrase
 
-data NounPhrase (R : HeadClass → Set) (I M P G D : Set) : SubjectKind → Set where
-  free-relative : WhPhrase → Inflection → D → NounPhrase R I M P G D referential
-  fixed : Fixed → NounPhrase R I M P G D referential
-  possessed : PersonalRef → Noun count → NounPhrase R I M P G D referential
-  common : ∀ {c n} → Determiner c n → Modifier → Noun c → NounPhrase R I M P G D referential
-  ranked : ∀ {n k} → Rank n k → Adjective → Noun count → Domain → NounPhrase R I M P G D referential
-  amount-noun : ∀ {c} → Quantity c → Modifier → Noun c → NounPhrase R I M P G D referential
-  article-noun : ArticleDegree (NounPhrase R I M P G D referential) → Noun count → NounPhrase R I M P G D referential
-  this-one that-one : NounPhrase R I M P G D referential
-  pre-modified : ∀ {c n} → Determiner c n → PreParticiple → Noun c → NounPhrase R I M P G D referential
-  post-modified : ∀ {c n} → Determiner c n → Modifier → Noun c → P → NounPhrase R I M P G D referential
+data NounPhrase (R : HeadClass → Set) (I M P G D : Set)
+                (C : ∀ {c} → Noun c → Set) : SubjectKind → Set where
+  free-relative : WhPhrase → Inflection → D → NounPhrase R I M P G D C referential
+  apposed : (f : Fixed) → fixed-class f ≡ personal → Apposition → NounPhrase R I M P G D C referential
+  with-content : ∀ {c n} → Determiner c n → Modifier → (x : Noun c) → C x → NounPhrase R I M P G D C referential
+  fixed : Fixed → NounPhrase R I M P G D C referential
+  possessed : PersonalRef → Noun count → NounPhrase R I M P G D C referential
+  common : ∀ {c n} → Determiner c n → Modifier → Noun c → NounPhrase R I M P G D C referential
+  ranked : ∀ {n k} → Rank n k → Adjective → Noun count → Domain → NounPhrase R I M P G D C referential
+  amount-noun : ∀ {c} → Quantity c → Modifier → Noun c → NounPhrase R I M P G D C referential
+  article-noun : ArticleDegree (NounPhrase R I M P G D C referential) → Noun count → NounPhrase R I M P G D C referential
+  this-one that-one : NounPhrase R I M P G D C referential
+  pre-modified : ∀ {c n} → Determiner c n → PreParticiple → Noun c → NounPhrase R I M P G D C referential
+  post-modified : ∀ {c n} → Determiner c n → Modifier → Noun c → P → NounPhrase R I M P G D C referential
   with-noun : ∀ {c n} → Determiner c n → Modifier → Noun c →
-              NounPhrase R I M P G D referential → NounPhrase R I M P G D referential
+              NounPhrase R I M P G D C referential → NounPhrase R I M P G D C referential
   relativized : ∀ {c n} → Determiner c n → Modifier → (x : Noun c) → Inflection →
-                R (head-class x) → NounPhrase R I M P G D referential
-  to-modified : ∀ {c n} → Determiner c n → Modifier → Noun c → M → NounPhrase R I M P G D referential
-  to-subject : I → NounPhrase R I M P G D eventive
-  ing-subject : G → NounPhrase R I M P G D eventive
-  activity-name : PersonalRef → ActivityNoun → NounPhrase R I M P G D eventive
-  pro : Pronoun → NounPhrase R I M P G D referential
-  it : NounPhrase R I M P G D weather
-  anticipatory-it : NounPhrase R I M P G D extraposed
-  there : NounPhrase R I M P G D existential
+                R (head-class x) → NounPhrase R I M P G D C referential
+  to-modified : ∀ {c n} → Determiner c n → Modifier → Noun c → M → NounPhrase R I M P G D C referential
+  to-subject : I → NounPhrase R I M P G D C eventive
+  ing-subject : G → NounPhrase R I M P G D C eventive
+  activity-name : PersonalRef → ActivityNoun → NounPhrase R I M P G D C eventive
+  pro : Pronoun → NounPhrase R I M P G D C referential
+  it : NounPhrase R I M P G D C weather
+  anticipatory-it : NounPhrase R I M P G D C extraposed
+  there : NounPhrase R I M P G D C existential
 
 -- Canonical mentions used by the original examples.
-ref : ∀ {R I M P G D} → Entity → NounPhrase R I M P G D referential
+ref : ∀ {R I M P G D} {C : ∀ {c} → Noun c → Set} → Entity → NounPhrase R I M P G D C referential
 ref (unitE u) = common theD plain (unitN u)
 ref johnE = fixed johnName
 ref tomE = fixed tomName
@@ -212,5 +236,10 @@ ref castleE = common theD plain castleN
 ref waterE = common bareMass plain waterN
 ref weatherE = common bareMass plain weatherN
 ref timeE = common bareMass plain timeN
+ref friendE = common theD plain friendN
+ref brotherE = common theD plain brotherN
+ref sisterE = common theD plain sisterN
+ref factE = common theD plain factN
+ref ideaE = common theD plain ideaN
 ref newsE = common bareMass plain newsN
 ref scientistE = common aD plain scientistN

@@ -10,6 +10,7 @@ open import English.Lexicon public
 data Dependency : Set
 data DegreeBody : FrontDegree → Set
 data Relative : HeadClass → Set
+data ContentClause : ∀ {c} → Noun c → Set
 data ToClause : Set
 data Extraposition : Gap → Set
 data Gerund : Set
@@ -22,7 +23,11 @@ PostParticiple : Set
 PostParticiple = Participle referential
 
 NP : SubjectKind → Set
-NP = NounPhrase Relative ToClause ToModifier PostParticiple Gerund Dependency
+NP = NounPhrase Relative ToClause ToModifier PostParticiple Gerund Dependency ContentClause
+
+appositive-np : Apposition → NP referential
+appositive-np (by-relation _ p n) = possessed p n
+appositive-np (by-class m n) = common aD m n
 
 personal-np : PersonalRef → NP referential
 personal-np = resolve-personal pro fixed
@@ -47,11 +52,6 @@ data InfinitiveSubject : SubjectKind → Set where
 -- Complement "if" and conditional "if" have different distributions.
 data PolarMarker : Set where
   whether ifQ : PolarMarker
-
--- A declarative complement may lack an overt complementizer even
--- when it contains no gap. This is independent of relative markers.
-data DeclarativeMarker : Set where
-  thatC zeroC : DeclarativeMarker
 
 data PassiveAgent : Set where
   implicit-agent : PassiveAgent
@@ -275,6 +275,11 @@ data ToModifier where
   head-subject : Aspect → VP referential closed → ToModifier
   head-object : ∀ {k g} → NonSubject g → InfinitiveSubject k → Aspect → VP k g → ToModifier
 
+-- A content clause is saturated. Its marker never binds a dependency.
+data ContentClause where
+  noun-clause : ∀ {c k} {n : Noun c} → (m : DeclarativeMarker) → licenses-content n m ≡ true →
+                NP k → Inflection → VP k closed → ContentClause n
+
 data Dependency where
   subject-site : VP referential closed → Dependency
   object-site : ∀ {k g} → NonSubject g → NP k → VP k g → Dependency
@@ -356,8 +361,9 @@ fill-gap e x (in-class v) = in-class (fill-gap e x v)
 -- The marker belongs to the cleft clause. Its site is shared with
 -- relatives and questions, while the focus is an independent NP.
 focus-class : NP referential → HeadClass
-focus-class (fixed colorRed) = nonpersonal
-focus-class (fixed _) = personal
+focus-class (fixed f) = fixed-class f
+focus-class (apposed _ _ _) = personal
+focus-class (with-content _ _ n _) = head-class n
 focus-class (pro itP) = nonpersonal
 focus-class (pro thisP) = nonpersonal
 focus-class (pro thatP) = nonpersonal

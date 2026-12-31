@@ -1,7 +1,7 @@
 {-# OPTIONS --safe #-}
 module English.Linearize where
 
-open import Agda.Builtin.Char using (primToUpper)
+open import Agda.Builtin.Char using (Char; primToUpper)
 open import Agda.Builtin.List using (List; []; _∷_)
 open import Agda.Builtin.String using (String; primStringToList; primStringFromList)
   renaming (primStringAppend to infixr 5 _++_)
@@ -123,21 +123,21 @@ standard-aux linking t a = be-form t a finite
 standard-aux passive-head t a = be-form t a finite
 standard-aux lexical t a = aux-form t a support
 
-np-form : ∀ {k} → Case → NP k → String
+np-text : ∀ {k} → Case → NP k → String
 
 private
   dependency-text : Mood → Concord → Inflection → Dependency → String
   degree-body-text : ∀ {p} → Mood → DegreeBody p → String
   degree-copula : Mood → NP referential → Tense → String
-  degree-copula declarative x t = np-form nominative x ++ " " ++ be-form t (agreement x) finite
-  degree-copula interrogative x t = be-form t (agreement x) finite ++ " " ++ np-form nominative x
+  degree-copula declarative x t = np-text nominative x ++ " " ++ be-form t (agreement x) finite
+  degree-copula interrogative x t = be-form t (agreement x) finite ++ " " ++ np-text nominative x
 
   relative-text : ∀ {h} → Concord → Inflection → Relative h → String
   predicate : ∀ {k g} → Tense → Concord → VP k g → VerbForm → String
 
   standard-text : Head → Standard (NP referential) → String
-  standard-text _ (nominal-standard y) = np-form accusative y
-  standard-text h (clause-standard y t) = np-form nominative y ++ " " ++ standard-aux h t (agreement y)
+  standard-text _ (nominal-standard y) = np-text accusative y
+  standard-text h (clause-standard y t) = np-text nominative y ++ " " ++ standard-aux h t (agreement y)
 
   manner-text : Head → Adverb → AdverbDegree (NP referential) → String
   manner-text _ a adverb-comparative = adverb-higher a
@@ -151,15 +151,15 @@ private
   ... | layout _ after f = prefix after (predicate (Inflection.tense i) a v f)
 
   clause-text : ∀ {k g} → NP k → Inflection → VP k g → String
-  clause-text x i v = np-form nominative x ++ " " ++ vp-text (subject-concord x) i v
+  clause-text x i v = np-text nominative x ++ " " ++ vp-text (subject-concord x) i v
 
   were-text : ∀ {k} → NP k → Inflection → VP k closed → String
-  were-text y j w = finite-text (np-form nominative y) (were-layout j (head w) (agreement y))
+  were-text y j w = finite-text (np-text nominative y) (were-layout j (head w) (agreement y))
     (predicate (Inflection.tense j) (subject-concord y) w)
 
   ordered-clause : ∀ {k g} → Mood → NP k → Inflection → VP k g → String
   ordered-clause m x i v =
-    finite-text (np-form nominative x) (body-layout m i (head v) (agreement x))
+    finite-text (np-text nominative x) (body-layout m i (head v) (agreement x))
       (predicate (Inflection.tense i) (subject-concord x) v)
 
   -- Only a direct non-subject question calls for inversion and possible do.
@@ -181,7 +181,7 @@ private
 
   bound-to-text : ∀ {k g} → Concord → InfinitiveSubject k → Aspect → VP k g → String
   bound-to-text b implicit-subject a v = "to " ++ nonfinite-text b (infinitive a) v
-  bound-to-text _ (for-subject x) a v = "for " ++ np-form accusative x ++ " to " ++
+  bound-to-text _ (for-subject x) a v = "for " ++ np-text accusative x ++ " to " ++
     nonfinite-text (subject-concord x) (infinitive a) v
 
   to-text : ∀ {k g} → InfinitiveSubject k → Aspect → VP k g → String
@@ -212,11 +212,11 @@ private
 
   agent-text : PassiveAgent → String
   agent-text implicit-agent = ""
-  agent-text (by-agent y) = " by " ++ np-form accusative y
+  agent-text (by-agent y) = " by " ++ np-text accusative y
 
   predication : ∀ {k} → Tense → Agreement → VerbForm → ObjectPredicator adjective-C →
                 NP k → String → String
-  predication t a f v y c = predicator-form t a f v ++ " " ++ np-form accusative y ++ " " ++
+  predication t a f v y c = predicator-form t a f v ++ " " ++ np-text accusative y ++ " " ++
     prefix (predicator-prefix v) c
 
   predicate t a (unary v) f = unary-form t (verb-agr a) f v
@@ -227,7 +227,7 @@ private
   predicate t a (purpose-of (phone-head nothing) b v) f =
     unary-form t (verb-agr a) f phoneV ++ " to " ++ nonfinite-text a (infinitive b) v
   predicate t a (purpose-of (phone-head (just y)) b v) f =
-    binary-form t (verb-agr a) f phoneObjectV ++ " " ++ np-form accusative y ++ " to " ++ nonfinite-text a (infinitive b) v
+    binary-form t (verb-agr a) f phoneObjectV ++ " " ++ np-text accusative y ++ " to " ++ nonfinite-text a (infinitive b) v
   predicate t a (located p) f = place-word p
   predicate t a (situated v p) f = predicate t a v f ++ " " ++ place-word p
   predicate t a (timed v w) f = predicate t a v f ++ " " ++ time-word w
@@ -235,10 +235,10 @@ private
   predicate t a (lasting v p m) f = predicate t a v f ++ " " ++ span-form p m
   predicate t a (over-distance u _ p m) f = unary-form t (verb-agr a) f u ++ " " ++ span-form p m
   predicate t a (measure-complement r m) f = measure-verb-form t (verb-agr a) f r ++ " " ++ measure-form m
-  predicate t a (possess y) f = have-form t (verb-agr a) f ++ " " ++ np-form accusative y
+  predicate t a (possess y) f = have-form t (verb-agr a) f ++ " " ++ np-text accusative y
   predicate t a possess-gap f = have-form t (verb-agr a) f
   predicate t a (copular c) f = adjective-form c
-  predicate t a (copular-np y) f = np-form accusative y
+  predicate t a (copular-np y) f = np-text accusative y
   predicate t a (copular-to (to-clause s b v)) f = to-text s b v
   predicate t a (clause-property c) f = clause-adjective-form c
   predicate t a (extrapose-s c) f = delayed-text generic c
@@ -247,7 +247,7 @@ private
     in predication t (verb-agr a) f v y (delayed-text (implicit-actor v a generic) c)
   predicate t a (equate-clauses (to-clause s b v)) f = to-text s b v
   predicate t a (equate-ing c) f = gerund-text a c
-  predicate t a (compare-to c adj y) f = comparison-form c adj ++ " " ++ np-form accusative y
+  predicate t a (compare-to c adj y) f = comparison-form c adj ++ " " ++ np-text accusative y
   predicate t a (compare-clause c adj y u) f =
     comparison-form c adj ++ " " ++ standard-text linking (clause-standard y u)
   predicate t a (extent m s _) f = measure-form m ++ " " ++ adjective-form (scale-adjective s)
@@ -259,37 +259,37 @@ private
     " " ++ quantity-marker q ++ " " ++ standard-text lexical y
   predicate t a rain f = rain-form t (verb-agr a) f
   predicate t a be-a-problem f = "a problem"
-  predicate t a (transitive v y) f = binary-form t (verb-agr a) f v ++ " " ++ np-form accusative y
+  predicate t a (transitive v y) f = binary-form t (verb-agr a) f v ++ " " ++ np-text accusative y
   predicate t a (reflexive v) f = binary-form t (verb-agr a) f v ++ " " ++ self-form a
   predicate t a (double-object v y z) f =
-    transfer-form t (verb-agr a) f v ++ " " ++ np-form accusative y ++ " " ++ np-form accusative z
+    transfer-form t (verb-agr a) f v ++ " " ++ np-text accusative y ++ " " ++ np-text accusative z
   predicate t a (to-dative v z y) f =
-    transfer-form t (verb-agr a) f v ++ " " ++ np-form accusative z ++ " to " ++ np-form accusative y
+    transfer-form t (verb-agr a) f v ++ " " ++ np-text accusative z ++ " to " ++ np-text accusative y
   predicate t a (object-predicate v y c) f =
     predication t (verb-agr a) f v y (adjective-form c)
   predicate t a (object-tough v y c _ s b w) f =
     predication t (verb-agr a) f v y
       (tough-form c ++ " " ++ bound-to-text (implicit-actor v a generic) s b w)
   predicate t a (event-object r y b v) f =
-    event-form t (verb-agr a) f r ++ " " ++ np-form accusative y ++ " " ++
+    event-form t (verb-agr a) f r ++ " " ++ np-text accusative y ++ " " ++
     nonfinite-text (subject-concord y) (event-complement b) v
   predicate t a (passive-event r _ y b v) f =
     event-form t (verb-agr a) f r ++ agent-text y ++ " " ++
     prefix (passive-prefix b) (nonfinite-text a (event-complement b) v)
   predicate t a (result-object r _ y v z) f =
-    event-form t (verb-agr a) f r ++ " " ++ np-form accusative y ++ " " ++
+    event-form t (verb-agr a) f r ++ " " ++ np-text accusative y ++ " " ++
     binary-form present (agreement y) participle v ++ agent-text z
   predicate t a (object-nominal v y z) f =
-    predicator-form t (verb-agr a) f v ++ " " ++ np-form accusative y ++ " " ++ np-form accusative z
+    predicator-form t (verb-agr a) f v ++ " " ++ np-text accusative y ++ " " ++ np-text accusative z
   predicate t a (object-gap v) f = binary-form t (verb-agr a) f v
   predicate t a (passive v) f = binary-form t (verb-agr a) f v
-  predicate t a (passive-by v y) f = binary-form t (verb-agr a) f v ++ " by " ++ np-form accusative y
-  predicate t a (with-prep v y) f = prep-form t (verb-agr a) f v ++ " " ++ np-form accusative y
+  predicate t a (passive-by v y) f = binary-form t (verb-agr a) f v ++ " by " ++ np-text accusative y
+  predicate t a (with-prep v y) f = prep-form t (verb-agr a) f v ++ " " ++ np-text accusative y
   predicate t a (prep-gap v) f = prep-form t (verb-agr a) f v
-  predicate t a (admitted-to y) f = "admitted to " ++ np-form accusative y
+  predicate t a (admitted-to y) f = "admitted to " ++ np-text accusative y
   predicate t a admitted-to-gap f = "admitted to"
   predicate t a (tell-that r m y i v) f =
-    object-controller-form t (verb-agr a) f tellV ++ " " ++ np-form accusative r ++ " " ++
+    object-controller-form t (verb-agr a) f tellV ++ " " ++ np-text accusative r ++ " " ++
     prefix (declarative-prefix m) (clause-text y i v)
   predicate t a (declarative-clause c m y i v) f =
     complement-form t (verb-agr a) f c ++ " " ++ prefix (declarative-prefix m) (clause-text y i v)
@@ -311,36 +311,69 @@ private
   predicate t a (control-s-with c b v) f =
     complement-form t (verb-agr a) f c ++ " to " ++ nonfinite-text a (infinitive b) v
   predicate t a (raise-o-with r y b v) f =
-    object-raiser-form t (verb-agr a) f r ++ " " ++ np-form accusative y ++ " to " ++
+    object-raiser-form t (verb-agr a) f r ++ " " ++ np-text accusative y ++ " to " ++
     nonfinite-text (subject-concord y) (infinitive b) v
   predicate t a (passive-ecm r y b v) f =
     object-raiser-form t (verb-agr a) f r ++ agent-text y ++ " to " ++ nonfinite-text a (infinitive b) v
   predicate t a (control-o-with c y b v) f =
-    object-controller-form t (verb-agr a) f c ++ " " ++ np-form accusative y ++ " to " ++
+    object-controller-form t (verb-agr a) f c ++ " " ++ np-text accusative y ++ " to " ++
     nonfinite-text (subject-concord y) (infinitive b) v
   predicate t a (tough-with c _ s b v) f = tough-form c ++ " " ++ to-text s b v
   predicate t a (degree-adjective d c) f = degree-form d c
   predicate t a (degree-to d c m) f = degree-form d c ++ " " ++ modifier-text a m
   predicate t a (manner v adv) f = predicate t a v f ++ " " ++ adverb-form adv
   predicate t a (degree-manner v adv d) f = predicate t a v f ++ " " ++ manner-text (head v) adv d
-  predicate t a (with-instrument v y) f = predicate t a v f ++ " with " ++ np-form accusative y
+  predicate t a (with-instrument v y) f = predicate t a v f ++ " with " ++ np-text accusative y
   predicate t a (first-place v) f = predicate t a v f ++ " first"
   predicate t a (in-class v) f = predicate t a v f ++ " in this class"
 
-np-form c x@(article-noun (asArt _ y) _) = np-head c x ++ " as " ++ np-form accusative y
-np-form c x@(article-noun (noLessArt y) _) = np-head c x ++ " than " ++ np-form accusative y
-np-form c x@(with-noun _ _ _ y) = np-head c x ++ " with " ++ np-form accusative y
-np-form c x@(free-relative w i d) =
+np-text c (apposed f _ a) = pair (apposition-order a) (fixed-form f) (np-head c (appositive-np a))
+  where
+  pair : Naming → String → String → String
+  pair identifying name d = d ++ " " ++ name
+  pair added-name name d = d ++ ", " ++ name ++ ","
+  pair added-description name d = name ++ ", " ++ d ++ ","
+np-text c x@(with-content _ _ _ (noun-clause m _ y i v)) =
+  np-head c x ++ " " ++ prefix (declarative-prefix m) (clause-text y i v)
+np-text c x@(article-noun (asArt _ y) _) = np-head c x ++ " as " ++ np-text accusative y
+np-text c x@(article-noun (noLessArt y) _) = np-head c x ++ " than " ++ np-text accusative y
+np-text c x@(with-noun _ _ _ y) = np-head c x ++ " with " ++ np-text accusative y
+np-text c x@(free-relative w i d) =
   np-head c x ++ " " ++ dependency-text declarative (wh-concord w) i d
-np-form c x@(relativized _ _ _ i r) =
+np-text c x@(relativized _ _ _ i r) =
   np-head c x ++ " " ++ relative-text (subject-concord x) i r
-np-form c x@(to-modified _ _ _ m) =
+np-text c x@(to-modified _ _ _ m) =
   np-head c x ++ " " ++ modifier-text (subject-concord x) m
-np-form c x@(post-modified _ _ _ p) =
+np-text c x@(post-modified _ _ _ p) =
   np-head c x ++ " " ++ participle-text (subject-concord x) p
-np-form c (to-subject (to-clause s a v)) = to-text s a v
-np-form c (ing-subject g) = gerund-text generic g
-np-form c x = np-head c x
+np-text c (to-subject (to-clause s a v)) = to-text s a v
+np-text c (ing-subject g) = gerund-text generic g
+np-text c x = np-head c x
+
+-- A supplement closes with a comma inside a larger phrase. A shared
+-- comma or a sentence boundary already marks the end of the supplement.
+private
+  boundaries : List Char → List Char
+  boundaries [] = []
+  boundaries (',' ∷ []) = []
+  boundaries (',' ∷ cs@(',' ∷ _)) = boundaries cs
+  boundaries (',' ∷ cs@('.' ∷ _)) = boundaries cs
+  boundaries (',' ∷ cs@('?' ∷ _)) = boundaries cs
+  boundaries (',' ∷ cs@('!' ∷ _)) = boundaries cs
+  boundaries (c ∷ cs) = c ∷ boundaries cs
+
+  punctuate : String → String
+  punctuate s = primStringFromList (boundaries (primStringToList s))
+
+np-form : ∀ {k} → Case → NP k → String
+-- The parser spells many simple candidates while matching a head.
+-- They cannot contain a supplement, so avoid scanning their spelling.
+np-form c x@(common _ _ _) = np-head c x
+np-form c x@(pre-modified _ _ _) = np-head c x
+np-form c x@(possessed _ _) = np-head c x
+np-form c x@(pro _) = np-head c x
+np-form c x@(fixed _) = np-head c x
+np-form c x = punctuate (np-text c x)
 
 private
   part-text : ∀ {k} → Concord → Polarity → Participle k → String
@@ -350,11 +383,11 @@ private
   supplement-text : ∀ {k} → NP k → ParticipialClause k → String
   supplement-text x (shared-part pol p) = part-text (subject-concord x) pol p
   supplement-text _ (absolute-part y pol p) =
-    np-form nominative y ++ " " ++ part-text (subject-concord y) pol p
+    np-text nominative y ++ " " ++ part-text (subject-concord y) pol p
 
 subject-form : ∀ {k} → Mood → NP k → String
-subject-form declarative x = capitalize (np-form nominative x)
-subject-form interrogative x = np-form nominative x
+subject-form declarative x = capitalize (np-text nominative x)
+subject-form interrogative x = np-text nominative x
 
 -- The surviving auxiliary is the one eligible for inversion, with the
 -- agreement of the new subject. This also handles lexical do-support.
@@ -365,7 +398,7 @@ private
   scale-text : ScaleClause → String
   scale-text (amount-change d x t v) = trend-form d ++ " " ++ clause-text x (simple-positive t) v
   scale-text (extent-change d x t v) = trend-form d ++ " " ++ clause-text x (simple-positive t) v
-  scale-text (property-change a x t) = comparative-form a ++ " " ++ np-form nominative x ++
+  scale-text (property-change a x t) = comparative-form a ++ " " ++ np-text nominative x ++
     " " ++ be-form t (agreement x) finite
   scale-text (manner-change a x t v) = adverb-higher a ++ " " ++ clause-text x (simple-positive t) v
 
@@ -377,7 +410,7 @@ private
 
   frequency-text : ∀ {k} → FrequencyPosition → Frequency → NP k → Inflection → VP k closed → String
   frequency-text pos a x i v =
-    finite-text (np-form nominative x) (frequency-layout pos a i (head v) (agreement x))
+    finite-text (np-text nominative x) (frequency-layout pos a i (head v) (agreement x))
       (predicate (Inflection.tense i) (subject-concord x) v)
 
   main-text : ∀ {k} → Maybe Frequency → NP k → Inflection → VP k closed → String
@@ -407,9 +440,9 @@ report-verb t a (report-tell _) = object-controller-form t a finite tellV
 
 private
   listener-text : Reporter → String
-  listener-text (report-say (just y)) = " to " ++ np-form accusative y
-  listener-text (report-ask (just y)) = " " ++ np-form accusative y
-  listener-text (report-tell y) = " " ++ np-form accusative y
+  listener-text (report-say (just y)) = " to " ++ np-text accusative y
+  listener-text (report-ask (just y)) = " " ++ np-text accusative y
+  listener-text (report-tell y) = " " ++ np-text accusative y
   listener-text _ = ""
 
   sentence-text : ∀ {k} → Mood → NP k → Inflection → VP k closed → String
@@ -431,46 +464,49 @@ quote-text (quote-polar x i v) = sentence-text interrogative x i v
 quote-text (quote-wh w i d) = question-text w i d
 quote-text (quote-command p v mark) = command-text p v ++ exclamation-mark mark
 
-linearize : (s : Sentence) → ClauseForm s → String
-linearize (direct-speech x r q _) (quote-form t style) =
-  capitalize (np-form nominative x) ++ " " ++ report-verb t (agreement x) r ++ listener-text r ++
+raw-sentence : (s : Sentence) → ClauseForm s → String
+raw-sentence (direct-speech x r q _) (quote-form t style) =
+  capitalize (np-text nominative x) ++ " " ++ report-verb t (agreement x) r ++ listener-text r ++
   ", " ++ opening style ++ quote-text q ++ closing style
-linearize (with-ever x v a m e) (ever-order initial-ever i _) =
+raw-sentence (with-ever x v a m e) (ever-order initial-ever i _) =
   capitalize (ever-text m e) ++ ", " ++ main-text a x i v ++ "."
-linearize (with-ever x v a m e) (ever-order final-ever i _) =
+raw-sentence (with-ever x v a m e) (ever-order final-ever i _) =
   capitalize (main-text a x i v) ++ ", " ++ ever-text m e ++ "."
-linearize (with-ever x v a m e) (ever-order integrated-ever i _) =
+raw-sentence (with-ever x v a m e) (ever-order integrated-ever i _) =
   capitalize (main-text a x i v) ++ " " ++ ever-text m e ++ "."
-linearize (exclamation p b) (exclaim mark) =
+raw-sentence (exclamation p b) (exclaim mark) =
   capitalize (front-degree-form p) ++ " " ++ degree-body-text declarative b ++ exclamation-mark mark
-linearize (short-exclamation p _) exclaim-alone = capitalize (front-degree-form p) ++ "!"
-linearize (how-question p _ b) ask-how =
+raw-sentence (short-exclamation p _) exclaim-alone = capitalize (front-degree-form p) ++ "!"
+raw-sentence (how-question p _ b) ask-how =
   capitalize (front-degree-form p) ++ " " ++ degree-body-text interrogative b ++ "?"
-linearize (correlative p q) paired = "The " ++ scale-text p ++ ", the " ++ scale-text q ++ "."
-linearize (simple x v) (emphatic t _) =
-  finite-text (capitalize (np-form nominative x)) (emphatic-layout t (agreement x))
+raw-sentence (correlative p q) paired = "The " ++ scale-text p ++ ", the " ++ scale-text q ++ "."
+raw-sentence (simple x v) (emphatic t _) =
+  finite-text (capitalize (np-text nominative x)) (emphatic-layout t (agreement x))
     (predicate t (subject-concord x) v) ++ "."
-linearize (frequent a x v) (frequency-form pos i _) =
+raw-sentence (frequent a x v) (frequency-form pos i _) =
   frequency-start pos a (frequency-text pos a x i v) ++ "."
-linearize (cleft x i d) (it-cleft t p c marker) =
-  prefix ("It" ∷ Layout.after (cleft-be t p)) (np-form (focus-case c) x ++ " " ++
+raw-sentence (cleft x i d) (it-cleft t p c marker) =
+  prefix ("It" ∷ Layout.after (cleft-be t p)) (np-text (focus-case c) x ++ " " ++
     prefix (cleft-prefix marker) (dependency-text declarative (cleft-concord (focus-case c) x) i d)) ++ "."
-linearize (simple x v) (utter m (clause i)) = sentence-text m x i v
-linearize (supplemented x v p) (with-participle before-main i) =
+raw-sentence (simple x v) (utter m (clause i)) = sentence-text m x i v
+raw-sentence (supplemented x v p) (with-participle before-main i) =
   capitalize (supplement-text x p) ++ ", " ++ clause-text x i v ++ "."
-linearize (supplemented x v p) (with-participle after-main i) =
+raw-sentence (supplemented x v p) (with-participle after-main i) =
   capitalize (clause-text x i v) ++ ", " ++ supplement-text x p ++ "."
-linearize (wh w d) (ask i) = question-text w i d
-linearize (linked x v c y j w) (connect i) =
+raw-sentence (wh w d) (ask i) = question-text w i d
+raw-sentence (linked x v c y j w) (connect i) =
   capitalize (clause-text x i v) ++ " " ++ connector-form c ++ " " ++ clause-text y j w ++ "."
-linearize (linked x v c y j w) (fronted i) =
+raw-sentence (linked x v c y j w) (fronted i) =
   capitalize (connector-form c) ++ " " ++ clause-text y j w ++ ", " ++ clause-text x i v ++ "."
-linearize (linked x v c y j w) (were-if before-main i _ _) =
+raw-sentence (linked x v c y j w) (were-if before-main i _ _) =
   capitalize (connector-form c) ++ " " ++ were-text y j w ++ ", " ++ clause-text x i v ++ "."
-linearize (linked x v c y j w) (were-if after-main i _ _) =
+raw-sentence (linked x v c y j w) (were-if after-main i _ _) =
   capitalize (clause-text x i v) ++ " " ++ connector-form c ++ " " ++ were-text y j w ++ "."
-linearize (linked x v c _ i w) (share-subject _) =
+raw-sentence (linked x v c _ i w) (share-subject _) =
   capitalize (clause-text x i v) ++ " " ++ connector-form c ++ " " ++ vp-text (subject-concord x) i w ++ "."
-linearize (linked x v c y i _) (elide-vp _ _ _) =
+raw-sentence (linked x v c y i _) (elide-vp _ _ _) =
   capitalize (clause-text x i v) ++ " " ++ connector-form c ++ " " ++
-  np-form nominative y ++ " " ++ ellipsis-text (agreement y) i v ++ "."
+  np-text nominative y ++ " " ++ ellipsis-text (agreement y) i v ++ "."
+
+linearize : (s : Sentence) → ClauseForm s → String
+linearize s f = punctuate (raw-sentence s f)

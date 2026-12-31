@@ -64,6 +64,16 @@ function conditionName(i, marked) {
 }
 
 function np(label, x, c = obj, first = false, owner = "一般の人") {
+  if (tag(x) === "apposed") {
+    const app = x[3], order = tag(Nominal["apposition-order"](app));
+    const integrated = order === "identifying", nameFirst = order === "added-description";
+    const name = node(integrated ? "人を特定する名前" : nameFirst ? "固有名詞" : "補足・名前", M["fixed-form"](x[1]));
+    const description = np(nameFirst ? "補足" : "人を表す句", Syntax["appositive-np"](app), c, first && !nameFirst);
+    const comma = node("コンマ", ",");
+    const parts = nameFirst ? [name, comma, description] : [description, !integrated && comma, name];
+    const role = integrated ? "限定同格" : "補足同格";
+    return node(label ? label + "・" + role : role, cap(npText(x, c), first), parts, "noun");
+  }
   if (tag(x) === "free-relative")
     return everNominal(label ? label + "・自由関係節" : "自由関係節", ["suffix-ever"], x[1], x[2], x[3], first);
   if (tag(x) === "ing-subject") return nominalIng(label, x[1], M.generic, "一般の人", first);
@@ -101,7 +111,7 @@ function np(label, x, c = obj, first = false, owner = "一般の人") {
     if (["asArt", "noLessArt"].includes(tag(degree)))
       parts.push(node("比較の基準", tag(degree) === "asArt" ? "as" : "than", [np("比較対象", degree.at(-1))]));
   }
-  if (["common", "relativized", "with-noun", "to-modified", "pre-modified", "post-modified"].includes(tag(x))) {
+  if (["common", "relativized", "with-content", "with-noun", "to-modified", "pre-modified", "post-modified"].includes(tag(x))) {
     const words = name.split(" "),
       d = tag(x[3]);
     label += "・名詞句";
@@ -135,6 +145,10 @@ function np(label, x, c = obj, first = false, owner = "一般の人") {
         words.join(" "),
       ),
     );
+  }
+  if (tag(x) === "with-content") {
+    const [marker, , y, i, v] = x[6].slice(-5);
+    parts.push(embeddedClause("名詞の内容節", M["declarative-prefix"](marker).join(""), y, i, v));
   }
   if (tag(x) === "relativized") {
     const marker = M["relative-prefix"](null)(x[7]).join("");
@@ -1031,6 +1045,10 @@ function view(entry) {
 function explain([, consumed, remaining, expectation]) {
   const [kind, detail] = expectation;
   switch (kind) {
+    case "apposition-comma":
+      return "文の途中で同格の補足が終わる位置にコンマを置きます。John, my brother, lives here. のように補足を囲みます。";
+    case "content-that":
+      return "この名詞に続く節に空所がありません。内容を表すなら、この文法では the news that Mary arrived のように that を置きます。";
     case "measure-number":
       return tag(expectation[2]) === "singular"
         ? "one の後ろには単数形の単位を置きます。例は one hour です。"

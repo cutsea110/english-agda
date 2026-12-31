@@ -77,6 +77,9 @@
 
 | 項目 | 構文木 | 生成 | 解析 | 不適格例 | 意味 |
 |---|---|---|---|---|---|
+| [同格と同一指示](README.md#同格と名詞の内容節) | `apposed` / `by-relation` / `by-class` | `friend-lives` / `brother-lives` / `singer-aside` | `friend-phrase` / `added-name-lives` / `brother-polar` / `final-apposition` / `medial-apposition` | `missing-apposition-comma` / `no-apposition-plural` | `friend-referent` / `brother-roles` / `no-aside-book` |
+| 名詞の内容節と関係節 | `with-content` / `noun-clause` / `relativized` | `news-relative` / `news-complete` / `fact-weather` | `news-readings` / `news-phrase` で2件 | `no-content-book` / `no-which-content` | `news-content` / `news-relative-roles` / `no-literal-news-location` / `no-sleeping-news-subject` |
+| 名詞の後での接続詞・関係詞の省略 | `licenses-content` / `zeroC` / `contact` | `fact-marked` / `fact-unmarked` | 往復。関係詞の省略は `news-contact` | `no-bare-news-content` | `same-fact` |
 | [直接話法](README.md#直接話法と間接話法) | `direct-speech` / `quote-form` | `said-happy-text` / `said-location` | 引用符と短縮は `said-happy-short`、*you* の数は `addressed-text` | `no-mixed-quotes` / `no-quoted-question-period` / `missing-quote-mark` | `said-speaker` / `addressed-roles` / `quoted-sighting-roles` / `no-literal-speaker` |
 | 時制と指示 | `sources` / `reported-place` / `reported-time` | `said-that` / `said-zero` / `said-still` | *then* の修飾先は `said-there` の2件 | 時制の維持は一律に排除しない | `said-reference` / `same-site-later` / `possible-backshift` / `retaining-present` / `possible-would` |
 | 質問と命令・依頼の伝達 | `quote-polar` / `quote-wh` / `quote-command` | `asked-direct` / `asked-wh` / `told-direct-text` / `asked-please` | 間接話法は `asked-indirect` / `asked-if` / `asked-wh-indirect` / `told-indirect` / `requested` | `no-whether-inversion` / `no-indirect-wh-inversion` / `no-tell-question` | `asked-quoted-content` / `asked-content` / `earlier-question` / `told-direct-actor` / `told-indirect-actor` |
@@ -138,7 +141,7 @@
 |---|---|---|
 | 関係節 | 人と人以外に分けた制限用法。目的格の関係詞を省略可能 | 所有格・非制限用法、補語の空所と *that* の省略、前置詞句の前置と関係節の修飾先（26） |
 | [複合関係詞と譲歩節](README.md#複合関係詞と譲歩節) | 自由関係節、時・場所・様態・程度、*no matter* との対応 | *whichever* 単独、*whomever*、*whatever* ＋名詞 |
-| 平叙補文 | *think / say / know / believe* と *tell ＋ 人* の後で接続詞 *that* を省略可能 | 名詞の内容を表す同格節（25） |
+| 平叙補文 | *think / say / know / believe* と *tell ＋ 人* の後で接続詞 *that* を省略可能 | 名詞・動詞ごとの省略の可否と文体差の一般化 |
 | [話法](README.md#直接話法と間接話法) | 伝達節を先に置く引用、間接話法の時制・疑問・命令・依頼 | 引用を先に置く形、引用の入れ子、否定命令、文脈全体の照応 |
 | [不定詞](README.md#不定詞の各用法) | 主語・補語・選択された補文、名詞修飾、移動や電話の目的 | 文頭の目的句、理由・結果、否定不定詞、文脈から決まる主語 |
 | [分詞の形容詞用法](README.md#分詞による名詞修飾) | 語彙で指定した前置修飾、普通名詞に続く能動・受動・完了の分詞句 | 分詞と他の修飾語の重なり、形容詞化した分詞、非制限用法 |
@@ -154,7 +157,7 @@
 | [比較](README.md#副詞と形容詞の比較) | 形容詞・副詞の原級、比較級、最上級、数量、比較節の省略、反復と相関比較 | 任意の差・倍率や比較範囲、動詞句を明示する比較節、法助動詞・完了形による省略 |
 | [感嘆文と程度を尋ねる疑問文](README.md#感嘆文と程度を尋ねる疑問文) | *what / how* の感嘆、句だけの感嘆、直接・間接疑問文 | 倒置を伴う感嘆、埋め込みの感嘆、補語を前置した完了形や法助動詞のある文 |
 | [副詞的目的格と数量句](README.md#副詞的目的格と数量句) | *every day* などの頻度、期間、距離、価格、程度と差 | 数字表記、*an hour* などを使う期間、時点を表す *last week*、数量の疑問文 |
-| 名詞句の働き（25） | 主語・目的語・補語、前置詞の目的語 | 名詞句どうしの同格、名詞の内容を表す節 |
+| [同格と名詞の内容節](README.md#同格と名詞の内容節) | 人名と単数名詞句、文中・文末の補足。*news / fact / idea* の内容節、*fact* の後の接続詞省略 | 複数名詞句・代名詞の同格、補足の入れ子、内容を示す疑問節 |
 | 意味解釈 | 単文の一部で量化と否定・様相の作用域を列挙 | 埋め込み節や関係節における量化子の作用域。現在の `scope` は `outside-fragment` を返す |
 
 例文を試す方法は [README](README.md#英文から構文木を探す) を参照してください。

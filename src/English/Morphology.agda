@@ -53,6 +53,9 @@ generic = concord (agr third singular) (self-form (pronoun-concord theyP))
 private
   noun-concord : ∀ {c} → Number → Noun c → Concord
   noun-concord plural _ = pronoun-concord theyP
+  noun-concord singular friendN = generic
+  noun-concord singular brotherN = pronoun-concord heP
+  noun-concord singular sisterN = pronoun-concord sheP
   noun-concord singular boyN = pronoun-concord heP
   noun-concord singular manN = pronoun-concord heP
   noun-concord singular personN = generic
@@ -67,14 +70,19 @@ wh-concord who = generic
 wh-concord what = pronoun-concord itP
 wh-concord (which n _ x) = noun-concord n x
 
+fixed-concord : Fixed → Concord
+fixed-concord johnName = pronoun-concord heP
+fixed-concord benName = pronoun-concord heP
+fixed-concord maryName = pronoun-concord sheP
+fixed-concord tomName = pronoun-concord heP
+fixed-concord patName = generic
+fixed-concord colorRed = pronoun-concord itP
+
 referential-concord : NP referential → Concord
-referential-concord (fixed johnName) = pronoun-concord heP
-referential-concord (fixed benName) = pronoun-concord heP
-referential-concord (fixed maryName) = pronoun-concord sheP
-referential-concord (fixed tomName) = pronoun-concord heP
+referential-concord (apposed f _ _) = fixed-concord f
+referential-concord (with-content {n = n} _ _ x _) = noun-concord n x
+referential-concord (fixed f) = fixed-concord f
 referential-concord (possessed _ n) = noun-concord singular n
-referential-concord (fixed patName) = generic
-referential-concord (fixed colorRed) = pronoun-concord itP
 referential-concord (common {n = n} _ _ x) = noun-concord n x
 referential-concord (ranked {k = k} _ _ x _) = noun-concord k x
 referential-concord (amount-noun {c} _ _ x) = noun-concord (quantity-number c) x
@@ -305,6 +313,11 @@ private
   stem waterN = "water"
   stem weatherN = "weather"
   stem timeN = "time"
+  stem friendN = "friend"
+  stem brotherN = "brother"
+  stem sisterN = "sister"
+  stem factN = "fact"
+  stem ideaN = "idea"
   stem newsN = "news"
   stem scientistN = "scientist"
 
@@ -319,6 +332,7 @@ private
   article : Modifier → Noun count → String
   article (modified easyAdj) _ = "an "
   article (modified oldA) _ = "an "
+  article plain ideaN = "an "
   article plain (unitN hourU) = "an "
   article plain officeN = "an "
   article plain appleN = "an "
@@ -632,6 +646,8 @@ np-head _ anticipatory-it = "it"
 np-head _ there = "there"
 np-head nominative (pro p) = Paradigm.subject (paradigm p)
 np-head accusative (pro p) = Paradigm.object (paradigm p)
+np-head _ (apposed f _ _) = fixed-form f
+np-head _ (with-content d m x _) = nominal d m x
 np-head _ (fixed n) = fixed-form n
 np-head _ (possessed p n) = possessive-form p ++ " " ++ stem n
 np-head _ (common d m x) = nominal d m x

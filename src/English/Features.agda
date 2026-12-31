@@ -52,6 +52,7 @@ data MeasureUnit : Dimension → Set where
 -- generic human participant used in the examples.
 data Entity : Set where
   unitE : ∀ {d} → MeasureUnit d → Entity
+  friendE brotherE sisterE factE ideaE : Entity
   johnE maryE benE dentistE patE personE manE boyE studentE teacherE : Entity
   treeE penE goalE tomE officeE singerE streetE : Entity
   problemE bookE partyE computerE hospitalE chairE riverE redE appleE telescopeE thingE : Entity
@@ -142,7 +143,7 @@ data Role : Set where
   tool possessor : Role
 
 data Restriction : Set where
-  any human animate inanimate sentient physical edible : Restriction
+  any human animate inanimate sentient physical edible physical-or-information : Restriction
 
 record Argument : Set where
   constructor arg
@@ -154,16 +155,19 @@ record Argument : Set where
 record Profile : Set where
   constructor profile
   field
-    isHuman isAnimate isSentient isPhysical isEdible : Bool
+    isHuman isAnimate isSentient isPhysical isEdible isInformation : Bool
 
 human-profile : Profile
-human-profile = profile true true true true false
+human-profile = profile true true true true false false
 
 object-profile : Profile
-object-profile = profile false false false true false
+object-profile = profile false false false true false false
 
 abstract-profile : Profile
-abstract-profile = profile false false false false false
+abstract-profile = profile false false false false false false
+
+information-profile : Profile
+information-profile = profile false false false false false true
 
 properties : Entity → Profile
 properties (unitE _) = abstract-profile
@@ -187,8 +191,8 @@ properties penE = object-profile
 properties goalE = abstract-profile
 properties thingE = object-profile
 properties telescopeE = object-profile
-properties deerE = profile false true true true false
-properties appleE = profile false false false true true
+properties deerE = profile false true true true false false
+properties appleE = profile false false false true true false
 properties partyE = object-profile
 properties bookE = object-profile
 properties computerE = object-profile
@@ -200,7 +204,12 @@ properties castleE = object-profile
 properties waterE = object-profile
 properties weatherE = abstract-profile
 properties timeE = abstract-profile
-properties newsE = abstract-profile
+properties friendE = human-profile
+properties brotherE = human-profile
+properties sisterE = human-profile
+properties factE = information-profile
+properties ideaE = information-profile
+properties newsE = information-profile
 properties scientistE = human-profile
 properties problemE = abstract-profile
 properties redE = abstract-profile
@@ -215,6 +224,9 @@ satisfies x inanimate with Profile.isAnimate (properties x)
 satisfies x sentient = Profile.isSentient (properties x)
 satisfies x physical = Profile.isPhysical (properties x)
 satisfies x edible = Profile.isEdible (properties x)
+satisfies x physical-or-information with Profile.isInformation (properties x)
+... | true = true
+... | false = Profile.isPhysical (properties x)
 
 Meets : Entity → Argument → Set
 Meets x a = satisfies x (Argument.restriction a) ≡ true

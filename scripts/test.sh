@@ -58,7 +58,7 @@ for source in test/negative/*.agda; do
         'The type ClauseAdjective is not a subtype of FiniteAdjective' ;;
     UnfilledGap|RelativeEscape|UnfilledAdjunct|UnfilledPolar|NominalInfinitiveGap|PurposeGap|\
     ParticipleGap|GerundSubjectGap|DepictiveGap|AbsolutePartGap|PassiveEcmGap|ExtrapositionGap|ModalGap|CleftSubjectGap|CorrelativeGap|ExclamationGap|\
-    FreeRelativeGap|EverMatrixGap|EverCircumstanceGap|QuoteGap|PhonePurposeGap|MeasureGap)
+    FreeRelativeGap|EverMatrixGap|EverCircumstanceGap|QuoteGap|PhonePurposeGap|MeasureGap|ContentGap)
       reject_unequal "$name" direct-object closed Gap ;;
     GerundComplementSubject) reject_unequal "$name" eventive referential SubjectKind ;;
     TryOvertGerund) reject_unequal "$name" enjoyV try-ingV '(ComplementPredicate gerund)' ;;
@@ -68,11 +68,11 @@ for source in test/negative/*.agda; do
     DurationDistance|WidthDuration) reject_unequal "$name" spatial temporal Dimension ;;
     AgeDistance) reject_unequal "$name" temporal spatial Dimension ;;
     PriceDuration) reject_unequal "$name" temporal monetary Dimension ;;
-    DistanceSleep|AbsoluteYounger) reject_unequal "$name" false true Bool ;;
+    DistanceSleep|AbsoluteYounger|ContentBook|ContentZero) reject_unequal "$name" false true Bool ;;
     EmphaticCopula) reject_unequal "$name" linking lexical Head ;;
     EmphaticPassive) reject_unequal "$name" passive-head lexical Head ;;
     InvertedNot|EverNegative) reject_unequal "$name" negative positive Polarity ;;
-    CleftWhoBook) reject_unequal "$name" nonpersonal personal HeadClass ;;
+    CleftWhoBook|AppositionName) reject_unequal "$name" nonpersonal personal HeadClass ;;
     WhoBook) reject_unequal "$name" personal nonpersonal HeadClass ;;
     WhWrongGap) reject_unequal "$name" prep-object direct-object Gap ;;
     FrontedCoordinate) reject_unequal "$name" 'subordinate ifC' 'coordinate andC' Connector ;;
@@ -83,7 +83,7 @@ for source in test/negative/*.agda; do
     WonderThat) reject_unequal "$name" finite-question finite-that ComplementForm ;;
     ExplainDoubleObject) reject_unequal "$name" to-only alternating DativeFrame ;;
     BothSingular|EnoughSingular|OneOfSingular) reject_unequal "$name" plural singular Number ;;
-    IndefiniteMass|ArticleMass|FewerMass|ExclamationMass|EverWhichMass) reject_unequal "$name" mass count Countability ;;
+    IndefiniteMass|ArticleMass|FewerMass|ExclamationMass|EverWhichMass|AppositionMass) reject_unequal "$name" mass count Countability ;;
     LessCount) reject_unequal "$name" count mass Countability ;;
     EveryPlural|OneOfPlural) reject_unequal "$name" singular plural Number ;;
     ReflexiveExpletive|ForMismatch|SharedPartWeather|AbleWeather) reject_unequal "$name" referential weather SubjectKind ;;

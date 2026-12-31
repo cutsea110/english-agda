@@ -28,6 +28,9 @@ data Proposition : Set where
   exclamative-phrase : FrontDegree → Proposition
   frequency-of : Frequency → Proposition → Proposition
   focused : Entity → Inflection → Proposition → Proposition
+  apposition : Naming → Entity → Proposition → Proposition → Proposition
+  related-to : Entity → Entity → Noun count → Proposition
+  noun-content-of : Entity → Inflection → Proposition → Proposition → Proposition
   restricted : Entity → Inflection → Proposition → Proposition → Proposition
   -- Keep the participle's polarity local. The discourse relation
   -- (time, cause, condition, etc.) is left open.
@@ -136,6 +139,9 @@ Appropriate (degree-inquiry _ p) = Appropriate p
 Appropriate (exclamative-phrase _) = ⊤
 Appropriate (frequency-of _ p) = Appropriate p
 Appropriate (focused _ _ p) = Appropriate p
+Appropriate (apposition _ _ description′ p) = Appropriate description′ × Appropriate p
+Appropriate (related-to x owner n) = Meets x (nounFrame n) × Meets owner (fst possessionFrame)
+Appropriate (noun-content-of _ _ body′ p) = Appropriate body′ × Appropriate p
 Appropriate (restricted x i condition p) = Appropriate condition × Appropriate p
 Appropriate (circumstance _ condition p) = Appropriate condition × Appropriate p
 Appropriate (participle-restriction _ condition p) = Appropriate condition × Appropriate p
@@ -264,6 +270,11 @@ noun-entity castleN = castleE
 noun-entity waterN = waterE
 noun-entity weatherN = weatherE
 noun-entity timeN = timeE
+noun-entity friendN = friendE
+noun-entity brotherN = brotherE
+noun-entity sisterN = sisterE
+noun-entity factN = factE
+noun-entity ideaN = ideaE
 noun-entity newsN = newsE
 noun-entity scientistN = scientistE
 
@@ -278,6 +289,8 @@ representative (which _ _ n) = noun-entity n
 data NPMeaning : SubjectKind → Set where
   ordinary : Entity → NPMeaning referential
   free-denotation : WhPhrase → Inflection → Proposition → NPMeaning referential
+  appositive : Naming → Entity → Proposition → NPMeaning referential
+  informed-noun : Entity → Inflection → Proposition → NPMeaning referential
   qualified : Entity → Inflection → Proposition → NPMeaning referential
   part-qualified : Entity → Proposition → NPMeaning referential
   -- The containing predicate may supply an implicit reader, etc.
@@ -296,6 +309,8 @@ referent (ordinary x) = x
 referent (restricted-noun x _) = x
 referent (scaled x _ _) = x
 referent (free-denotation w _ _) = representative w
+referent (appositive _ x _) = x
+referent (informed-noun x _ _) = x
 referent (qualified x _ _) = x
 referent (part-qualified x _) = x
 referent (to-qualified x _) = x
@@ -307,6 +322,8 @@ add-modifiers (ordinary _) p = p
 add-modifiers (restricted-noun _ condition) p = nominal-restriction condition p
 add-modifiers (scaled x d n) p = nominal-restriction (scaled-nominal x d n) p
 add-modifiers (free-denotation w i condition) p = free-choice w i condition p
+add-modifiers (appositive a x d) p = apposition a x d p
+add-modifiers (informed-noun x i q) p = noun-content-of x i q p
 add-modifiers (qualified x i condition) p = restricted x i condition p
 add-modifiers (part-qualified x condition) p = participle-restriction x condition p
 add-modifiers (to-qualified x condition) p = infinitive-restriction x (condition personE) p
@@ -355,6 +372,12 @@ module Evaluation (ρ : Context) where
   personal-entity : PersonalRef → Entity
   personal-entity = resolve-personal ρ fixed-entity
 
+  -- The noun predicates something of the named individual, rather
+  -- than introducing a second individual with the noun's default value.
+  description-of : Entity → Apposition → Proposition
+  description-of x (by-relation _ p n) = related-to x (personal-entity p) n
+  description-of x (by-class m n) = nominal-property x aD m n
+
   ing-actor : IngActor → Entity
   ing-actor (genitive p) = personal-entity p
   ing-actor (objective p) = personal-entity p
@@ -389,6 +412,10 @@ module Evaluation (ρ : Context) where
   scale-value (noLessArt y) = noLessArt (referent (denote y))
 
   denote (fixed n) = ordinary (fixed-entity n)
+  denote (apposed f _ a) = appositive (apposition-order a) x (description-of x a)
+    where x = fixed-entity f
+  denote (with-content _ _ n (noun-clause _ _ y i v)) =
+    informed-noun (noun-entity n) i (read-vp (denote y) v tt)
   denote (possessed p n) = owned (noun-entity n) (personal-entity p)
   denote (common _ _ noun) = ordinary (noun-entity noun)
   denote this-one = ordinary (ρ thisP)
@@ -469,6 +496,10 @@ module Evaluation (ρ : Context) where
       add-modifiers (possessing x (denote y)) (nominal-property x d m n)
     describe x (free-relative w i d) =
       free-choice w i (body (ordinary (representative w)) d) (identified-as x (representative w))
+    describe x (with-content d m n (noun-clause _ _ y i v)) =
+      noun-content-of x i (read-vp (denote y) v tt) (nominal-property x d m n)
+    describe x y@(apposed _ _ _) =
+      add-modifiers (denote y) (identified-as x (referent (denote y)))
     describe x (relativized d m n i r) =
       restricted x i (relative-body (ordinary x) r) (nominal-property x d m n)
     describe x (to-modified d m n r) =

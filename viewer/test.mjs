@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import viewer from "./view.mjs";
+import chapters from "./examples.mjs";
 
 const { P, L, mainPattern, view } = viewer;
 
@@ -42,6 +43,36 @@ function checkLabels(sentence, analysis, pattern, expected) {
     );
   }
 }
+
+// Apposition shares one referent. Content and relative clauses can
+// have the very same introductory word and a different argument count.
+checkTree("My friend John lives here.", "SV", [
+  ["主語 S・限定同格", "My friend John"], ["人を表す句・名詞句", "My friend"], ["人を特定する名前", "John"],
+]);
+checkTree("John, my brother, lives here.", "SV", [
+  ["固有名詞", "John"], ["補足・名詞句", "my brother"], ["動詞 V", "lives"],
+]);
+checkTree("My brother, John, lives here.", "SV", [["補足・名前", "John"]]);
+checkTree("Mary, a famous singer, lives here.", "SV", [["補足・名詞句", "a famous singer"]]);
+checkTree("Mary saw John, my brother.", "SVO", [["目的語 O・補足同格", "John, my brother"]]);
+checkTree("John, my brother, doesn't live here.", "SV", [["動詞 V", "live"]]);
+checkReading("The news that Mary left is good.", 0, "SVC", [
+  ["名詞の内容節・SV", "過去"], ["接続詞", "that"], ["動詞 V", "left"],
+]);
+checkReading("The news that Mary left is good.", 1, "SVC", [
+  ["関係詞・目的語", "that"], ["目的語 O の空所", "← The news"],
+]);
+checkTree("The news that Mary heard is good.", "SVC", [["目的語 O の空所", "← The news"]]);
+checkTree("The news Mary heard is good.", "SVC", [["関係詞省略・目的語", "∅"]]);
+checkTree("The news that Mary heard it is good.", "SVC", [
+  ["名詞の内容節・SVO", "過去"], ["目的語 O・人称代名詞", "it"],
+]);
+checkTree("The fact Mary arrived is good.", "SVC", [["接続詞省略", "∅ (that)"]]);
+checkTree("The idea that Mary arrived is good.", "SVC", [["名詞の内容節・SV", "過去"]]);
+for (const phrase of ["my friend John", "John, my brother", "Mary, a teacher", "the news that Mary heard"]) {
+  assert.deepEqual(viewer.phrases(phrase).map((p) => p.text), [phrase]);
+}
+assert.deepEqual(viewer.phrases("the news that Mary left").map((p) => p.raw[0]), ["with-content", "relativized"]);
 
 // The same unit can occur inside a selected argument or a modifier.
 checkTree("Mary reads a book every day.", "SVO", [
@@ -1145,6 +1176,8 @@ for (const [subject, object, be] of forms) {
 console.log(`Checked ${forms.length} NP forms in 8 positions.`);
 
 for (const [sentence, prefix, kind, tip] of [
+  ["John, my brother lives here.", "John , my brother", "apposition-comma", "コンマ"],
+  ["The news Mary arrived is good.", "The news Mary arrived", "content-that", "that"],
   ["John slept one hours.", "John slept one", "measure-number", "単数"],
   ["John walked three mile.", "John walked three", "measure-number", "複数"],
   ["John slept three miles.", "John slept three", "measure-unit", "時間"],
@@ -1250,6 +1283,24 @@ for (const [sentence, prefix, kind, tip] of [
   assert.ok(viewer.explain(detail).includes(tip), sentence);
 }
 assert.deepEqual(P.parse("She glorps him."), ["unknown-word", "glorps"]);
+
+// Every example in the chapter browser must be usable offline, including
+// phrase-only entries and the intentional word-order error.
+const headings = new Set();
+let buttons = 0;
+for (const [title, items] of chapters) {
+  assert.ok(title && !headings.has(title) && items.length, title);
+  headings.add(title);
+  const labels = new Set();
+  for (const [label, text] of items) {
+    assert.ok(label && !labels.has(label) && text, title + " / " + label);
+    labels.add(label);
+    buttons++;
+    if (!/[.?!]["”]?$/.test(text)) assert.ok(viewer.phrases(text).some((p) => p.text === text), text);
+    else assert.equal(P.parse(text)[0], label === "倒置の誤り" ? "rejected" : "analyses", text);
+  }
+}
+console.log(`Checked ${buttons} examples in ${headings.size} chapters.`);
 
 // Exercise the adapter for every analysis of the quoted examples,
 // including readings that are ambiguous or semantically implausible.

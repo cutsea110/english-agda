@@ -263,8 +263,19 @@ data Connector : Set where
   coordinate : Coordinator → Connector
   subordinate : Subordinator → Connector
 
+-- A noun may select a complete clause. In this written fragment
+-- only fact also licenses the unmarked content clause.
+data DeclarativeMarker : Set where
+  thatC zeroC : DeclarativeMarker
+
+licenses-content : ∀ {c} → Noun c → DeclarativeMarker → Bool
+licenses-content newsN thatC = true
+licenses-content ideaN thatC = true
+licenses-content factN _ = true
+licenses-content _ _ = false
+
 -- Finite inventories for generation and parsing.
-atomic-nominals : ∀ {R I M P G D} → List (NounPhrase R I M P G D referential)
+atomic-nominals : ∀ {R I M P G D} {C : ∀ {c} → Noun c → Set} → List (NounPhrase R I M P G D C referential)
 atomic-nominals =
   pro iP ∷ pro youSgP ∷ pro heP ∷ pro sheP ∷ pro itP ∷ pro weP ∷ pro youPlP ∷ pro theyP ∷
   pro thisP ∷ pro thatP ∷ pro theseP ∷ pro thoseP ∷
@@ -286,6 +297,7 @@ nouns : (c : Countability) → List (Noun c)
 nouns count = partyN ∷ bookN ∷ problemN ∷ appleN ∷ computerN ∷ chairN ∷ hospitalN ∷ dentistN ∷
               personN ∷ riverN ∷ deerN ∷ throneN ∷ castleN ∷ manN ∷ telescopeN ∷
               boyN ∷ treeN ∷ studentN ∷ teacherN ∷ penN ∷ goalN ∷ thingN ∷ officeN ∷ singerN ∷ streetN ∷ scientistN ∷ flowerN ∷
+              friendN ∷ brotherN ∷ sisterN ∷ factN ∷ ideaN ∷
               with-units (units temporal) (with-units (units spatial) (with-units (units monetary) []))
 nouns mass = waterN ∷ weatherN ∷ timeN ∷ newsN ∷ []
 
@@ -463,6 +475,9 @@ adjectiveFrame smallA = arg theme any
 -- Coarse restrictions on the bearer of a predicative noun. These
 -- check compatibility, not whether a person really is a teacher.
 nounFrame : ∀ {c} → Noun c → Argument
+nounFrame friendN = arg theme human
+nounFrame sisterN = arg theme human
+nounFrame brotherN = arg theme human
 nounFrame personN = arg theme human
 nounFrame boyN = arg theme human
 nounFrame manN = arg theme human
@@ -483,7 +498,7 @@ binaryFrame faceV = arg experiencer sentient , arg theme any
 binaryFrame phoneObjectV = arg agent sentient , arg recipient animate
 binaryFrame mentionV = arg agent sentient , arg theme any
 binaryFrame leavePlaceV = arg agent physical , arg location physical
-binaryFrame readV = arg agent sentient , arg theme physical
+binaryFrame readV = arg agent sentient , arg theme physical-or-information
 binaryFrame examineV = arg agent sentient , arg patient any
 binaryFrame writeV = arg agent sentient , arg theme physical
 binaryFrame breakV = arg agent physical , arg patient physical
@@ -491,7 +506,7 @@ binaryFrame fixV = arg agent sentient , arg patient physical
 binaryFrame thankV = arg experiencer human , arg recipient animate
 binaryFrame eatV = arg agent animate , arg theme edible
 binaryFrame seeV = arg experiencer sentient , arg stimulus physical
-binaryFrame hearV = arg experiencer sentient , arg stimulus physical
+binaryFrame hearV = arg experiencer sentient , arg stimulus physical-or-information
 binaryFrame crossV = arg agent physical , arg location physical
 binaryFrame persuadeNPV = arg agent sentient , arg patient sentient
 binaryFrame (transfer showV) = arg agent sentient , arg theme any

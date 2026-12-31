@@ -5,6 +5,7 @@
 
 | 英文 | 検査できること |
 |---|---|
+| *John, my brother, lives here.* | [同格と名詞の内容節](#同格と名詞の内容節)。*My friend John lives here.* とコンマの働きを比べる |
 | *Mary reads a book every day.* | [副詞的目的格と数量句](#副詞的目的格と数量句)。目的語と頻度を表す名詞句の違いを見る |
 | *Mary asked, "Did John leave?"* | [直接話法と間接話法](#直接話法と間接話法)。*Mary asked whether John had left.* と語順や時制を比べる |
 | *I called him to tell him that I couldn't go to the party.* | [電話の相手と伝える相手](#電話の相手と伝える相手)。最初の *him* を省くと主節が SVO から SV に変わる |
@@ -39,7 +40,7 @@
 [対応表](coverage.md)で検査済みの範囲を、[開発計画](plan.md)で今後の順序を確認できます。
 
 - **試す**　[実行方法](#実行方法) ／ [英文の解析](#英文から構文木を探す) ／ [例文の追加](#例文を追加する)
-- **文を組み立てる**　[名詞句と五文型](#名詞句と基本五文型) ／ [助動詞と態](#定形節助動詞態) ／ [補文](#補文を選ぶ語彙) ／ [不定詞](#不定詞の各用法) ／ [主語要求と空所](#主語要求と空所)
+- **文を組み立てる**　[名詞句と五文型](#名詞句と基本五文型) ／ [同格と内容節](#同格と名詞の内容節) ／ [助動詞と態](#定形節助動詞態) ／ [補文](#補文を選ぶ語彙) ／ [不定詞](#不定詞の各用法) ／ [主語要求と空所](#主語要求と空所)
 - **節を広げる**　[wh 疑問文と関係節](#wh-疑問文と関係節) ／ [複合関係詞と譲歩節](#複合関係詞と譲歩節) ／ [間接疑問文](#間接疑問文) ／ [話法](#直接話法と間接話法) ／ [感嘆文](#感嘆文と程度を尋ねる疑問文) ／ [修飾と比較](#修飾と比較) ／ [副詞的目的格](#副詞的目的格と数量句) ／ [程度と冠詞](#程度表現と冠詞の位置) ／ [接続と省略](#節の接続と省略) ／ [仮定法](#仮定法と条件文)
 - **読みを調べる**　[量化と作用域](#量化と作用域) ／ [再帰代名詞](#再帰代名詞の束縛) ／ [証明とモジュール](#何を証明しているか)
 
@@ -59,7 +60,7 @@ Agda が PATH にあれば、以下のコマンドを直接実行できます。
 | コマンド | 内容 |
 |---|---|
 | `make` または `make build` | `test/Positive.agda` と依存するモジュールを `--safe` で型検査 |
-| `make test` | ビルドと109件の失敗例の検査をまとめて実行 |
+| `make test` | ビルドと114件の失敗例の検査をまとめて実行 |
 | `make viewer` | ブラウザで開ける `_build/tree-demo.html` を生成 |
 | `make test-viewer` | ビューアを生成し、構文木の表示と名詞句の位置を検査 |
 | `make clean` | ビューアの生成物と各バージョンの Agda のキャッシュを含む `_build/` を削除 |
@@ -89,7 +90,11 @@ explorer.exe "$(wslpath -w "$PWD/_build/tree-demo.html")"
 ```
 
 更新後は同じタブで再読み込みします。HTML には Agda から生成した解析器が入っており、入力は端末内で処理されます。
-例文を押すか英文を入力して「解析する」を押してください。枝を折りたたみ、複数の候補を切り替えたり、元の `ParseResult` を確認したりできます。
+英文を入力して「解析する」を押すと、入力欄の直下に構文木が出ます。枝を折りたたみ、複数の候補を切り替えたり、元の `ParseResult` を確認したりできます。
+
+右の「文法別の例文集」で章の見出しを押すと、その章の例文を開閉できます。例文を押すとすぐに解析します。
+幅が狭い画面では「例文集」から開き、例文を選ぶと解析結果に戻ります。[例文の一覧](viewer/examples.mjs)は章ごとにボタン名と入力する英文を組にしてあります。
+
 [名詞句や感嘆・譲歩の句](#程度表現と冠詞の位置)、[数量句](#副詞的目的格と数量句)だけを試すときは、`three hours`、`such an old book`、`whatever Mary recommends`、`what a good book` のように通常の小文字で入力し、文末記号を付けません。
 「句の構文木」と表示され、Agda が返した句の候補も確認できます。
 
@@ -331,6 +336,47 @@ SVC と SVOC の補語には形容詞と名詞句を、SVC では[不定詞節](
 補語の代名詞には口語の *It is me.* のような目的格を採用しました。主語と動詞の一致、名詞句内の数を検査します。
 *They are a problem.* のような例もあるため、主語と名詞句補語の数を一律に一致させる規則は置いていません。
 そのため *These are a book.* のように通常の読みでは不自然な例にも木ができます。
+
+### 同格と名詞の内容節
+
+ビューアの「名詞句・同格・内容節」で、次の文を比べられます。
+
+| 例文 | 二つの表現の関係 |
+|---|---|
+| *My friend John lives here.* | *my friend* が誰かを *John* で特定する。全体が主語 |
+| *My brother, John, lives here.* | *my brother* に名前を補足する |
+| *John, my brother, lives here.* | *John* に話し手との関係を補足する |
+| *Mary saw John, my brother.* | 目的語 *John* への補足が文末まで続く |
+
+**一人を二通りに表す**　上の例では、名前と説明を一つの名詞句 `apposed` にまとめます。
+ビューアでは名前で特定する読みを「限定同格」、コンマで区切って説明を添える読みを「補足同格」と表示します。
+文の途中の補足を閉じるコンマは、文末ではピリオドなどに吸収されます。書き言葉での区別は Cambridge の [Apposition](https://dictionary.cambridge.org/grammar/british-grammar/apposition) を参照してください。
+
+*John, my brother, examines himself.* では、主語、話し手の兄弟、再帰代名詞の指示対象がすべて John になります。
+`brother-roles` はこの同一指示を、`brother-binding` は *himself* を含む綴りの往復を検査します。
+この断片では人名に単数の所有格付き名詞句を組み合わせます。人名の後ろには *Mary, a famous singer,* のような不定冠詞付きの補足も置けます。
+*John, a book, lives here.* も構文木はできますが、John を本とする読みは `Literal` を満たしません。
+
+**名詞の後の that**　名詞の内容を文で示す形も「同格の that」と呼ばれます。この実装では、名詞が選ぶ内容節（`with-content`）として扱います。
+[名詞の補部と後置修飾](https://dictionary.cambridge.org/grammar/british-grammar/noun-phrases-dependent-words)を見分けるには、節の中で名詞が果たす役割を調べます。
+
+| 名詞句 | 節内の構造 | 読み |
+|---|---|---|
+| *the news that Mary arrived* | Mary arrived. | Mary が着いたという知らせ。接続詞 *that* |
+| *the news that Mary heard* | Mary heard **the news**. | Mary が聞いた知らせ。目的格の関係詞 *that* |
+| *the news that Mary heard it* | Mary heard **it**. | Mary がそれを聞いたという知らせ。接続詞 *that* |
+
+最後の2行は *it* 一語の違いです。*heard* の目的語が *it* で埋まると、そこに *the news* を入れる空所は残りません。
+`noun-clause` は `VP k closed` を要求します。天候の *it* などの主語要求は節内で満たします。
+
+**二つの木が残る例**　*The news that Mary left is good.* の *left* には自動詞と他動詞の登録があります。
+「内容節・空所なし」は Mary が立ち去ったという知らせを表します。「関係節・目的語」は *Mary left the news* と対応します。
+この断片にある他動詞の *leave* は立ち去る場所に物理的な対象を求めます。知らせは情報なので、二つ目の木は `Literal` を満たしません。
+`news-readings` と `no-literal-news-location` がこの対比を検査します。伝言を残す意味の *leave* は未登録です。
+
+**省略の範囲**　[目的格の関係詞](#制限用法の関係詞と省略)は *the news Mary heard* のように省略できます。
+内容節については [語彙の規則](src/English/Lexicon.agda) `licenses-content` で *news / fact / idea* に *that* 節を許し、*the fact (that) Mary arrived* のように *fact* で省略も許します。
+*news / idea* に続く内容節では *that* を明示する、というのは今回の断片の仮定です。文体や話者、節の位置による許容度の違いは判定しません。
 
 ### 知覚と使役の目的格補語
 
@@ -1057,7 +1103,7 @@ Mary reads [a book]     [every day].
 
 **同じ表面形の二つの読み**　ビューアの「every day の役割」で *Mary reads every day.* を試せます。
 日常的な「メアリーは毎日読書する」という読みでは、*read* は自動詞、*every day* は頻度を表す修飾語です。
-もう一つの木では *read* は他動詞で、*every day* が読む対象になります。この断片では日を抽象的なものとし、読む対象には物理的な実体を求めるので、後者は `Literal` を満たしません。
+もう一つの木では *read* は他動詞で、*every day* が読む対象になります。この断片では *read* と *hear* の対象を物理的な実体か情報とし、日をどちらにも分類しないので、後者は `Literal` を満たしません。
 [正例と反例](test/Positive.agda)の `day-readings`、`daily-activity`、`no-literal-day-object` でこの違いを検査します。
 
 **分析上の選択**　期間については *for* の有無を構文木に残し、意味表示では同じ `duration-of` に写します（`same-duration`）。

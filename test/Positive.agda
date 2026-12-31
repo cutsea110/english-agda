@@ -5364,3 +5364,153 @@ no-duration-price = refl
 
 no-temporal-width : known-rejection (parse "The river is ten years wide.") ≡ true
 no-temporal-width = refl
+
+-- Apposition and content clauses. There is one participant in the
+-- matrix clause even when two nominal expressions refer to that person.
+my-friend-john my-brother-john john-my-brother : NP referential
+my-friend-john = apposed johnName refl (by-relation identifying iRef friendN)
+my-brother-john = apposed johnName refl (by-relation added-name iRef brotherN)
+john-my-brother = apposed johnName refl (by-relation added-description iRef brotherN)
+
+live-here : VP referential closed
+live-here = situated (unary liveV) hereAdv
+
+friend-phrase : parse-np "my friend John" ≡ my-friend-john ∷ []
+friend-phrase = refl
+
+friend-lives : RoundTrip (my-friend-john does live-here) present-affirmative "My friend John lives here."
+friend-lives = refl , refl
+
+brother-lives : RoundTrip (john-my-brother does live-here) present-affirmative "John, my brother, lives here."
+brother-lives = refl , refl
+
+added-name-lives : RoundTrip (my-brother-john does live-here) present-affirmative "My brother, John, lives here."
+added-name-lives = refl , refl
+
+brother-polar : RoundTrip (john-my-brother does live-here) (question (clause present-simple))
+  "Does John, my brother, live here?"
+brother-polar = refl , refl
+
+final-apposition : RoundTrip (mary does (transitive seeV john-my-brother))
+  past-affirmative "Mary saw John, my brother."
+final-apposition = refl , refl
+
+medial-apposition : RoundTrip (mary does (recurring (transitive seeV john-my-brother) dayU))
+  past-affirmative "Mary saw John, my brother, every day."
+medial-apposition = refl , refl
+
+friend-referent : ∀ ρ → meaning ρ (my-friend-john does live-here) ≡
+  at-place hereAdv (apposition identifying johnE (related-to johnE (ρ iP) friendN) (one liveV johnE))
+friend-referent ρ = refl
+
+brother-binding : RoundTrip (john-my-brother does reflexive examineV)
+  present-affirmative "John, my brother, examines himself."
+brother-binding = refl , refl
+
+brother-roles : ∀ ρ → meaning ρ (john-my-brother does reflexive examineV) ≡
+  apposition added-description johnE (related-to johnE (ρ iP) brotherN) (two examineV johnE johnE)
+brother-roles ρ = refl
+
+singer-aside : RoundTrip (apposed maryName refl (by-class (modified famousA) singerN) does live-here)
+  present-affirmative "Mary, a famous singer, lives here."
+singer-aside = refl , refl
+
+odd-aside : Sentence
+odd-aside = apposed johnName refl (by-class plain bookN) does live-here
+
+odd-aside-text : RoundTrip odd-aside present-affirmative "John, a book, lives here."
+odd-aside-text = refl , refl
+
+no-aside-book : ∀ ρ → Literal ρ odd-aside → ⊥
+no-aside-book ρ (() , _)
+
+-- The same surface form "left" may have an unfilled location argument.
+-- A content clause cannot use the head noun to fill that argument.
+departure-news location-news heard-news : NP referential
+departure-news = with-content theD plain newsN (noun-clause thatC refl mary past-simple leave)
+location-news = relative theD plain newsN past-simple (object-site direct mary (object-gap leavePlaceV))
+heard-news = relative theD plain newsN past-simple (object-site direct mary (object-gap hearV))
+
+news-readings : TwoReadings "The news that Mary left is good."
+  (analysis (departure-news does copular goodA) present-affirmative)
+  (analysis (location-news does copular goodA) present-affirmative)
+news-readings = refl , (refl , refl)
+
+news-phrase : parse-np "the news that Mary left" ≡ departure-news ∷ location-news ∷ []
+news-phrase = refl
+
+news-content : ∀ ρ → meaning ρ (departure-news does copular goodA) ≡
+  noun-content-of newsE past-simple (one leaveV maryE) (property goodA newsE)
+news-content ρ = refl
+
+news-content-literal : ∀ ρ → Literal ρ (departure-news does copular goodA)
+news-content-literal ρ = refl , refl
+
+no-literal-news-location : ∀ ρ → Literal ρ (location-news does copular goodA) → ⊥
+no-literal-news-location ρ ((_ , ()) , _)
+
+news-relative : RoundTrip (heard-news does copular goodA)
+  present-affirmative "The news that Mary heard is good."
+news-relative = refl , refl
+
+news-relative-roles : ∀ ρ → meaning ρ (heard-news does copular goodA) ≡
+  restricted newsE past-simple (two hearV maryE newsE) (property goodA newsE)
+news-relative-roles ρ = refl
+
+heard-news-literal : ∀ ρ → Literal ρ (heard-news does copular goodA)
+heard-news-literal ρ = (refl , refl) , refl
+
+news-contact : RoundTrip
+  (relativized theD plain newsN past-simple (contact direct mary (object-gap hearV)) does copular goodA)
+  present-affirmative "The news Mary heard is good."
+news-contact = refl , refl
+
+news-complete : RoundTrip
+  (with-content theD plain newsN (noun-clause thatC refl mary past-simple (transitive hearV (pro itP)))
+    does copular goodA)
+  present-affirmative "The news that Mary heard it is good."
+news-complete = refl , refl
+
+fact-arrival : (m : DeclarativeMarker) → NP referential
+fact-arrival thatC = with-content theD plain factN (noun-clause thatC refl mary past-simple (unary arriveV))
+fact-arrival zeroC = with-content theD plain factN (noun-clause zeroC refl mary past-simple (unary arriveV))
+
+fact-marked : RoundTrip (fact-arrival thatC does copular goodA)
+  present-affirmative "The fact that Mary arrived is good."
+fact-marked = refl , refl
+
+fact-unmarked : RoundTrip (fact-arrival zeroC does copular goodA)
+  present-affirmative "The fact Mary arrived is good."
+fact-unmarked = refl , refl
+
+same-fact : ∀ ρ → meaning ρ (fact-arrival thatC does copular goodA) ≡
+  meaning ρ (fact-arrival zeroC does copular goodA)
+same-fact ρ = refl
+
+fact-weather : RoundTrip (john does (mention (with-content theD plain factN (noun-clause thatC refl it past-simple rain))))
+  past-affirmative "John mentioned the fact that it rained."
+fact-weather = refl , refl
+
+odd-news : Sentence
+odd-news = with-content theD plain newsN (noun-clause thatC refl this-book present-simple sleep) does copular goodA
+
+odd-news-text : RoundTrip odd-news present-affirmative "The news that this book sleeps is good."
+odd-news-text = refl , refl
+
+no-sleeping-news-subject : ∀ ρ → Literal ρ odd-news → ⊥
+no-sleeping-news-subject ρ (() , _)
+
+missing-apposition-comma : known-rejection (parse "John, my brother lives here.") ≡ true
+missing-apposition-comma = refl
+
+no-apposition-plural : known-rejection (parse "John, my brother, live here.") ≡ true
+no-apposition-plural = refl
+
+no-content-book : known-rejection (parse "The book that Mary arrived is good.") ≡ true
+no-content-book = refl
+
+no-bare-news-content : known-rejection (parse "The news Mary arrived is good.") ≡ true
+no-bare-news-content = refl
+
+no-which-content : known-rejection (parse "The news which Mary arrived is good.") ≡ true
+no-which-content = refl
