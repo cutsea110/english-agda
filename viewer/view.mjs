@@ -63,7 +63,65 @@ function conditionName(i, marked) {
     (aspect === "progressive" || aspect === "perfect-progressive") && "進行"].filter(Boolean).join("・");
 }
 
+function relativeClause(x, target) {
+  const [, h, use, , i, r] = x;
+  const title = tag(use) === "supplementary" ? "関係節・非制限用法" : "関係節";
+  const site = (word, d) => dependency(title, word, i, d, false, target, conc(x));
+  const clause = (intro, body, v) =>
+    node(clauseLabel(title, v), inflName(i), [intro, ...body], "clause");
+  switch (tag(r)) {
+    case "marked": return site(M["relative-form"](h)(r[2]), r[3]);
+    case "nonrestrictive": return site(M["supplement-marker"](h), r[2]);
+    case "contact":
+    case "objective-whom":
+      return site(tag(r) === "contact" ? "" : "whom", ["object-site", ...r.slice(-5)]);
+    case "predicative": {
+      const [, , m, y] = r, word = M["declarative-prefix"](m).join("");
+      return node(title + "・SVC", inflName(i), [
+        node((word ? "関係詞" : "関係詞省略") + "・主格補語 C", word || "∅", [], word ? "gap" : "implicit"),
+        np("主語 S", y, sub),
+        node("動詞 V・be", L["copula-words"](i)(conc(y)[1]).join(" "), [], "verb"),
+        node("主格補語 C の空所", "← " + target, [], "gap"),
+      ], "clause");
+    }
+    case "fronted-pp": {
+      const [v, path, y] = r.slice(-3), pp = M["fronted-form"](h)(v)(path);
+      const intro = node("前置した前置詞句", pp, [
+        node("前置詞", M["prep-word"](v)),
+        tag(path) === "via-noun" && node("名詞句と前置詞", M["path-form"](path).trim()),
+        node("関係詞・前置詞の目的語", M["prep-relative"](h), [], "gap"),
+      ], "phrase");
+      return node(title, inflName(i), [intro,
+        ...finite(y, ["prep-gap", v], i, false, false, pp, true, null, { frontedPP: true })], "clause");
+    }
+    case "whose-subject": {
+      const [number, noun, v] = r.slice(-3), word = M["rank-noun"](number)(noun);
+      const binder = M["wh-concord"](["which", number, ["plain"], noun]);
+      const intro = node("主語 S・所有格の関係詞", "whose " + word, [
+        node("所有格", "whose", [], "gap"), node("主語の中心", word),
+      ], "noun");
+      return clause(intro, finite(null, v, i, false, false, intro.word, false, binder), v);
+    }
+    case "adverb-relative": {
+      const [a, y, v] = r.slice(-3);
+      const intro = node("関係副詞・" + (tag(a) === "whereR" ? "場所" : "時"), M["relative-adverb"](a));
+      return clause(intro, finite(y, v, i, false, false), v);
+    }
+    default: throw Error("Unknown relative clause " + tag(r));
+  }
+}
+
 function np(label, x, c = obj, first = false, owner = "一般の人") {
+  if (tag(x) === "relative-np") {
+    const a = x[3];
+    const base = tag(a) === "name-head" ? ["fixed", a[1]] :
+      [tag(a) === "of-head" ? "of-noun" : "common", ...a.slice(2)];
+    const antecedent = np(label, base, c, first, owner);
+    const relative = relativeClause(x, antecedent.word);
+    relative.relativeTarget = antecedent.word;
+    antecedent.children.push(relative);
+    return antecedent;
+  }
   if (tag(x) === "apposed") {
     const app = x[3], order = tag(Nominal["apposition-order"](app));
     const integrated = order === "identifying", nameFirst = order === "added-description";
@@ -111,7 +169,7 @@ function np(label, x, c = obj, first = false, owner = "一般の人") {
     if (["asArt", "noLessArt"].includes(tag(degree)))
       parts.push(node("比較の基準", tag(degree) === "asArt" ? "as" : "than", [np("比較対象", degree.at(-1))]));
   }
-  if (["common", "relativized", "with-content", "with-noun", "to-modified", "pre-modified", "post-modified"].includes(tag(x))) {
+  if (["common", "of-noun", "with-content", "with-noun", "to-modified", "pre-modified", "post-modified"].includes(tag(x))) {
     const words = name.split(" "),
       d = tag(x[3]);
     label += "・名詞句";
@@ -150,11 +208,7 @@ function np(label, x, c = obj, first = false, owner = "一般の人") {
     const [marker, , y, i, v] = x[6].slice(-5);
     parts.push(embeddedClause("名詞の内容節", M["declarative-prefix"](marker).join(""), y, i, v));
   }
-  if (tag(x) === "relativized") {
-    const marker = M["relative-prefix"](null)(x[7]).join("");
-    const site = Syntax["relative-dependency"](x[7]);
-    parts.push(dependency("関係節", marker, x[6], site, false, name, conc(x)));
-  }
+  if (tag(x) === "of-noun") parts.push(node("名詞に続く前置詞句", "of", [np("前置詞の目的語", x[6])], "phrase"));
   if (tag(x) === "post-modified") parts.push(participle(x[6], x, name));
   if (tag(x) === "to-modified") {
     const modifier = x[6],
@@ -283,8 +337,12 @@ function finite(subject, v, i, invert, first, fill = "", subjectNode = true, bin
       tag(head(v)) === "linking" && !front.length ? "動詞 V・be" : "助動詞・否定";
     group.push(node(label, after.join(" "), [], "verb"));
   }
-  group.push(...predicate(v, b, i[1], f, fill, subject ? npText(subject, sub) : fill, subject));
+  group.push(...predicate(v, b, i[1], f, fill, subject ? npText(subject, sub) : fill, subject, options.frontedPP));
   const vp = node("動詞句 VP", "", group, "phrase");
+  if (tag(v) === "situated") {
+    const verb = group.find((n) => n.name === "動詞 V");
+    if (verb) vp.placeSite = group.at(-1).word + " → " + verb.word;
+  }
   const info = modalInfo(i, v, mood, options.main);
   if (info) vp.modal = info;
   // Compare only finite reports. A purpose infinitive has no tense
@@ -526,7 +584,7 @@ function scaleView(part, first) {
     [node("相関比較の the", first ? "The" : "the"), node(label, degree), ...body], "clause");
 }
 
-function predicate(v, b, t, f, fill, subject, subjectNP = null) {
+function predicate(v, b, t, f, fill, subject, subjectNP = null, frontedPP = false) {
   const k = tag(v),
     end = v.at(-1);
   const word = (fn, x, implicit = false) => {
@@ -727,6 +785,7 @@ function predicate(v, b, t, f, fill, subject, subjectNP = null) {
       ];
     case "with-prep":
     case "prep-gap":
+      if (frontedPP) return [verb(F["prep-stem"](t)(b[1])(f)(v[1])), gap("前置詞句")];
       if (tag(v[1]) === "goToV") return [
         verb(word("unary", ["goV"])),
         node("行き先", "to", [v[2] ? np("前置詞の目的語", v[2]) : gap("前置詞の目的語")], "phrase"),
@@ -974,6 +1033,16 @@ function view(entry) {
   if (k === "exclamation") return degreeClause("感嘆文", tree[1], tree[2]);
   if (k === "how-question") return degreeClause("直接疑問文", tree[1], tree[3], true);
   if (k === "wh") return dependency("直接疑問文", tree[1], form.at(-1), tree[2], true);
+  if (k === "clause-relative") {
+    const [, , x, v, j, w] = tree, i = form.at(-1);
+    const main = node(clauseLabel("主節", v), inflName(i), finite(x, v, i, false, true), "clause");
+    const comment = node(clauseLabel("関係節・非制限用法", w), inflName(j), [
+      node("関係詞・先行する出来事全体", "which", [], "gap"),
+      ...finite(null, w, j, false, false, "which", false, M["pronoun-concord"](["itP"])),
+    ], "clause");
+    comment.relativeTarget = "出来事全体";
+    return node(clauseLabel("平叙文", v), "", [main, comment], "clause");
+  }
   if (k === "supplemented") {
     const [, , x, v, clause] = tree;
     const [placement, i] = form.slice(-2);
@@ -1045,6 +1114,16 @@ function view(entry) {
 function explain([, consumed, remaining, expectation]) {
   const [kind, detail] = expectation;
   switch (kind) {
+    case "relative-comma":
+      return "文の途中に補足の関係節を挟むときは、John, who lives here, is a teacher. のようにコンマで囲みます。";
+    case "aside-marker":
+      return "補足の関係節なら " + M["supplement-marker"](detail) +
+        " などを使います。非制限用法では that に替えたり関係詞を省いたりできません。";
+    case "whom-subject":
+      return "whom は目的格です。関係詞が主語になるときは who を使います。";
+    case "pp-marker":
+      return "前置した前置詞の後ろには " + M["prep-relative"](detail) +
+        " を置きます。この位置では that も省略も使えません。";
     case "apposition-comma":
       return "文の途中で同格の補足が終わる位置にコンマを置きます。John, my brother, lives here. のように補足を囲みます。";
     case "content-that":

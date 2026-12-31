@@ -52,6 +52,7 @@ data MeasureUnit : Dimension → Set where
 -- generic human participant used in the examples.
 data Entity : Set where
   unitE : ∀ {d} → MeasureUnit d → Entity
+  houseE roofE eventE : Entity
   friendE brotherE sisterE factE ideaE : Entity
   johnE maryE benE dentistE patE personE manE boyE studentE teacherE : Entity
   treeE penE goalE tomE officeE singerE streetE : Entity
@@ -204,6 +205,9 @@ properties castleE = object-profile
 properties waterE = object-profile
 properties weatherE = abstract-profile
 properties timeE = abstract-profile
+properties houseE = object-profile
+properties roofE = object-profile
+properties eventE = abstract-profile
 properties friendE = human-profile
 properties brotherE = human-profile
 properties sisterE = human-profile

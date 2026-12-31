@@ -78,6 +78,11 @@ fixed-concord tomName = pronoun-concord heP
 fixed-concord patName = generic
 fixed-concord colorRed = pronoun-concord itP
 
+antecedent-concord : ∀ {u h} → Antecedent (NP referential) u h → Concord
+antecedent-concord (common-head {n = n} _ _ x) = noun-concord n x
+antecedent-concord (of-head {n = n} _ _ x _) = noun-concord n x
+antecedent-concord (name-head f) = fixed-concord f
+
 referential-concord : NP referential → Concord
 referential-concord (apposed f _ _) = fixed-concord f
 referential-concord (with-content {n = n} _ _ x _) = noun-concord n x
@@ -92,7 +97,8 @@ referential-concord that-one = pronoun-concord itP
 referential-concord (pre-modified {n = n} _ _ x) = noun-concord n x
 referential-concord (post-modified {n = n} _ _ x _) = noun-concord n x
 referential-concord (with-noun {n = n} _ _ x _) = noun-concord n x
-referential-concord (relativized {n = n} _ _ x _ _) = noun-concord n x
+referential-concord (of-noun {n = n} _ _ x _) = noun-concord n x
+referential-concord (relative-np _ a _ _) = antecedent-concord a
 referential-concord (to-modified {n = n} _ _ x _) = noun-concord n x
 referential-concord (free-relative w _ _) = wh-concord w
 referential-concord (pro p) = pronoun-concord p
@@ -313,6 +319,9 @@ private
   stem waterN = "water"
   stem weatherN = "weather"
   stem timeN = "time"
+  stem houseN = "house"
+  stem roofN = "roof"
+  stem eventN = "event"
   stem friendN = "friend"
   stem brotherN = "brother"
   stem sisterN = "sister"
@@ -332,6 +341,7 @@ private
   article : Modifier → Noun count → String
   article (modified easyAdj) _ = "an "
   article (modified oldA) _ = "an "
+  article plain eventN = "an "
   article plain ideaN = "an "
   article plain (unitN hourU) = "an "
   article plain officeN = "an "
@@ -436,9 +446,32 @@ relative-form whoR = "who"
 relative-form whichR = "which"
 relative-form thatR = "that"
 
-relative-prefix : ∀ {h} → Relative h → List String
-relative-prefix (marked r _) = relative-form r ∷ []
-relative-prefix (contact _ _ _) = []
+supplement-marker : HeadClass → String
+supplement-marker personal = "who"
+supplement-marker nonpersonal = "which"
+
+prep-relative : HeadClass → String
+prep-relative personal = "whom"
+prep-relative nonpersonal = "which"
+
+relative-adverb : RelativeAdverb → String
+relative-adverb whereR = "where"
+relative-adverb whenR = "when"
+
+prep-word : PrepVerb → String
+prep-word goToV = "to"
+prep-word talkToV = "to"
+prep-word sitOnV = "on"
+prep-word swimInV = "in"
+prep-word liveInV = "in"
+prep-word standOnV = "on"
+
+path-form : PrepPath → String
+path-form simple-path = ""
+path-form (via-noun n) = nominal theD plain n ++ " of "
+
+fronted-form : HeadClass → PrepVerb → PrepPath → String
+fronted-form h v p = prep-word v ++ " " ++ path-form p ++ prep-relative h
 
 declarative-prefix : DeclarativeMarker → List String
 declarative-prefix thatC = "that" ∷ []
@@ -509,6 +542,7 @@ module _ (t : Tense) (a : Agreement) (f : VerbForm) where
   measure-verb-form costV = word "cost" "costs" "cost" "costing" "cost"
 
   unary-form : Unary → String
+  unary-form passV = word "pass" "passes" "passed" "passing" "passed"
   unary-form walkV = word "walk" "walks" "walked" "walking" "walked"
   unary-form winV = word "win" "wins" "won" "winning" "won"
   unary-form happenV = word "happen" "happens" "happened" "happening" "happened"
@@ -536,6 +570,8 @@ module _ (t : Tense) (a : Agreement) (f : VerbForm) where
   transfer-form explainV = word "explain" "explains" "explained" "explaining" "explained"
 
   binary-form : Binary → String
+  binary-form knowObjectV = word "know" "knows" "knew" "knowing" "known"
+  binary-form surpriseV = word "surprise" "surprises" "surprised" "surprising" "surprised"
   binary-form recommendV = word "recommend" "recommends" "recommended" "recommending" "recommended"
   binary-form chooseV = word "choose" "chooses" "chose" "choosing" "chosen"
   binary-form faceV = word "face" "faces" "faced" "facing" "faced"
@@ -572,11 +608,16 @@ module _ (t : Tense) (a : Agreement) (f : VerbForm) where
   rain-form : String
   rain-form = word "rain" "rains" "rained" "raining" "rained"
 
+  prep-stem : PrepVerb → String
+  prep-stem goToV = unary-form goV
+  prep-stem talkToV = word "talk" "talks" "talked" "talking" "talked"
+  prep-stem sitOnV = word "sit" "sits" "sat" "sitting" "sat"
+  prep-stem swimInV = word "swim" "swims" "swam" "swimming" "swum"
+  prep-stem liveInV = unary-form liveV
+  prep-stem standOnV = word "stand" "stands" "stood" "standing" "stood"
+
   prep-form : PrepVerb → String
-  prep-form goToV = unary-form goV ++ " to"
-  prep-form talkToV = word "talk" "talks" "talked" "talking" "talked" ++ " to"
-  prep-form sitOnV = word "sit" "sits" "sat" "sitting" "sat" ++ " on"
-  prep-form swimInV = word "swim" "swims" "swam" "swimming" "swum" ++ " in"
+  prep-form v = prep-stem v ++ " " ++ prep-word v
 
   raiser-form : SubjectRaiser → String
   raiser-form seemV = word "seem" "seems" "seemed" "seeming" "seemed"
@@ -591,7 +632,7 @@ module _ (t : Tense) (a : Agreement) (f : VerbForm) where
   complement-form : ∀ {c} → ComplementPredicate c → String
   complement-form thinkV = word "think" "thinks" "thought" "thinking" "thought"
   complement-form sayV = word "say" "says" "said" "saying" "said"
-  complement-form knowV = word "know" "knows" "knew" "knowing" "known"
+  complement-form knowV = binary-form knowObjectV
   complement-form believe-thatV = object-raiser-form believeV
   complement-form know-thatV = complement-form knowV
   complement-form askV = word "ask" "asks" "asked" "asking" "asked"
@@ -662,7 +703,10 @@ np-head _ (pre-modified d p x) = determined-noun d (λ _ → "a ") (pre-form p +
 np-head _ (post-modified d m x _) = nominal d m x
 np-head _ (with-noun d m x _) = nominal d m x
 np-head _ (free-relative w _ _) = ever-form suffix-ever w
-np-head _ (relativized d m x _ _) = nominal d m x
+np-head _ (of-noun d m x _) = nominal d m x
+np-head _ (relative-np _ (common-head d m x) _ _) = nominal d m x
+np-head _ (relative-np _ (of-head d m x _) _ _) = nominal d m x
+np-head _ (relative-np _ (name-head f) _ _) = fixed-form f
 np-head _ (to-modified d m x _) = nominal d m x
 np-head _ (activity-name p n) = possessive-form p ++ " " ++ activity-form n
 -- A gerund has no separate introductory marker.

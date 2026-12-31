@@ -8,7 +8,7 @@
 
 第一期（1〜9）で単文の生成・解析から量化と束縛までの代表例を実装した。
 [第二期](#第二期の開発順序)（10〜19）で、節の種類、準動詞の使い分け、語順の変化を中心に統語判断の範囲を広げた。
-第20〜25段階で比較構文、感嘆文、複合関係詞と譲歩節、話法、副詞的目的格、同格と名詞の内容節を扱った。次の第26段階では関係詞の非制限用法、補語の空所、修飾先に進む。
+第20〜26段階で比較構文、感嘆文、複合関係詞と譲歩節、話法、副詞的目的格、同格と名詞の内容節、関係詞の非制限用法・補語の空所・修飾先を扱った。
 [対応表](coverage.md)で構文木・生成・解析・不適格な例の排除・意味解釈を個別に確認できるようにする。
 Raising、Control、Tough、Degree の対比は既存の区別が失われていないかを検査する回帰例として残す。
 
@@ -170,7 +170,7 @@ Raising・Control の不定詞48件、動名詞6件の計246件で綴りと解�
 | 23（完了） | [直接話法と間接話法](README.md#直接話法と間接話法) | *Mary said, "I am happy."* / *Mary said that she was happy.* | 引用の境界、発話者と指示対象、時制、疑問・命令の伝達 |
 | 24（完了） | [副詞的目的格と数量句](README.md#副詞的目的格と数量句) | *Mary reads a book every day.* | 時・期間・距離・程度を表す名詞句の修飾先と、動詞が要求する項の区別 |
 | 25（完了） | [同格と名詞の内容節](README.md#同格と名詞の内容節) | *my friend John* / *the news that Mary left* | 同じものを指す名詞句、名詞の内容を表す節と関係節の区別 |
-| 26 | 関係詞の非制限用法・補語の空所・修飾先 | *John, who lives here, is a teacher.* | 先行詞の特定と補足情報の区別、コンマの範囲、前の節全体を受ける場合 |
+| 26（完了） | [関係詞の非制限用法・補語の空所・修飾先](README.md#非制限用法と先行詞) | *John, who lives here, is a teacher.* | 補足の範囲、出来事を受ける *which*、主格補語になる *that* と省略、前置詞句と関係節のまとまり |
 
 10〜11では主語位置と非主語の空所の区別を共有する。12〜16では補文・名詞修飾・副詞修飾の位置と、
 動詞の語形、意味上の主語、残る空所を別々に検査する。17〜19では既存の節と助動詞の規則を組み合わせる。
@@ -374,22 +374,20 @@ Raising・Control の不定詞48件、動名詞6件の計246件で綴りと解�
 - **検査と表示**　名詞の選択、空所、接続詞の省略、人名と可算性についてコンパイル失敗例を5件追加し、合計114件になった。ビューアの[例文集](viewer/examples.mjs)を文法の章ごとに整理した。
 - **今後**　複数の名詞句や代名詞を含む同格、複数の補足の入れ子、内容節の語彙拡張と文体による省略条件を残す。
 
-#### 26. 関係詞の非制限用法・補語の空所・修飾先
+#### 26. 関係詞の非制限用法・補語の空所・修飾先（完了）
 
-- *The students who read the book passed.* と *The students, who read the book, passed.* で、どの学生を指すかと補足情報の範囲を比較する。主節の途中と文末でコンマの位置を確認する。
-- *John, whom Mary knows, lives here.* で目的格の関係詞を省略する形や *that* に替えた形を標準的な書き言葉でどう扱うか検査する。*John left, which surprised Mary.* では先行する出来事全体を受ける。*whose / where / when* や前置詞を伴う形も検討する。
-
-##### TODO　関係節の補語の空所と、前置詞句を含む名詞句のまとまり
-
-- **補語になる関係詞と省略**　*He is not the man that he was.* と *He is not the man he was.* を比べる。先行詞 *the man* は関係節内の `he was ___` で主格補語 C に対応する。`the man (that) he saw ___` の目的語 O、`the man that ___ saw him` の主語 S と区別し、これらの制限用法で C と O では省ける *that* を S では省けないことを検査する。関係節の中で補語がすでに埋まっている例や、同格の内容節との対比も残す。
-- **前置詞句と関係節の修飾先**　まず *I talked to the teacher who lives here.* のような「前置詞＋名詞句＋関係詞」を扱う。次に「前置詞＋名詞句＋前置詞＋名詞句＋関係詞」の *I talked to the sister of the teacher who lives here.* で、下の2通りを別の木として生成・解析し、どちらが *lives* の主語かを表示する。*the sisters of the teacher who live / lives here* では先行詞の数と動詞の一致で候補を絞る。
+- **先行詞の範囲**　*The students who read the book passed.* と *The students, who read the book, passed.* で学生を絞る読みと補足の読みを分けた。*John, whom Mary knows, lives here.* ではコンマの位置、*that* への置換と省略を検査した。*Mary saw the book, which surprised John.* では本と出来事全体を受ける2通りを残した。
+- **主格補語 C**　*He is not the man (that) he was.* の be の補語を、*the man (that) he saw* の目的語、*the man that saw him* の主語と区別した。主語の省略と補語が埋まっている形を退け、内容節は前段階の検査を維持した。
+- **修飾先**　*I talked to the sister of the teacher who lives here.* では先生と姉妹の一人の両方が *lives* の主語になり得る。*sisters* なら *live / lives* の一致で修飾先が決まる。*here* は *talked* と *live(s)* のどちらにも付くので、単数の例で4件、複数の各例で2件を検査した。
 
   ```text
   to [the sister [of [the teacher [who lives here]]]]   ← 先生がここに住む
   to [[the sister [of the teacher]] [who lives here]]   ← 姉妹の一人がここに住む
   ```
 
-- **関係詞と一緒に前置される範囲**　*the house in which John lives* と *the house John lives in* に加え、*the house on the roof of which John stood* のように複数の前置詞を含む句が関係節の先頭に来る場合も扱う。`John stood [on the roof of the house]` から `the house [[on the roof of which] John stood ___]` への対応を示す。先行詞側に残る修飾語と、関係節内で *which* とまとまって前置される範囲を木で区別し、前置詞の残置・関係詞の省略・*that* への置換の可否を調べる。
+- **前置される範囲**　*the house in which John lives* と *the house John lives in* の意味表示が一致する。*the house on the roof of which John stood* で前置した句をひとまとまりで表示し、元の *John stood on the roof of the house.* と場所の対応を検査した。
+- **検査と表示**　*whose* ＋主語の中心名詞、場所の *where* と時の *when* も追加した。型検査の失敗例は6件追加して合計120件。ビューアでは「関係詞」の章から例文を選び、修飾先と空所を比較できる。
+- **今後**　*whose* を含む目的語、*why*、複数の関係節の重なり、補文を越える補語の空所、前置詞句のさらに深い入れ子、談話や量化を含む解釈を残す。
 
 ## 規模が大きくなったときの判断
 

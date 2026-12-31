@@ -72,7 +72,59 @@ checkTree("The idea that Mary arrived is good.", "SVC", [["名詞の内容節・
 for (const phrase of ["my friend John", "John, my brother", "Mary, a teacher", "the news that Mary heard"]) {
   assert.deepEqual(viewer.phrases(phrase).map((p) => p.text), [phrase]);
 }
-assert.deepEqual(viewer.phrases("the news that Mary left").map((p) => p.raw[0]), ["with-content", "relativized"]);
+assert.deepEqual(viewer.phrases("the news that Mary left").map((p) => p.raw[0]), ["with-content", "relative-np"]);
+
+// The scope of which and the two independent attachment choices are
+// recovered from the selected tree, even when the wording is identical.
+checkReading("The students, who read the book, passed.", 1, "SV", [
+  ["関係節・非制限用法・SVO", "過去"], ["関係詞・主語", "who"],
+]);
+checkTree("John, whom Mary knows, lives here.", "SV", [
+  ["関係詞・目的語", "whom"], ["目的語 O の空所", "← John"],
+]);
+checkTree("John left, which surprised Mary.", "SV", [
+  ["主節・SV", "過去"], ["関係詞・先行する出来事全体", "which"], ["動詞 V", "surprised"],
+]);
+checkReading("Mary saw the book, which surprised John.", 0, "SVO", [["関係詞・先行する出来事全体", "which"]]);
+checkReading("Mary saw the book, which surprised John.", 1, "SVO", [["関係詞・主語", "which"]]);
+checkTree("He is not the man that he was.", "SVC", [
+  ["関係詞・主格補語 C", "that"], ["動詞 V・be", "was"], ["主格補語 C の空所", "← the man"],
+]);
+checkTree("He is not the man he was.", "SVC", [
+  ["関係詞省略・主格補語 C", "∅"], ["主格補語 C の空所", "← the man"],
+]);
+checkTree("The house in which John lives is old.", "SVC", [
+  ["前置した前置詞句", "in which"], ["動詞 V", "lives"], ["前置詞句 の空所", "← in which"],
+]);
+checkTree("The house John lives in is old.", "SVC", [
+  ["動詞 V", "lives in"], ["前置詞の目的語 の空所", "← The house"],
+]);
+checkTree("The house on the roof of which John stood is old.", "SVC", [
+  ["前置した前置詞句", "on the roof of which"], ["動詞 V", "stood"], ["前置詞句 の空所", "← on the roof of which"],
+]);
+checkTree("The man to whom Mary talked is a teacher.", "SVC", [["関係詞・前置詞の目的語", "whom"]]);
+checkTree("The man whose brother lives here is a teacher.", "SVC", [["主語 S・所有格の関係詞", "whose brother"]]);
+checkTree("The house where John lives is old.", "SVC", [["関係副詞・場所", "where"]]);
+checkTree("The day when Mary arrived was good.", "SVC", [["関係副詞・時", "when"]]);
+
+function attachments(sentence) {
+  const nodes = (tree) => [tree, ...tree.children.flatMap(nodes)];
+  return P.parse(sentence)[1].map((a) => {
+    assert.equal(P.reproduce(a), sentence);
+    const all = nodes(view(a));
+    return [all.find((n) => n.relativeTarget).relativeTarget, all.find((n) => n.placeSite).placeSite];
+  });
+}
+assert.deepEqual(attachments("I talked to the sister of the teacher who lives here."), [
+  ["the sister", "here → talked to"], ["the sister", "here → lives"],
+  ["the teacher", "here → talked to"], ["the teacher", "here → lives"],
+]);
+assert.deepEqual(attachments("I talked to the sisters of the teacher who live here."), [
+  ["the sisters", "here → talked to"], ["the sisters", "here → live"],
+]);
+assert.deepEqual(attachments("I talked to the sisters of the teacher who lives here."), [
+  ["the teacher", "here → talked to"], ["the teacher", "here → lives"],
+]);
 
 // The same unit can occur inside a selected argument or a modifier.
 checkTree("Mary reads a book every day.", "SVO", [
@@ -1176,6 +1228,11 @@ for (const [subject, object, be] of forms) {
 console.log(`Checked ${forms.length} NP forms in 8 positions.`);
 
 for (const [sentence, prefix, kind, tip] of [
+  ["John, Mary knows, lives here.", "John ,", "aside-marker", "省い"],
+  ["John, that Mary knows, lives here.", "John ,", "aside-marker", "that"],
+  ["John, who lives here is a teacher.", "John , who lives here", "relative-comma", "コンマ"],
+  ["John, whom lives here, is a teacher.", "John , whom", "whom-subject", "目的格"],
+  ["The house in that John lives is old.", "The house in", "pp-marker", "which"],
   ["John, my brother lives here.", "John , my brother", "apposition-comma", "コンマ"],
   ["The news Mary arrived is good.", "The news Mary arrived", "content-that", "that"],
   ["John slept one hours.", "John slept one", "measure-number", "単数"],

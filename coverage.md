@@ -96,6 +96,12 @@
 | 直接 wh 疑問文 | `wh` / `Dependency` | `book-question-text` / `direct-what` | 往復 | `no-missing-inversion` | `question-roles` |
 | 制限用法の *that* 関係節 | `relative` | `relative-text` | `relative-parse` / `relative-ambiguity` | `no-relative-escape` | `relative-roles` |
 | *who / which* 関係節 | `relativized` / `marked` | `who-relative-text` / `which-relative-text` | 往復。主格・目的格、複数も検査 | `no-personal-which` / `no-book-who` / `no-wrong-relative-agreement` | `who-relative-roles` |
+| [非制限用法](README.md#非制限用法と先行詞) | `relative-np` / `nonrestrictive` / `objective-whom` | `restrict-readers` / `supplement-readers` / `supplement-whom` | 文末の補足も `final-supplement` で往復 | `reject-supplement-zero` / `reject-supplement-that` / `reject-missing-relative-comma` / `reject-subject-whom` | `which-students` / `all-the-students` |
+| 出来事を受ける *which* | `clause-relative` / `commenting` | `event-which` | 名詞との曖昧さは `book-or-event` | `reject-event-plural` | `departure-roles` / `departure-literal` |
+| 所有格と関係副詞 | `whose-subject` / `adverb-relative` | `possessive-relative` / `local-relative` / `temporal-relative` | 往復 | 時の条件は統語から独立に検査 | `odd-time-syntax` / `no-literal-house-time` |
+| [主格補語の空所](README.md#補語になる-that-と省略) | `predicative` | `marked-predicate` / `unmarked-predicate` | `object-not-predicate` / `subject-not-predicate` と対比 | `reject-filled-predicate` / `reject-relative-subject-zero` | `former-roles` / `same-former-man` |
+| [関係節の修飾先](README.md#前置詞句と関係節のまとまり) | `of-noun` / `of-head` | `single-attachment` | `both-attachments` で4件 | 一致で `sisters-live` / `teacher-lives` の各2件に絞る | `sister-roles` / `resident-teacher-roles` |
+| 関係節の前置詞句 | `fronted-pp` / `via-noun` | `moved-in` / `left-in` / `moved-roof` | 往復。元の節は `unmoved-roof` | `reject-pp-zero` / `reject-pp-that` / `reject-doubled-in` / `reject-roof-that` / `reject-wrong-pp` | `same-house` / `same-roof` |
 | [自由関係節](README.md#複合関係詞と譲歩節) | `free-relative` / `Dependency` | `first-wins` / `inner-object-outer-subject` / `inner-subject-outer-object` / `free-preposition` | 往復。*you* は `read-whatever` / `read-whichever`、短縮形は `free-short` | `no-free-inner-agreement` / `no-free-outer-agreement` / `no-free-resumption` | `seen-winner-roles` / `selection-roles` / `no-literal-book-sleeper` |
 | *whichever* ＋名詞 | `which` / `free-relative` | `free-plural` | `read-whichever` | `no-free-plural-is` / `no-whichever-article` | `selection-roles` |
 | [譲歩節](README.md#複合関係詞と譲歩節) | `with-ever` / `nominal-ever` | `whatever-happens` / `no-matter-what` / `regardless-of-choice` | 文頭・文末。後置は `final-whatever` | `no-nominal-no-matter` / `no-ever-main-gap` / `no-ever-comma` | `same-concession` / `independent-roles` |
@@ -139,7 +145,7 @@
 
 | 分野 | 今の範囲 | 次に検査する対比 |
 |---|---|---|
-| 関係節 | 人と人以外に分けた制限用法。目的格の関係詞を省略可能 | 所有格・非制限用法、補語の空所と *that* の省略、前置詞句の前置と関係節の修飾先（26） |
+| 関係節 | 制限用法と非制限用法、目的語・主格補語の省略、出来事を受ける *which*、*whose* ＋主語、*where / when*、前置詞句の前置と残置、*of* 句の内外への修飾 | *whose* を含む目的語、*why*、複数の関係節が重なる例、長距離の補語の空所、より深い前置詞句の前置 |
 | [複合関係詞と譲歩節](README.md#複合関係詞と譲歩節) | 自由関係節、時・場所・様態・程度、*no matter* との対応 | *whichever* 単独、*whomever*、*whatever* ＋名詞 |
 | 平叙補文 | *think / say / know / believe* と *tell ＋ 人* の後で接続詞 *that* を省略可能 | 名詞・動詞ごとの省略の可否と文体差の一般化 |
 | [話法](README.md#直接話法と間接話法) | 伝達節を先に置く引用、間接話法の時制・疑問・命令・依頼 | 引用を先に置く形、引用の入れ子、否定命令、文脈全体の照応 |

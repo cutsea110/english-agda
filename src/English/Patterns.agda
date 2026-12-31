@@ -100,6 +100,7 @@ degree-pattern (fronted-manner _ _ v) = pattern-of v
 -- clause here, irrespective of whether a subordinate clause is fronted.
 main-pattern : Analysis → Pattern
 main-pattern (written (direct-speech _ _ _ _) _ _) = other
+main-pattern (written (clause-relative _ v _ _) _ _) = pattern-of v
 main-pattern (written (with-ever _ v _ _ _) _ _) = pattern-of v
 main-pattern (written (exclamation _ b) _ _) = degree-pattern b
 main-pattern (written (short-exclamation _ _) _ _) = other
@@ -122,6 +123,7 @@ degree-readings _ _ = []
 -- choices such as shouldn't do not change the candidate meanings.
 clause-readings : (s : Sentence) → ClauseForm s → List ModalReading
 clause-readings (direct-speech _ _ _ _) _ = []
+clause-readings (clause-relative _ v _ _) (commenting i) = modal-readings declarative i v
 clause-readings (with-ever _ v _ _ _) (ever-order _ i _) = modal-readings declarative i v
 clause-readings (exclamation _ b) _ = degree-readings declarative b
 clause-readings (short-exclamation _ _) _ = []

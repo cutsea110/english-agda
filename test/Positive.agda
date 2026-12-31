@@ -5514,3 +5514,219 @@ no-bare-news-content = refl
 
 no-which-content : known-rejection (parse "The news which Mary arrived is good.") ≡ true
 no-which-content = refl
+
+-- Relative clauses: supplements, predicate gaps and PP attachment.
+-- Plural present and past 'read' are homographs in both uses.
+readers-passed : RelativeUse → Inflection → Sentence
+readers-passed restrictive i =
+  relativized thePluralD plain studentN i (marked whoR (subject-site (read-book the-book))) does unary passV
+readers-passed supplementary i =
+  relative-np supplementary (common-head thePluralD plain studentN) i
+    (nonrestrictive personal (subject-site (read-book the-book))) does unary passV
+
+restrict-readers : TwoReadings "The students who read the book passed."
+  (analysis (readers-passed restrictive present-simple) past-affirmative)
+  (analysis (readers-passed restrictive past-simple) past-affirmative)
+restrict-readers = refl , (refl , refl)
+
+supplement-readers : TwoReadings "The students, who read the book, passed."
+  (analysis (readers-passed supplementary present-simple) past-affirmative)
+  (analysis (readers-passed supplementary past-simple) past-affirmative)
+supplement-readers = refl , (refl , refl)
+
+which-students : ∀ ρ → meaning ρ (readers-passed restrictive past-simple) ≡
+  restricted studentE past-simple (two readV studentE bookE) (one passV studentE)
+which-students ρ = refl
+
+all-the-students : ∀ ρ → meaning ρ (readers-passed supplementary past-simple) ≡
+  supplemental studentE past-simple (two readV studentE bookE) (one passV studentE)
+all-the-students ρ = refl
+
+known-john : NP referential
+known-john = relative-np supplementary (name-head johnName) present-simple
+  (objective-whom direct mary (object-gap knowObjectV))
+
+supplement-whom : RoundTrip (known-john does live-here) present-affirmative "John, whom Mary knows, lives here."
+supplement-whom = refl , refl
+
+final-supplement : RoundTrip (mary does transitive seeV
+  (relative-np supplementary (name-head johnName) present-simple (nonrestrictive personal (subject-site live-here))))
+  past-affirmative "Mary saw John, who lives here."
+final-supplement = refl , refl
+
+surprising-departure : Sentence
+surprising-departure = clause-relative john leave past-simple (transitive surpriseV mary)
+
+event-which : RoundTrip surprising-departure (commenting past-simple) "John left, which surprised Mary."
+event-which = refl , refl
+
+departure-roles : ∀ ρ → meaning ρ surprising-departure ≡
+  event-comment (one leaveV johnE) past-simple (two surpriseV eventE maryE)
+departure-roles ρ = refl
+
+departure-literal : ∀ ρ → Literal ρ surprising-departure
+departure-literal ρ = refl , (refl , refl)
+
+book-or-event : TwoReadings "Mary saw the book, which surprised John."
+  (analysis (clause-relative mary (transitive seeV the-book) past-simple (transitive surpriseV john))
+    (commenting past-simple))
+  (analysis (mary does transitive seeV (relative-np supplementary (common-head theD plain bookN)
+    past-simple (nonrestrictive nonpersonal (subject-site (transitive surpriseV john))))) past-affirmative)
+book-or-event = refl , (refl , refl)
+
+former-man : DeclarativeMarker → Sentence
+former-man m = pro heP does copular-np (relativized theD plain manN past-simple (predicative m (pro heP)))
+
+marked-predicate : RoundTrip (former-man thatC) (statement (clause now-negative)) "He is not the man that he was."
+marked-predicate = refl , refl
+
+unmarked-predicate : RoundTrip (former-man zeroC) (statement (clause now-negative)) "He is not the man he was."
+unmarked-predicate = refl , refl
+
+former-roles : ∀ ρ → meaning ρ (former-man thatC) ≡
+  restricted (ρ heP) past-simple (identified-as (ρ heP) (ρ heP)) (nominal-property (ρ heP) theD plain manN)
+former-roles ρ = refl
+
+same-former-man : ∀ ρ → meaning ρ (former-man thatC) ≡ meaning ρ (former-man zeroC)
+same-former-man ρ = refl
+
+object-not-predicate : RoundTrip
+  (relativized theD plain manN past-simple (contact direct (pro heP) (object-gap seeV)) does live-here)
+  present-affirmative "The man he saw lives here."
+object-not-predicate = refl , refl
+
+subject-not-predicate : RoundTrip
+  (relativized theD plain manN past-simple (marked thatR (subject-site (transitive seeV (pro heP)))) does live-here)
+  present-affirmative "The man that saw him lives here."
+subject-not-predicate = refl , refl
+
+-- The place adjunct can modify either 'talked' or 'live(s)'.
+talked-here talked-to-resident : (VP referential closed → NP referential) → Analysis
+talked-here f = analysis (pro iP does situated (with-prep talkToV (f (unary liveV))) hereAdv) past-affirmative
+talked-to-resident f = analysis (pro iP does with-prep talkToV (f live-here)) past-affirmative
+
+resident-teacher : VP referential closed → NP referential
+resident-teacher v = relativized theD plain teacherN present-simple (marked whoR (subject-site v))
+
+resident-sister teachers-sister : ∀ {n} → Determiner count n → VP referential closed → NP referential
+resident-sister d v = relative-np restrictive (of-head d plain sisterN (common theD plain teacherN))
+  present-simple (marked whoR (subject-site v))
+teachers-sister d v = of-noun d plain sisterN (resident-teacher v)
+
+single-attachment : TwoReadings "I talked to the teacher who lives here."
+  (talked-here resident-teacher) (talked-to-resident resident-teacher)
+single-attachment = refl , (refl , refl)
+
+both-attachments : parse "I talked to the sister of the teacher who lives here." ≡ analyses
+  (talked-here (resident-sister theD) ∷ talked-to-resident (resident-sister theD) ∷
+   talked-here (teachers-sister theD) ∷ talked-to-resident (teachers-sister theD) ∷ [])
+both-attachments = refl
+
+sisters-live : TwoReadings "I talked to the sisters of the teacher who live here."
+  (talked-here (resident-sister thePluralD)) (talked-to-resident (resident-sister thePluralD))
+sisters-live = refl , (refl , refl)
+
+teacher-lives : TwoReadings "I talked to the sisters of the teacher who lives here."
+  (talked-here (teachers-sister thePluralD)) (talked-to-resident (teachers-sister thePluralD))
+teacher-lives = refl , (refl , refl)
+
+sister-roles : ∀ ρ → meaning ρ (pro iP does with-prep talkToV (resident-sister theD live-here)) ≡
+  nominal-link sisterE teacherE (restricted sisterE present-simple
+    (at-place hereAdv (one liveV sisterE)) (pp talkToV (ρ iP) sisterE))
+sister-roles ρ = refl
+
+resident-teacher-roles : ∀ ρ → meaning ρ (pro iP does with-prep talkToV (teachers-sister theD live-here)) ≡
+  restricted teacherE present-simple (at-place hereAdv (one liveV teacherE))
+    (nominal-link sisterE teacherE (pp talkToV (ρ iP) sisterE))
+resident-teacher-roles ρ = refl
+
+fronted-house stranded-house roof-house : Sentence
+fronted-house = relativized theD plain houseN present-simple (fronted-pp nonpersonal liveInV simple-path john)
+  does copular oldA
+stranded-house = relativized theD plain houseN present-simple (contact prep john (prep-gap liveInV))
+  does copular oldA
+roof-house = relativized theD plain houseN past-simple (fronted-pp nonpersonal standOnV (via-noun roofN) john)
+  does copular oldA
+
+moved-in : RoundTrip fronted-house present-affirmative "The house in which John lives is old."
+moved-in = refl , refl
+
+left-in : RoundTrip stranded-house present-affirmative "The house John lives in is old."
+left-in = refl , refl
+
+same-house : ∀ ρ → meaning ρ fronted-house ≡ meaning ρ stranded-house
+same-house ρ = refl
+
+moved-roof : RoundTrip roof-house present-affirmative "The house on the roof of which John stood is old."
+moved-roof = refl , refl
+
+stood-on-roof : Sentence
+stood-on-roof = john does with-prep standOnV (of-noun theD plain roofN (common theD plain houseN))
+
+unmoved-roof : RoundTrip stood-on-roof past-affirmative "John stood on the roof of the house."
+unmoved-roof = refl , refl
+
+same-roof : ∀ ρ → meaning ρ roof-house ≡ restricted houseE past-simple
+  (meaning ρ stood-on-roof) (property oldA houseE)
+same-roof ρ = refl
+
+possessive-relative : RoundTrip
+  (relativized theD plain manN present-simple (whose-subject singular brotherN live-here)
+    does copular-np (common aD plain teacherN))
+  present-affirmative "The man whose brother lives here is a teacher."
+possessive-relative = refl , refl
+
+local-relative : RoundTrip
+  (relativized theD plain houseN present-simple (adverb-relative whereR john (unary liveV)) does copular oldA)
+  present-affirmative "The house where John lives is old."
+local-relative = refl , refl
+
+temporal-relative : RoundTrip
+  (relativized theD plain (unitN dayU) past-simple (adverb-relative whenR mary arrive) does copular goodA)
+  past-affirmative "The day when Mary arrived was good."
+temporal-relative = refl , refl
+
+odd-time : Sentence
+odd-time = relativized theD plain houseN present-simple (adverb-relative whenR john (unary liveV)) does copular oldA
+
+odd-time-syntax : RoundTrip odd-time present-affirmative "The house when John lives is old."
+odd-time-syntax = refl , refl
+
+no-literal-house-time : ∀ ρ → Literal ρ odd-time → ⊥
+no-literal-house-time ρ ((() , _) , _)
+
+reject-supplement-zero : known-rejection (parse "John, Mary knows, lives here.") ≡ true
+reject-supplement-zero = refl
+
+reject-supplement-that : known-rejection (parse "John, that Mary knows, lives here.") ≡ true
+reject-supplement-that = refl
+
+reject-missing-relative-comma : known-rejection (parse "John, who lives here is a teacher.") ≡ true
+reject-missing-relative-comma = refl
+
+reject-subject-whom : known-rejection (parse "John, whom lives here, is a teacher.") ≡ true
+reject-subject-whom = refl
+
+reject-pp-that : known-rejection (parse "The house in that John lives is old.") ≡ true
+reject-pp-that = refl
+
+reject-pp-zero : known-rejection (parse "The house in John lives is old.") ≡ true
+reject-pp-zero = refl
+
+reject-doubled-in : known-rejection (parse "The house in which John lives in is old.") ≡ true
+reject-doubled-in = refl
+
+reject-roof-that : known-rejection (parse "The house on the roof of that John stood is old.") ≡ true
+reject-roof-that = refl
+
+reject-relative-subject-zero : known-rejection (parse "The man lives here is a teacher.") ≡ true
+reject-relative-subject-zero = refl
+
+reject-filled-predicate : known-rejection (parse "The man that he was happy is a teacher.") ≡ true
+reject-filled-predicate = refl
+
+reject-wrong-pp : known-rejection (parse "The house on which John lives is old.") ≡ true
+reject-wrong-pp = refl
+
+reject-event-plural : known-rejection (parse "John left, which surprise Mary.") ≡ true
+reject-event-plural = refl

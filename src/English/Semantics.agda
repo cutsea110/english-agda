@@ -31,6 +31,10 @@ data Proposition : Set where
   apposition : Naming → Entity → Proposition → Proposition → Proposition
   related-to : Entity → Entity → Noun count → Proposition
   noun-content-of : Entity → Inflection → Proposition → Proposition → Proposition
+  nominal-link : Entity → Entity → Proposition → Proposition
+  circumstance-of : RelativeAdverb → Entity → Proposition → Proposition
+  event-comment : Proposition → Inflection → Proposition → Proposition
+  supplemental : Entity → Inflection → Proposition → Proposition → Proposition
   restricted : Entity → Inflection → Proposition → Proposition → Proposition
   -- Keep the participle's polarity local. The discourse relation
   -- (time, cause, condition, etc.) is left open.
@@ -128,6 +132,15 @@ audience : Maybe Entity → Set
 audience nothing = ⊤
 audience (just y) = Meets y (snd (objectControlFrame tellV))
 
+-- The temporal reading uses a time interval or an event. Where can
+-- also locate the relative situation at a physical object.
+circumstance-target : RelativeAdverb → Entity → Set
+circumstance-target whereR x = Meets x (arg location physical)
+circumstance-target whenR timeE = ⊤
+circumstance-target whenR eventE = ⊤
+circumstance-target whenR (unitE {temporal} _) = ⊤
+circumstance-target whenR _ = ⊥
+
 Appropriate : Proposition → Set
 Appropriate (quotation-of _ x y _ p) = Meets x (complementFrame sayV) × audience y × Appropriate p
 Appropriate (free-choice _ _ condition p) = Appropriate condition × Appropriate p
@@ -142,6 +155,10 @@ Appropriate (focused _ _ p) = Appropriate p
 Appropriate (apposition _ _ description′ p) = Appropriate description′ × Appropriate p
 Appropriate (related-to x owner n) = Meets x (nounFrame n) × Meets owner (fst possessionFrame)
 Appropriate (noun-content-of _ _ body′ p) = Appropriate body′ × Appropriate p
+Appropriate (nominal-link _ _ p) = Appropriate p
+Appropriate (circumstance-of a x p) = circumstance-target a x × Appropriate p
+Appropriate (event-comment p _ q) = Appropriate p × Appropriate q
+Appropriate (supplemental _ _ q p) = Appropriate q × Appropriate p
 Appropriate (restricted x i condition p) = Appropriate condition × Appropriate p
 Appropriate (circumstance _ condition p) = Appropriate condition × Appropriate p
 Appropriate (participle-restriction _ condition p) = Appropriate condition × Appropriate p
@@ -270,6 +287,9 @@ noun-entity castleN = castleE
 noun-entity waterN = waterE
 noun-entity weatherN = weatherE
 noun-entity timeN = timeE
+noun-entity houseN = houseE
+noun-entity roofN = roofE
+noun-entity eventN = eventE
 noun-entity friendN = friendE
 noun-entity brotherN = brotherE
 noun-entity sisterN = sisterE
@@ -291,7 +311,8 @@ data NPMeaning : SubjectKind → Set where
   free-denotation : WhPhrase → Inflection → Proposition → NPMeaning referential
   appositive : Naming → Entity → Proposition → NPMeaning referential
   informed-noun : Entity → Inflection → Proposition → NPMeaning referential
-  qualified : Entity → Inflection → Proposition → NPMeaning referential
+  associated : Entity → NPMeaning referential → NPMeaning referential
+  qualified : RelativeUse → NPMeaning referential → Inflection → Proposition → NPMeaning referential
   part-qualified : Entity → Proposition → NPMeaning referential
   -- The containing predicate may supply an implicit reader, etc.
   restricted-noun : Entity → Proposition → NPMeaning referential
@@ -311,7 +332,8 @@ referent (scaled x _ _) = x
 referent (free-denotation w _ _) = representative w
 referent (appositive _ x _) = x
 referent (informed-noun x _ _) = x
-referent (qualified x _ _) = x
+referent (associated x _) = x
+referent (qualified _ x _ _) = referent x
 referent (part-qualified x _) = x
 referent (to-qualified x _) = x
 referent (owned x _) = x
@@ -324,7 +346,9 @@ add-modifiers (scaled x d n) p = nominal-restriction (scaled-nominal x d n) p
 add-modifiers (free-denotation w i condition) p = free-choice w i condition p
 add-modifiers (appositive a x d) p = apposition a x d p
 add-modifiers (informed-noun x i q) p = noun-content-of x i q p
-add-modifiers (qualified x i condition) p = restricted x i condition p
+add-modifiers (associated x y) p = add-modifiers y (nominal-link x (referent y) p)
+add-modifiers (qualified restrictive x i q) p = add-modifiers x (restricted (referent x) i q p)
+add-modifiers (qualified supplementary x i q) p = add-modifiers x (supplemental (referent x) i q p)
 add-modifiers (part-qualified x condition) p = participle-restriction x condition p
 add-modifiers (to-qualified x condition) p = infinitive-restriction x (condition personE) p
 add-modifiers (owned x owner) p = possession owner x p
@@ -382,13 +406,18 @@ module Evaluation (ρ : Context) where
   ing-actor (genitive p) = personal-entity p
   ing-actor (objective p) = personal-entity p
 
+  private
+    prepositional : PrepVerb → NPMeaning referential → NPMeaning referential → Proposition
+    prepositional v x y = add-modifiers x (add-modifiers y (pp v (referent x) (referent y)))
+
   standard-value : Standard (NP referential) → Standard Entity
   manner-value : AdverbDegree (NP referential) → AdverbDegree Entity
   scale-value : ArticleDegree (NP referential) → ArticleDegree Entity
   denote : ∀ {k} → NP k → NPMeaning k
   body : NPMeaning referential → Dependency → Proposition
   degree-content : (p : FrontDegree) → DegreeBody p → Proposition
-  relative-body : ∀ {h} → NPMeaning referential → Relative h → Proposition
+  antecedent-value : ∀ {u h} → Antecedent (NP referential) u h → NPMeaning referential
+  relative-body : ∀ {u h} → NPMeaning referential → RelativeClause u h → Proposition
   actor : ∀ {k} → InfinitiveSubject k → Entity → NPMeaning k
   agent-of : PassiveAgent → NPMeaning referential
   to-meaning : ToClause → Proposition
@@ -431,8 +460,9 @@ module Evaluation (ρ : Context) where
   denote anticipatory-it = placeholder
   denote there = existential-there
   denote (free-relative w i d) = free-denotation w i (body (ordinary (representative w)) d)
-  denote (relativized _ _ n i r) = qualified x i (relative-body (ordinary x) r)
-    where x = noun-entity n
+  denote (of-noun _ _ n y) = associated (noun-entity n) (denote y)
+  denote (relative-np u a i r) = qualified u x i (relative-body (ordinary (referent x)) r)
+    where x = antecedent-value a
   denote (to-subject c) = clause-value (to-meaning c)
   denote (ing-subject g) = clause-value (gerund-meaning personE g)
   denote (activity-name p n) = clause-value (named-activity n (personal-entity p))
@@ -472,8 +502,24 @@ module Evaluation (ρ : Context) where
   body x (subject-site v) = read-vp x v tt
   body x (object-site e y v) = read-vp (denote y) v (supply e x)
 
+  antecedent-value (common-head _ _ n) = ordinary (noun-entity n)
+  antecedent-value (of-head _ _ n y) = associated (noun-entity n) (denote y)
+  antecedent-value (name-head f) = ordinary (fixed-entity f)
+
   relative-body x (marked _ d) = body x d
   relative-body x (contact e y v) = body x (object-site e y v)
+  relative-body x (nonrestrictive _ d) = body x d
+  relative-body x (objective-whom e y v) = body x (object-site e y v)
+  relative-body x (predicative _ y) =
+    add-modifiers (denote y) (identified-as (referent (denote y)) (referent x))
+  relative-body x (fronted-pp _ v p y) = prepositional v (denote y) (target p)
+    where
+    target : PrepPath → NPMeaning referential
+    target simple-path = x
+    target (via-noun n) = associated (noun-entity n) x
+  relative-body x (whose-subject _ n v) =
+    nominal-link (noun-entity n) (referent x) (read-vp (ordinary (noun-entity n)) v tt)
+  relative-body x (adverb-relative a y v) = circumstance-of a (referent x) (read-vp (denote y) v tt)
 
   wh-meaning : WhPhrase → Dependency → Proposition
   wh-meaning w d = queried w (body (ordinary (representative w)) d)
@@ -500,8 +546,18 @@ module Evaluation (ρ : Context) where
       noun-content-of x i (read-vp (denote y) v tt) (nominal-property x d m n)
     describe x y@(apposed _ _ _) =
       add-modifiers (denote y) (identified-as x (referent (denote y)))
-    describe x (relativized d m n i r) =
-      restricted x i (relative-body (ordinary x) r) (nominal-property x d m n)
+    describe x (of-noun d m n y) =
+      add-modifiers (associated x (denote y)) (nominal-property x d m n)
+    describe x (relative-np u a i r) =
+      add-modifiers (qualified u (base a) i (relative-body (ordinary x) r)) (property-of a)
+      where
+      base : ∀ {u h} → Antecedent (NP referential) u h → NPMeaning referential
+      base (of-head _ _ _ y) = associated x (denote y)
+      base _ = ordinary x
+      property-of : ∀ {u h} → Antecedent (NP referential) u h → Proposition
+      property-of (common-head d m n) = nominal-property x d m n
+      property-of (of-head d m n _) = nominal-property x d m n
+      property-of (name-head f) = identified-as x (fixed-entity f)
     describe x (to-modified d m n r) =
       infinitive-restriction x (modifier-meaning (ordinary x) r personE) (nominal-property x d m n)
     describe x (pre-modified d p n) =
@@ -528,9 +584,6 @@ module Evaluation (ρ : Context) where
     dative v x y z =
       add-modifiers x (add-modifiers y (add-modifiers z
         (three v (referent x) (referent y) (referent z))))
-
-    prepositional : PrepVerb → NPMeaning referential → NPMeaning referential → Proposition
-    prepositional v x y = add-modifiers x (add-modifiers y (pp v (referent x) (referent y)))
 
     admitted : NPMeaning referential → NPMeaning referential → Proposition
     admitted x y = add-modifiers x (add-modifiers y (admission (referent x) (referent y)))
@@ -762,6 +815,7 @@ module _ (ρ : Context) where
   meaning (direct-speech x r q _) with listener r
   ... | nothing = add-modifiers (denote x) (report-content r (entity x) nothing q)
   ... | just y = add-modifiers (denote x) (add-modifiers (denote y) (report-content r (entity x) (just (entity y)) q))
+  meaning (clause-relative x v i w) = event-comment (vp-meaning x v) i (read-vp (ordinary eventE) w tt)
   meaning (with-ever x v a m e) = ever-content m e (main-content a (vp-meaning x v))
   meaning (exclamation p b) = high-degree p (degree-content p b)
   meaning (short-exclamation p _) = exclamative-phrase p
@@ -784,6 +838,7 @@ module _ (ρ : Context) where
 
   interpret : (s : Sentence) → ClauseForm s → ClauseMeaning
   interpret s@(direct-speech _ _ _ _) (quote-form t _) = clause-meaning declarative (simple-positive t) (meaning s)
+  interpret s@(clause-relative _ _ _ _) (commenting i) = clause-meaning declarative i (meaning s)
   interpret s@(with-ever _ _ _ _ _) (ever-order _ i _) = clause-meaning declarative i (meaning s)
   interpret s@(exclamation _ b) (exclaim _) = message (exclamative (just (degree-inflection b))) (meaning s)
   interpret s@(short-exclamation _ _) exclaim-alone = message (exclamative nothing) (meaning s)

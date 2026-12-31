@@ -60,7 +60,7 @@ Agda が PATH にあれば、以下のコマンドを直接実行できます。
 | コマンド | 内容 |
 |---|---|
 | `make` または `make build` | `test/Positive.agda` と依存するモジュールを `--safe` で型検査 |
-| `make test` | ビルドと114件の失敗例の検査をまとめて実行 |
+| `make test` | ビルドと120件の失敗例の検査をまとめて実行 |
 | `make viewer` | ブラウザで開ける `_build/tree-demo.html` を生成 |
 | `make test-viewer` | ビューアを生成し、構文木の表示と名詞句の位置を検査 |
 | `make clean` | ビューアの生成物と各バージョンの Agda のキャッシュを含む `_build/` を削除 |
@@ -869,7 +869,7 @@ recovered = refl
 | 主語 | the student **who / that** reads this book | The student reads this book. |
 | 主語 | the book **which / that** is old | The book is old. |
 | 動詞の目的語 | the book **which / that / ∅** Mary read | Mary read the book. |
-| 前置詞の目的語 | the teacher **who / that / ∅** John talked to | John talked to the teacher. |
+| 前置詞の目的語 | the teacher **who / whom / that / ∅** John talked to | John talked to the teacher. |
 
 *The book Mary read is old.* では関係節内の主語が Mary で、主節の主語が *the book Mary read* です。
 一方、*the student who reads this book* から *who* を省くと、*the student reads this book* は独立した文として読めますが、この名詞句の読みは失われます。
@@ -882,6 +882,75 @@ recovered = refl
 この断片では先行詞の名詞によって *who* は人、*which* は人以外、*that* は両方に使い分けます。
 [book に who を結び付ける項](test/negative/WhoBook.agda)は型検査で失敗します。
 動物を人のように扱う読みなどは区別せず、*deer* は人以外に分類します。目的格でも口語の *who* を許しています。
+
+### 非制限用法と先行詞
+
+| 入力 | この断片での読み |
+|---|---|
+| *The students who read the book passed.* | 本を読む、または読んだ学生に絞って、合格したと述べる。他の学生の合否は分からない。 |
+| *The students, who read the book, passed.* | 話題の学生たちが合格した。その学生たちについて、本を読む、または読んだと補足する。 |
+
+どちらの入力でも、複数主語の現在形と過去形で *read* の綴りが同じなので候補は2件です。
+`RelativeUse` で制限用法と非制限用法を区別し、意味表示でも `restricted` と `supplemental` を分けています。
+ここで検査するのは情報をどこに結び付けるかです。実際の学生の集合や合否までは計算しません。
+
+*John, whom Mary knows, lives here.* では *Mary knows John* の目的語に *whom* が対応します。
+文中では補足をコンマで囲み、*Mary saw John, who lives here.* のような文末では閉じるコンマを付けません。
+この断片では書き言葉の[非制限用法の規則](https://dictionary.cambridge.org/us/grammar/british-grammar/defining-and-non-defining)を採用し、
+[that を使う項](test/negative/SupplementThat.agda)と[目的格を省く項](test/negative/SupplementZero.agda)を型で排除します。
+
+*John left, which surprised Mary.* の *which* は「John が去ったこと」を受けます。
+*Mary saw the book, which surprised John.* では「本が John を驚かせた」と「Mary がその本を見たことが John を驚かせた」の2件です。
+ビューアでは *the book* の下に関係節が付く木と、主節に補足が続く木を比較できます。
+
+次の形は制限・非制限の両方で扱います。
+
+- *the man whose brother lives here* では *whose brother* が節内の主語です。動詞の数は *brother* に合わせます。
+- *the house where John lives* と *the day when Mary arrived* では、関係副詞が場所と時を表します。
+  *The house when John lives is old.* にも構文木はできますが、家を時として扱う読みは `Literal` が排除します。
+
+### 補語になる that と省略
+
+*He is not the man (that) he was.* では「彼は以前の彼とは違う」という読みを扱います。
+右ペインの「関係詞」で「補語になる that」と「補語の that を省略」を比べてみてください。
+下の表の空欄はどれも *the man* に対応します。
+
+| 制限用法 | 空欄の役割 | この読みでの省略 |
+|---|---|---|
+| *the man that ___ saw him* | 主語 S | 不可 |
+| *the man (that) he saw ___* | 動詞の目的語 O | 可 |
+| *the man (that) he was ___* | be の主格補語 C | 可 |
+
+`predicative` は関係節内の主語を取り、be に続く名詞句補語を先行詞と結び付けます。
+*he was happy* のように補語があると、この空所は作れません。*the news that Mary arrived* のように空所のない節を選ぶ名詞は[内容節](#同格と名詞の内容節)で扱います。
+過去と現在で人の性質がどう変わったかは意味表示の対象外です。
+
+### 前置詞句と関係節のまとまり
+
+*I talked to the sister of the teacher who lives here.* の *who* は誰でしょうか。
+*here* が「住んでいる場所」を示す場合にも、次の2通りがあります。
+
+```text
+to [the sister [of [the teacher [who lives here]]]]   先生がここに住んでいる
+to [[the sister [of the teacher]] [who lives here]]   姉妹の一人がここに住んでいる
+```
+
+さらに *here* が「話した場所」を表す木がそれぞれにあるため、解析結果は計4件です。
+候補の見出しに関係節と *here* の修飾先を示します。
+*sister* を *sisters* に替えると、*who live* は姉妹、*who lives* は先生に絞られます。どちらも *here* の位置について2件残ります。
+
+関係節内から前置詞句を移す場合は、何がひとまとまりで移るかを比べます。
+
+| 元の節 | 前置した句がある形 | 前置詞を残す形 |
+|---|---|---|
+| *John lives in the house.* | the house **in which** John lives | the house **(that)** John lives **in** |
+| *Mary talked to the man.* | the man **to whom** Mary talked | the man **(whom)** Mary talked **to** |
+| *John stood on the roof of the house.* | the house **on the roof of which** John stood | この長さの句での残置は未対応 |
+
+[前置詞の直後の関係詞](https://dictionary.cambridge.org/us/grammar/british-grammar/relative-pronouns)には、人なら *whom*、人以外なら *which* を使います。
+前置した場合は *that* と省略を許さず、末尾に同じ前置詞を重ねた入力も退けます。
+`same-house` は *in which John lives* と *John lives in* の意味表示が一致することを、
+`same-roof` は関係節内で John が立った場所が元の節と同じく家の屋根になることを検査します。
 
 ### 複合関係詞と譲歩節
 
@@ -1579,8 +1648,8 @@ HPSG の主語要求の共有や結合価を、依存型のインデックスと
 ## 実装の範囲
 
 - HPSG の素性構造の一部を型で近似しています。1つの VP が保持する非主語の空所は最大1個です。
-- wh 句は *who*、*what*、*which* ＋可算名詞、関係節は普通名詞を修飾する制限用法と *-ever* による自由関係節を扱います。
-  *where* や *why* などの疑問副詞、非制限用法、疑問文・関係節の *whose / whom*、前置詞を伴う wh 句の前置、定形補文を越える主語の取り出しは未実装です。
+- 疑問詞には *who*、*what*、*which* ＋可算名詞、程度の *how* を使えます。疑問文の *where / why / whose / whom*、前置詞句の前置、定形補文を越える主語の取り出しは未対応です。
+- 関係節は制限用法・非制限用法と *-ever* の自由関係節を扱います。*whose* は主語になる名詞句、補語の空所は同じ節の be に続く位置、前置詞句の前置は登録した動詞と前置詞の組み合わせに限ります。出来事を受ける *which* は平叙文の末尾で主語になる形を扱います。
 - `meaning` は暗黙の一般人と省略された動作主を暫定的に `personE` で代表させています。`scope` は節をまたぐ量化や程度の閾値を扱いません。
 - 有生性などは小さな固定の語彙表で与えています。擬人化、比喩、語義や文脈による違いは今後の課題です。
 - 証明の対象はこの断片に明記した仮定から導かれる性質です。自然言語としての容認度は例文と照らし合わせて改善していきます。

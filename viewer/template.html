@@ -503,10 +503,13 @@
       return li;
     }
     // Distinguish analyses even when the five-pattern labels coincide.
+    function nodesOf(t) {
+      return [t, ...t.children.flatMap(nodesOf)];
+    }
     function choiceLabel(t) {
       if (t.timeSite) return t.timeSite;
       if (t.name.startsWith("名詞の内容節")) return "内容節・空所なし";
-      if (t.name.startsWith("関係節")) return "関係節・" + t.children[0].name.split("・").at(-1);
+      if (t.relativeTarget) return "関係節 → " + t.relativeTarget + "・" + t.word;
       if (t.name === "副詞的目的格・頻度") return t.word + " は頻度";
       if (t.intervalObject) return t.word + " は目的語";
       if (t.name === "相関比較")
@@ -621,12 +624,7 @@
           pairs.append(el("b", short), el("span", "→"), el("span", full));
         aside.append(pairs, el("h2", "短縮形を展開した英文"), el("p", expanded, "s"));
       }
-      const nodes = [],
-        visit = (x) => {
-          nodes.push(x);
-          x.children.forEach(visit);
-        };
-      visit(t);
+      const nodes = nodesOf(t);
       const has = (word) => nodes.some((x) => x.name.includes(word));
       const tips = [];
       const patternTip = {
@@ -869,10 +867,23 @@
       if (has("動詞句を修飾")) tips.push("with 句が動詞句に付いています。動作に何を使ったかを示す読みです。");
       if (has("名詞を修飾"))
         tips.push("with 句が名詞句の内側にあります。その人や物が何を持つかを示す読みです。");
-      if (has("関係詞省略"))
-        tips.push("関係節内に主語があり、先行詞が動詞や前置詞の目的語になるとき、関係詞を省略できます。");
-      else if (nodes.some((n) => n.name.startsWith("関係節")))
-        tips.push("関係節は直前の名詞を説明します。関係詞が節内で主語になるときは省略できません。");
+      for (const rel of nodes.filter((n) => n.relativeTarget)) {
+        const intro = rel.children[0];
+        if (intro.name.includes("出来事全体"))
+          tips.push("この which は、主節で述べた出来事全体を受けて関係節の主語になります。");
+        else if (rel.name.includes("非制限用法"))
+          tips.push(rel.relativeTarget + " に説明を添えます。非制限用法では関係詞を省いたり that に替えたりできません。");
+        else
+          tips.push("この関係節が説明する名詞句の中心は " + rel.relativeTarget + " です。");
+        if (intro.name.includes("主格補語 C"))
+          tips.push("先行詞は関係節内の be 動詞に続く補語 C に対応します。ここでは that を省けます。");
+        else if (intro.name === "前置した前置詞句")
+          tips.push(intro.word + " がひとまとまりで前に出ています。前置詞の直後の関係詞は省けません。");
+        else if (intro.name.startsWith("関係詞省略"))
+          tips.push("制限用法で先行詞が動詞や前置詞の目的語になるとき、関係詞を省略できます。");
+        else if (intro.name === "関係詞・主語")
+          tips.push("関係詞が主語になるときは省略できません。先行詞と動詞の数の一致を確認しましょう。");
+      }
       if (nodes.some((x) => x.kind === "implicit" && x.name === "意味上の主語"))
         tips.push("破線は発音されない主語の解釈です。下の動詞の主語が誰になるかを確認しましょう。");
       if (has("再帰")) tips.push("再帰代名詞はその動詞の主語と同じものを指します。");
@@ -937,7 +948,13 @@
         get("status").textContent = (phrase ? "句の構文木　" : "構文木　") + items.length + " 件";
         let initial = 0;
         if (items.length > 1) {
-          const uses = items.map((a) => choiceLabel(phrase ? a.tree : view(a)));
+          const uses = items.map((a) => {
+            const tree = phrase ? a.tree : view(a);
+            const label = choiceLabel(tree);
+            if (!label.startsWith("関係節")) return label;
+            const places = nodesOf(tree).filter((n) => n.placeSite).map((n) => n.placeSite);
+            return [label, ...places].join(" / ");
+          });
           // Keep ParseResult numbering. Open the object reading of an ambiguous infinitive first.
           if (uses.includes("不定詞の主語") && uses.includes("不定詞の目的語")) initial = uses.indexOf("不定詞の目的語");
           items.forEach((a, i) => {

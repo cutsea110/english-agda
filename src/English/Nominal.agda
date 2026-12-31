@@ -11,6 +11,7 @@ data Noun : Countability → Set where
   bookN partyN problemN appleN computerN chairN hospitalN dentistN personN : Noun count
   riverN deerN throneN castleN manN telescopeN studentN thingN : Noun count
   boyN treeN teacherN penN goalN officeN singerN streetN scientistN flowerN : Noun count
+  houseN roofN eventN : Noun count
   friendN brotherN sisterN factN ideaN : Noun count
   waterN weatherN timeN newsN : Noun mass
 
@@ -100,7 +101,7 @@ how-front _ = false
 exclamatory-front (whatArt _ _ _) = true
 exclamatory-front d = how-front d
 
--- Lexical antecedent classes for restrictive relatives. This choice
+-- Lexical antecedent classes for relatives. This choice
 -- depends on the head noun, independently of a context's referents.
 data HeadClass : Set where
   personal nonpersonal : HeadClass
@@ -171,7 +172,17 @@ data WhPhrase : Set where
   who what : WhPhrase
   which : Number → Modifier → Noun count → WhPhrase
 
-data NounPhrase (R : HeadClass → Set) (I M P G D : Set)
+data RelativeUse : Set where
+  restrictive supplementary : RelativeUse
+
+-- The head determines agreement and the relative marker. The object of
+-- of can carry a relative of its own, with different agreement.
+data Antecedent (A : Set) : RelativeUse → HeadClass → Set where
+  common-head : ∀ {u c n} → Determiner c n → Modifier → (x : Noun c) → Antecedent A u (head-class x)
+  of-head : ∀ {u c n} → Determiner c n → Modifier → (x : Noun c) → A → Antecedent A u (head-class x)
+  name-head : (f : Fixed) → Antecedent A supplementary (fixed-class f)
+
+data NounPhrase (R : RelativeUse → HeadClass → Set) (I M P G D : Set)
                 (C : ∀ {c} → Noun c → Set) : SubjectKind → Set where
   free-relative : WhPhrase → Inflection → D → NounPhrase R I M P G D C referential
   apposed : (f : Fixed) → fixed-class f ≡ personal → Apposition → NounPhrase R I M P G D C referential
@@ -187,8 +198,10 @@ data NounPhrase (R : HeadClass → Set) (I M P G D : Set)
   post-modified : ∀ {c n} → Determiner c n → Modifier → Noun c → P → NounPhrase R I M P G D C referential
   with-noun : ∀ {c n} → Determiner c n → Modifier → Noun c →
               NounPhrase R I M P G D C referential → NounPhrase R I M P G D C referential
-  relativized : ∀ {c n} → Determiner c n → Modifier → (x : Noun c) → Inflection →
-                R (head-class x) → NounPhrase R I M P G D C referential
+  of-noun : ∀ {c n} → Determiner c n → Modifier → Noun c →
+            NounPhrase R I M P G D C referential → NounPhrase R I M P G D C referential
+  relative-np : ∀ {h} → (u : RelativeUse) → Antecedent (NounPhrase R I M P G D C referential) u h →
+                Inflection → R u h → NounPhrase R I M P G D C referential
   to-modified : ∀ {c n} → Determiner c n → Modifier → Noun c → M → NounPhrase R I M P G D C referential
   to-subject : I → NounPhrase R I M P G D C eventive
   ing-subject : G → NounPhrase R I M P G D C eventive
@@ -197,6 +210,8 @@ data NounPhrase (R : HeadClass → Set) (I M P G D : Set)
   it : NounPhrase R I M P G D C weather
   anticipatory-it : NounPhrase R I M P G D C extraposed
   there : NounPhrase R I M P G D C existential
+
+pattern relativized d m x i r = relative-np restrictive (common-head d m x) i r
 
 -- Canonical mentions used by the original examples.
 ref : ∀ {R I M P G D} {C : ∀ {c} → Noun c → Set} → Entity → NounPhrase R I M P G D C referential
@@ -236,6 +251,9 @@ ref castleE = common theD plain castleN
 ref waterE = common bareMass plain waterN
 ref weatherE = common bareMass plain weatherN
 ref timeE = common bareMass plain timeN
+ref houseE = common theD plain houseN
+ref roofE = common theD plain roofN
+ref eventE = common theD plain eventN
 ref friendE = common theD plain friendN
 ref brotherE = common theD plain brotherN
 ref sisterE = common theD plain sisterN

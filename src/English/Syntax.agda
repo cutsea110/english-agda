@@ -5,11 +5,14 @@ open import Agda.Builtin.List using (List; []; _∷_)
 open import Agda.Builtin.Maybe public using (Maybe; nothing; just)
 open import English.Lexicon public
 
--- Questions and restrictive relatives bind exactly one dependency.
+-- Questions and argument relatives bind exactly one dependency.
 -- Subject extraction uses the ordinary subject slot, never a VP gap.
 data Dependency : Set
 data DegreeBody : FrontDegree → Set
-data Relative : HeadClass → Set
+data RelativeClause : RelativeUse → HeadClass → Set
+
+Relative : HeadClass → Set
+Relative = RelativeClause restrictive
 data ContentClause : ∀ {c} → Noun c → Set
 data ToClause : Set
 data Extraposition : Gap → Set
@@ -23,7 +26,7 @@ PostParticiple : Set
 PostParticiple = Participle referential
 
 NP : SubjectKind → Set
-NP = NounPhrase Relative ToClause ToModifier PostParticiple Gerund Dependency ContentClause
+NP = NounPhrase RelativeClause ToClause ToModifier PostParticiple Gerund Dependency ContentClause
 
 appositive-np : Apposition → NP referential
 appositive-np (by-relation _ p n) = possessed p n
@@ -286,13 +289,17 @@ data Dependency where
 
 -- An overt marker permits either site. A contact relative needs its
 -- own subject and an unfilled object of a verb or preposition.
-data Relative where
-  marked : ∀ {h} → Relativizer h → Dependency → Relative h
-  contact : ∀ {h k g} → NonSubject g → NP k → VP k g → Relative h
-
-relative-dependency : ∀ {h} → Relative h → Dependency
-relative-dependency (marked _ d) = d
-relative-dependency (contact e y v) = object-site e y v
+data RelativeClause where
+  marked : ∀ {h} → Relativizer h → Dependency → RelativeClause restrictive h
+  contact : ∀ {h k g} → NonSubject g → NP k → VP k g → RelativeClause restrictive h
+  -- A local nominal predicate is the missing C of be. No object of
+  -- a verb or preposition is missing from this clause.
+  predicative : ∀ {h} → DeclarativeMarker → NP referential → RelativeClause restrictive h
+  nonrestrictive : (h : HeadClass) → Dependency → RelativeClause supplementary h
+  objective-whom : ∀ {u k g} → NonSubject g → NP k → VP k g → RelativeClause u personal
+  fronted-pp : ∀ {u} → (h : HeadClass) → PrepVerb → PrepPath → NP referential → RelativeClause u h
+  whose-subject : ∀ {u h} → Number → Noun count → VP referential closed → RelativeClause u h
+  adverb-relative : ∀ {u k} → RelativeAdverb → NP k → VP k closed → RelativeClause u nonpersonal
 
 -- Retain the original notation for the overt that forms.
 pattern relative d m x i dep = relativized d m x i (marked thatR dep)
@@ -379,7 +386,8 @@ focus-class (pre-modified _ _ n) = head-class n
 focus-class (post-modified _ _ n _) = head-class n
 focus-class (to-modified _ _ n _) = head-class n
 focus-class (with-noun _ _ n _) = head-class n
-focus-class (relativized _ _ n _ _) = head-class n
+focus-class (of-noun _ _ n _) = head-class n
+focus-class (relative-np {h} _ _ _ _) = h
 focus-class (free-relative who _ _) = personal
 focus-class (free-relative what _ _) = nonpersonal
 focus-class (free-relative (which _ _ n) _ _) = head-class n
@@ -469,6 +477,7 @@ allows-quote (report-tell _) (quote-wh _ _ _) = false
 allows-quote _ _ = true
 
 data Sentence : Set where
+  clause-relative : ∀ {k} → NP k → VP k closed → Inflection → VP referential closed → Sentence
   direct-speech : NP referential → (r : Reporter) → (q : Quotation) → allows-quote r q ≡ true → Sentence
   with-ever : ∀ {k} → NP k → VP k closed → Maybe Frequency → EverMarker → EverClause → Sentence
   exclamation : (p : FrontDegree) → DegreeBody p → Sentence

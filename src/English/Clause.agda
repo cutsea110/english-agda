@@ -59,6 +59,7 @@ data EverPosition : EverClause → Set where
   integrated-ever : ∀ {k c} {y : NP k} {j w} → EverPosition (adverbial-ever c y j w)
 
 data ClauseForm : Sentence → Set where
+  commenting : ∀ {k} {x : NP k} {v j w} → Inflection → ClauseForm (clause-relative x v j w)
   quote-form : ∀ {x r q ok} → Tense → QuoteStyle → ClauseForm (direct-speech x r q ok)
   ever-order : ∀ {k} {x : NP k} {v a m e} → EverPosition e → (i : Inflection) →
                MainLicense a i → ClauseForm (with-ever x v a m e)

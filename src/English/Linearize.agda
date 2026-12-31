@@ -123,6 +123,20 @@ standard-aux linking t a = be-form t a finite
 standard-aux passive-head t a = be-form t a finite
 standard-aux lexical t a = aux-form t a support
 
+-- The missing predicative complement leaves just the finite be chain.
+copula-words : Inflection → Agreement → List String
+copula-words i a = Layout.after (body-layout declarative i linking a)
+
+private
+  phrase : List String → String
+  phrase [] = ""
+  phrase (w ∷ []) = w
+  phrase (w ∷ ws) = w ++ " " ++ phrase ws
+
+  attach-relative : RelativeUse → String → String → String
+  attach-relative restrictive a r = a ++ " " ++ r
+  attach-relative supplementary a r = a ++ ", " ++ r ++ ","
+
 np-text : ∀ {k} → Case → NP k → String
 
 private
@@ -132,7 +146,7 @@ private
   degree-copula declarative x t = np-text nominative x ++ " " ++ be-form t (agreement x) finite
   degree-copula interrogative x t = be-form t (agreement x) finite ++ " " ++ np-text nominative x
 
-  relative-text : ∀ {h} → Concord → Inflection → Relative h → String
+  relative-text : ∀ {u h} → Concord → Inflection → RelativeClause u h → String
   predicate : ∀ {k g} → Tense → Concord → VP k g → VerbForm → String
 
   standard-text : Head → Standard (NP referential) → String
@@ -174,6 +188,18 @@ private
 
   relative-text a i (marked r d) = relative-form r ++ " " ++ dependency-text declarative a i d
   relative-text a i (contact e y v) = dependency-text declarative a i (object-site e y v)
+  relative-text a i (predicative m y) =
+    prefix (declarative-prefix m) (np-text nominative y ++ " " ++ phrase (copula-words i (agreement y)))
+  relative-text a i (nonrestrictive h d) =
+    supplement-marker h ++ " " ++ dependency-text declarative a i d
+  relative-text a i (objective-whom e y v) =
+    "whom " ++ dependency-text declarative a i (object-site e y v)
+  relative-text a i (fronted-pp h v p y) =
+    fronted-form h v p ++ " " ++ finite-text (np-text nominative y) (body-layout declarative i lexical (agreement y))
+      (λ f → prep-stem (Inflection.tense i) (agreement y) f v)
+  relative-text a i (whose-subject n x v) =
+    "whose " ++ rank-noun n x ++ " " ++ vp-text (wh-concord (which n plain x)) i v
+  relative-text a i (adverb-relative r y v) = relative-adverb r ++ " " ++ clause-text y i v
 
   nonfinite-text : ∀ {k g} → Concord → Nonfinite → VP k g → String
   nonfinite-text a form v with nonfinite-group form (head v)
@@ -340,8 +366,10 @@ np-text c x@(article-noun (noLessArt y) _) = np-head c x ++ " than " ++ np-text 
 np-text c x@(with-noun _ _ _ y) = np-head c x ++ " with " ++ np-text accusative y
 np-text c x@(free-relative w i d) =
   np-head c x ++ " " ++ dependency-text declarative (wh-concord w) i d
-np-text c x@(relativized _ _ _ i r) =
-  np-head c x ++ " " ++ relative-text (subject-concord x) i r
+np-text c x@(of-noun _ _ _ y) = np-head c x ++ " of " ++ np-text accusative y
+np-text c x@(relative-np u (of-head _ _ _ y) i r) =
+  attach-relative u (np-head c x ++ " of " ++ np-text accusative y) (relative-text (subject-concord x) i r)
+np-text c x@(relative-np u _ i r) = attach-relative u (np-head c x) (relative-text (subject-concord x) i r)
 np-text c x@(to-modified _ _ _ m) =
   np-head c x ++ " " ++ modifier-text (subject-concord x) m
 np-text c x@(post-modified _ _ _ p) =
@@ -465,6 +493,8 @@ quote-text (quote-wh w i d) = question-text w i d
 quote-text (quote-command p v mark) = command-text p v ++ exclamation-mark mark
 
 raw-sentence : (s : Sentence) → ClauseForm s → String
+raw-sentence (clause-relative x v j w) (commenting i) =
+  capitalize (clause-text x i v) ++ ", which " ++ vp-text (pronoun-concord itP) j w ++ "."
 raw-sentence (direct-speech x r q _) (quote-form t style) =
   capitalize (np-text nominative x) ++ " " ++ report-verb t (agreement x) r ++ listener-text r ++
   ", " ++ opening style ++ quote-text q ++ closing style

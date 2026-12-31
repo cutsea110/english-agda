@@ -7,7 +7,7 @@ open import English.Nominal public
 -- Lexical classes encode syntactic subcategorization; semantic frames are
 -- separate from those classes. Adding a word typically extends a class.
 data Unary : Set where
-  walkV winV happenV stayV giveUpV : Unary
+  passV walkV winV happenV stayV giveUpV : Unary
   phoneV leaveV arriveV comeV goV sleepV runV fallV liveV learnV permitV understandV readActivityV singV favoriteColorV : Unary
 
 -- Motion predicates and both phone frames allow a purpose adjunct.
@@ -66,7 +66,7 @@ data Transfer : DativeFrame → Set where
 
 data Binary : Set where
   recommendV chooseV faceV : Binary
-  phoneObjectV mentionV readV examineV fixV writeV breakV thankV eatV seeV hearV crossV persuadeNPV leavePlaceV : Binary
+  knowObjectV surpriseV phoneObjectV mentionV readV examineV fixV writeV breakV thankV eatV seeV hearV crossV persuadeNPV leavePlaceV : Binary
   transfer : ∀ {f} → Transfer f → Binary
 
 -- The -en form in "a fallen tree" is intransitive. It does not
@@ -297,7 +297,7 @@ nouns : (c : Countability) → List (Noun c)
 nouns count = partyN ∷ bookN ∷ problemN ∷ appleN ∷ computerN ∷ chairN ∷ hospitalN ∷ dentistN ∷
               personN ∷ riverN ∷ deerN ∷ throneN ∷ castleN ∷ manN ∷ telescopeN ∷
               boyN ∷ treeN ∷ studentN ∷ teacherN ∷ penN ∷ goalN ∷ thingN ∷ officeN ∷ singerN ∷ streetN ∷ scientistN ∷ flowerN ∷
-              friendN ∷ brotherN ∷ sisterN ∷ factN ∷ ideaN ∷
+              houseN ∷ roofN ∷ eventN ∷ friendN ∷ brotherN ∷ sisterN ∷ factN ∷ ideaN ∷
               with-units (units temporal) (with-units (units spatial) (with-units (units monetary) []))
 nouns mass = waterN ∷ weatherN ∷ timeN ∷ newsN ∷ []
 
@@ -328,12 +328,12 @@ subordinators : List Subordinator
 subordinators = becauseC ∷ whenC ∷ ifC ∷ []
 
 intransitives fixed-complements : List Unary
-intransitives = walkV ∷ phoneV ∷ leaveV ∷ arriveV ∷ comeV ∷ goV ∷ sleepV ∷ runV ∷ fallV ∷ liveV ∷ learnV ∷ permitV ∷ understandV ∷ readActivityV ∷ singV ∷
+intransitives = passV ∷ walkV ∷ phoneV ∷ leaveV ∷ arriveV ∷ comeV ∷ goV ∷ sleepV ∷ runV ∷ fallV ∷ liveV ∷ learnV ∷ permitV ∷ understandV ∷ readActivityV ∷ singV ∷
                 winV ∷ happenV ∷ stayV ∷ giveUpV ∷ []
 fixed-complements = favoriteColorV ∷ []
 
 binary-lexicon : List Binary
-binary-lexicon = phoneObjectV ∷ mentionV ∷ readV ∷ examineV ∷ fixV ∷ writeV ∷ breakV ∷ thankV ∷ eatV ∷ seeV ∷ hearV ∷ crossV ∷ persuadeNPV ∷ leavePlaceV ∷
+binary-lexicon = knowObjectV ∷ surpriseV ∷ phoneObjectV ∷ mentionV ∷ readV ∷ examineV ∷ fixV ∷ writeV ∷ breakV ∷ thankV ∷ eatV ∷ seeV ∷ hearV ∷ crossV ∷ persuadeNPV ∷ leavePlaceV ∷
                  recommendV ∷ chooseV ∷ faceV ∷ []
 
 transfers : (f : DativeFrame) → List (Transfer f)
@@ -349,7 +349,16 @@ object-predicators bare-C = []
 object-predicators participle-C = []
 
 data PrepVerb : Set where
-  goToV talkToV sitOnV swimInV : PrepVerb
+  goToV talkToV sitOnV swimInV liveInV standOnV : PrepVerb
+
+-- The preposition is selected by the verb. Its object can itself
+-- contain an of phrase, as in on [the roof of which].
+data PrepPath : Set where
+  simple-path : PrepPath
+  via-noun : Noun count → PrepPath
+
+data RelativeAdverb : Set where
+  whereR whenR : RelativeAdverb
 
 data SubjectRaiser : Set where
   seemV likelyA haveToV needToV : SubjectRaiser
@@ -391,7 +400,7 @@ pattern tiredG = tiredA
 pattern valuableG = valuableA
 
 prep-verbs : List PrepVerb
-prep-verbs = goToV ∷ talkToV ∷ sitOnV ∷ swimInV ∷ []
+prep-verbs = goToV ∷ talkToV ∷ sitOnV ∷ swimInV ∷ liveInV ∷ standOnV ∷ []
 
 that-verbs : List (ComplementPredicate finite-that)
 that-verbs = thinkV ∷ sayV ∷ know-thatV ∷ believe-thatV ∷ []
@@ -446,6 +455,7 @@ unaryFrame singV = arg agent animate
 unaryFrame understandV = arg experiencer sentient
 -- Intransitive permit as in "if time permits".
 unaryFrame permitV = arg theme any
+unaryFrame passV = arg agent sentient
 unaryFrame walkV = arg agent animate
 unaryFrame runV = arg agent animate
 unaryFrame fallV = arg theme physical
@@ -496,6 +506,8 @@ binaryFrame recommendV = arg agent sentient , arg theme any
 binaryFrame chooseV = arg agent sentient , arg theme any
 binaryFrame faceV = arg experiencer sentient , arg theme any
 binaryFrame phoneObjectV = arg agent sentient , arg recipient animate
+binaryFrame knowObjectV = arg experiencer sentient , arg theme any
+binaryFrame surpriseV = arg stimulus any , arg experiencer sentient
 binaryFrame mentionV = arg agent sentient , arg theme any
 binaryFrame leavePlaceV = arg agent physical , arg location physical
 binaryFrame readV = arg agent sentient , arg theme physical-or-information
@@ -525,6 +537,8 @@ objectPredicateFrame callV = arg agent sentient , arg theme any
 
 prepFrame : PrepVerb → Argument × Argument
 prepFrame goToV = arg agent physical , arg goal any
+prepFrame liveInV = arg experiencer animate , arg location physical
+prepFrame standOnV = arg agent animate , arg location physical
 prepFrame talkToV = arg agent sentient , arg recipient animate
 prepFrame sitOnV = arg agent animate , arg location physical
 prepFrame swimInV = arg agent animate , arg location physical

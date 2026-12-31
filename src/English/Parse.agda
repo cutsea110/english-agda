@@ -36,7 +36,8 @@ wording (written s f edits) = segments s f edits
 data Expectation : Set where
   quote-boundary quote-capital quote-endmark quote-kind quote-close : Expectation
   final-punctuation single-space initial-capital : Expectation
-  apposition-comma content-that : Expectation
+  apposition-comma content-that relative-comma whom-subject : Expectation
+  aside-marker pp-marker : HeadClass → Expectation
   ever-site ever-comma ever-noun no-matter-np : Expectation
   exclamation-start what-degree how-degree : Expectation
   degree-order : Mood → Expectation
@@ -764,13 +765,13 @@ module Search (Result : Set) (note : Note Result) where
 
   -- A final appositive ends with the phrase or sentence. Medially the
   -- closing comma can double as the boundary of a following clause.
-  close-apposition : Next → Next
-  close-apposition next [] = next []
-  close-apposition next ws@("," ∷ w ∷ rest) = next (w ∷ rest) ++ next ws
-  close-apposition next ws@("." ∷ _) = next ws
-  close-apposition next ws@("?" ∷ _) = next ws
-  close-apposition next ws@("!" ∷ _) = next ws
-  close-apposition next ws = note apposition-comma ws
+  close-supplement : Expectation → Next → Next
+  close-supplement e next [] = next []
+  close-supplement e next ws@("," ∷ w ∷ rest) = next (w ∷ rest) ++ next ws
+  close-supplement e next ws@("." ∷ _) = next ws
+  close-supplement e next ws@("?" ∷ _) = next ws
+  close-supplement e next ws@("!" ∷ _) = next ws
+  close-supplement e next ws = note e ws
 
   appositions : NP referential → FinishNP → Next
   appositions (fixed f) next ("," ∷ rest) with fixed-class f in ok
@@ -778,8 +779,8 @@ module Search (Result : Set) (note : Note Result) where
   ... | personal = choose (nominal-candidates rest) (np-head accusative) rest pair-with
     where
     pair-with : FinishNP
-    pair-with (possessed p n) = close-apposition (next (apposed f ok (by-relation added-description p n)))
-    pair-with (common aD m n) = close-apposition (next (apposed f ok (by-class m n)))
+    pair-with (possessed p n) = close-supplement apposition-comma (next (apposed f ok (by-relation added-description p n)))
+    pair-with (common aD m n) = close-supplement apposition-comma (next (apposed f ok (by-class m n)))
     pair-with _ = λ _ → []
   appositions (possessed p n) next rest = names identifying rest ++ consume ("," ∷ []) rest (names added-name)
     where
@@ -790,7 +791,7 @@ module Search (Result : Set) (note : Note Result) where
       where
       finish : Naming → Next → Next
       finish identifying done = done
-      finish _ done = close-apposition done
+      finish _ done = close-supplement apposition-comma done
     pair-with a _ _ = []
 
     names : Naming → Next
@@ -810,6 +811,96 @@ module Search (Result : Set) (note : Note Result) where
       finite-clause read declarative [] medial tail λ y i →
         closed-only (λ v → next (with-content d a n (noun-clause m ok y i v)))
 
+  FinishRelative : RelativeUse → HeadClass → Set
+  FinishRelative u h = Inflection → RelativeClause u h → Next
+
+  -- Match the inflected chain when C is missing from be or a selected
+  -- preposition has moved with its object. Reuse the ordinary affirmative,
+  -- negative and contracted layouts, including the selected verb form.
+  relative-chain : Head → Agreement → List String → (Inflection → VerbForm → Next) → List Result
+  relative-chain h a ws done = concatMap try (inflections (licensed declarative) (leads choices [] ws))
+    where
+    choices = at-verb [] ws
+    try : Inflection → List Result
+    try i = concatMap match (variants choices (body-layout declarative i h a))
+      where
+      match : Layout → List Result
+      match (layout [] after f) = consume after ws (done i f)
+      match _ = []
+
+  missing-predicate : ∀ {h k} → DeclarativeMarker → FinishRelative restrictive h → NP k → Next
+  missing-predicate {k = referential} m done y ws =
+    relative-chain linking (agreement y) ws (λ i _ → done i (predicative m y))
+  missing-predicate _ _ _ _ = []
+
+  -- A fronted PP must contain whom/which. Its preposition and the
+  -- remaining verb are two parts of the very same lexical entry.
+  fronted-relative : ∀ {u} → Grammar → (h : HeadClass) → FinishRelative u h → Next
+  fronted-relative read h done ws = choose prep-verbs prep-word ws path
+    where
+    site : PrepVerb → PrepPath → Next
+    site v p rest = note (pp-marker h) rest ++ consume (prep-relative h ∷ []) rest λ tail →
+      np read (np-form nominative) tail λ y body →
+        relative-chain lexical (agreement y) body (λ i f rest′ →
+          consume (prep-stem (Inflection.tense i) (agreement y) f v ∷ [])
+            rest′ (done i (fronted-pp h v p y)))
+    path : PrepVerb → Next
+    path v rest = site v simple-path rest ++ consume ("the" ∷ []) rest (λ tail →
+      choose (nouns count) (rank-noun singular) tail λ n body →
+        consume ("of" ∷ []) body (site v (via-noun n)))
+
+  -- Both uses admit objective whom, possessive whose and fronted PPs.
+  shared-relative : ∀ {u} → Grammar → (h : HeadClass) → FinishRelative u h → Next
+  shared-relative read h done input =
+    special h done input ++ fronted-relative read h done input ++
+    consume ("whose" ∷ []) input (λ rest → whose-noun singular rest ++ whose-noun plural rest)
+    where
+    special : ∀ {u} → (h : HeadClass) → FinishRelative u h → Next
+    special personal done ("whom" ∷ ws) =
+      note whom-subject ws ++ argument read (np-form nominative) ws λ y tail →
+        finite-vp read (body-layout declarative) (subject-concord y) [] tail
+          (λ i → open-only (λ e v → done i (objective-whom e y v)))
+    special personal done _ = []
+    special nonpersonal done ws = choose (whereR ∷ whenR ∷ []) relative-adverb ws λ r tail →
+      finite-clause read declarative [] medial tail
+        (λ y i → closed-only (λ v → done i (adverb-relative r y v)))
+
+    whose-noun : Number → Next
+    whose-noun n ws = choose (nouns count) (rank-noun n) ws λ x tail →
+      finite-vp read (body-layout declarative) (wh-concord (which n plain x)) [] tail
+        (λ i → closed-only (λ v → done i (whose-subject n x v)))
+
+  read-aside : ∀ {h} → Grammar → Antecedent (NP referential) supplementary h → FinishNP → Next
+  read-aside {h} read a next ("," ∷ ws) =
+    note (aside-marker h) ws ++ shared-relative read h done ws ++
+    consume (supplement-marker h ∷ []) ws (λ tail →
+      dependency read declarative (antecedent-concord a) tail (λ i d → done i (nonrestrictive h d)))
+    where
+    done : FinishRelative supplementary h
+    done i r = close-supplement relative-comma (next (relative-np supplementary a i r))
+  read-aside _ _ _ _ = []
+
+  read-restriction : ∀ {c h} → Grammar → Noun c → Antecedent (NP referential) restrictive h →
+                     FinishNP → Next
+  read-restriction {h = h} read n a next ws =
+    choose (relativizers h) relative-form ws
+      (λ r tail → dependency read declarative (antecedent-concord a) tail
+        (λ i dep → done i (marked r dep))) ++
+    shared-relative read h done ws ++
+    consume ("that" ∷ []) ws (λ tail → np read (np-form nominative) tail (missing-predicate thatC done)) ++
+    argument read (np-form nominative) ws (λ y tail →
+      missing-predicate zeroC done y tail ++
+      finite-vp read (body-layout declarative) (subject-concord y) [] tail (contact-site y))
+    where
+    done : FinishRelative restrictive h
+    done i r = next (relative-np restrictive a i r)
+
+    contact-site : ∀ {k} → NP k → Inflection → FinishVP k
+    contact-site y i {closed} v with licenses-content n thatC | licenses-content n zeroC
+    ... | true | false = note content-that
+    ... | _ | _ = note required-gap
+    contact-site y i v = open-only (λ e w → done i (contact e y w)) v
+
   -- Pass on the unmodified NP as well. In particular, a following
   -- with-phrase may belong to the VP instead.
   read-np : Grammar → (NP referential → String) → List String → FinishNP → List Result
@@ -827,23 +918,18 @@ module Search (Result : Set) (note : Note Result) where
     extend x@(common d m n) rest@(_ ∷ _) =
       marker-check (head-class n) rest ++ next x rest ++
       noun-content read d m n rest next ++
-      choose (relativizers (head-class n)) relative-form rest
-        (λ r tail → dependency read declarative (subject-concord x) tail
-          (λ i dep → next (relativized d m n i (marked r dep)))) ++
+      read-restriction read n (common-head d m n) next rest ++
+      read-aside read (common-head d m n) next rest ++
       modifier-to read (subject-concord x) rest (λ r → next (to-modified d m n r)) ++
       read-participle read medial (subject-concord x) rest (λ p → next (post-modified d m n p)) ++
-      -- In this fragment the predicates of eventive subjects have
-      -- no open object. Do not misread a participle as their subject.
-      argument read (np-form nominative) rest (λ y tail →
-        finite-vp read (body-layout declarative) (subject-concord y) [] tail
-          (λ i → contact-site y i)) ++
-      consume ("with" ∷ []) rest (λ tail → object read tail (λ y → next (with-noun d m n y)))
-      where
-      contact-site : ∀ {k} → NP k → Inflection → FinishVP k
-      contact-site y i {closed} v with licenses-content n thatC | licenses-content n zeroC
-      ... | true | false = note content-that
-      ... | _ | _ = note required-gap
-      contact-site y i v = open-only (λ e w → next (relativized d m n i (contact e y w))) v
+      consume ("with" ∷ []) rest (λ tail → object read tail (λ y → next (with-noun d m n y))) ++
+      -- A relative may already be inside y. Also offer attachment to
+      -- the larger phrase, taking agreement from n rather than y.
+      consume ("of" ∷ []) rest (λ tail → object read tail λ y ws →
+        next (of-noun d m n y) ws ++
+        read-restriction read n (of-head d m n y) next ws ++
+        read-aside read (of-head d m n y) next ws)
+    extend x@(fixed f) rest = next x rest ++ appositions x next rest ++ read-aside read (name-head f) next rest
     extend x rest = next x rest ++ appositions x next rest
 
     -- A matched article or modifier is useful even if no entire NP
@@ -1289,6 +1375,9 @@ module Sentences (Result : Set) (note : Note Result) (accept : Analysis → List
   complete read declarative x i = closed-only λ v rest →
     finish (simple x v) (statement (clause i)) rest ++
     after-ever-main read x v nothing i plain-main rest ++
+    consume ("," ∷ "which" ∷ []) rest (λ tail →
+      finite-vp read (body-layout declarative) (pronoun-concord itP) [] tail
+        (λ j → closed-only (λ w → finish (clause-relative x v j w) (commenting i)))) ++
     choose connectors connector-form rest (following read x v i) ++
     consume ("," ∷ []) rest (λ tail → read-supplement read medial x tail
       (λ p → finish (supplemented x v p) (with-participle after-main i)))
@@ -1618,7 +1707,7 @@ private
   vocabulary : List (List String)
   vocabulary = map (λ a → frequency-words a []) frequencies ++ map (λ phrase → map lower (tokens phrase))
     ("whoever" ∷ "whatever" ∷ "whichever" ∷ "whenever" ∷ "wherever" ∷ "where" ∷ "matter" ∷ "first" ∷
-      "whom" ∷ "who" ∷ "what" ∷ "how" ∷ "however" ∷ "which" ∷ "to" ∷ "for" ∷ "by" ∷ "not" ∷ "cannot" ∷ "that" ∷ "too" ∷ "admitted" ∷ "in this class" ∷
+      "whose" ∷ "whom" ∷ "who" ∷ "what" ∷ "how" ∷ "however" ∷ "which" ∷ "to" ∷ "for" ∷ "by" ∷ "not" ∷ "cannot" ∷ "that" ∷ "too" ∷ "admitted" ∷ "in this class" ∷
       "enough" ∷ "so" ∷ "less" ∷ "such" ∷ "no" ∷ "both" ∷ "all" ∷ "half" ∷
       "please" ∷ "with" ∷ "home" ∷ (map numeral-form numerals ++ map place-word place-words ++ map time-word time-words ++
        map short-form reductions ++ map possessive-form personal-refs ++ map activity-form activity-nouns ++
@@ -1665,6 +1754,10 @@ private
   -- its verb could also begin a longer perception construction.
   prefer required-gap _ = at-least-as-far
   prefer apposition-comma _ = at-least-as-far
+  prefer relative-comma _ = at-least-as-far
+  prefer (aside-marker _) _ = at-least-as-far
+  prefer whom-subject _ = at-least-as-far
+  prefer (pp-marker _) clause-end = at-least-as-far
   prefer content-that _ = at-least-as-far
   -- After have, the perfect analysis competes with lexical have + NP.
   prefer (selected-verb participle) object-np = at-least-as-far

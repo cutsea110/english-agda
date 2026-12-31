@@ -58,7 +58,7 @@ for source in test/negative/*.agda; do
         'The type ClauseAdjective is not a subtype of FiniteAdjective' ;;
     UnfilledGap|RelativeEscape|UnfilledAdjunct|UnfilledPolar|NominalInfinitiveGap|PurposeGap|\
     ParticipleGap|GerundSubjectGap|DepictiveGap|AbsolutePartGap|PassiveEcmGap|ExtrapositionGap|ModalGap|CleftSubjectGap|CorrelativeGap|ExclamationGap|\
-    FreeRelativeGap|EverMatrixGap|EverCircumstanceGap|QuoteGap|PhonePurposeGap|MeasureGap|ContentGap)
+    FreeRelativeGap|EverMatrixGap|EverCircumstanceGap|QuoteGap|PhonePurposeGap|MeasureGap|ContentGap|EventRelativeGap)
       reject_unequal "$name" direct-object closed Gap ;;
     GerundComplementSubject) reject_unequal "$name" eventive referential SubjectKind ;;
     TryOvertGerund) reject_unequal "$name" enjoyV try-ingV '(ComplementPredicate gerund)' ;;
@@ -72,8 +72,9 @@ for source in test/negative/*.agda; do
     EmphaticCopula) reject_unequal "$name" linking lexical Head ;;
     EmphaticPassive) reject_unequal "$name" passive-head lexical Head ;;
     InvertedNot|EverNegative) reject_unequal "$name" negative positive Polarity ;;
-    CleftWhoBook|AppositionName) reject_unequal "$name" nonpersonal personal HeadClass ;;
-    WhoBook) reject_unequal "$name" personal nonpersonal HeadClass ;;
+    SupplementThat|SupplementZero|SupplementPredicate) reject_unequal "$name" restrictive supplementary RelativeUse ;;
+    CleftWhoBook|AppositionName|FrontedWho) reject_unequal "$name" nonpersonal personal HeadClass ;;
+    WhoBook|WhomBook) reject_unequal "$name" personal nonpersonal HeadClass ;;
     WhWrongGap) reject_unequal "$name" prep-object direct-object Gap ;;
     FrontedCoordinate) reject_unequal "$name" 'subordinate ifC' 'coordinate andC' Connector ;;
     EllipsisMismatch) reject_unequal "$name" sleepV leaveV Unary ;;
