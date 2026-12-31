@@ -43,7 +43,7 @@ instance
 data Entity : Set where
   johnE maryE benE dentistE patE personE manE boyE studentE teacherE : Entity
   treeE penE goalE tomE officeE singerE streetE : Entity
-  problemE bookE computerE hospitalE chairE riverE redE appleE telescopeE thingE : Entity
+  problemE bookE partyE computerE hospitalE chairE riverE redE appleE telescopeE thingE : Entity
   deerE throneE castleE waterE weatherE timeE newsE scientistE flowerE : Entity
 
 data Person : Set where
@@ -177,6 +177,7 @@ properties thingE = object-profile
 properties telescopeE = object-profile
 properties deerE = profile false true true true false
 properties appleE = profile false false false true true
+properties partyE = object-profile
 properties bookE = object-profile
 properties computerE = object-profile
 properties hospitalE = object-profile

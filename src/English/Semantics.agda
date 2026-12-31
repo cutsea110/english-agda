@@ -11,10 +11,15 @@ data Alternative : Set where
   circumstance-range : Circumstance → Alternative
   degree-range : FrontDegree → Alternative
 
+data QuotedAct : Set where
+  assertion polar-question wh-question : Inflection → QuotedAct
+  directive : Courtesy → QuotedAct
+
 -- A symbolic meaning, not a truth evaluator. Voice is normalized for the
 -- explicit-agent example fragment. The generic person is a simplifying
 -- placeholder, NOT a complete account of existential/passive semantics.
 data Proposition : Set where
+  quotation-of : Reporter → Entity → Maybe Entity → QuotedAct → Proposition → Proposition
   free-choice : WhPhrase → Inflection → Proposition → Proposition → Proposition
   across-alternatives : Alternative → List EverReading → Inflection → Proposition → Proposition → Proposition
   first-in-order : Proposition → Proposition
@@ -69,6 +74,10 @@ data Proposition : Set where
   admission : Entity → Entity → Proposition
   raining existing-problem : Proposition
   classroom : Proposition → Proposition
+  located-at : Entity → PlaceWord → Proposition
+  at-place : PlaceWord → Proposition → Proposition
+  at-time : TimeWord → Proposition → Proposition
+  informed : Entity → Entity → Inflection → Proposition → Proposition
   reported : ComplementPredicate finite-that → Entity → Inflection → Proposition → Proposition
   inquiry : ComplementPredicate finite-question → Entity → Inflection → Proposition → Proposition
   activity : ComplementPredicate gerund → Entity → IngAspect → Proposition → Proposition
@@ -106,7 +115,12 @@ pattern clause-meaning m i p = message (finite-force m i) p
 
 -- A second judgment, deliberately NOT a condition on Sentence construction.
 -- It represents the default literal reading in this finite ontology.
+audience : Maybe Entity → Set
+audience nothing = ⊤
+audience (just y) = Meets y (snd (objectControlFrame tellV))
+
 Appropriate : Proposition → Set
+Appropriate (quotation-of _ x y _ p) = Meets x (complementFrame sayV) × audience y × Appropriate p
 Appropriate (free-choice _ _ condition p) = Appropriate condition × Appropriate p
 Appropriate (across-alternatives _ _ _ condition p) = Appropriate condition × Appropriate p
 Appropriate (first-in-order p) = Appropriate p
@@ -174,6 +188,11 @@ Appropriate existing-problem = ⊤
 Appropriate (sr r p) = Appropriate p
 Appropriate (sc c x p) = Meets x (subjectControlFrame c) × Appropriate p
 Appropriate (orise r x p) = Meets x (objectRaisingFrame r) × Appropriate p
+Appropriate (located-at _ _) = ⊤
+Appropriate (at-place _ p) = Appropriate p
+Appropriate (at-time _ p) = Appropriate p
+Appropriate (informed x y _ p) =
+  Meets x (fst (objectControlFrame tellV)) × Meets y (snd (objectControlFrame tellV)) × Appropriate p
 Appropriate (oc c x y p) =
   Meets x (fst (objectControlFrame c)) × Meets y (snd (objectControlFrame c)) × Appropriate p
 Appropriate (measured _ a x) = Meets x (adjectiveFrame a)
@@ -205,6 +224,7 @@ noun-entity : ∀ {c} → Noun c → Entity
 noun-entity officeN = officeE
 noun-entity streetN = streetE
 noun-entity singerN = singerE
+noun-entity partyN = partyE
 noun-entity bookN = bookE
 noun-entity problemN = problemE
 noun-entity appleN = appleE
@@ -317,7 +337,7 @@ secondary-meaning : Entity → Secondary → Proposition
 secondary-meaning x (secondary-adj a _) = property a x
 secondary-meaning x (secondary-noun num m n) = nominal-property x (indefinite num) m n
 
-module _ (ρ : Context) where
+module Evaluation (ρ : Context) where
   personal-entity : PersonalRef → Entity
   personal-entity = resolve-personal ρ fixed-entity
 
@@ -414,6 +434,15 @@ module _ (ρ : Context) where
   relative-body x (marked _ d) = body x d
   relative-body x (contact e y v) = body x (object-site e y v)
 
+  wh-meaning : WhPhrase → Dependency → Proposition
+  wh-meaning w d = queried w (body (ordinary (representative w)) d)
+
+  host-event : PurposeHead → Entity → Proposition
+  host-event (motion-head m) s = one (motion-verb m) s
+  host-event (phone-head nothing) s = one phoneV s
+  host-event (phone-head (just y)) s =
+    add-modifiers (denote y) (two phoneObjectV s (referent (denote y)))
+
   private
     -- A predicate nominal describes its bearer. A modifying clause or
     -- with-phrase therefore applies to that same participant.
@@ -446,9 +475,6 @@ module _ (ρ : Context) where
     amount-event possessed-amount x y = add-modifiers x (owns (referent x) y)
     amount-event (object-amount v) x y = add-modifiers x (two v (referent x) y)
 
-    wh-meaning : WhPhrase → Dependency → Proposition
-    wh-meaning w d = queried w (body (ordinary (representative w)) d)
-
     binary : Binary → NPMeaning referential → NPMeaning referential → Proposition
     binary v x y = add-modifiers x (add-modifiers y (two v (referent x) (referent y)))
 
@@ -476,8 +502,11 @@ module _ (ρ : Context) where
   read-vp x (depictive v d) z = simultaneous (read-vp x v z) (secondary-meaning (referent x) d)
   read-vp x (possess y) _ = possess-meaning x (denote y)
   read-vp x possess-gap y = possess-meaning x y
-  read-vp x (purpose m a v) z = add-modifiers x
-    (with-purpose (one (motion-verb m) (referent x))
+  read-vp x (located p) _ = add-modifiers x (located-at (referent x) p)
+  read-vp x (situated v p) z = at-place p (read-vp x v z)
+  read-vp x (timed v w) z = at-time w (read-vp x v z)
+  read-vp x (purpose-of m a v) z = add-modifiers x
+    (with-purpose (host-event m (referent x))
       (infinitive-meaning a (read-vp (ordinary (referent x)) v z)))
   read-vp x (copular a) _ = add-modifiers x (property a (referent x))
   read-vp x (copular-np y) _ = add-modifiers x (describe (referent x) y)
@@ -527,6 +556,9 @@ module _ (ρ : Context) where
   read-vp x (object-gap v) y = binary v x y
   read-vp x (prep-gap v) y = prepositional v x y
   read-vp x admitted-to-gap y = admitted x y
+  read-vp x (tell-that r _ y i v) z =
+    add-modifiers x (add-modifiers (denote r)
+      (informed (referent x) (referent (denote r)) i (read-vp (denote y) v z)))
   read-vp x (declarative-clause c _ y i v) z =
     add-modifiers x (reported c (referent x) i (read-vp (denote y) v z))
   read-vp x (polar-clause c _ y i v) _ =
@@ -581,7 +613,10 @@ module _ (ρ : Context) where
   fill-value s e x (extrapose-o r y c)
     rewrite fill-delayed-value (implicit-actor (extraposer-verb r) (referent s) personE) e x c = refl
   fill-value s e x (depictive v d) rewrite fill-value s e x v = refl
-  fill-value s e x (purpose m a v) rewrite fill-value (ordinary (referent s)) e x v = refl
+  fill-value s e x (situated v p) rewrite fill-value s e x v = refl
+  fill-value s e x (timed v w) rewrite fill-value s e x v = refl
+  fill-value s e x (tell-that r m y i v) rewrite fill-value (denote y) e x v = refl
+  fill-value s e x (purpose-of m a v) rewrite fill-value (ordinary (referent s)) e x v = refl
   fill-value s direct x (object-gap v) = refl
   fill-value s direct x possess-gap = refl
   fill-value s prep x (prep-gap v) = refl
@@ -640,7 +675,41 @@ module _ (ρ : Context) where
   ever-content m e@(degree-ever p _ b) =
     across-alternatives (degree-range p) (ever-readings m e) (degree-inflection b) (degree-content p b)
 
+-- The addressee of an unaddressed quotation must be supplied by
+-- context. I never denotes the outer narrator merely by default.
+quote-context : Context → Entity → Maybe Entity → Context
+quote-context ρ s _ iP = s
+quote-context ρ s (just y) youSgP = y
+quote-context ρ s (just y) youPlP = y
+quote-context ρ _ _ p = ρ p
+
+module _ (ρ : Context) where
+  open Evaluation ρ
+
+  -- Pronouns in the host and the purpose clause may be resolved
+  -- independently. The host's subject is still the actor of the purpose.
+  purpose-in : Context → NP referential → PurposeHead → Aspect → VP referential closed → Proposition
+  purpose-in σ x h a v = add-modifiers (denote x)
+    (with-purpose (host-event h (entity x))
+      (infinitive-meaning a (Evaluation.read-vp σ (ordinary (entity x)) v tt)))
+
+  same-context : ∀ x h a v → purpose-in ρ x h a v ≡ vp-meaning x (purpose-of h a v)
+  same-context x h a v = refl
+
+  report-content : Reporter → Entity → Maybe Entity → Quotation → Proposition
+  report-content r s y (quote-statement x i v) =
+    quotation-of r s y (assertion i) (Evaluation.vp-meaning (quote-context ρ s y) x v)
+  report-content r s y (quote-polar x i v) =
+    quotation-of r s y (polar-question i) (Evaluation.vp-meaning (quote-context ρ s y) x v)
+  report-content r s y (quote-wh w i d) =
+    quotation-of r s y (wh-question i) (Evaluation.wh-meaning (quote-context ρ s y) w d)
+  report-content r s y (quote-command p v _) =
+    quotation-of r s y (directive p) (Evaluation.vp-meaning (quote-context ρ s y) (pro youSgP) v)
+
   meaning : Sentence → Proposition
+  meaning (direct-speech x r q _) with listener r
+  ... | nothing = add-modifiers (denote x) (report-content r (entity x) nothing q)
+  ... | just y = add-modifiers (denote x) (add-modifiers (denote y) (report-content r (entity x) (just (entity y)) q))
   meaning (with-ever x v a m e) = ever-content m e (main-content a (vp-meaning x v))
   meaning (exclamation p b) = high-degree p (degree-content p b)
   meaning (short-exclamation p _) = exclamative-phrase p
@@ -656,7 +725,13 @@ module _ (ρ : Context) where
   meaning (cleft x i d) = focused (entity x) i (body (denote x) d)
   meaning (linked x v c y i w) = connection c (vp-meaning x v) i (vp-meaning y w)
 
+  -- Evaluate an already parsed purpose construction with two contexts.
+  meaning-with-purpose : Context → Sentence → Proposition
+  meaning-with-purpose σ (simple x (purpose-of h a v)) = purpose-in σ x h a v
+  meaning-with-purpose σ s = meaning s
+
   interpret : (s : Sentence) → ClauseForm s → ClauseMeaning
+  interpret s@(direct-speech _ _ _ _) (quote-form t _) = clause-meaning declarative (simple-positive t) (meaning s)
   interpret s@(with-ever _ _ _ _ _) (ever-order _ i _) = clause-meaning declarative i (meaning s)
   interpret s@(exclamation _ b) (exclaim _) = message (exclamative (just (degree-inflection b))) (meaning s)
   interpret s@(short-exclamation _ _) exclaim-alone = message (exclamative nothing) (meaning s)
@@ -676,3 +751,5 @@ module _ (ρ : Context) where
 
   Literal : Sentence → Set
   Literal s = Appropriate (meaning s)
+
+open Evaluation public

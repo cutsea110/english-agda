@@ -34,6 +34,7 @@ wording (written s f edits) = segments s f edits
 -- A checkpoint describes one path through this grammar. It is not
 -- a judgment that the input is ungrammatical in English.
 data Expectation : Set where
+  quote-boundary quote-capital quote-endmark quote-kind quote-close : Expectation
   final-punctuation single-space initial-capital : Expectation
   ever-site ever-comma ever-noun no-matter-np : Expectation
   exclamation-start what-degree how-degree : Expectation
@@ -390,6 +391,8 @@ module Search (Result : Set) (note : Note Result) where
   modifiers read zero next v rest = next v rest
   modifiers read (suc n) next v rest =
     next v rest ++
+    choose place-words place-word rest (λ p → more (situated v p)) ++
+    choose time-words time-word rest (λ w → more (timed v w)) ++
     choose adverbs adverb-form rest (λ a → more (manner v a)) ++
     read-manner read v more rest ++ place v more rest ++
     consume ("first" ∷ []) rest (more (first-place v)) ++
@@ -881,7 +884,7 @@ module Search (Result : Set) (note : Note Result) where
     indirect : ComplementPredicate finite-question → Next
     indirect c input =
       how-body read declarative medial input (λ p ok b → next (how-clause c p ok b)) ++
-      choose polar-markers marker-form input (λ m rest →
+      choose polar-markers marker-form input (λ m rest → note embedded-order rest ++
         finite-clause read declarative [] medial rest
           (λ y i → closed-only (λ v → next (polar-clause c m y i v)))) ++
       choose wh-phrases wh-form input (λ w rest → note embedded-order rest ++
@@ -937,6 +940,8 @@ module Search (Result : Set) (note : Note Result) where
             to-vp read (subject-concord y) _ tail (λ b v → next (raise-o-with r y b v))) ++
       choose that-verbs (complement-form t a f) input (λ c rest →
         declarative-complement read rest (λ m y i v → next (declarative-clause c m y i v))) ++
+      consume (object-controller-form t a f tellV ∷ []) input (λ rest →
+        object read rest λ r tail → declarative-complement read tail (λ m y i v → next (tell-that r m y i v))) ++
       choose question-verbs (complement-form t a f) input indirect ++
       choose gerund-verbs (complement-form t a f) input
         (λ c rest → independent c rest ++
@@ -974,6 +979,10 @@ module Search (Result : Set) (note : Note Result) where
       choose event-verbs (event-form t a f) input event-complement-of ++
       choose (object-predicators adjective-C) (predicator-form t a f) input object-adjective ++
       choose intransitives (unary-form t a f) input (λ v → next (unary v)) ++
+      consume (unary-form t a f phoneV ∷ []) input (λ rest →
+        to-vp read binder referential rest (λ b v → next (purpose-of (phone-head nothing) b v)) ++
+        object read rest (λ y tail →
+          to-vp read binder referential tail (λ b v → next (purpose-of (phone-head (just y)) b v)))) ++
       choose home-motions (λ m → unary-form t a f (home-verb m)) input directional ++
       choose motions (λ m → unary-form t a f (motion-verb m)) input
         (λ m rest → description (unary (motion-verb m)) rest ++
@@ -994,6 +1003,7 @@ module Search (Result : Set) (note : Note Result) where
       complements input
     predicate linking input =
       tough-complement generic input (λ c e s b v → next (tough-with c e s b v)) ++
+      choose place-words place-word input (λ p → next (located p)) ++
       choose adjectives adjective-form input (λ c → next (copular c)) ++
       object read input (λ y → next (copular-np y)) ++
       nominal-to read medial input (λ c → next (copular-to c)) ++
@@ -1075,6 +1085,7 @@ parse-front-degree s with tokens s
 
 data End : Set where
   statement-end question-end exclamation-end : End
+  quoted-end : QuoteStyle → End
 
 module Sentences (Result : Set) (note : Note Result) (accept : Analysis → List Result) where
   open Search Result note
@@ -1385,7 +1396,59 @@ module Sentences (Result : Set) (note : Note Result) (accept : Analysis → List
     ... | true = short p ok mark rest ++
       degree-body read declarative p rest (λ b → finish (exclamation p b) (exclaim mark))
 
+  -- The closing quote selects the style. The inner clause consumes
+  -- its own end mark, including the question mark after inversion.
+  quotation : Grammar → List String → (Quotation → List Result) → List Result
+  quotation read [] done = note quote-endmark []
+  quotation read input@(aux ∷ rest) done with primStringEquality (capitalize aux) aux
+  ... | false = note quote-capital input
+  ... | true =
+    finite-clause read declarative [] capitalize input
+      (λ x i → closed-only (λ v → end-quote "." (quote-statement x i v))) ++
+    finite-clause read interrogative (aux ∷ []) medial rest
+      (λ x i → closed-only (λ v → end-quote "?" (quote-polar x i v))) ++
+    choose wh-phrases (λ w → capitalize (wh-form w)) input
+      (λ w tail → dependency read interrogative (wh-concord w) tail
+        (λ i d → end-quote "?" (quote-wh w i d))) ++
+    nonfinite-start capitalize input (command plain-command) ++
+    consume ("Please" ∷ []) input (command please)
+    where
+    end-quote : String → Quotation → Next
+    end-quote mark q tail = note quote-endmark tail ++ consume (mark ∷ []) tail λ where
+      [] → done q
+      (_ ∷ _) → []
+
+    command : Courtesy → Next
+    command p ws = nonfinite read (pronoun-concord youSgP) (infinitive simple-aspect) referential ws
+      (closed-only (λ v tail → end-quote "." (quote-command p v period) tail ++
+        end-quote "!" (quote-command p v bang) tail))
+
+  direct-report : Grammar → QuoteStyle → Next
+  direct-report read style input = Grammar.np read (λ x → capitalize (np-form nominative x)) input
+    (λ x rest → concatMap (at-tense x rest) (present ∷ past ∷ []))
+    where
+    complete-quote : NP referential → Tense → Reporter → Quotation → List Result
+    complete-quote x t r q with allows-quote r q in ok
+    ... | true = finish (direct-speech x r q ok) (quote-form t style) []
+    ... | false = note quote-kind []
+
+    at-tense : NP referential → List String → Tense → List Result
+    at-tense x rest t =
+      consume (complement-form t a finite sayV ∷ []) rest (λ tail →
+        start (report-say nothing) tail ++ consume ("to" ∷ []) tail
+          (λ ws → object read ws (λ y → start (report-say (just y))))) ++
+      consume (complement-form t a finite askV ∷ []) rest (λ tail →
+        start (report-ask nothing) tail ++ object read tail (λ y → start (report-ask (just y)))) ++
+      consume (object-controller-form t a finite tellV ∷ []) rest
+        (λ tail → object read tail (λ y → start (report-tell y)))
+      where
+      a = agreement x
+      start : Reporter → Next
+      start r tail = note quote-boundary tail ++ consume ("," ∷ opening style ∷ []) tail
+        (λ ws → quotation read ws (complete-quote x t r))
+
   candidates : End → List String → List Result
+  candidates (quoted-end style) input = direct-report (readers (length input)) style input
   candidates exclamation-end input =
     note exclamation-start input ++ exclamations (readers (length input)) bang input
   candidates statement-end input =
@@ -1406,6 +1469,8 @@ module Sentences (Result : Set) (note : Note Result) (accept : Analysis → List
   sentences ("." ∷ []) rev = candidates statement-end (reverse rev [])
   sentences ("?" ∷ []) rev = candidates question-end (reverse rev [])
   sentences ("!" ∷ []) rev = candidates exclamation-end (reverse rev [])
+  sentences ("\"" ∷ []) rev = candidates (quoted-end straight-quotes) (reverse rev [])
+  sentences ("”" ∷ []) rev = candidates (quoted-end curly-quotes) (reverse rev [])
   sentences (w ∷ ws) rev = sentences ws (w ∷ rev)
 
 private
@@ -1436,9 +1501,10 @@ private
   vocabulary : List (List String)
   vocabulary = map (λ a → frequency-words a []) frequencies ++ map (λ phrase → map lower (tokens phrase))
     ("whoever" ∷ "whatever" ∷ "whichever" ∷ "whenever" ∷ "wherever" ∷ "where" ∷ "matter" ∷ "first" ∷
-      "whom" ∷ "who" ∷ "what" ∷ "how" ∷ "however" ∷ "which" ∷ "to" ∷ "for" ∷ "by" ∷ "not" ∷ "cannot" ∷ "that" ∷ "too" ∷ "there" ∷ "admitted" ∷ "in this class" ∷
+      "whom" ∷ "who" ∷ "what" ∷ "how" ∷ "however" ∷ "which" ∷ "to" ∷ "for" ∷ "by" ∷ "not" ∷ "cannot" ∷ "that" ∷ "too" ∷ "admitted" ∷ "in this class" ∷
       "enough" ∷ "so" ∷ "less" ∷ "such" ∷ "no" ∷ "both" ∷ "all" ∷ "half" ∷
-      "with" ∷ "home" ∷ (map short-form reductions ++ map possessive-form personal-refs ++ map activity-form activity-nouns ++
+      "please" ∷ "with" ∷ "home" ∷ (map place-word place-words ++ map time-word time-words ++
+       map short-form reductions ++ map possessive-form personal-refs ++ map activity-form activity-nouns ++
        map marker-form polar-markers ++ map adverb-form adverbs ++ map connector-form connectors ++
        "more" ∷ "most" ∷ "fewer" ∷ "much" ∷ "twice" ∷ "two years" ∷ "of the three" ∷ "than" ∷ "as" ∷ "many" ∷
        map comparative-form adjectives ++ map superlative-form adjectives ++
@@ -1489,6 +1555,9 @@ private
   prefer finite-case _ = at-least-as-far
   prefer conditional-comma _ = at-least-as-far
   prefer (comparison-aux _) clause-end = at-least-as-far
+  prefer quote-boundary _ = at-least-as-far
+  prefer quote-endmark _ = at-least-as-far
+  prefer embedded-order subject-np = at-least-as-far
   prefer ever-site subject-np = at-least-as-far
   prefer ever-comma _ = at-least-as-far
   prefer exclamation-start subject-np = at-least-as-far
@@ -1561,13 +1630,30 @@ private
   check-format ("." ∷ []) acc = explain statement-end (reverse acc [])
   check-format ("?" ∷ []) acc = explain question-end (reverse acc [])
   check-format ("!" ∷ []) acc = explain exclamation-end (reverse acc [])
+  check-format ("\"" ∷ []) acc = explain (quoted-end straight-quotes) (reverse acc [])
+  check-format ("”" ∷ []) acc = explain (quoted-end curly-quotes) (reverse acc [])
   check-format rest@("" ∷ _) acc = stopped (reverse acc []) rest single-space
   check-format (w ∷ ws) acc = check-format ws (w ∷ acc)
+
+  -- An opener without a final quotation mark is diagnosed before
+  -- trying the ordinary (unquoted) complement grammar.
+  check-end : List String → QuoteStyle → List String → Diagnostic
+  check-end input style [] = stopped input [] quote-close
+  check-end input style (w ∷ []) with primStringEquality w (closing style)
+  ... | true = check-format input []
+  ... | false = stopped input [] quote-close
+  check-end input style (_ ∷ rest) = check-end input style rest
+
+  check-quotes : List String → List String → Diagnostic
+  check-quotes input [] = check-format input []
+  check-quotes input ("\"" ∷ rest) = check-end input straight-quotes rest
+  check-quotes input ("“" ∷ rest) = check-end input curly-quotes rest
+  check-quotes input (_ ∷ rest) = check-quotes input rest
 
   syntax-error : List String → Diagnostic
   syntax-error [] = stopped [] [] subject-np
   syntax-error input@(w ∷ _) with primStringEquality (capitalize w) w
-  ... | true = check-format input []
+  ... | true = check-quotes input input
   ... | false = stopped [] input initial-capital
 
   known : List String → Bool
@@ -1581,6 +1667,9 @@ private
   diagnose input ("!" ∷ ws) = diagnose input ws
   diagnose input ("?" ∷ ws) = diagnose input ws
   diagnose input ("." ∷ ws) = diagnose input ws
+  diagnose input ("\"" ∷ ws) = diagnose input ws
+  diagnose input ("“" ∷ ws) = diagnose input ws
+  diagnose input ("”" ∷ ws) = diagnose input ws
   diagnose input ("," ∷ ws) = diagnose input ws
   diagnose input ("" ∷ ws) = diagnose input ws
   diagnose input (w ∷ ws) with known (word-parts w [])

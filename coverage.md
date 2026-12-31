@@ -18,7 +18,7 @@
 | SVC の C | 可・同定 | 可・分類 | 可・比較や Tough も | 未 | 未 | 可・目標の内容など | 可・趣味の内容など | 別・進行と受動 |
 | SVO の O | 可・目的格 | 可 | — | 別・前置詞の目的語 | 可・述語が選択 | 可・want / try | 可・enjoy など | — |
 | SVOO の O₁ | 可・目的格 | 可・受け手 | — | 別・to 与格 | — | — | — | — |
-| SVOO の O₂ | 可・目的格 | 可・対象 | — | — | 未 | 未 | 未 | — |
+| SVOO の O₂ | 可・目的格 | 可・対象 | — | — | 可・*tell* の平叙節 | 未 | 未 | — |
 | SVOC の O | 可・目的格 | 可 | — | — | 別・平叙節の外置 | 別・外置と Raising / Control | 未 | — |
 | SVOC の C | 可・命名など | 可・身分など | 可・状態や判断 | 別・*see O as C* | 未 | 可・ECM | — | 可・知覚と使役 |
 
@@ -76,6 +76,10 @@
 
 | 項目 | 構文木 | 生成 | 解析 | 不適格例 | 意味 |
 |---|---|---|---|---|---|
+| [直接話法](README.md#直接話法と間接話法) | `direct-speech` / `quote-form` | `said-happy-text` / `said-location` | 引用符と短縮は `said-happy-short`、*you* の数は `addressed-text` | `no-mixed-quotes` / `no-quoted-question-period` / `missing-quote-mark` | `said-speaker` / `addressed-roles` / `quoted-sighting-roles` / `no-literal-speaker` |
+| 時制と指示 | `sources` / `reported-place` / `reported-time` | `said-that` / `said-zero` / `said-still` | *then* の修飾先は `said-there` の2件 | 時制の維持は一律に排除しない | `said-reference` / `same-site-later` / `possible-backshift` / `retaining-present` / `possible-would` |
+| 質問と命令・依頼の伝達 | `quote-polar` / `quote-wh` / `quote-command` | `asked-direct` / `asked-wh` / `told-direct-text` / `asked-please` | 間接話法は `asked-indirect` / `asked-if` / `asked-wh-indirect` / `told-indirect` / `requested` | `no-whether-inversion` / `no-indirect-wh-inversion` / `no-tell-question` | `asked-quoted-content` / `asked-content` / `earlier-question` / `told-direct-actor` / `told-indirect-actor` |
+| [電話と目的の不定詞](README.md#電話の相手と伝える相手) | `purpose-of` / `phone-head` / `tell-that` | `called-to-tell` / `called-him-to-tell` / `called-mary-to-tell` | 短縮・展開の往復。命名との曖昧さは `call-water` | `no-subject-case-target` | `phone-implicit` / `phone-explicit` / `different-listeners` / `go-actor` / `no-phone-water` |
 | 平叙の *that* 節 | `that-clause` | `thought-question` | 往復 | `embedded-inversion` | `thought-content` |
 | 不定詞・動名詞補文 | `control-s-with` / `gerund-clause` | `perfect-infinitive` / `perfect-gerund` | 往復 | `no-enjoy-infinitive` / `no-bare-gerund` | `perfect-infinitive-meaning` / `enjoy-roles` |
 | [動名詞の主語・補語](README.md#動名詞と分詞の見分け方) | `ing-subject` / `equate-ing` | `gerund-subject-text` / `gerund-complement-text` | 往復。進行形は `reading-progressive`、名詞修飾は `reading-postmodifier` | `gerund-agreement` | `same-ing-roles` / `hobby-roles` / `no-literal-gerund` |
@@ -129,15 +133,16 @@
 |---|---|---|
 | 関係節 | 人と人以外に分けた制限用法。目的格の関係詞を省略可能 | 所有格・非制限用法・前置詞の前置（26） |
 | [複合関係詞と譲歩節](README.md#複合関係詞と譲歩節) | 自由関係節、時・場所・様態・程度、*no matter* との対応 | *whichever* 単独、*whomever*、*whatever* ＋名詞 |
-| 平叙補文 | *think / say / know / believe* の後で接続詞 *that* を省略可能 | 直接話法と間接話法の対応（23）、名詞の内容を表す同格節（25） |
-| [不定詞](README.md#不定詞の各用法) | 主語・補語・選択された補文、名詞修飾、移動の目的 | 文頭の目的句、理由・結果、否定不定詞、文脈から決まる主語 |
+| 平叙補文 | *think / say / know / believe* と *tell ＋ 人* の後で接続詞 *that* を省略可能 | 名詞の内容を表す同格節（25） |
+| [話法](README.md#直接話法と間接話法) | 伝達節を先に置く引用、間接話法の時制・疑問・命令・依頼 | 引用を先に置く形、引用の入れ子、否定命令、文脈全体の照応 |
+| [不定詞](README.md#不定詞の各用法) | 主語・補語・選択された補文、名詞修飾、移動や電話の目的 | 文頭の目的句、理由・結果、否定不定詞、文脈から決まる主語 |
 | [分詞の形容詞用法](README.md#分詞による名詞修飾) | 語彙で指定した前置修飾、普通名詞に続く能動・受動・完了の分詞句 | 分詞と他の修飾語の重なり、形容詞化した分詞、非制限用法 |
 | [分詞構文](README.md#分詞構文と独立分詞構文) | 主語の共有と独立、完了・受動・否定、文頭と文末 | *with* を伴う形、文中への挿入、接続詞を残す形 |
 | 準動詞 | 動名詞の主語・目的語・補語、知覚・使役の原形と分詞、ECM の能動と受動 | 進行形の動名詞、*make oneself understood*、知覚・使役動詞の語義の拡充 |
 | 二次述語 | 移動時の主語を説明する形容詞と名詞句 | 目的語を説明する付加詞、結果を表す構文 |
 | [短縮形](README.md#短縮形を展開する) | *'m / 're / 's / 've / 'll / 'd* と否定短縮形。構文木ごとに展開 | 所有の *have* の短縮 |
 | [形式主語・形式目的語](README.md#形式主語と形式目的語) | 天候・指示・外置の *it*、不定詞節と定形平叙節の外置 | 疑問節・動名詞節の外置、文脈による読みの選択 |
-| [法助動詞と準助動詞](README.md#法助動詞の読みを比べる) | *must / shall / should / ought to / have to / be able to* など、*need / dare* の両用法、完了と否定の読み | 様相を重ねた場合の作用域、話法（23）との組み合わせ |
+| [法助動詞と準助動詞](README.md#法助動詞の読みを比べる) | *must / shall / should / ought to / have to / be able to* など、*need / dare* の両用法、完了と否定の読み | 様相を重ねた場合の作用域、話法での義務や推量の読み分け |
 | [仮定法と条件文](README.md#仮定法と条件文) | *if* 節の前置と後置、仮定法過去・過去完了、混合仮定法、過去の習慣 | *wish* の補文、*if* を省く倒置、条件節の *will* の用法 |
 | [倒置・強調・分裂文](README.md#倒置強調分裂文) | *never / rarely / seldom / hardly ever* の前置、肯定の強調の *do*、名詞句を焦点にする分裂文 | *not only* や場所句による倒置、副詞句の焦点化、疑似分裂文 |
 | [程度表現と冠詞](README.md#程度表現と冠詞の位置) | *too / enough* と不定詞、*such a ... / so ... a ...*、*all / both / half the ...*、*no* の働き | 程度や数量の作用域 |

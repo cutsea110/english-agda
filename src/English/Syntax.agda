@@ -30,6 +30,12 @@ personal-np = resolve-personal pro fixed
 secondary-np : Number → Modifier → Noun count → NP referential
 secondary-np n = common (indefinite n)
 
+-- The host is complete before the purpose adjunct is attached.
+-- An unexpressed phone target is not a dependency.
+data PurposeHead : Set where
+  motion-head : Motion → PurposeHead
+  phone-head : Maybe (NP referential) → PurposeHead
+
 data IngActor : Set where
   genitive : PersonalRef → IngActor
   objective : PersonalRef → IngActor
@@ -58,6 +64,10 @@ data VP : SubjectKind → Gap → Set where
   homeward    : HomeMotion → VP referential closed
   -- Share the local referential subject and preserve the head's gap.
   depictive   : ∀ {g} → VP referential g → Secondary → VP referential g
+  -- Be here selects a location. In live here it modifies a full VP.
+  situated : ∀ {k g} → VP k g → PlaceWord → VP k g
+  located : PlaceWord → VP referential closed
+  timed : ∀ {k g} → VP k g → TimeWord → VP k g
   copular     : Adjective → VP referential closed
   copular-np  : NP referential → VP referential closed
   copular-to  : ToClause → VP referential closed
@@ -75,7 +85,7 @@ data VP : SubjectKind → Gap → Set where
   possess-gap : VP referential direct-object
   -- An object of the infinitive can be questioned across a motion
   -- verb ("Who did John come to see?"). The gap still needs a binder.
-  purpose : ∀ {g} → Motion → Aspect → VP referential g → VP referential g
+  purpose-of : ∀ {g} → PurposeHead → Aspect → VP referential g → VP referential g
   compare-to  : Comparison → Adjective → NP referential → VP referential closed
   compare-clause : Comparison → Adjective → NP referential → Tense → VP referential closed
   age-difference : Age → Maybe (Standard (NP referential)) → VP referential closed
@@ -113,6 +123,7 @@ data VP : SubjectKind → Gap → Set where
 
   -- In this fragment selected complements can pass on a non-subject gap.
   -- A relative inside an NP has already bound its own dependency.
+  tell-that : ∀ {k g} → NP referential → DeclarativeMarker → NP k → Inflection → VP k g → VP referential g
   declarative-clause : ∀ {k g} → ComplementPredicate finite-that → DeclarativeMarker →
                        NP k → Inflection → VP k g → VP referential g
   -- A polar question must be complete. An embedded wh question binds
@@ -175,6 +186,9 @@ data Head : Set where
 
 head : ∀ {k g} → VP k g → Head
 head (unary favoriteColorV) = linking
+head (located _) = linking
+head (situated v _) = head v
+head (timed v _) = head v
 head (copular _) = linking
 head (copular-np _) = linking
 head (copular-to _) = linking
@@ -267,6 +281,7 @@ relative-dependency (contact e y v) = object-site e y v
 
 -- Retain the original notation for the overt that forms.
 pattern relative d m x i dep = relativized d m x i (marked thatR dep)
+pattern purpose m a v = purpose-of (motion-head m) a v
 pattern that-clause c y i v = declarative-clause c thatC y i v
 
 pattern be-tough a e v = tough-with a e implicit-subject simple-aspect v
@@ -302,9 +317,10 @@ fill-gap e x (extrapose-s c) = extrapose-s (fill-delayed e x c)
 fill-gap e x (extrapose-o r y c) = extrapose-o r y (fill-delayed e x c)
 fill-gap _ x (object-gap v) = transitive v x
 fill-gap _ x possess-gap = possess x
-fill-gap e x (purpose m a v) = purpose m a (fill-gap e x v)
+fill-gap e x (purpose-of m a v) = purpose-of m a (fill-gap e x v)
 fill-gap _ x (prep-gap v) = with-prep v x
 fill-gap _ x admitted-to-gap = admitted-to x
+fill-gap e x (tell-that r m y i v) = tell-that r m y i (fill-gap e x v)
 fill-gap e x (declarative-clause c m y i v) = declarative-clause c m y i (fill-gap e x v)
 fill-gap e x (gerund-clause c a v) = gerund-clause c a (fill-gap e x v)
 fill-gap e x (raise-s-with r a v) = raise-s-with r a (fill-gap e x v)
@@ -319,6 +335,8 @@ fill-gap e x (depictive v d) = depictive (fill-gap e x v) d
 fill-gap e x (manner v a) = manner (fill-gap e x v) a
 fill-gap e x (degree-manner v a d) = degree-manner (fill-gap e x v) a d
 fill-gap e x (with-instrument v y) = with-instrument (fill-gap e x v) y
+fill-gap e x (situated v p) = situated (fill-gap e x v) p
+fill-gap e x (timed v a) = timed (fill-gap e x v) a
 fill-gap e x (first-place v) = first-place (fill-gap e x v)
 fill-gap e x (in-class v) = in-class (fill-gap e x v)
 
@@ -402,7 +420,37 @@ ever-readings : EverMarker → EverClause → List EverReading
 ever-readings suffix-ever (adverbial-ever c _ _ _) = by-circumstance c ∷ concessive ∷ []
 ever-readings _ _ = concessive ∷ []
 
+-- A quotation has its own subject, inflection and clause type. A wh
+-- dependency is bound inside it. A directive addresses the listener.
+data Reporter : Set where
+  report-say report-ask : Maybe (NP referential) → Reporter
+  report-tell : NP referential → Reporter
+
+listener : Reporter → Maybe (NP referential)
+listener (report-say y) = y
+listener (report-ask y) = y
+listener (report-tell y) = just y
+
+data ExclamationMark : Set where
+  bang period : ExclamationMark
+
+data Courtesy : Set where
+  plain-command please : Courtesy
+
+data Quotation : Set where
+  quote-statement quote-polar : ∀ {k} → NP k → Inflection → VP k closed → Quotation
+  quote-wh : WhPhrase → Inflection → Dependency → Quotation
+  quote-command : Courtesy → VP referential closed → ExclamationMark → Quotation
+
+allows-quote : Reporter → Quotation → Bool
+allows-quote (report-say _) _ = true
+allows-quote (report-ask _) (quote-statement _ _ _) = false
+allows-quote (report-tell _) (quote-polar _ _ _) = false
+allows-quote (report-tell _) (quote-wh _ _ _) = false
+allows-quote _ _ = true
+
 data Sentence : Set where
+  direct-speech : NP referential → (r : Reporter) → (q : Quotation) → allows-quote r q ≡ true → Sentence
   with-ever : ∀ {k} → NP k → VP k closed → Maybe Frequency → EverMarker → EverClause → Sentence
   exclamation : (p : FrontDegree) → DegreeBody p → Sentence
   short-exclamation : (p : FrontDegree) → exclamatory-front p ≡ true → Sentence

@@ -224,6 +224,13 @@ private
   predicate t a (depictive v d) f = predicate t a v f ++ " " ++ secondary-form d
   predicate t a (purpose m b v) f =
     unary-form t (verb-agr a) f (motion-verb m) ++ " to " ++ nonfinite-text a (infinitive b) v
+  predicate t a (purpose-of (phone-head nothing) b v) f =
+    unary-form t (verb-agr a) f phoneV ++ " to " ++ nonfinite-text a (infinitive b) v
+  predicate t a (purpose-of (phone-head (just y)) b v) f =
+    binary-form t (verb-agr a) f phoneObjectV ++ " " ++ np-form accusative y ++ " to " ++ nonfinite-text a (infinitive b) v
+  predicate t a (located p) f = place-word p
+  predicate t a (situated v p) f = predicate t a v f ++ " " ++ place-word p
+  predicate t a (timed v w) f = predicate t a v f ++ " " ++ time-word w
   predicate t a (possess y) f = have-form t (verb-agr a) f ++ " " ++ np-form accusative y
   predicate t a possess-gap f = have-form t (verb-agr a) f
   predicate t a (copular c) f = adjective-form c
@@ -276,6 +283,9 @@ private
   predicate t a (prep-gap v) f = prep-form t (verb-agr a) f v
   predicate t a (admitted-to y) f = "admitted to " ++ np-form accusative y
   predicate t a admitted-to-gap f = "admitted to"
+  predicate t a (tell-that r m y i v) f =
+    object-controller-form t (verb-agr a) f tellV ++ " " ++ np-form accusative r ++ " " ++
+    prefix (declarative-prefix m) (clause-text y i v)
   predicate t a (declarative-clause c m y i v) f =
     complement-form t (verb-agr a) f c ++ " " ++ prefix (declarative-prefix m) (clause-text y i v)
   predicate t a (polar-clause c m y i v) f =
@@ -377,7 +387,49 @@ exclamation-mark : ExclamationMark → String
 exclamation-mark bang = "!"
 exclamation-mark period = "."
 
+opening : QuoteStyle → String
+opening straight-quotes = "\""
+opening curly-quotes = "“"
+
+closing : QuoteStyle → String
+closing straight-quotes = "\""
+closing curly-quotes = "”"
+
+report-verb : Tense → Agreement → Reporter → String
+report-verb t a (report-say _) = complement-form t a finite sayV
+report-verb t a (report-ask _) = complement-form t a finite askV
+report-verb t a (report-tell _) = object-controller-form t a finite tellV
+
+private
+  listener-text : Reporter → String
+  listener-text (report-say (just y)) = " to " ++ np-form accusative y
+  listener-text (report-ask (just y)) = " " ++ np-form accusative y
+  listener-text (report-tell y) = " " ++ np-form accusative y
+  listener-text _ = ""
+
+  sentence-text : ∀ {k} → Mood → NP k → Inflection → VP k closed → String
+  sentence-text m x i v =
+    finite-text (subject-form m x) (verb-layout m i (head v) (agreement x))
+      (predicate (Inflection.tense i) (subject-concord x) v) ++ punctuation m
+
+  question-text : WhPhrase → Inflection → Dependency → String
+  question-text w i d =
+    capitalize (wh-form w) ++ " " ++ dependency-text interrogative (wh-concord w) i d ++ "?"
+
+  command-text : Courtesy → VP referential closed → String
+  command-text plain-command v = capitalize (nonfinite-text (pronoun-concord youSgP) (infinitive simple-aspect) v)
+  command-text please v = "Please " ++ nonfinite-text (pronoun-concord youSgP) (infinitive simple-aspect) v
+
+quote-text : Quotation → String
+quote-text (quote-statement x i v) = sentence-text declarative x i v
+quote-text (quote-polar x i v) = sentence-text interrogative x i v
+quote-text (quote-wh w i d) = question-text w i d
+quote-text (quote-command p v mark) = command-text p v ++ exclamation-mark mark
+
 linearize : (s : Sentence) → ClauseForm s → String
+linearize (direct-speech x r q _) (quote-form t style) =
+  capitalize (np-form nominative x) ++ " " ++ report-verb t (agreement x) r ++ listener-text r ++
+  ", " ++ opening style ++ quote-text q ++ closing style
 linearize (with-ever x v a m e) (ever-order initial-ever i _) =
   capitalize (ever-text m e) ++ ", " ++ main-text a x i v ++ "."
 linearize (with-ever x v a m e) (ever-order final-ever i _) =
@@ -398,15 +450,12 @@ linearize (frequent a x v) (frequency-form pos i _) =
 linearize (cleft x i d) (it-cleft t p c marker) =
   prefix ("It" ∷ Layout.after (cleft-be t p)) (np-form (focus-case c) x ++ " " ++
     prefix (cleft-prefix marker) (dependency-text declarative (cleft-concord (focus-case c) x) i d)) ++ "."
-linearize (simple x v) (utter m (clause i)) =
-  finite-text (subject-form m x) (verb-layout m i (head v) (agreement x))
-    (predicate (Inflection.tense i) (subject-concord x) v) ++ punctuation m
+linearize (simple x v) (utter m (clause i)) = sentence-text m x i v
 linearize (supplemented x v p) (with-participle before-main i) =
   capitalize (supplement-text x p) ++ ", " ++ clause-text x i v ++ "."
 linearize (supplemented x v p) (with-participle after-main i) =
   capitalize (clause-text x i v) ++ ", " ++ supplement-text x p ++ "."
-linearize (wh w d) (ask i) =
-  capitalize (wh-form w) ++ " " ++ dependency-text interrogative (wh-concord w) i d ++ "?"
+linearize (wh w d) (ask i) = question-text w i d
 linearize (linked x v c y j w) (connect i) =
   capitalize (clause-text x i v) ++ " " ++ connector-form c ++ " " ++ clause-text y j w ++ "."
 linearize (linked x v c y j w) (fronted i) =

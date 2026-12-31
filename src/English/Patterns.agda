@@ -4,6 +4,7 @@ module English.Patterns where
 open import Agda.Builtin.List using (List; [])
 open import English.Clause
 open import English.Syntax
+open import English.Speech public
 open import English.Modals public
 open import English.Conditionals public
 open import English.Parse using (Analysis; written)
@@ -27,6 +28,12 @@ pattern-of (unary _) = SV
 pattern-of (homeward _) = SV
 pattern-of (depictive v _) = pattern-of v
 pattern-of (purpose _ _ _) = SV
+pattern-of (purpose-of (phone-head nothing) _ _) = SV
+pattern-of (purpose-of (phone-head (just _)) _ _) = SVO noun-O
+pattern-of (tell-that _ _ _ _ _) = SVOO
+pattern-of (situated v _) = pattern-of v
+pattern-of (timed v _) = pattern-of v
+pattern-of (with-prep goToV _) = SV
 pattern-of rain = SV
 pattern-of (copular _) = SVC adjective-C
 pattern-of (copular-np _) = SVC noun-C
@@ -87,6 +94,7 @@ degree-pattern (fronted-manner _ _ v) = pattern-of v
 -- A linked sentence has two local patterns. Select the main/first
 -- clause here, irrespective of whether a subordinate clause is fronted.
 main-pattern : Analysis → Pattern
+main-pattern (written (direct-speech _ _ _ _) _ _) = other
 main-pattern (written (with-ever _ v _ _ _) _ _) = pattern-of v
 main-pattern (written (exclamation _ b) _ _) = degree-pattern b
 main-pattern (written (short-exclamation _ _) _ _) = other
@@ -108,6 +116,7 @@ degree-readings _ _ = []
 -- As for main-pattern, return the matrix / first clause. Spelling
 -- choices such as shouldn't do not change the candidate meanings.
 clause-readings : (s : Sentence) → ClauseForm s → List ModalReading
+clause-readings (direct-speech _ _ _ _) _ = []
 clause-readings (with-ever _ v _ _ _) (ever-order _ i _) = modal-readings declarative i v
 clause-readings (exclamation _ b) _ = degree-readings declarative b
 clause-readings (short-exclamation _ _) _ = []

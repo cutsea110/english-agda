@@ -4963,3 +4963,264 @@ no-degree-resumption = refl
 
 no-however-inversion : known-rejection (parse "However difficult a problem does he face, he never gives up.") ≡ true
 no-however-inversion = refl
+
+-- Speech reports preserve the boundary between narrator and speaker.
+said-happy : Sentence
+said-happy = direct-speech mary (report-say nothing)
+  (quote-statement (pro iP) present-simple (copular happyA)) refl
+
+said-happy-text : RoundTrip said-happy (quote-form past straight-quotes) "Mary said, \"I am happy.\""
+said-happy-text = refl , refl
+
+said-happy-short : ShortPair (written said-happy (quote-form past curly-quotes)
+  (unchanged ∷ unchanged ∷ unchanged ∷ unchanged ∷ attach-aux curly ∷ []))
+  "Mary said, “I’m happy.”" "Mary said, “I am happy.”"
+said-happy-short = refl , (refl , (refl , refl))
+
+said-indirect : DeclarativeMarker → Inflection → Sentence
+said-indirect m i = mary does (declarative-clause sayV m (pro sheP) i (copular happyA))
+
+said-that : RoundTrip (said-indirect thatC past-simple) past-affirmative "Mary said that she was happy."
+said-that = refl , refl
+
+said-zero : RoundTrip (said-indirect zeroC past-simple) past-affirmative "Mary said she was happy."
+said-zero = refl , refl
+
+said-still : RoundTrip (said-indirect thatC present-simple) past-affirmative "Mary said that she is happy."
+said-still = refl , refl
+
+said-speaker : ∀ ρ → meaning ρ said-happy ≡
+  quotation-of (report-say nothing) maryE nothing (assertion present-simple) (property happyA maryE)
+said-speaker ρ = refl
+
+-- The same content follows only under an appropriate resolution of she.
+said-reference : ∀ ρ → ρ sheP ≡ maryE → meaning ρ (said-indirect zeroC past-simple) ≡
+  reported sayV maryE past-simple (property happyA maryE)
+said-reference ρ eq rewrite eq = refl
+
+possible-backshift : sources past past-simple ≡ source backshift present-simple ∷ source retained past-simple ∷ []
+possible-backshift = refl
+
+retaining-present : sources past present-simple ≡ source still-current present-simple ∷ []
+retaining-present = refl
+
+possible-would : sources past would-simple ≡ source backshift will-present ∷ source retained would-simple ∷ []
+possible-would = refl
+
+addressed : Pronoun → Sentence
+addressed p = direct-speech mary (report-say (just john))
+  (quote-statement (pro iP) present-simple (transitive seeV (pro p))) refl
+
+addressed-text : TwoReadings "Mary said to John, \"I see you.\""
+  (analysis (addressed youSgP) (quote-form past straight-quotes))
+  (analysis (addressed youPlP) (quote-form past straight-quotes))
+addressed-text = refl , (refl , refl)
+
+addressed-roles : ∀ ρ → meaning ρ (addressed youSgP) ≡
+  quotation-of (report-say (just john)) maryE (just johnE) (assertion present-simple) (two seeV maryE johnE)
+addressed-roles ρ = refl
+
+said-location : RoundTrip (direct-speech mary (report-say nothing)
+  (quote-statement (pro iP) present-simple (timed (located hereAdv) nowAdv)) refl)
+  (quote-form past straight-quotes) "Mary said, \"I am here now.\""
+said-location = refl , refl
+
+-- Here can also modify an otherwise complete VP.
+quoted-sighting : Pronoun → Sentence
+quoted-sighting p = direct-speech mary (report-say (just john))
+  (quote-statement (pro iP) present-simple
+    (timed (situated (transitive seeV (pro p)) hereAdv) nowAdv)) refl
+
+quoted-sighting-text : TwoReadings "Mary said to John, \"I see you here now.\""
+  (analysis (quoted-sighting youSgP) (quote-form past straight-quotes))
+  (analysis (quoted-sighting youPlP) (quote-form past straight-quotes))
+quoted-sighting-text = refl , (refl , refl)
+
+quoted-sighting-roles : ∀ ρ → meaning ρ (quoted-sighting youSgP) ≡
+  quotation-of (report-say (just john)) maryE (just johnE) (assertion present-simple)
+    (at-time nowAdv (at-place hereAdv (two seeV maryE johnE)))
+quoted-sighting-roles ρ = refl
+
+-- Then can time the report or the reported state.
+said-there : TwoReadings "Mary said that she was there then."
+  (analysis (mary does (timed (that-clause sayV (pro sheP) past-simple (located thereAdv)) thenAdv)) past-affirmative)
+  (analysis (mary does (that-clause sayV (pro sheP) past-simple
+    (timed (located (reported-place changed hereAdv)) (reported-time changed nowAdv)))) past-affirmative)
+said-there = refl , (refl , refl)
+
+same-site-later : (reported-place shared hereAdv ≡ hereAdv) × (reported-time changed nowAdv ≡ thenAdv)
+same-site-later = refl , refl
+
+asked-direct : RoundTrip (direct-speech mary (report-ask nothing) (quote-polar john past-simple leave) refl)
+  (quote-form past straight-quotes) "Mary asked, \"Did John leave?\""
+asked-direct = refl , refl
+
+asked-indirect : RoundTrip (mary does (polar-clause askV whether john past-perfect leave))
+  past-affirmative "Mary asked whether John had left."
+asked-indirect = refl , refl
+
+asked-content : ∀ ρ → meaning ρ (mary does (polar-clause askV whether john past-perfect leave)) ≡
+  inquiry askV maryE past-perfect (one leaveV johnE)
+asked-content ρ = refl
+
+asked-quoted-content : ∀ ρ →
+  meaning ρ (direct-speech mary (report-ask nothing) (quote-polar john past-simple leave) refl) ≡
+  quotation-of (report-ask nothing) maryE nothing (polar-question past-simple) (one leaveV johnE)
+asked-quoted-content ρ = refl
+
+asked-if : RoundTrip (mary does (polar-clause askV ifQ john past-simple leave))
+  past-affirmative "Mary asked if John left."
+asked-if = refl , refl
+
+earlier-question : sources past past-perfect ≡
+  source backshift now-perfect ∷ source backshift past-simple ∷ source retained past-perfect ∷ []
+earlier-question = refl
+
+asked-wh : RoundTrip (direct-speech mary (report-ask nothing)
+  (quote-wh which-book past-simple (object-site direct john read-gap)) refl)
+  (quote-form past straight-quotes) "Mary asked, \"Which book did John read?\""
+asked-wh = refl , refl
+
+asked-wh-indirect : RoundTrip (mary does (wh-clause askV which-book past-perfect (object-site direct john read-gap)))
+  past-affirmative "Mary asked which book John had read."
+asked-wh-indirect = refl , refl
+
+told-direct : Sentence
+told-direct = direct-speech mary (report-tell john) (quote-command plain-command leave period) refl
+
+told-direct-text : RoundTrip told-direct (quote-form past straight-quotes) "Mary told John, \"Leave.\""
+told-direct-text = refl , refl
+
+told-indirect : RoundTrip (mary tells john to leave) past-affirmative "Mary told John to leave."
+told-indirect = refl , refl
+
+told-direct-actor : ∀ ρ → meaning ρ told-direct ≡
+  quotation-of (report-tell john) maryE (just johnE) (directive plain-command) (one leaveV johnE)
+told-direct-actor ρ = refl
+
+told-indirect-actor : ∀ ρ → meaning ρ (mary tells john to leave) ≡ oc tellV maryE johnE (one leaveV johnE)
+told-indirect-actor ρ = refl
+
+asked-please : RoundTrip (direct-speech mary (report-ask (just john)) (quote-command please leave bang) refl)
+  (quote-form past straight-quotes) "Mary asked John, \"Please leave!\""
+asked-please = refl , refl
+
+requested : RoundTrip (mary does (control-o requestV john leave)) past-affirmative "Mary asked John to leave."
+requested = refl , refl
+
+odd-speaker : Sentence
+odd-speaker = direct-speech this-book (report-say nothing)
+  (quote-statement (pro iP) present-simple (copular happyA)) refl
+
+odd-speaker-text : RoundTrip odd-speaker (quote-form past straight-quotes) "This book said, \"I am happy.\""
+odd-speaker-text = refl , refl
+
+no-literal-speaker : ∀ ρ → Literal ρ odd-speaker → ⊥
+no-literal-speaker ρ (() , _)
+
+no-whether-inversion : known-rejection (parse "Mary asked whether did John leave.") ≡ true
+no-whether-inversion = refl
+
+no-indirect-wh-inversion : known-rejection (parse "Mary asked which book did John read.") ≡ true
+no-indirect-wh-inversion = refl
+
+no-quoted-question-period : known-rejection (parse "Mary asked, \"Did John leave.\"") ≡ true
+no-quoted-question-period = refl
+
+no-mixed-quotes : known-rejection (parse "Mary said, \"I am happy.”") ≡ true
+no-mixed-quotes = refl
+
+missing-quote-mark : parse "Mary said, \"I am happy\"" ≡
+  rejected (stopped ("Mary" ∷ "said" ∷ "," ∷ "\"" ∷ "I" ∷ "am" ∷ "happy" ∷ []) [] quote-endmark)
+missing-quote-mark = refl
+
+no-tell-question : known-rejection (parse "Mary told John, \"Did John leave?\"") ≡ true
+no-tell-question = refl
+
+-- Calling has its own valence. Neither purpose clause has an object gap.
+called-alone : RoundTrip (pro iP does (unary phoneV)) past-affirmative "I called."
+called-alone = refl , refl
+
+called-someone : RoundTrip (pro iP does (transitive phoneObjectV (pro heP))) past-affirmative "I called him."
+called-someone = refl , refl
+
+called-name : RoundTrip (pro theyP does (object-nominal callV (pro heP) ben))
+  present-affirmative "They call him Ben."
+called-name = refl , refl
+
+-- The demonstrative may itself be the object, or determine the noun.
+phone-water : Sentence
+phone-water = pro theyP does (transitive phoneObjectV (common thisD plain waterN))
+
+call-water : TwoReadings "They call this water."
+  (analysis phone-water present-affirmative)
+  (analysis (pro theyP does (object-nominal callV (pro thisP) (common bareMass plain waterN))) present-affirmative)
+call-water = refl , (refl , refl)
+
+no-phone-water : ∀ ρ → Literal ρ phone-water → ⊥
+no-phone-water ρ (_ , ())
+
+party-modal : Inflection
+party-modal = infl past negative (with-modal canM) simple-aspect
+
+party-message : VP referential closed
+party-message = tell-that (pro heP) thatC (pro iP) party-modal (with-prep goToV (common theD plain partyN))
+
+party-call : Maybe (NP referential) → Sentence
+party-call y = pro iP does (purpose-of (phone-head y) simple-aspect party-message)
+
+called-to-tell : ShortPair (written (party-call nothing) past-affirmative
+  (unchanged ∷ unchanged ∷ unchanged ∷ unchanged ∷ unchanged ∷ unchanged ∷ unchanged ∷ contract-not ascii ∷ []))
+  "I called to tell him that I couldn't go to the party."
+  "I called to tell him that I could not go to the party."
+called-to-tell = refl , (refl , (refl , refl))
+
+tell-zero : RoundTrip (mary does (tell-that john zeroC (pro sheP) past-simple (copular happyA)))
+  past-affirmative "Mary told John she was happy."
+tell-zero = refl , refl
+
+called-target : NP referential → Analysis
+called-target y = written (party-call (just y)) past-affirmative
+  (unchanged ∷ unchanged ∷ unchanged ∷ unchanged ∷ unchanged ∷ unchanged ∷ unchanged ∷ unchanged ∷ contract-not ascii ∷ [])
+
+called-him-to-tell : ShortPair (called-target (pro heP))
+  "I called him to tell him that I couldn't go to the party."
+  "I called him to tell him that I could not go to the party."
+called-him-to-tell = refl , (refl , (refl , refl))
+
+called-mary-to-tell : ShortPair (called-target mary)
+  "I called Mary to tell him that I couldn't go to the party."
+  "I called Mary to tell him that I could not go to the party."
+called-mary-to-tell = refl , (refl , (refl , refl))
+
+calling-patterns : (main-pattern (analysis (party-call nothing) past-affirmative) ≡ SV) ×
+  (main-pattern (called-target (pro heP)) ≡ SVO noun-O)
+calling-patterns = refl , refl
+
+phone-implicit : ∀ ρ → meaning ρ (party-call nothing) ≡ with-purpose (one phoneV (ρ iP))
+  (informed (ρ iP) (ρ heP) party-modal (pp goToV (ρ iP) partyE))
+phone-implicit ρ = refl
+
+phone-explicit : ∀ ρ → meaning ρ (party-call (just mary)) ≡ with-purpose (two phoneObjectV (ρ iP) maryE)
+  (informed (ρ iP) (ρ heP) party-modal (pp goToV (ρ iP) partyE))
+phone-explicit ρ = refl
+
+-- The two occurrences of him can even denote different individuals.
+by-recipient : Entity → Context
+by-recipient he heP = he
+by-recipient _ _ = patE
+
+different-listeners : meaning-with-purpose (by-recipient johnE) (by-recipient benE)
+  (Analysis.tree (called-target (pro heP))) ≡
+  with-purpose (two phoneObjectV patE johnE) (informed patE benE party-modal (pp goToV patE partyE))
+different-listeners = refl
+
+told-to-go : RoundTrip (pro iP tells (pro heP) to (unary goV)) past-affirmative "I told him to go."
+told-to-go = refl , refl
+
+go-actor : ∀ ρ → meaning ρ (pro iP tells (pro heP) to (unary goV)) ≡
+  oc tellV (ρ iP) (ρ heP) (one goV (ρ heP))
+go-actor ρ = refl
+
+no-subject-case-target : known-rejection (parse "I called he to tell him that I couldn't go to the party.") ≡ true
+no-subject-case-target = refl

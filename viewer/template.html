@@ -371,7 +371,7 @@
       <pre></pre>
     </details>
     <footer>
-      文は大文字で始め、末尾に . または ? を置きます。What / How の感嘆表現には ! も使えます。名詞句や自由関係節、感嘆・譲歩の句は文末記号を付けず、通常の小文字で入力できます。単語間は半角スペース1つです。<br />収録した語彙と文法の範囲で解析します。候補数は構文の数です。意味上の自然さや真偽は判定しません。<br />English.Parse
+      文は大文字で始め、末尾に . または ? を置きます。What / How の感嘆表現には ! も使えます。直接話法は Mary said, "I am happy." のように書きます。名詞句や自由関係節、感嘆・譲歩の句は文末記号を付けず、通常の小文字で入力できます。単語間は半角スペース1つです。<br />収録した語彙と文法の範囲で解析します。候補数は構文の数です。意味上の自然さや真偽は判定しません。<br />English.Parse
       · Agda 2.9.0 · 試作版　入力はブラウザ内で処理します。
     </footer>
   </main>
@@ -404,6 +404,7 @@
     }
     // Distinguish analyses even when the five-pattern labels coincide.
     function choiceLabel(t) {
+      if (t.timeSite) return t.timeSite;
       if (t.name === "相関比較")
         return t.children.map((c) => c.name.split("・")[0] + " " + c.word + "・" + c.children[1].name).join(" / ");
       if (t.name === "形容詞的用法・名詞が主語" || t.name === "不定詞節・主語を共有") return "不定詞の主語";
@@ -528,7 +529,7 @@
         SV: "主語 S と動詞 V だけで文が成立します。",
         SVC: "補語 C が主語 S の性質や正体を表します。",
         SVO: "動詞 V の目的語 O を探しましょう。節全体が O になることもあります。",
-        SVOO: "最初の目的語 O₁ は受け手、次の O₂ は渡したり見せたりするものです。",
+        SVOO: "最初の目的語 O₁ は受け手、次の O₂ は渡すものや伝える内容です。",
         SVOC: "目的語 O と補語 C を一緒に見ましょう。C が動詞の形なら、O がその動詞の意味上の主語になります。",
       }[phrase ? "" : mainPattern(a)];
       if (changes.some(([, full]) => full.includes("… not")))
@@ -659,7 +660,14 @@
         tips.push("不定詞が直前の名詞を説明します。動詞や前置詞の後ろの空所にその名詞を戻してみましょう。");
       if (has("形容詞的用法・名詞が主語"))
         tips.push("不定詞の主語は直前の名詞です。受動態なら、その名詞は動作を受ける側です。");
-      if (has("副詞的用法・目的"))
+      for (const purpose of nodes.filter((n) => n.host === "phone-head")) {
+        tips.push("to 以下は電話をかけた目的です。不定詞の意味上の主語は、電話をかけた人です。");
+        if (purpose.children.some((n) => n.name.includes("伝える相手")))
+          tips.push(purpose.hasTarget
+            ? "call と tell の相手は別々の目的語です。どちらも him のとき、同じ人かどうかは文脈で決まります。"
+            : "tell の目的語は、内容を伝える相手です。電話をかけた相手は明示されていません。");
+      }
+      if (nodes.some((n) => n.host === "motion-head"))
         tips.push("何のために移動したのかを表す不定詞です。移動した人が不定詞の意味上の主語になります。");
       if (has("主語 S・動名詞節"))
         tips.push("動名詞節全体が主語です。節の中に複数形の目的語があっても、節全体は単数として扱います。");
@@ -710,6 +718,24 @@
         tips.push(
           "for の後ろの名詞句が不定詞の意味上の主語です。人称代名詞は her や him のように目的格になります。",
         );
+      if (has("目的語コントロール"))
+        tips.push("この不定詞の意味上の主語は直前の目的語です。例えば told John to leave で立ち去るのは John です。");
+      if (t.name === "直接話法") {
+        tips.push("引用内の I は発話者、you はその聞き手を指します。伝達節と引用の時制は別々に読みます。");
+        if (has("引用・命令") || has("引用・依頼"))
+          tips.push("命令や依頼で動作をするのは聞き手です。間接話法では tell / ask ＋ 人 ＋ to 不定詞の形で伝えられます。");
+        if (has("場所を表す副詞") || has("時を表す副詞"))
+          tips.push("引用内の here と now の基準は元の発話の場所と時です。別の場所や時から伝えると there や then になることがあります。");
+      }
+      for (const part of nodes.filter((n) => n.report)) {
+        aside.append(el("h2", "間接話法で考えられる元の時制", "hint"));
+        for (const { use, original, reported } of part.report) {
+          const label = use === "backshift" ? "時制の一致" : use === "still-current" ? "報告時にも有効な場合" : "時制を維持";
+          aside.append(el("p", original + " → " + reported + "（" + label + "）"));
+        }
+        if (part.timeSite)
+          tips.push("この候補では、末尾の時を表す副詞が示すのは「" + part.timeSite + "」です。");
+      }
       if (has("間接疑問文"))
         tips.push("間接疑問文では主語と動詞を倒置しません。主節と埋め込み節の時制を別々に見てみましょう。");
       if (t.name.startsWith("直接疑問文") && has("平叙の補文") && has("の空所"))
@@ -753,7 +779,7 @@
       };
       if (!str) return problem("英文を入力してください", "上の例文からも試せます。");
       try {
-        const fragments = /[.?!]$/.test(str) ? [] : phrases(str);
+        const fragments = /[.?!]["”]?$/.test(str) ? [] : phrases(str);
         const phrase = fragments.length > 0;
         const result = phrase ? null : P.parse(str);
         const items = phrase ? fragments : result[1];
@@ -820,6 +846,19 @@
       ["SVO", "Mary persuaded John."],
       ["SVOO", "They gave Mary a book."],
       ["SVOC", "They made Mary a teacher."],
+      ["直接話法", 'Mary said, "I am happy."'],
+      ["時制の一致", "Mary said that she was happy."],
+      ["現在形を維持", "Mary said she is happy."],
+      ["発話者と聞き手", 'Mary said to John, "I see you."'],
+      ["場所と時", 'Mary said, “I’m here now.”'],
+      ["then の修飾先", "Mary said that she was there then."],
+      ["質問の引用", 'Mary asked, "Did John leave?"'],
+      ["質問の伝達", "Mary asked whether John had left."],
+      ["依頼の引用", 'Mary asked John, "Please leave."'],
+      ["命令の伝達", "Mary told John to leave."],
+      ["電話・SV", "I called to tell him that I couldn't go to the party."],
+      ["電話・SVO", "I called him to tell him that I couldn't go to the party."],
+      ["tell 人 to", "I told him to go."],
       ["複合関係詞・主語", "Whoever comes first wins."],
       ["節内では目的語", "Whoever Mary sees wins."],
       ["複合関係詞・目的語", "I will read whatever you recommend."],

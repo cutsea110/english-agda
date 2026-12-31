@@ -7,7 +7,7 @@ data Fixed : Set where
   johnName maryName benName patName tomName colorRed : Fixed
 
 data Noun : Countability → Set where
-  bookN problemN appleN computerN chairN hospitalN dentistN personN : Noun count
+  bookN partyN problemN appleN computerN chairN hospitalN dentistN personN : Noun count
   riverN deerN throneN castleN manN telescopeN studentN thingN : Noun count
   boyN treeN teacherN penN goalN officeN singerN streetN scientistN flowerN : Noun count
   waterN weatherN timeN newsN : Noun mass
@@ -172,6 +172,7 @@ ref maryE = fixed maryName
 ref benE = fixed benName
 ref patE = fixed patName
 ref redE = fixed colorRed
+ref partyE = common thisD plain partyN
 ref bookE = common thisD plain bookN
 ref problemE = common thisD plain problemN
 ref personE = common aD plain personN

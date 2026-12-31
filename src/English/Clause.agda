@@ -2,7 +2,7 @@
 module English.Clause where
 
 open import English.Features public
-open import English.Syntax public using (Head; lexical; linking; passive-head)
+open import English.Syntax public using (Head; lexical; linking; passive-head; ExclamationMark; bang; period)
 open import English.Syntax
 
 data Mood : Set where
@@ -46,8 +46,8 @@ degree-inflection (adjectival-predicate _ t) = simple-positive t
 degree-inflection (fronted-object _ _ i _) = i
 degree-inflection (fronted-manner _ i _) = i
 
-data ExclamationMark : Set where
-  bang period : ExclamationMark
+data QuoteStyle : Set where
+  straight-quotes curly-quotes : QuoteStyle
 
 data MainLicense : Maybe Frequency → Inflection → Set where
   plain-main : ∀ {i} → MainLicense nothing i
@@ -59,6 +59,7 @@ data EverPosition : EverClause → Set where
   integrated-ever : ∀ {k c} {y : NP k} {j w} → EverPosition (adverbial-ever c y j w)
 
 data ClauseForm : Sentence → Set where
+  quote-form : ∀ {x r q ok} → Tense → QuoteStyle → ClauseForm (direct-speech x r q ok)
   ever-order : ∀ {k} {x : NP k} {v a m e} → EverPosition e → (i : Inflection) →
                MainLicense a i → ClauseForm (with-ever x v a m e)
   exclaim : ∀ {p b} → ExclamationMark → ClauseForm (exclamation p b)

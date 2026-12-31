@@ -36,11 +36,18 @@ private
   -- Keep punctuation as tokens and extra spaces as empty words.
   split : List Char → List (List Char)
   split [] = []
+  split ('"' ∷ cs) = ('"' ∷ []) ∷ split cs
+  split ('“' ∷ cs) = ('“' ∷ []) ∷ split cs
+  split ('”' ∷ cs) = ('”' ∷ []) ∷ split cs
   split (' ' ∷ cs) = [] ∷ split cs
   split (',' ∷ ' ' ∷ cs) = [] ∷ (',' ∷ []) ∷ split cs
   split ('.' ∷ cs) = [] ∷ ('.' ∷ []) ∷ split cs
   split ('?' ∷ cs) = [] ∷ ('?' ∷ []) ∷ split cs
   split ('!' ∷ cs) = [] ∷ ('!' ∷ []) ∷ split cs
+  -- Even an omitted end mark must not turn the last known word
+  -- into an unknown one by absorbing its closing quote.
+  split (c ∷ '"' ∷ cs) = (c ∷ []) ∷ ('"' ∷ []) ∷ split cs
+  split (c ∷ '”' ∷ cs) = (c ∷ []) ∷ ('”' ∷ []) ∷ split cs
   split (c ∷ cs) with split cs
   ... | [] = (c ∷ []) ∷ []
   ... | w ∷ ws = (c ∷ w) ∷ ws
@@ -163,6 +170,8 @@ private
   -- In "Which book doesn't the boy read?", not follows the entire NP
   -- in the expansion. A relative inside that NP can have its own not.
   inverted-subject : (s : Sentence) → ClauseForm s → List String
+  inverted-subject (direct-speech _ _ (quote-polar x _ _) _) _ = words-of (np-form nominative x)
+  inverted-subject (direct-speech _ _ (quote-wh _ _ (object-site _ x _)) _) _ = words-of (np-form nominative x)
   inverted-subject (simple x _) (question _) = words-of (np-form nominative x)
   inverted-subject (wh _ (object-site _ x _)) _ = words-of (np-form nominative x)
   inverted-subject (how-question _ _ (fronted-manner x _ _)) _ = words-of (np-form nominative x)
@@ -233,6 +242,11 @@ private
   join : List String → String
   join [] = ""
   join (w ∷ []) = w
+  join ("\"" ∷ ws) = "\"" ++ join ws
+  join ("“" ∷ ws) = "“" ++ join ws
+  join (w ∷ "." ∷ q ∷ []) = w ++ "." ++ q
+  join (w ∷ "?" ∷ q ∷ []) = w ++ "?" ++ q
+  join (w ∷ "!" ∷ q ∷ []) = w ++ "!" ++ q
   join (w ∷ "." ∷ []) = w ++ "."
   join (w ∷ "?" ∷ []) = w ++ "?"
   join (w ∷ "!" ∷ []) = w ++ "!"

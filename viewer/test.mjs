@@ -43,6 +43,73 @@ function checkLabels(sentence, analysis, pattern, expected) {
   }
 }
 
+// Quoted clauses keep their own word order and deictic center.
+for (const [input, expected] of [
+  ['Mary said, "I am happy."', [["発話者を指す", "Mary"], ["引用・平叙文・SVC", "現在"]]],
+  ['Mary asked, "Did John leave?"', [["前置した定形動詞", "Did"], ["引用の終わり", '?"']]],
+  ['Mary asked, "Which book did John read?"', [["疑問句・目的語", "Which book"], ["目的語 O の空所", "← which book"]]],
+  ['Mary told John, "Leave."', [["意味上の主語", "John"], ["動詞 V", "Leave"]]],
+  ['Mary asked John, "Please leave!"', [["依頼の表現", "Please"], ["意味上の主語", "John"]]],
+  ['Mary said, “I’m here now.”', [["場所を表す副詞", "here"], ["時を表す副詞", "now"], ["引用の終わり", ".”"]]],
+]) {
+  const tree = view(unique(input, "other"));
+  assert.equal(tree.name, "直接話法");
+  const labels = labelsOf(tree);
+  for (const [name, word] of expected)
+    assert.ok(labels.some(([l, w]) => l === name && w === word), input + " / " + name);
+}
+const motionPurpose = view(unique("John came to call Mary.", "SV")).children.at(-1).children.at(-1);
+assert.equal(motionPurpose.host, "motion-head");
+const addressed = P.parse('Mary said to John, "I see you."')[1];
+assert.equal(addressed.length, 2);
+for (const a of addressed) {
+  const labels = labelsOf(view(a));
+  assert.ok(labels.some(([l, w]) => l === "発話者を指す" && w === "Mary"));
+  assert.ok(labels.some(([l, w]) => l === "聞き手を指す" && w === "John"));
+}
+function reportOf(sentence) {
+  return view(unique(sentence, "SVO")).children.at(-1).report;
+}
+assert.deepEqual(reportOf("Mary said she was happy."), [
+  { use: "backshift", original: "現在", reported: "過去" },
+  { use: "retained", original: "過去", reported: "過去" },
+]);
+assert.equal(reportOf("Mary said that she is happy.")[0].use, "still-current");
+assert.deepEqual(reportOf("Mary asked whether John had left.").map((r) => r.original),
+  ["現在・完了", "過去", "過去・完了"]);
+assert.deepEqual(P.parse("Mary said that she was there then.")[1].map((a) => view(a).children.at(-1).timeSite),
+  ["報告の時", "内容の時"]);
+checkTree("Mary asked whether John had left.", "SVO", [
+  ["接続詞", "whether"], ["主語 S", "John"], ["完了の助動詞", "had"], ["動詞 V", "left"],
+]);
+checkTree("Mary told John she was happy.", "SVOO", [
+  ["間接目的語 O₁・伝える相手", "John"], ["接続詞省略", "∅ (that)"],
+]);
+for (const [target, label, word] of [
+  ["", "電話の相手", "未指定"], [" him", "目的語 O・電話の相手・人称代名詞", "him"], [" Mary", "目的語 O・電話の相手", "Mary"],
+]) {
+  const sentence = "I called" + target + " to tell him that I couldn't go to the party.";
+  const tree = view(unique(sentence, target ? "SVO" : "SV"));
+  const [, callee, purpose] = tree.children.at(-1).children;
+  assert.deepEqual([callee.name, callee.word], [label, word]);
+  assert.equal(purpose.name, "副詞的用法・目的");
+  assert.equal(purpose.host, "phone-head");
+  assert.equal(purpose.hasTarget, Boolean(target));
+  const labels = labelsOf(purpose);
+  for (const [name, text] of [
+    ["意味上の主語", "I"], ["間接目的語 O₁・伝える相手・人称代名詞", "him"],
+    ["法助動詞", "could"], ["否定", "not"], ["動詞 V", "go"], ["行き先", "to"], ["名詞・単数", "party"],
+  ]) assert.ok(labels.some(([l, w]) => l === name && w === text), sentence + " / " + name);
+  assert.ok(!labelsOf(tree).some(([l]) => l.includes("空所")));
+}
+assert.ok(labelsOf(view(unique("I told him to go.", "other"))).some(([l, w]) => l === "意味上の主語" && w === "him"));
+
+// A demonstrative before a mass noun allows a phone frame as well as naming.
+checkReading("They call this water.", 0, "SVO", [["目的語 O・電話の相手・名詞句", "this water"]]);
+checkReading("They call this water.", 1, "SVOC", [
+  ["目的語 O・指示代名詞・単数", "this"], ["目的格補語 C・名詞句", "water"],
+]);
+
 // The outer NP role and the dependency inside it vary independently.
 checkTree("Whoever comes first wins.", "SV", [
   ["主語 S・自由関係節・SV", "現在"], ["複合関係詞・節内の主語", "Whoever"],
@@ -186,6 +253,10 @@ const shortForms = [
   ["If he'd left, she'd have left.", "If he had left, she would have left."],
   ["If Mary weren't tired, she'd leave.", "If Mary were not tired, she would leave."],
   ["If Mary hadn't left, John wouldn't have left.", "If Mary had not left, John would not have left."],
+  [`Mary said, "I'm happy."`, 'Mary said, "I am happy."'],
+  [`Mary asked, "Didn't John leave?"`, 'Mary asked, "Did John not leave?"'],
+  [`Mary asked, “Which book didn't John read?”`, 'Mary asked, “Which book did John not read?”'],
+  ["I called him to tell him that I couldn't go to the party.", "I called him to tell him that I could not go to the party."],
   ["Mary said she'd leave.", "Mary said she would leave."],
   ["He's happy.", "He is happy."],
   ["He's reading a book.", "He is reading a book."],
@@ -1016,7 +1087,7 @@ for (const [subject, object, be] of forms) {
     [`John showed Mary ${object}.`, "SVOO", (tree) => tree[3][3]],
     [`They made ${object} happy.`, "SVOC", (tree) => tree[3][2]],
     [`${demonstrative} ${be} ${object}.`, "SVC", (tree) => tree[3][1]],
-    [`They call this ${object}.`, "SVOC", (tree) => tree[3][3]],
+    [`They call him ${object}.`, "SVOC", (tree) => tree[3][3]],
   ];
   for (const [sentence, pattern, pick] of positions) {
     assert.deepEqual(pick(unique(sentence, pattern)[1]), reference, sentence);
@@ -1025,6 +1096,13 @@ for (const [subject, object, be] of forms) {
 console.log(`Checked ${forms.length} NP forms in 8 positions.`);
 
 for (const [sentence, prefix, kind, tip] of [
+  ['Mary asked, "did John leave?"', 'Mary asked , "', "quote-capital", "大文字"],
+  ['Mary said, “I am happy”', "Mary said , “ I am happy", "quote-endmark", "文末記号"],
+  ['Mary said "I am happy."', "Mary said", "quote-boundary", "コンマ"],
+  ['Mary asked, "Did John leave."', 'Mary asked , " Did John leave', "quote-endmark", "疑問文"],
+  ['Mary said, "I am happy.”', 'Mary said , " I am happy . ”', "quote-close", "引用符"],
+  ['Mary told John, "Did John leave?"', 'Mary told John , " Did John leave ?', "quote-kind", "ask"],
+  ["Mary asked whether did John leave.", "Mary asked whether", "embedded-order", "whether"],
   ["Whoever comes first win.", "Whoever comes first", "finite-verb", "三人称単数"],
   ["I will read whatever does Mary recommend.", "I will read whatever", "ever-site", "倒置"],
   ["I will read whichever a book Mary chooses.", "I will read whichever", "ever-noun", "冠詞なし"],
@@ -1119,7 +1197,9 @@ assert.deepEqual(P.parse("She glorps him."), ["unknown-word", "glorps"]);
 // Exercise the adapter for every analysis of the quoted examples,
 // including readings that are ambiguous or semantically implausible.
 const examples = readFileSync(new URL("../test/Positive.agda", import.meta.url), "utf8");
-const sentences = new Set([...examples.matchAll(/"([A-Z][^"\n]+[.?!])"/g)].map((m) => m[1]));
+const sentences = new Set([...examples.matchAll(/"([A-Z](?:[^"\\\n]|\\.)*[.?!](?:\\"|”)?)"/g)]
+  .map((m) => m[1].replaceAll('\\"', '"')));
+assert.ok(sentences.has('Mary said, "I am happy."'));
 let count = 0;
 for (const sentence of sentences) {
   const [tag, candidates] = P.parse(sentence);

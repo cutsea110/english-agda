@@ -5,6 +5,8 @@
 
 | 英文 | 検査できること |
 |---|---|
+| *Mary asked, "Did John leave?"* | [直接話法と間接話法](#直接話法と間接話法)。*Mary asked whether John had left.* と語順や時制を比べる |
+| *I called him to tell him that I couldn't go to the party.* | [電話の相手と伝える相手](#電話の相手と伝える相手)。最初の *him* を省くと主節が SVO から SV に変わる |
 | *Whoever Mary sees wins.* | [複合関係詞と譲歩節](#複合関係詞と譲歩節)。節全体は *wins* の主語、*whoever* は *sees* の目的語 |
 | *What a good book it is!* | [感嘆文](#感嘆文と程度を尋ねる疑問文)の *what* に続く名詞句が、*is* の補語に対応する |
 | *This is a book.* | [基本五文型](#名詞句と基本五文型)の SVC。*This* は単独で主語になり、*a book* は主語を説明する |
@@ -37,7 +39,7 @@
 
 - **試す**　[実行方法](#実行方法) ／ [英文の解析](#英文から構文木を探す) ／ [例文の追加](#例文を追加する)
 - **文を組み立てる**　[名詞句と五文型](#名詞句と基本五文型) ／ [助動詞と態](#定形節助動詞態) ／ [補文](#補文を選ぶ語彙) ／ [不定詞](#不定詞の各用法) ／ [主語要求と空所](#主語要求と空所)
-- **節を広げる**　[wh 疑問文と関係節](#wh-疑問文と関係節) ／ [複合関係詞と譲歩節](#複合関係詞と譲歩節) ／ [間接疑問文](#間接疑問文) ／ [感嘆文](#感嘆文と程度を尋ねる疑問文) ／ [修飾と比較](#修飾と比較) ／ [程度と冠詞](#程度表現と冠詞の位置) ／ [接続と省略](#節の接続と省略) ／ [仮定法](#仮定法と条件文)
+- **節を広げる**　[wh 疑問文と関係節](#wh-疑問文と関係節) ／ [複合関係詞と譲歩節](#複合関係詞と譲歩節) ／ [間接疑問文](#間接疑問文) ／ [話法](#直接話法と間接話法) ／ [感嘆文](#感嘆文と程度を尋ねる疑問文) ／ [修飾と比較](#修飾と比較) ／ [程度と冠詞](#程度表現と冠詞の位置) ／ [接続と省略](#節の接続と省略) ／ [仮定法](#仮定法と条件文)
 - **読みを調べる**　[量化と作用域](#量化と作用域) ／ [再帰代名詞](#再帰代名詞の束縛) ／ [証明とモジュール](#何を証明しているか)
 
 ## 実行方法
@@ -56,7 +58,7 @@ Agda が PATH にあれば、以下のコマンドを直接実行できます。
 | コマンド | 内容 |
 |---|---|
 | `make` または `make build` | `test/Positive.agda` と依存するモジュールを `--safe` で型検査 |
-| `make test` | ビルドと97件の失敗例の検査をまとめて実行 |
+| `make test` | ビルドと102件の失敗例の検査をまとめて実行 |
 | `make viewer` | ブラウザで開ける `_build/tree-demo.html` を生成 |
 | `make test-viewer` | ビューアを生成し、構文木の表示と名詞句の位置を検査 |
 | `make clean` | ビューアの生成物と各バージョンの Agda のキャッシュを含む `_build/` を削除 |
@@ -134,6 +136,7 @@ roles ρ = refl
 | *She glorps him.* | 語彙にない最初の単語を `unknown-word "glorps"` として返す |
 
 文を解析する `parse` は文頭の大文字、単語間の空白1個、文末記号（平叙文は `.`、疑問文は `?`、[感嘆文](#感嘆文と程度を尋ねる疑問文)は `!` または `.`）を含めて生成時の表記を要求します。
+[直接話法](#直接話法と間接話法)では `Mary said, "I am happy."` のように文末記号の後で引用符を閉じます。
 [短縮形](#短縮形を展開する)は直線のアポストロフィ `'` と曲線の `’` のどちらでも入力できます。
 候補がない場合だけ、大文字・小文字を区別せずに未知語を調べます。
 語彙にない語があれば `unknown-word`、すべての語が既知でも解析できなければ `rejected` を返します。
@@ -214,7 +217,7 @@ rejected (stopped ("This" ∷ []) ("are" ∷ "a" ∷ "book" ∷ [])
 この文の木は一つですが、`it` が鹿を指せば `Literal` が成立し、本を指せば成立しません。
 
 人称代名詞の *they* を複数として扱い、複数の指示対象も一つの `Entity` で代表させます。
-普通の代名詞は出現ごとに指示を変えられません。[再帰代名詞](#再帰代名詞の束縛)は局所的な主語に従います。
+通常の文脈は同じ代名詞に同じ指示を与えます。[直接引用と目的の不定詞節](#直接話法と間接話法)では、解釈に使う文脈を切り替えられます。[再帰代名詞](#再帰代名詞の束縛)は局所的な主語に従います。
 
 ## 例文を追加する
 
@@ -497,7 +500,7 @@ negative-text = refl
 [Patterns](src/English/Patterns.agda) の `main-readings a` は解析候補 `a` の主節の読みを返します。
 *could* の過去の能力と控えめな可能性や依頼を区別し、*might* の形だけから過去の出来事とは決めません。
 読みの候補には文脈を要するものもあります。[条件文](#仮定法と条件文)では条件節と帰結節の組み合わせから *would* などの読みを求めます。
-人称や語彙による絞り込み、実際に出発したかどうかの判定、話法の時制の一致は扱いません。
+人称や語彙による絞り込み、実際に出発したかどうかの判定は扱いません。[話法の時制の一致](#直接話法と間接話法)は別に候補を表示します。
 
 用法の参考として Cambridge の [should](https://dictionary.cambridge.org/grammar/british-grammar/should)・[could](https://dictionary.cambridge.org/grammar/british-grammar/could)・[may](https://dictionary.cambridge.org/us/grammar/british-grammar/may)、British Council の [許可と義務](https://learnenglish.britishcouncil.org/free-resources/grammar/b1-b2/modals-permission-obligation)があります。
 
@@ -509,7 +512,7 @@ negative-text = refl
 | 形 | この断片での語義 | 例 |
 |---|---|---|
 | `finite-that` | *think*, *say*, *know*, *believe* | Mary thinks that John reads this book. |
-| `finite-question` | *wonder*, *know* | I wonder whether he will come. |
+| `finite-question` | *wonder*, *know*, *ask* | I wonder whether he will come. |
 | `to-infinitive` | *want*, *try*（試みる）, *eager*, *ready* | John wants to read this book. |
 | `gerund` | *enjoy*, *try*（試しに行う） | John enjoys reading this book. |
 
@@ -617,7 +620,7 @@ Raising と Control の不定詞は単純形・進行形・完了形・完了進
   *To read this book is easy.* は[形式主語](#形式主語と形式目的語)を使って *It is easy to read this book.* とも表せます。
 - *want / try* の不定詞を学習用の五文型では O と表示します。木には主語コントロールの関係を残します。
   *The goal is to ...* の補語には目標の内容を表す読みを与えます。*be to* の予定・義務などの読みは区別していません。
-- 目的を表す `purpose` は *come / go / leave / arrive* の後ろに置きます。*Who did John come to see?* では、会う人が John、会う相手が *who* です。
+- 目的を表す `purpose-of` は *come / go / leave / arrive* と[電話の *call*](#電話の相手と伝える相手)の後ろに置きます。移動動詞には `purpose` という略記もあります。*Who did John come to see?* では、会う人が John、会う相手が *who* です。
   この分析では移動動詞の後の不定詞から目的語を取り出せます。副詞節一般の取り出しを認める規則にはしていません。目的以外の理由・結果用法や文頭の目的句は未対応です。
 - 新しい位置でも `aspect-chain` を使います。例えば *to have read* は完了、*to be reading* は進行、*to have been examined* は完了受動です。
   `make test-viewer` は単純・進行・完了・完了進行と能動・受動を9か所で組み合わせ、72件の語形と解析を検査します。
@@ -949,7 +952,7 @@ no-double-inversion = refl
 
 ここで省略するのは平叙補文を導く接続詞です。*John knows Mary read this book.* のように空所がない場合も省略できます。
 `declarative-clause` は接続詞があれば `thatC`、なければ `zeroC` を記録します。`that-clause` は `thatC` を使う略記です。
-対象は登録済みの *think / say / know / believe* の動詞補文です。*The book John knows Mary read is old.* では、
+対象は登録済みの *think / say / know / believe* と *tell ＋ 人* の動詞補文です。*The book John knows Mary read is old.* では、
 *book* の後ろの関係詞と *knows* の後ろの接続詞が両方省略されています。
 
 ここでは *wonder* を疑問を抱く語義、*think* を平叙の *that* 節を取る語義に限っています。
@@ -961,6 +964,67 @@ no-double-inversion = refl
 意味表示 `inquiry` は上位の述語・経験者・下位節の活用と問いの内容を保持し、*if* と *whether* の違いを捨てます。
 [Positive.agda](test/Positive.agda) の `same-wh-content` は直接疑問文と埋め込み疑問文の問いの内容が一致することを示します。
 *know* の事実性や問いに対する答えの集合、節を越える量化の作用域は扱いません。
+
+## 直接話法と間接話法
+
+*Mary said, "I am happy."* の *I* は Mary です。*Mary said (that) she was happy.* の *she* が Mary を指すかは文脈で決まります。
+[検査例](test/Positive.agda) の `said-speaker` は任意の外側の文脈で前者の解釈を証明し、`said-reference` は `ρ sheP ≡ maryE` を仮定して後者の解釈を証明します。
+
+| 元の発言を引用する | 内容を伝える例 | 木で比べる位置 |
+|---|---|---|
+| *Mary said, "I am happy."* | *Mary said she was happy.* | 引用内の一人称と補文の主語。補文の *that* は省略可能 |
+| *Mary asked, "Did John leave?"* | *Mary asked whether John had left.* | 引用内では *Did* が主語の前。*whether / if* の後では主語が先 |
+| *Mary asked, "Which book did John read?"* | *Mary asked which book John had read.* | *which book* が指す空所はどちらも *read* の目的語 |
+| *Mary told John, "Leave."* | *Mary told John to leave.* | 命令を受けた John が *leave* の意味上の主語 |
+| *Mary asked John, "Please leave!"* | *Mary asked John to leave.* | *ask* は依頼を表すときも目的語を取れる |
+
+**引用の境界**　ビューアでは「発話者と聞き手」で *Mary said to John, "I see you."* を試せます。
+伝達節の Mary と John を、引用内の *I* と *you* の下に表示します。*you* の数に応じて木は2件です。
+[Semantics](src/English/Semantics.agda) の `quote-context` が引用の中だけ一人称単数と二人称の指示を切り替えます。
+聞き手の記載がない場合は `nothing` を残し、引用中の *you* の解釈を与えた文脈に委ねます。
+引用内の疑問詞は引用内で空所と対応し、[未充足の目的語を引用の外に残す木](test/negative/QuoteGap.agda)は作れません。
+
+**時制の一致**　*Mary said that she was happy.* の *was* には、元の現在形が過去形になった読みと、元から過去形だった読みがあります。
+報告時にも内容が成り立つなら *Mary said that she is happy.* のように現在形を保てます。
+[Speech](src/English/Speech.agda) の `sources` は単純現在・単純過去の伝達節について、元の発言の時制や助動詞の候補を返します。
+例えば *had left* に対しては現在完了、単純過去、過去完了、*would* に対しては *will* と *would* を候補にします。
+これらは同じ構文木につける解釈の候補です。報告内容の真偽や実際の発言は特定しません。
+
+**場所と時**　*Mary said, “I’m here now.”* の *here* と *now* の基準は発話の場所と時です。
+*Mary said to John, "I see you here now."* のように、両方が動詞句を修飾する形も試せます。
+別の場所で後から伝えるとき、*Mary said that she was there then.* と言えます。
+場所と時の基準を独立に変える例を `same-site-later` で検査しています。ビューアの「then の修飾先」では、*then* が *said* に付く「報告の時」と *was there* に付く「内容の時」を切り替えられます。
+
+ここでは伝達節を先に置き、コンマ、空白、直線または曲線の二重引用符で囲んだ一文を続けます。ピリオドや疑問符は閉じ引用符の内側です。
+引用するのは平叙文、Yes/No 疑問文、名詞句を問う wh 疑問文、肯定の命令・依頼です。引用を先に置く形、引用の入れ子、単一引用符、否定命令は未対応です。
+間接疑問文は *asked whether …* や *asked which book …* を扱い、*asked John whether …* のように聞き手も明示する形は今後の課題です。
+英語での表記や時制の選択については Cambridge の [話法と句読法](https://dictionary.cambridge.org/grammar/british-grammar/reported-speech-reporting-verbs)と[間接話法](https://dictionary.cambridge.org/grammar/british-grammar/reported-speech-indirect-speech)を参照してください。
+
+### 電話の相手と伝える相手
+
+ビューアの「電話・SV」「電話・SVO」で、*called* の直後の *him* を出し入れしてみてください。
+
+```text
+I called to tell him that I couldn't go to the party.
+I called him to tell him that I couldn't go to the party.
+```
+
+| 主節 | 電話をかけた相手 | 伝える相手 | *tell* の意味上の主語 |
+|---|---|---|---|
+| *I called*（SV） | 未指定 | *him* | *I* |
+| *I called him*（SVO） | 最初の *him* | 二つ目の *him* | *I* |
+| *I called Mary*（SVO） | Mary | *him* | *I* |
+
+最初の文で、電話の相手を *him* と補う根拠はありません。自動詞の *call* だけで主節が成立するので、目的語の空所もありません。
+どの文でも *to tell …* は電話をかけた目的を表す付加詞です。*tell* の後に受け手と伝える内容が続き、*couldn't* は内容の節にある *could not* です。
+対して *I told him to go.* で *go* の意味上の主語は *him* です。こちらは *tell* が選ぶ不定詞の補文で、目的語コントロールを使います。
+
+二つの *him* は同じ人と読むのが自然でも、統語上は別々の位置です。
+`meaning-with-purpose ρ σ` は主節と目的の不定詞節に別の文脈を与えます。`different-listeners` は同じ解析木に John と Ben を割り当てた例で、`same-context` は同じ文脈なら通常の意味表示と一致することを示します。
+一般の代名詞を出現ごとに自動で解決する機能はありません。
+
+命名の *They call him Ben.* は SVOC です。*They call this water.* では *this* と *water* を別々に取る命名の木と、*this water* を一つの目的語とする電話の木ができます。
+`no-phone-water` は電話の相手に有生性を求めるこの断片の `Literal` で後者を排除します。
 
 ## 修飾と比較
 

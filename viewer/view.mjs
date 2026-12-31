@@ -5,6 +5,7 @@ import L from "../_build/tree-demo/jAgda.English.Linearize.mjs";
 import Clause from "../_build/tree-demo/jAgda.English.Clause.mjs";
 import Conditionals from "../_build/tree-demo/jAgda.English.Conditionals.mjs";
 import Modals from "../_build/tree-demo/jAgda.English.Modals.mjs";
+import Speech from "../_build/tree-demo/jAgda.English.Speech.mjs";
 import Patterns from "../_build/tree-demo/jAgda.English.Patterns.mjs";
 import Syntax from "../_build/tree-demo/jAgda.English.Syntax.mjs";
 import Lexicon from "../_build/tree-demo/jAgda.English.Lexicon.mjs";
@@ -165,7 +166,9 @@ function np(label, x, c = obj, first = false, owner = "一般の人") {
   if (tag(x) === "anticipatory-it")
     label = label === "主語 S" ? "形式主語 S（外置）" :
       label === "目的語 O" ? "形式目的語 O（外置）" : label + "（外置の it）";
-  return node(label.replace(/^・/, "") || "名詞句", name, parts, "noun");
+  const result = node(label.replace(/^・/, "") || "名詞句", name, parts, "noun");
+  if (tag(x) === "pro") result.pronoun = tag(x[1]);
+  return result;
 }
 function degreePhrase(p, label, first, marker = null) {
   const form = marker ? M["ever-degree-form"](marker)(p)(null) : M["front-degree-form"](p);
@@ -246,6 +249,15 @@ function finite(subject, v, i, invert, first, fill = "", subjectNode = true, bin
   const vp = node("動詞句 VP", "", group, "phrase");
   const info = modalInfo(i, v, mood, options.main);
   if (info) vp.modal = info;
+  // Compare only finite reports. A purpose infinitive has no tense
+  // of its own, even when it contains a finite that-clause.
+  const j = Speech["report-inflection"](null)(null)(v)[1];
+  if (j && !modal && tag(i[4]) === "simple-aspect") {
+    vp.report = Speech.sources(i[1])(j).map(([, use, original]) =>
+      ({ use: tag(use), original: inflName(original), reported: inflName(j) }));
+    if (tag(v) === "timed") vp.timeSite = "報告の時";
+    else if (tag(v.at(-1)) === "timed") vp.timeSite = "内容の時";
+  }
   children.push(vp);
   return children;
 }
@@ -484,6 +496,10 @@ function predicate(v, b, t, f, fill, subject, subjectNP = null) {
     return (implicit ? g(null) : g)(x);
   };
   const verb = (s) => ({ ...node("動詞 V", s, [], "verb"), form: tag(f) });
+  const phoneNodes = (y) => [
+    verb(y ? word("binary", ["phoneObjectV"]) : word("unary", ["phoneV"])),
+    y ? np("目的語 O・電話の相手", y) : node("電話の相手", "未指定", [], "implicit"),
+  ];
   const comp = (x) => verb(word("complement", x, true));
   const gap = (label) => node(label + " の空所", "← " + (fill || "省略"), [], "gap");
   const child = (vp) => predicate(vp, b, t, f, fill, subject, subjectNP);
@@ -503,11 +519,22 @@ function predicate(v, b, t, f, fill, subject, subjectNP = null) {
       state.children.unshift(node("意味上の主語", subject, [], "implicit"));
       return [...child(v[2]), state];
     }
-    case "purpose":
-      return [
-        verb(word("unary", Lexicon["motion-verb"](v.at(-3)))),
-        nonfinite("副詞的用法・目的", v.at(-2), end, b, subject, { gapWord: fill }),
-      ];
+    case "purpose-of": {
+      const host = v.at(-3);
+      const main = tag(host) === "motion-head"
+        ? [verb(word("unary", Lexicon["motion-verb"](host[1])))]
+        : phoneNodes(host[1][1]);
+      const purpose = nonfinite("副詞的用法・目的", v.at(-2), end, b, subject, { gapWord: fill });
+      purpose.host = tag(host);
+      if (purpose.host === "phone-head") purpose.hasTarget = tag(host[1]) === "just";
+      return [...main, purpose];
+    }
+    case "located":
+      return [node("場所を表す副詞", M["place-word"](end))];
+    case "situated":
+      return [...child(v[3]), node("場所を表す副詞", M["place-word"](end))];
+    case "timed":
+      return [...child(v[3]), node("時を表す副詞", M["time-word"](end))];
     case "copular-to":
     case "equate-clauses":
       return [nominalTo("主格補語 C・名詞的用法", v[1])];
@@ -528,10 +555,12 @@ function predicate(v, b, t, f, fill, subject, subjectNP = null) {
       ];
     }
     case "unary":
+      if (tag(v[1]) === "phoneV") return phoneNodes();
       return tag(v[1]) === "favoriteColorV"
         ? [node("主格補語 C", word("unary", v[1]))]
         : [verb(word("unary", v[1]))];
     case "transitive":
+      if (tag(v[1]) === "phoneObjectV") return phoneNodes(v[2]);
       return [verb(word("binary", v[1])), np("目的語 O", v[2])];
     case "reflexive":
       return [verb(word("binary", v[1])), node("再帰目的語 O", b[2] + " ← " + subject, [], "gap")];
@@ -641,6 +670,10 @@ function predicate(v, b, t, f, fill, subject, subjectNP = null) {
       ];
     case "with-prep":
     case "prep-gap":
+      if (tag(v[1]) === "goToV") return [
+        verb(word("unary", ["goV"])),
+        node("行き先", "to", [v[2] ? np("前置詞の目的語", v[2]) : gap("前置詞の目的語")], "phrase"),
+      ];
       return [verb(word("prep", v[1])), v[2] ? np("前置詞の目的語", v[2]) : gap("前置詞の目的語")];
     case "admitted-to":
     case "admitted-to-gap":
@@ -649,6 +682,14 @@ function predicate(v, b, t, f, fill, subject, subjectNP = null) {
       return [comp(v[1]), degreeClause("目的語 O・間接疑問文", v[2], v[4], false, false)];
     case "wh-clause":
       return [comp(v[1]), dependency("目的語 O・間接疑問文", v[2], v[3], v[4])];
+    case "tell-that": {
+      const [y, marker, x, i, vp] = v.slice(-5);
+      return [
+        verb(word("object-controller", ["tellV"])),
+        np("間接目的語 O₁・伝える相手", y),
+        embeddedClause("直接目的語 O₂・伝える内容", M["declarative-prefix"](marker).join(""), x, i, vp, fill),
+      ];
+    }
     case "polar-clause":
     case "declarative-clause": {
       const polar = k === "polar-clause";
@@ -831,9 +872,46 @@ function everView(entry) {
   return node(clauseLabel("平叙文", v), "", front ? [adjunct, main] : [main, adjunct], "clause");
 }
 
+function directSpeech([, [, speaker, reporter, q], form]) {
+  const [t, style] = form.slice(-2), y = Syntax.listener(reporter)[1];
+  const audience = y ? npText(y) : "聞き手（文脈で決まる）";
+  const matrix = node("伝達節", inflName(Clause["simple-positive"](t)), [
+    np("主語 S・発話者", speaker, sub, true),
+    node("伝達動詞 V", L["report-verb"](t)(conc(speaker)[1])(reporter), [], "verb"),
+    y && tag(reporter) === "report-say" ? node("前置詞", "to") : null,
+    y ? np("聞き手", y) : node("聞き手", "未指定", [], "implicit"),
+  ], "clause");
+  let body;
+  if (tag(q) === "quote-wh") {
+    body = dependency("引用・直接疑問文", q[1], q[2], q[3], true);
+  } else if (tag(q) === "quote-command") {
+    const [, courtesy, v] = q, polite = tag(courtesy) === "please";
+    const request = polite || tag(reporter) === "report-ask";
+    body = nonfinite(request ? "引用・依頼" : "引用・命令", ["simple-aspect"], v,
+      M["pronoun-concord"](["youSgP"]), audience, { bare: true });
+    if (polite) body.children.unshift(node("依頼の表現", "Please"));
+    else body.children[1].word = L.capitalize(body.children[1].word);
+  } else {
+    const [x, i, v] = q.slice(-3), polar = tag(q) === "quote-polar";
+    body = node(clauseLabel(polar ? "引用・直接疑問文" : "引用・平叙文", v), inflName(i),
+      finite(x, v, i, polar, true), "clause");
+  }
+  const annotate = (part) => {
+    part.children.forEach(annotate);
+    if (part.pronoun === "iP")
+      part.children.push(node("発話者を指す", npText(speaker, sub), [], "implicit"));
+    if (["youSgP", "youPlP"].includes(part.pronoun))
+      part.children.push(node("聞き手を指す", audience, [], "implicit"));
+  };
+  annotate(body);
+  return node("直接話法", "", [matrix, node("引用の開始", ", " + L.opening(style)), body,
+    node("引用の終わり", L["quote-text"](q).at(-1) + L.closing(style))], "clause");
+}
+
 function view(entry) {
   const [, tree, form] = entry;
   const k = tag(tree);
+  if (k === "direct-speech") return directSpeech(entry);
   if (k === "with-ever") return everView(entry);
   if (k === "short-exclamation") return degreePhrase(tree[1], "感嘆表現", true);
   if (k === "exclamation") return degreeClause("感嘆文", tree[1], tree[2]);
@@ -910,6 +988,16 @@ function view(entry) {
 function explain([, consumed, remaining, expectation]) {
   const [kind, detail] = expectation;
   switch (kind) {
+    case "quote-boundary":
+      return 'この文法の直接話法では Mary said, "I am happy." のように伝達節の後にコンマと空白を置き、引用を二重引用符で囲みます。';
+    case "quote-capital":
+      return "この文法では、引用符の中の文も大文字で始めます。";
+    case "quote-endmark":
+      return "引用の文末記号を確認してください。平叙文には .、倒置した疑問文には ? を閉じ引用符の前に置きます。";
+    case "quote-close":
+      return '文末記号の直後に、開始に使った引用符と対になる " または ” を置いてください。';
+    case "quote-kind":
+      return "この文法では質問の引用には ask または say を使い、平叙文の引用には say または tell ＋ 人を使います。";
     case "final-punctuation":
       return "平叙文にはピリオド、疑問文には疑問符を付けます。What / How で始まる感嘆文には感嘆符も使えます。";
     case "ever-site":
@@ -1037,7 +1125,7 @@ function explain([, consumed, remaining, expectation]) {
     case "participle-start":
       return "この読みでは分詞節が続きます。reading や having read、受動の examined などの形を確認してください。";
     case "embedded-order":
-      return "間接疑問文では疑問句の後を平叙文の語順にします。疑問句が主語なら、続けて動詞を置きます。";
+      return "間接疑問文では whether / if や疑問句の後を平叙文の語順にします。疑問句が主語なら、続けて動詞を置きます。";
     case "clause-end":
       return "ここまでで節が完成しました。後ろに残った語を結び付けられませんでした。";
     case "relative-marker":

@@ -8,7 +8,7 @@
 
 第一期（1〜9）で単文の生成・解析から量化と束縛までの代表例を実装した。
 [第二期](#第二期の開発順序)（10〜19）で、節の種類、準動詞の使い分け、語順の変化を中心に統語判断の範囲を広げた。
-第20〜22段階で比較構文、感嘆文、複合関係詞と譲歩節を扱った。次の第23段階では直接話法と間接話法に進む。
+第20〜23段階で比較構文、感嘆文、複合関係詞と譲歩節、直接話法と間接話法を扱った。次の第24段階では副詞的目的格に進む。
 [対応表](coverage.md)で構文木・生成・解析・不適格な例の排除・意味解釈を個別に確認できるようにする。
 Raising、Control、Tough、Degree の対比は既存の区別が失われていないかを検査する回帰例として残す。
 
@@ -167,7 +167,7 @@ Raising・Control の不定詞48件、動名詞6件の計246件で綴りと解�
 | 20（完了） | [原級・比較級・最上級](README.md#副詞と形容詞の比較) | *John is the oldest boy in this class.* | 形容詞・副詞の語形、比較の基準と範囲、比較節の省略 |
 | 21（完了） | [感嘆文](README.md#感嘆文と程度を尋ねる疑問文) | *What a good book this is!* / *How good this book is!* | 文頭に出る句の種類、主語と定形動詞の順序、感嘆符 |
 | 22（完了） | [複合関係詞と譲歩節](README.md#複合関係詞と譲歩節) | *I will read whatever you recommend.* | 名詞句としての働き、節内の空所、時・場所・様態と譲歩の読み |
-| 23 | 直接話法と間接話法 | *Mary said, "I am happy."* / *Mary said that she was happy.* | 引用の境界、発話者と指示対象、時制、疑問・命令の伝達 |
+| 23（完了） | [直接話法と間接話法](README.md#直接話法と間接話法) | *Mary said, "I am happy."* / *Mary said that she was happy.* | 引用の境界、発話者と指示対象、時制、疑問・命令の伝達 |
 | 24 | 副詞的目的格 | *Mary reads a book every day.* | 時・期間・距離・程度を表す名詞句の修飾先と、動詞が要求する項の区別 |
 | 25 | 同格 | *my friend John* / *the news that Mary left* | 同じものを指す名詞句、名詞の内容を表す節と関係節の区別 |
 | 26 | 関係詞の非制限用法 | *John, who lives here, is a teacher.* | 先行詞の特定と補足情報の区別、コンマの範囲、前の節全体を受ける場合 |
@@ -191,7 +191,7 @@ Raising・Control の不定詞48件、動名詞6件の計246件で綴りと解�
 - [対応表](coverage.md#五文型の各位置)に S・V・O・C と句・節の種類ごとの範囲を記した。単独の指示代名詞、名詞句を補語にする SVC・SVOC、目的語だけを取る *persuade* を補った。
 - *John is easy to persuade.* の John は説得される側になる。*It is easy to persuade John.* と同じ意味役割になることを第17段階で確認した。
 - [構文木ビューア](README.md#ブラウザで試す)では解析後の木から文型を求める。名詞句13種類を8か所に入れる104件を `make test-viewer` で検査した。`make test` のコンパイル失敗例は32件になった。
-- 文型の表を今後も更新する。特に連結動詞、場所を表す前置詞句の補語、節を主語・補語や二重目的語の後項にする場合は未対応。試した英文のうち後の段階に当たるものは、その段階の対比例として残す。
+- 文型の表を今後も更新する。特に連結動詞、場所を表す前置詞句の補語、節を主語・補語にする場合は未対応。二重目的語の後項の平叙節は第23段階で扱った。試した英文のうち後の段階に当たるものは、その段階の対比例として残す。
 
 ### 11. 関係詞と補文の接続詞を区別する（完了）
 
@@ -279,7 +279,7 @@ Raising・Control の不定詞48件、動名詞6件の計246件で綴りと解�
 - **時と用法**　[Modals](src/English/Modals.agda) で過去の能力と控えめな可能性・依頼を区別した。*Mary should have left.* では後悔・非難と予想の読みが一つの構文木に対応する。ビューアでも構文の候補数と用法の候補を分けて表示した。
 - **否定**　*must not leave* の禁止、*need not leave / do not have to leave* の不要、*may not leave* の可能性と許可の読みを [作用域の式](README.md#否定と法助動詞)で比較した。
 - **検査**　追加した法助動詞6語に完了・進行・受動の組み合わせ8通りと肯定・否定の平叙文・疑問文を掛け合わせ、192件をビューアで検査した。否定短縮形6種を加え、コンパイル失敗例は64件になった。
-- **今後**　重ねた準助動詞の作用域、否定語を含む主語と *need / dare*、文脈に応じた読みの絞り込みを残す。第23段階で話法と時制の一致を扱う。
+- **今後**　重ねた準助動詞の作用域、否定語を含む主語と *need / dare*、文脈に応じた読みの絞り込みを残す。第23段階で時制の一致と *will / would* などの対応を扱った。
 
 ### 18. 仮定法と条件文
 
@@ -341,21 +341,24 @@ Raising・Control の不定詞48件、動名詞6件の計246件で綴りと解�
 
 #### 23. 直接話法と間接話法
 
-- 既存の *Mary said (that) she was happy.* と直接引用を対応させる。引用符と句読点、発話者・聞き手、時や場所に依存する *I / you / here / now* の解釈を分ける。報告時にも内容が成り立つ場合など、時制を維持できる条件も扱う。
-- *Mary asked, "Did John leave?"* と *Mary asked whether John had left.* で、間接疑問文の語順を再利用する。命令や依頼の伝達では *Mary told John to leave.* の目的語と不定詞の主語の対応を確認する。
+- **発話者と指示対象**　[直接話法と間接話法](README.md#直接話法と間接話法)で引用符、句読点、短縮を復元した。*Mary said to John, "I see you."* の *I / you* は引用内で Mary と John を指す。*Mary said (that) she was happy.* の *she* には文脈で指示対象を与える。
+- **時制と指示**　[Speech](src/English/Speech.agda) で時制の一致と時制を保つ読みを区別した。*here / now* の基準は別々に変更できる。*Mary said that she was there then.* では *then* の修飾先を2通り検査した。
+- **質問・命令・依頼**　*Mary asked, "Did John leave?"* と *Mary asked whether John had left.* で倒置と間接疑問の語順を比べた。*Mary told John to leave.* と *Mary asked John to leave.* では、目的語 John が *leave* の意味上の主語になる。
+- **検査**　引用内の空所、伝達動詞と発話の種類、目的節の空所、受け手としての虚辞の排除についてコンパイル失敗例を5件追加し、合計102件になった。
+- **今後**　引用を先に置く形、入れ子、否定命令、*ask ＋ 人 ＋ 間接疑問文*、一般の代名詞の出現ごとの指示、文脈による時制の候補の絞り込みを残す。
 
-##### TODO　電話の *call* と、目的を表す *to tell*
+##### 電話の *call* と、目的を表す *to tell*（完了）
 
-次の2文をどちらも解析・生成できるようにする。電話をかけた相手と、内容を伝える相手を構文木の別々の枝で確認する。
+[電話の相手と伝える相手](README.md#電話の相手と伝える相手)を別々の枝で表示した。次の2文は短縮した形と展開した形の両方を検査した。
 
 | 英文 | 主節 | 目的を表す不定詞節 |
 |---|---|---|
 | *I called to tell him that I couldn't go to the party.* | SV。電話の相手は明示されていない | *tell* の相手が *him* |
 | *I called him to tell him that I couldn't go to the party.* | SVO。*call* の相手が最初の *him* | *tell* の相手が二つ目の *him* |
 
-- 電話の意味の *call* に自動詞と他動詞の枠を設ける。既存の *They call him Ben.*（命名の SVOC）と区別する。*I called to tell him …* では目的語の空所や *him* を補わず、電話の相手は未指定と表示する。
-- どちらも *tell* の意味上の主語は *I*。*tell + 人 + that 節*、*couldn't*、*go to + 場所・行事* を組み合わせる。*called him* の *him* を不定詞の主語にしない。*I told him to go.* と比較する。
-- *I called him to tell him …* では二つの *him* が同じ人を指すのが自然でも、統語規則で同一性を強制しない。語ごとの指示対象を文脈で与える方法を検討し、*I called Mary to tell him …* でも二つの役割が独立することを検査する。
+- 電話の *call* と命名の *They call him Ben.*（SVOC）を区別した。電話の相手が未指定でも目的語の空所は作らない。
+- どちらも *tell* の意味上の主語は *I*。*tell ＋ 人 ＋ that 節*、*couldn't*、*go to ＋ 場所・行事* を組み合わせ、*I told him to go.* の目的語コントロールと比べた。
+- 主節と目的の不定詞節を別の文脈で解釈し、二つの *him* に異なる指示対象を与えられることを証明した。*I called Mary to tell him …* でも二つの役割は独立する。
 
 #### 24. 副詞的目的格
 

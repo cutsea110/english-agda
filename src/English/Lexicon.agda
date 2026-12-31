@@ -8,10 +8,10 @@ open import English.Nominal public
 -- separate from those classes. Adding a word typically extends a class.
 data Unary : Set where
   winV happenV stayV giveUpV : Unary
-  leaveV arriveV comeV goV sleepV runV fallV liveV learnV permitV understandV readActivityV singV favoriteColorV : Unary
+  phoneV leaveV arriveV comeV goV sleepV runV fallV liveV learnV permitV understandV readActivityV singV favoriteColorV : Unary
 
--- Purpose adjuncts initially attach to motion verbs. A controller
--- selecting an infinitive has a different lexical frame.
+-- Motion predicates and both phone frames allow a purpose adjunct.
+-- A controller selecting an infinitive has a different lexical frame.
 data Motion : Set where
   departure arrival coming going : Motion
 
@@ -66,7 +66,7 @@ data Transfer : DativeFrame → Set where
 
 data Binary : Set where
   recommendV chooseV faceV : Binary
-  mentionV readV examineV fixV writeV breakV thankV eatV seeV hearV crossV persuadeNPV leavePlaceV : Binary
+  phoneObjectV mentionV readV examineV fixV writeV breakV thankV eatV seeV hearV crossV persuadeNPV leavePlaceV : Binary
   transfer : ∀ {f} → Transfer f → Binary
 
 -- The -en form in "a fallen tree" is intransitive. It does not
@@ -156,6 +156,18 @@ indefinite plural = barePlural
 state-predicates : List Secondary
 state-predicates = secondary-adj tiredA tired-state ∷ secondary-adj happyA happy-state ∷ []
 
+data PlaceWord : Set where
+  hereAdv thereAdv : PlaceWord
+
+place-words : List PlaceWord
+place-words = hereAdv ∷ thereAdv ∷ []
+
+data TimeWord : Set where
+  nowAdv thenAdv : TimeWord
+
+time-words : List TimeWord
+time-words = nowAdv ∷ thenAdv ∷ []
+
 -- Frequency modifiers with negative force can trigger subject–auxiliary
 -- inversion when preposed. Ordinary manner adverbs do not license it.
 data Frequency : Set where
@@ -219,7 +231,7 @@ activity-nouns : List ActivityNoun
 activity-nouns = hobbyN ∷ jobN ∷ []
 
 nouns : (c : Countability) → List (Noun c)
-nouns count = bookN ∷ problemN ∷ appleN ∷ computerN ∷ chairN ∷ hospitalN ∷ dentistN ∷
+nouns count = partyN ∷ bookN ∷ problemN ∷ appleN ∷ computerN ∷ chairN ∷ hospitalN ∷ dentistN ∷
               personN ∷ riverN ∷ deerN ∷ throneN ∷ castleN ∷ manN ∷ telescopeN ∷
               boyN ∷ treeN ∷ studentN ∷ teacherN ∷ penN ∷ goalN ∷ thingN ∷ officeN ∷ singerN ∷ streetN ∷ scientistN ∷ flowerN ∷ []
 nouns mass = waterN ∷ weatherN ∷ timeN ∷ newsN ∷ []
@@ -251,12 +263,12 @@ subordinators : List Subordinator
 subordinators = becauseC ∷ whenC ∷ ifC ∷ []
 
 intransitives fixed-complements : List Unary
-intransitives = leaveV ∷ arriveV ∷ comeV ∷ goV ∷ sleepV ∷ runV ∷ fallV ∷ liveV ∷ learnV ∷ permitV ∷ understandV ∷ readActivityV ∷ singV ∷
+intransitives = phoneV ∷ leaveV ∷ arriveV ∷ comeV ∷ goV ∷ sleepV ∷ runV ∷ fallV ∷ liveV ∷ learnV ∷ permitV ∷ understandV ∷ readActivityV ∷ singV ∷
                 winV ∷ happenV ∷ stayV ∷ giveUpV ∷ []
 fixed-complements = favoriteColorV ∷ []
 
 binary-lexicon : List Binary
-binary-lexicon = mentionV ∷ readV ∷ examineV ∷ fixV ∷ writeV ∷ breakV ∷ thankV ∷ eatV ∷ seeV ∷ hearV ∷ crossV ∷ persuadeNPV ∷ leavePlaceV ∷
+binary-lexicon = phoneObjectV ∷ mentionV ∷ readV ∷ examineV ∷ fixV ∷ writeV ∷ breakV ∷ thankV ∷ eatV ∷ seeV ∷ hearV ∷ crossV ∷ persuadeNPV ∷ leavePlaceV ∷
                  recommendV ∷ chooseV ∷ faceV ∷ []
 
 transfers : (f : DativeFrame) → List (Transfer f)
@@ -272,7 +284,7 @@ object-predicators bare-C = []
 object-predicators participle-C = []
 
 data PrepVerb : Set where
-  talkToV sitOnV swimInV : PrepVerb
+  goToV talkToV sitOnV swimInV : PrepVerb
 
 data SubjectRaiser : Set where
   seemV likelyA haveToV needToV : SubjectRaiser
@@ -283,7 +295,7 @@ data ComplementForm : Set where
 
 data ComplementPredicate : ComplementForm → Set where
   thinkV sayV know-thatV believe-thatV : ComplementPredicate finite-that
-  wonderV knowV : ComplementPredicate finite-question
+  askV wonderV knowV : ComplementPredicate finite-question
   tryV wantV dareV eagerA readyA ableA : ComplementPredicate to-infinitive
   enjoyV mindV try-ingV : ComplementPredicate gerund
 
@@ -299,7 +311,7 @@ data ObjectRaiser : Set where
   expectV believeV : ObjectRaiser
 
 data ObjectController : Set where
-  persuadeV tellV : ObjectController
+  requestV persuadeV tellV : ObjectController
 
 data Degree : Set where
   tooDeg enoughDeg : Degree
@@ -314,13 +326,13 @@ pattern tiredG = tiredA
 pattern valuableG = valuableA
 
 prep-verbs : List PrepVerb
-prep-verbs = talkToV ∷ sitOnV ∷ swimInV ∷ []
+prep-verbs = goToV ∷ talkToV ∷ sitOnV ∷ swimInV ∷ []
 
 that-verbs : List (ComplementPredicate finite-that)
 that-verbs = thinkV ∷ sayV ∷ know-thatV ∷ believe-thatV ∷ []
 
 question-verbs : List (ComplementPredicate finite-question)
-question-verbs = wonderV ∷ knowV ∷ []
+question-verbs = askV ∷ wonderV ∷ knowV ∷ []
 
 gerund-verbs : List (ComplementPredicate gerund)
 gerund-verbs = enjoyV ∷ mindV ∷ try-ingV ∷ []
@@ -337,7 +349,7 @@ object-raisers : List ObjectRaiser
 object-raisers = expectV ∷ believeV ∷ []
 
 object-controllers : List ObjectController
-object-controllers = persuadeV ∷ tellV ∷ []
+object-controllers = requestV ∷ persuadeV ∷ tellV ∷ []
 
 tough-adjectives : List ToughAdjective
 tough-adjectives = difficultA ∷ easyA ∷ hardA ∷ dangerousA ∷ []
@@ -360,6 +372,7 @@ unaryFrame giveUpV = arg agent sentient
 unaryFrame leaveV = arg agent physical
 unaryFrame arriveV = arg theme physical
 unaryFrame comeV = arg theme physical
+unaryFrame phoneV = arg agent sentient
 unaryFrame goV = arg agent physical
 unaryFrame liveV = arg experiencer animate
 unaryFrame learnV = arg experiencer sentient
@@ -412,6 +425,7 @@ binaryFrame : Binary → Argument × Argument
 binaryFrame recommendV = arg agent sentient , arg theme any
 binaryFrame chooseV = arg agent sentient , arg theme any
 binaryFrame faceV = arg experiencer sentient , arg theme any
+binaryFrame phoneObjectV = arg agent sentient , arg recipient animate
 binaryFrame mentionV = arg agent sentient , arg theme any
 binaryFrame leavePlaceV = arg agent physical , arg location physical
 binaryFrame readV = arg agent sentient , arg theme physical
@@ -440,6 +454,7 @@ objectPredicateFrame keepV = arg agent sentient , arg patient any
 objectPredicateFrame callV = arg agent sentient , arg theme any
 
 prepFrame : PrepVerb → Argument × Argument
+prepFrame goToV = arg agent physical , arg goal any
 prepFrame talkToV = arg agent sentient , arg recipient animate
 prepFrame sitOnV = arg agent animate , arg location physical
 prepFrame swimInV = arg agent animate , arg location physical
@@ -457,6 +472,7 @@ complementFrame thinkV = arg experiencer sentient
 complementFrame sayV = arg agent sentient
 complementFrame know-thatV = arg experiencer sentient
 complementFrame knowV = arg experiencer sentient
+complementFrame askV = arg agent sentient
 complementFrame wonderV = arg experiencer sentient
 complementFrame tryV = arg agent sentient
 complementFrame wantV = arg experiencer sentient
@@ -473,6 +489,7 @@ subjectControlFrame = complementFrame
 
 objectControlFrame : ObjectController → Argument × Argument
 objectControlFrame persuadeV = binaryFrame persuadeNPV
+objectControlFrame requestV = arg agent sentient , arg recipient animate
 objectControlFrame tellV = arg agent sentient , arg recipient animate
 
 objectRaisingFrame : ObjectRaiser → Argument

@@ -6,6 +6,14 @@ open import Agda.Builtin.List using (List; []; _∷_)
 open import English.Syntax
 open import English.Clause
 
+place-word : PlaceWord → String
+place-word hereAdv = "here"
+place-word thereAdv = "there"
+
+time-word : TimeWord → String
+time-word nowAdv = "now"
+time-word thenAdv = "then"
+
 private
   record Paradigm : Set where
     constructor forms
@@ -263,6 +271,7 @@ marker-form ifQ = "if"
 
 private
   stem : ∀ {c} → Noun c → String
+  stem partyN = "party"
   stem bookN = "book"
   stem problemN = "problem"
   stem appleN = "apple"
@@ -295,6 +304,7 @@ private
   stem scientistN = "scientist"
 
   plural-form : Noun count → String
+  plural-form partyN = "parties"
   plural-form personN = "people"
   plural-form manN = "men"
   plural-form deerN = "deer"
@@ -455,6 +465,7 @@ module _ (t : Tense) (a : Agreement) (f : VerbForm) where
   unary-form leaveV = word "leave" "leaves" "left" "leaving" "left"
   unary-form arriveV = word "arrive" "arrives" "arrived" "arriving" "arrived"
   unary-form comeV = word "come" "comes" "came" "coming" "come"
+  unary-form phoneV = word "call" "calls" "called" "calling" "called"
   unary-form goV = word "go" "goes" "went" "going" "gone"
   unary-form liveV = word "live" "lives" "lived" "living" "lived"
   unary-form permitV = word "permit" "permits" "permitted" "permitting" "permitted"
@@ -477,6 +488,7 @@ module _ (t : Tense) (a : Agreement) (f : VerbForm) where
   binary-form chooseV = word "choose" "chooses" "chose" "choosing" "chosen"
   binary-form faceV = word "face" "faces" "faced" "facing" "faced"
   binary-form leavePlaceV = unary-form leaveV
+  binary-form phoneObjectV = unary-form phoneV
   binary-form mentionV = word "mention" "mentions" "mentioned" "mentioning" "mentioned"
   binary-form readV = unary-form readActivityV
   binary-form examineV = word "examine" "examines" "examined" "examining" "examined"
@@ -496,7 +508,7 @@ module _ (t : Tense) (a : Agreement) (f : VerbForm) where
   predicator-form seeAsV = binary-form seeV
   predicator-form makeV = word "make" "makes" "made" "making" "made"
   predicator-form keepV = word "keep" "keeps" "kept" "keeping" "kept"
-  predicator-form callV = word "call" "calls" "called" "calling" "called"
+  predicator-form callV = unary-form phoneV
 
   event-form : EventVerb → String
   event-form seeEvent = binary-form seeV
@@ -509,6 +521,7 @@ module _ (t : Tense) (a : Agreement) (f : VerbForm) where
   rain-form = word "rain" "rains" "rained" "raining" "rained"
 
   prep-form : PrepVerb → String
+  prep-form goToV = unary-form goV ++ " to"
   prep-form talkToV = word "talk" "talks" "talked" "talking" "talked" ++ " to"
   prep-form sitOnV = word "sit" "sits" "sat" "sitting" "sat" ++ " on"
   prep-form swimInV = word "swim" "swims" "swam" "swimming" "swum" ++ " in"
@@ -529,6 +542,7 @@ module _ (t : Tense) (a : Agreement) (f : VerbForm) where
   complement-form knowV = word "know" "knows" "knew" "knowing" "known"
   complement-form believe-thatV = object-raiser-form believeV
   complement-form know-thatV = complement-form knowV
+  complement-form askV = word "ask" "asks" "asked" "asking" "asked"
   complement-form wonderV = word "wonder" "wonders" "wondered" "wondering" "wondered"
   complement-form tryV = word "try" "tries" "tried" "trying" "tried"
   complement-form try-ingV = complement-form tryV
@@ -542,6 +556,7 @@ module _ (t : Tense) (a : Agreement) (f : VerbForm) where
 
   object-controller-form : ObjectController → String
   object-controller-form persuadeV = binary-form persuadeNPV
+  object-controller-form requestV = complement-form askV
   object-controller-form tellV = word "tell" "tells" "told" "telling" "told"
 
 pre-form : PreParticiple → String
