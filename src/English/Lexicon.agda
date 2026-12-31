@@ -7,6 +7,7 @@ open import English.Nominal public
 -- Lexical classes encode syntactic subcategorization; semantic frames are
 -- separate from those classes. Adding a word typically extends a class.
 data Unary : Set where
+  winV happenV stayV giveUpV : Unary
   leaveV arriveV comeV goV sleepV runV fallV liveV learnV permitV understandV readActivityV singV favoriteColorV : Unary
 
 -- Purpose adjuncts initially attach to motion verbs. A controller
@@ -64,6 +65,7 @@ data Transfer : DativeFrame → Set where
   explainV : Transfer to-only
 
 data Binary : Set where
+  recommendV chooseV faceV : Binary
   mentionV readV examineV fixV writeV breakV thankV eatV seeV hearV crossV persuadeNPV leavePlaceV : Binary
   transfer : ∀ {f} → Transfer f → Binary
 
@@ -203,7 +205,7 @@ data Connector : Set where
   subordinate : Subordinator → Connector
 
 -- Finite inventories for generation and parsing.
-atomic-nominals : ∀ {R I M P G} → List (NounPhrase R I M P G referential)
+atomic-nominals : ∀ {R I M P G D} → List (NounPhrase R I M P G D referential)
 atomic-nominals =
   pro iP ∷ pro youSgP ∷ pro heP ∷ pro sheP ∷ pro itP ∷ pro weP ∷ pro youPlP ∷ pro theyP ∷
   pro thisP ∷ pro thatP ∷ pro theseP ∷ pro thoseP ∷
@@ -249,11 +251,13 @@ subordinators : List Subordinator
 subordinators = becauseC ∷ whenC ∷ ifC ∷ []
 
 intransitives fixed-complements : List Unary
-intransitives = leaveV ∷ arriveV ∷ comeV ∷ goV ∷ sleepV ∷ runV ∷ fallV ∷ liveV ∷ learnV ∷ permitV ∷ understandV ∷ readActivityV ∷ singV ∷ []
+intransitives = leaveV ∷ arriveV ∷ comeV ∷ goV ∷ sleepV ∷ runV ∷ fallV ∷ liveV ∷ learnV ∷ permitV ∷ understandV ∷ readActivityV ∷ singV ∷
+                winV ∷ happenV ∷ stayV ∷ giveUpV ∷ []
 fixed-complements = favoriteColorV ∷ []
 
 binary-lexicon : List Binary
-binary-lexicon = mentionV ∷ readV ∷ examineV ∷ fixV ∷ writeV ∷ breakV ∷ thankV ∷ eatV ∷ seeV ∷ hearV ∷ crossV ∷ persuadeNPV ∷ leavePlaceV ∷ []
+binary-lexicon = mentionV ∷ readV ∷ examineV ∷ fixV ∷ writeV ∷ breakV ∷ thankV ∷ eatV ∷ seeV ∷ hearV ∷ crossV ∷ persuadeNPV ∷ leavePlaceV ∷
+                 recommendV ∷ chooseV ∷ faceV ∷ []
 
 transfers : (f : DativeFrame) → List (Transfer f)
 transfers alternating = showV ∷ giveV ∷ []
@@ -349,6 +353,10 @@ gradables : List Gradable
 gradables = adjectives
 
 unaryFrame : Unary → Argument
+unaryFrame winV = arg agent sentient
+unaryFrame happenV = arg theme any
+unaryFrame stayV = arg theme physical
+unaryFrame giveUpV = arg agent sentient
 unaryFrame leaveV = arg agent physical
 unaryFrame arriveV = arg theme physical
 unaryFrame comeV = arg theme physical
@@ -401,6 +409,9 @@ nounFrame problemN = arg theme any
 nounFrame _ = arg theme inanimate
 
 binaryFrame : Binary → Argument × Argument
+binaryFrame recommendV = arg agent sentient , arg theme any
+binaryFrame chooseV = arg agent sentient , arg theme any
+binaryFrame faceV = arg experiencer sentient , arg theme any
 binaryFrame mentionV = arg agent sentient , arg theme any
 binaryFrame leavePlaceV = arg agent physical , arg location physical
 binaryFrame readV = arg agent sentient , arg theme physical

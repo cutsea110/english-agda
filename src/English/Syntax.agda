@@ -1,6 +1,7 @@
 {-# OPTIONS --safe #-}
 module English.Syntax where
 
+open import Agda.Builtin.List using (List; []; _∷_)
 open import Agda.Builtin.Maybe public using (Maybe; nothing; just)
 open import English.Lexicon public
 
@@ -21,7 +22,7 @@ PostParticiple : Set
 PostParticiple = Participle referential
 
 NP : SubjectKind → Set
-NP = NounPhrase Relative ToClause ToModifier PostParticiple Gerund
+NP = NounPhrase Relative ToClause ToModifier PostParticiple Gerund Dependency
 
 personal-np : PersonalRef → NP referential
 personal-np = resolve-personal pro fixed
@@ -36,10 +37,6 @@ data IngActor : Set where
 data InfinitiveSubject : SubjectKind → Set where
   implicit-subject : InfinitiveSubject referential
   for-subject : ∀ {k} → NP k → InfinitiveSubject k
-
-data WhPhrase : Set where
-  who what : WhPhrase
-  which : Number → Modifier → Noun count → WhPhrase
 
 -- Complement "if" and conditional "if" have different distributions.
 data PolarMarker : Set where
@@ -151,7 +148,7 @@ data VP : SubjectKind → Gap → Set where
   manner : ∀ {k g} → VP k g → Adverb → VP k g
   degree-manner : ∀ {g} → VP referential g → Adverb → AdverbDegree (NP referential) → VP referential g
   with-instrument : ∀ {k g} → VP k g → NP referential → VP k g
-  in-class : ∀ {k g} → VP k g → VP k g
+  first-place in-class : ∀ {k g} → VP k g → VP k g
 
 -- A preposed predicative complement leaves only the subject and be.
 -- An object needs a direct-object gap, a manner modifier a complete VP.
@@ -207,6 +204,7 @@ head (depictive v _) = head v
 head (manner v _) = head v
 head (degree-manner v _ _) = head v
 head (with-instrument v _) = head v
+head (first-place v) = head v
 head (in-class v) = head v
 head _ = lexical
 
@@ -321,6 +319,7 @@ fill-gap e x (depictive v d) = depictive (fill-gap e x v) d
 fill-gap e x (manner v a) = manner (fill-gap e x v) a
 fill-gap e x (degree-manner v a d) = degree-manner (fill-gap e x v) a d
 fill-gap e x (with-instrument v y) = with-instrument (fill-gap e x v) y
+fill-gap e x (first-place v) = first-place (fill-gap e x v)
 fill-gap e x (in-class v) = in-class (fill-gap e x v)
 
 -- The marker belongs to the cleft clause. Its site is shared with
@@ -344,6 +343,9 @@ focus-class (post-modified _ _ n _) = head-class n
 focus-class (to-modified _ _ n _) = head-class n
 focus-class (with-noun _ _ n _) = head-class n
 focus-class (relativized _ _ n _ _) = head-class n
+focus-class (free-relative who _ _) = personal
+focus-class (free-relative what _ _) = nonpersonal
+focus-class (free-relative (which _ _ n) _ _) = head-class n
 focus-class this-one = nonpersonal
 focus-class that-one = nonpersonal
 
@@ -378,7 +380,30 @@ scale-tense (extent-change _ _ t _) = t
 scale-tense (property-change _ _ t) = t
 scale-tense (manner-change _ _ t _) = t
 
+-- A nominal -ever clause is a free-relative NP. In adjunct position
+-- either marker can introduce a participant, circumstance, or degree.
+data EverMarker : Set where
+  suffix-ever no-matter : EverMarker
+
+data Circumstance : Set where
+  timeAdv placeAdv wayAdv : Circumstance
+
+data EverClause : Set where
+  nominal-ever : WhPhrase → Inflection → Dependency → EverClause
+  adverbial-ever : ∀ {k} → Circumstance → NP k → Inflection → VP k closed → EverClause
+  degree-ever : (p : FrontDegree) → how-front p ≡ true → DegreeBody p → EverClause
+
+-- One word order can express a circumstance or indifference to it.
+data EverReading : Set where
+  by-circumstance : Circumstance → EverReading
+  concessive : EverReading
+
+ever-readings : EverMarker → EverClause → List EverReading
+ever-readings suffix-ever (adverbial-ever c _ _ _) = by-circumstance c ∷ concessive ∷ []
+ever-readings _ _ = concessive ∷ []
+
 data Sentence : Set where
+  with-ever : ∀ {k} → NP k → VP k closed → Maybe Frequency → EverMarker → EverClause → Sentence
   exclamation : (p : FrontDegree) → DegreeBody p → Sentence
   short-exclamation : (p : FrontDegree) → exclamatory-front p ≡ true → Sentence
   how-question : (p : FrontDegree) → how-front p ≡ true → DegreeBody p → Sentence

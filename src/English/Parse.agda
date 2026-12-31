@@ -35,6 +35,7 @@ wording (written s f edits) = segments s f edits
 -- a judgment that the input is ungrammatical in English.
 data Expectation : Set where
   final-punctuation single-space initial-capital : Expectation
+  ever-site ever-comma ever-noun no-matter-np : Expectation
   exclamation-start what-degree how-degree : Expectation
   degree-order : Mood → Expectation
   subject-np object-np noun-tail be-complement : Expectation
@@ -221,6 +222,19 @@ private
   polar-markers : List PolarMarker
   polar-markers = whether ∷ ifQ ∷ []
 
+  -- A bare wh-phrase is licensed by "no matter" only in an adjunct.
+  -- Look ahead before trying number, modifier and noun combinations.
+  ever-heads : EverMarker → String → List String → List WhPhrase
+  ever-heads m lead rest =
+    choose (who ∷ what ∷ []) (wh-words mark) (lead ∷ []) (λ w _ → w ∷ []) ++
+    consume (mark "which" ∷ []) (lead ∷ []) (λ _ →
+      nominal-bodies (which singular) rest ++ nominal-bodies (which plural) rest)
+    where
+    stem : EverMarker → String → String
+    stem suffix-ever = ever-word suffix-ever
+    stem no-matter = λ s → s
+    mark = stem m
+
   wh-phrases : List WhPhrase
   wh-phrases = who ∷ what ∷ concatMap (λ n → concatMap (λ m → map (which n m) (nouns count))
     (plain ∷ map modified adjectives)) (singular ∷ plural ∷ [])
@@ -378,6 +392,7 @@ module Search (Result : Set) (note : Note Result) where
     next v rest ++
     choose adverbs adverb-form rest (λ a → more (manner v a)) ++
     read-manner read v more rest ++ place v more rest ++
+    consume ("first" ∷ []) rest (more (first-place v)) ++
     consume ("with" ∷ []) rest (λ tail → object read tail (λ y → more (with-instrument v y)))
     where more = modifiers read n next
 
@@ -594,6 +609,58 @@ module Search (Result : Set) (note : Note Result) where
     with-subject interrogative [] = []
     with-subject interrogative (aux ∷ rest) = overt (aux ∷ []) rest
 
+  -- One local dependency, as in a restrictive relative. No inversion
+  -- and no second overt object to fill the same argument position.
+  ever-dependency : Grammar → EverMarker → (String → String) → List String →
+                    (WhPhrase → Inflection → Dependency → Next) → List Result
+  ever-dependency read m start input done = consume (prefix-words m) input markers
+    where
+    prefix-words : EverMarker → List String
+    prefix-words suffix-ever = []
+    prefix-words no-matter = start "no" ∷ "matter" ∷ []
+
+    markers : Next
+    markers [] = []
+    markers (lead ∷ rest) =
+      consume (tokens (start (ever-word m "which"))) input (note ever-noun) ++
+      choose (ever-heads m (lower lead) rest) (λ w → start (ever-form m w)) input
+        (λ w tail → note ever-site tail ++ dependency read declarative (wh-concord w) tail (done w))
+
+  -- The spelling function supplied by the NP caller decides whether
+  -- capitalization is needed, including inside questions and complements.
+  free-np : Grammar → (NP referential → String) → List String → FinishNP → List Result
+  free-np read spell [] next = []
+  free-np read spell ("no" ∷ "matter" ∷ rest) next = note no-matter-np rest
+  free-np read spell (lead ∷ rest) next =
+    ever-dependency read suffix-ever medial (lower lead ∷ rest) λ w i d → check (free-relative w i d)
+    where
+    -- Only the first word was lowercased. The dependency reader has
+    -- already checked the rest, including any unexpanded contractions.
+    check : FinishNP
+    check x tail with tokens (spell x)
+    ... | [] = []
+    ... | w ∷ _ = consume (w ∷ []) (lead ∷ []) (λ _ → next x tail)
+
+  FinishCircumstance : Set
+  FinishCircumstance = ∀ {k} → EverMarker → Circumstance → NP k → Inflection → VP k closed → Next
+
+  read-circumstance : Grammar → EverMarker → (String → String) → List String →
+                      FinishCircumstance → List Result
+  read-circumstance read m start input next =
+    choose (timeAdv ∷ placeAdv ∷ wayAdv ∷ []) (λ c → start (circumstance-form m c)) input λ c rest →
+      finite-clause read declarative [] medial rest (λ x i → closed-only (next m c x i))
+
+  read-ever : Grammar → (String → String) → List String →
+              (EverMarker → EverClause → Next) → List Result
+  read-ever read start input next = concatMap try (suffix-ever ∷ no-matter ∷ [])
+    where
+    try : EverMarker → List Result
+    try m =
+      ever-dependency read m start input (λ w i d → next m (nominal-ever w i d)) ++
+      read-circumstance read m start input (λ _ c x i v → next m (adverbial-ever c x i v)) ++
+      consume (tokens (start (ever-word m "how"))) input (λ rest →
+        how-body read declarative medial ("how" ∷ rest) (λ p ok b → next m (degree-ever p ok b)))
+
   -- Only the bare passive omits be. The -ing chain covers both
   -- "reading a book" and "being read by Mary", including perfects.
   reduced-part : ∀ {k} → Grammar → Concord → List String → (Participle k → Next) → List Result
@@ -664,7 +731,7 @@ module Search (Result : Set) (note : Note Result) where
   read-np read spell [] next = []
   read-np read spell input@(lead ∷ rest) next =
     concatMap match (nominal-candidates input) ++ concatMap match (pre-nominals input) ++
-    read-article read (lower lead) rest match
+    read-article read (lower lead) rest match ++ free-np read spell input next
     where
     marker-check : HeadClass → Next
     marker-check personal rest@("which" ∷ _) = note (relative-marker personal) rest
@@ -1078,10 +1145,22 @@ module Sentences (Result : Set) (note : Note Result) (accept : Analysis → List
         (λ y j → closed-only (λ w → finish (linked x v c y j w) (connect i))) ++
       final-were i c rest ++ shared i c rest ++ elided i c rest
 
+  after-ever-main : ∀ {k} → Grammar → (x : NP k) → VP k closed → (a : Maybe Frequency) →
+                    (i : Inflection) → MainLicense a i → Next
+  after-ever-main read x v a i ok [] = []
+  after-ever-main read x v a i ok ("," ∷ rest) = read-ever read medial rest
+    (λ m e → finish (with-ever x v a m e) (ever-order final-ever i ok))
+  after-ever-main read x v a i ok rest = concatMap try (suffix-ever ∷ no-matter ∷ [])
+    where
+    try : EverMarker → List Result
+    try m = read-circumstance read m medial rest λ _ c y j w →
+      finish (with-ever x v a m (adverbial-ever c y j w)) (ever-order integrated-ever i ok)
+
   complete : Grammar → Mood → FinishClause
   complete read interrogative x i = closed-only (λ v → finish (simple x v) (question (clause i)))
   complete read declarative x i = closed-only λ v rest →
     finish (simple x v) (statement (clause i)) rest ++
+    after-ever-main read x v nothing i plain-main rest ++
     choose connectors connector-form rest (following read x v i) ++
     consume ("," ∷ []) rest (λ tail → read-supplement read medial x tail
       (λ p → finish (supplemented x v p) (with-participle after-main i)))
@@ -1132,27 +1211,45 @@ module Sentences (Result : Set) (note : Note Result) (accept : Analysis → List
     ... | lexical = finish (simple x v) (emphatic t eq)
     ... | _ = λ _ → []
 
-  frequency-vp : ∀ {k} → Grammar → FrequencyPosition → Frequency → NP k → List String → Next
-  frequency-vp {k} read pos a x front rest =
+  FinishFrequency : SubjectKind → Set
+  FinishFrequency k = Frequency → (i : Inflection) → Inflection.polarity i ≡ positive → VP k closed → Next
+
+  frequency-vp : ∀ {k} → Grammar → FrequencyPosition → Frequency → NP k → List String →
+                 FinishFrequency k → Next
+  frequency-vp {k} read pos a x front done rest =
     finite-with frequency-licensed read (frequency-layout pos a) (subject-concord x) front rest
       (λ i → closed-only (check i))
     where
     check : (i : Inflection) → VP k closed → Next
     check i v with Inflection.polarity i in eq
-    ... | positive = finish (frequent a x v) (frequency-form pos i eq)
+    ... | positive = done a i eq v
     ... | negative = λ _ → []
 
   -- In middle position the adverb follows the first auxiliary (or
   -- finite be), but precedes a lexical verb without an auxiliary.
-  read-middle : ∀ {k} → Grammar → NP k → Next
-  read-middle read x [] = []
-  read-middle read x input@(_ ∷ tail) = concatMap try frequencies
+  read-middle : ∀ {k} → Grammar → NP k → FinishFrequency k → Next
+  read-middle read x done [] = []
+  read-middle read x done input@(_ ∷ tail) = concatMap try frequencies
     where
     try : Frequency → List Result
     try a = consume (frequency-words a []) input match ++ consume (frequency-words a []) tail match
       where
       match : Next
-      match _ = frequency-vp read mid-position a x [] input
+      match _ = frequency-vp read mid-position a x [] done input
+
+  main-after-ever : Grammar → EverMarker → EverClause → Next
+  main-after-ever read m e ("," ∷ ws) = finite-subject read [] medial ws λ x rest →
+    finite-vp read (body-layout declarative) (subject-concord x) [] rest
+      (λ i → closed-only (λ v → finish (with-ever x v nothing m e) (ever-order initial-ever i plain-main))) ++
+    read-middle read x (middle x) rest
+    where
+    middle : ∀ {k} → NP k → FinishFrequency k
+    middle x a i ok v = finish (with-ever x v (just a) m e) (ever-order initial-ever i (positive-main ok))
+  -- A nominal can itself be the subject. Prefer an agreement error
+  -- unless a new subject suggests that the comma was omitted.
+  main-after-ever read suffix-ever (nominal-ever _ _ _) rest =
+    subject read medial rest (λ _ _ → note ever-comma rest)
+  main-after-ever _ _ _ rest = note ever-comma rest
 
   -- Keep speculative subject searches from reporting unrelated -ing
   -- diagnostics when an auxiliary or a cleft marker is missing.
@@ -1165,7 +1262,8 @@ module Sentences (Result : Set) (note : Note Result) (accept : Analysis → List
     inverted : Frequency → Next
     inverted a [] = note negative-inversion []
     inverted a rest@(aux ∷ ws) = note negative-inversion rest ++
-      look-subject ws (λ x → frequency-vp read initial-position a x (aux ∷ []))
+      look-subject ws (λ x → frequency-vp read initial-position a x (aux ∷ [])
+        (λ f i ok v → finish (frequent f x v) (frequency-form initial-position i ok)))
 
     try : Frequency → List Result
     try a with frequency-words a []
@@ -1258,7 +1356,9 @@ module Sentences (Result : Set) (note : Note Result) (accept : Analysis → List
   plain-start : Grammar → Next
   plain-start read input = finite-subject read [] capitalize input λ x rest →
     finite-vp read (verb-layout declarative) (subject-concord x) [] rest (complete read declarative x) ++
-    read-emphatic read x rest ++ read-middle read x rest
+    read-emphatic read x rest ++ read-middle read x (λ a i ok v tail →
+      finish (frequent a x v) (frequency-form mid-position i ok) tail ++
+      after-ever-main read x v (just a) i (positive-main ok) tail) rest
 
   wh-candidates : Grammar → List String → List Result
   wh-candidates read input = choose wh-phrases (λ w → capitalize (wh-form w)) input λ w rest →
@@ -1291,7 +1391,7 @@ module Sentences (Result : Set) (note : Note Result) (accept : Analysis → List
   candidates statement-end input =
     plain-start read input ++ preposed read input ++ initial-part read input ++
     read-inversion read input ++ read-cleft read input ++ read-pair read input ++
-    exclamations read period input
+    exclamations read period input ++ read-ever read capitalize input (main-after-ever read)
     where read = readers (length input)
   candidates question-end [] = []
   candidates question-end input@(aux ∷ rest) =
@@ -1335,7 +1435,8 @@ private
   -- makes a failed membership check exhaust the JS backend's stack.
   vocabulary : List (List String)
   vocabulary = map (λ a → frequency-words a []) frequencies ++ map (λ phrase → map lower (tokens phrase))
-    ("whom" ∷ "who" ∷ "what" ∷ "how" ∷ "however" ∷ "which" ∷ "to" ∷ "for" ∷ "by" ∷ "not" ∷ "cannot" ∷ "that" ∷ "too" ∷ "there" ∷ "admitted" ∷ "in this class" ∷
+    ("whoever" ∷ "whatever" ∷ "whichever" ∷ "whenever" ∷ "wherever" ∷ "where" ∷ "matter" ∷ "first" ∷
+      "whom" ∷ "who" ∷ "what" ∷ "how" ∷ "however" ∷ "which" ∷ "to" ∷ "for" ∷ "by" ∷ "not" ∷ "cannot" ∷ "that" ∷ "too" ∷ "there" ∷ "admitted" ∷ "in this class" ∷
       "enough" ∷ "so" ∷ "less" ∷ "such" ∷ "no" ∷ "both" ∷ "all" ∷ "half" ∷
       "with" ∷ "home" ∷ (map short-form reductions ++ map possessive-form personal-refs ++ map activity-form activity-nouns ++
        map marker-form polar-markers ++ map adverb-form adverbs ++ map connector-form connectors ++
@@ -1388,6 +1489,8 @@ private
   prefer finite-case _ = at-least-as-far
   prefer conditional-comma _ = at-least-as-far
   prefer (comparison-aux _) clause-end = at-least-as-far
+  prefer ever-site subject-np = at-least-as-far
+  prefer ever-comma _ = at-least-as-far
   prefer exclamation-start subject-np = at-least-as-far
   prefer (degree-order _) _ = at-least-as-far
   prefer comparison-case clause-end = at-least-as-far

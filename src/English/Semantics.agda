@@ -1,14 +1,23 @@
 {-# OPTIONS --safe #-}
 module English.Semantics where
 
+open import Agda.Builtin.List using (List)
 open import English.Syntax public
 open import English.Clause
 open _×_
+
+data Alternative : Set where
+  participant-range : WhPhrase → Alternative
+  circumstance-range : Circumstance → Alternative
+  degree-range : FrontDegree → Alternative
 
 -- A symbolic meaning, not a truth evaluator. Voice is normalized for the
 -- explicit-agent example fragment. The generic person is a simplifying
 -- placeholder, NOT a complete account of existential/passive semantics.
 data Proposition : Set where
+  free-choice : WhPhrase → Inflection → Proposition → Proposition → Proposition
+  across-alternatives : Alternative → List EverReading → Inflection → Proposition → Proposition → Proposition
+  first-in-order : Proposition → Proposition
   queried : WhPhrase → Proposition → Proposition
   high-degree degree-inquiry : FrontDegree → Proposition → Proposition
   exclamative-phrase : FrontDegree → Proposition
@@ -98,6 +107,9 @@ pattern clause-meaning m i p = message (finite-force m i) p
 -- A second judgment, deliberately NOT a condition on Sentence construction.
 -- It represents the default literal reading in this finite ontology.
 Appropriate : Proposition → Set
+Appropriate (free-choice _ _ condition p) = Appropriate condition × Appropriate p
+Appropriate (across-alternatives _ _ _ condition p) = Appropriate condition × Appropriate p
+Appropriate (first-in-order p) = Appropriate p
 Appropriate (queried w p) = Appropriate p
 Appropriate (high-degree _ p) = Appropriate p
 Appropriate (degree-inquiry _ p) = Appropriate p
@@ -224,8 +236,14 @@ noun-entity scientistN = scientistE
 -- Interpret each NP once. A modifier contributes its restriction at
 -- the predicate that assigns the argument its role. Voice and dative
 -- alternation use the same canonical ordering of these restrictions.
+representative : WhPhrase → Entity
+representative who = personE
+representative what = thingE
+representative (which _ _ n) = noun-entity n
+
 data NPMeaning : SubjectKind → Set where
   ordinary : Entity → NPMeaning referential
+  free-denotation : WhPhrase → Inflection → Proposition → NPMeaning referential
   qualified : Entity → Inflection → Proposition → NPMeaning referential
   part-qualified : Entity → Proposition → NPMeaning referential
   -- The containing predicate may supply an implicit reader, etc.
@@ -243,6 +261,7 @@ referent : NPMeaning referential → Entity
 referent (ordinary x) = x
 referent (restricted-noun x _) = x
 referent (scaled x _ _) = x
+referent (free-denotation w _ _) = representative w
 referent (qualified x _ _) = x
 referent (part-qualified x _) = x
 referent (to-qualified x _) = x
@@ -253,6 +272,7 @@ add-modifiers : NPMeaning referential → Proposition → Proposition
 add-modifiers (ordinary _) p = p
 add-modifiers (restricted-noun _ condition) p = nominal-restriction condition p
 add-modifiers (scaled x d n) p = nominal-restriction (scaled-nominal x d n) p
+add-modifiers (free-denotation w i condition) p = free-choice w i condition p
 add-modifiers (qualified x i condition) p = restricted x i condition p
 add-modifiers (part-qualified x condition) p = participle-restriction x condition p
 add-modifiers (to-qualified x condition) p = infinitive-restriction x (condition personE) p
@@ -265,11 +285,6 @@ possess-meaning : NPMeaning referential → NPMeaning referential → Propositio
 possess-meaning x (to-qualified y condition) = add-modifiers x
   (infinitive-restriction y (condition (referent x)) (owns (referent x) y))
 possess-meaning x y = add-modifiers x (add-modifiers y (owns (referent x) (referent y)))
-
-representative : WhPhrase → Entity
-representative who = personE
-representative what = thingE
-representative (which _ _ n) = noun-entity n
 
 -- The filler follows the gap independently of the local subject.
 Filler : Gap → Set
@@ -354,6 +369,7 @@ module _ (ρ : Context) where
   denote it = weather-it
   denote anticipatory-it = placeholder
   denote there = existential-there
+  denote (free-relative w i d) = free-denotation w i (body (ordinary (representative w)) d)
   denote (relativized _ _ n i r) = qualified x i (relative-body (ordinary x) r)
     where x = noun-entity n
   denote (to-subject c) = clause-value (to-meaning c)
@@ -408,6 +424,8 @@ module _ (ρ : Context) where
     describe x (article-noun d n) = scaled-nominal x (scale-value d) n
     describe x (with-noun d m n y) =
       add-modifiers (possessing x (denote y)) (nominal-property x d m n)
+    describe x (free-relative w i d) =
+      free-choice w i (body (ordinary (representative w)) d) (identified-as x (representative w))
     describe x (relativized d m n i r) =
       restricted x i (relative-body (ordinary x) r) (nominal-property x d m n)
     describe x (to-modified d m n r) =
@@ -536,6 +554,7 @@ module _ (ρ : Context) where
   read-vp x (degree-manner v a d) z = manner-degree a (manner-value d) (read-vp x v z)
   read-vp x (with-instrument v y) z =
     add-modifiers (denote y) (instrument (referent (denote y)) (read-vp x v z))
+  read-vp x (first-place v) z = first-in-order (read-vp x v z)
   read-vp x (in-class v) z = classroom (read-vp x v z)
   read-vp x (tough-with a e s b v) _ =
     difficulty a (infinitive-meaning b (read-vp (actor s personE) v (supply e x)))
@@ -585,6 +604,7 @@ module _ (ρ : Context) where
   fill-value s e x (degree-manner v a adverb-comparative) rewrite fill-value s e x v = refl
   fill-value s e x (degree-manner v a adverb-superlative) rewrite fill-value s e x v = refl
   fill-value s e x (with-instrument v y) rewrite fill-value s e x v = refl
+  fill-value s e x (first-place v) rewrite fill-value s e x v = refl
   fill-value s e x (in-class v) rewrite fill-value s e x v = refl
 
   fill-meaning : ∀ {k g} (s : NP k) (e : NonSubject g) x (v : VP k g) →
@@ -606,7 +626,22 @@ module _ (ρ : Context) where
   scale-meaning (property-change a x t) = add-modifiers (denote x) (grade-of higher a (entity x))
   scale-meaning (manner-change a x t v) = manner-degree a adverb-comparative (vp-meaning x v)
 
+  main-content : Maybe Frequency → Proposition → Proposition
+  main-content nothing p = p
+  main-content (just a) p = frequency-of a p
+
+  -- The dependency in an adjunct is interpreted locally. It supplies
+  -- no participant to the matrix, even when the marker is nominal.
+  ever-content : EverMarker → EverClause → Proposition → Proposition
+  ever-content m e@(nominal-ever w i d) =
+    across-alternatives (participant-range w) (ever-readings m e) i (body (ordinary (representative w)) d)
+  ever-content m e@(adverbial-ever c x i v) =
+    across-alternatives (circumstance-range c) (ever-readings m e) i (vp-meaning x v)
+  ever-content m e@(degree-ever p _ b) =
+    across-alternatives (degree-range p) (ever-readings m e) (degree-inflection b) (degree-content p b)
+
   meaning : Sentence → Proposition
+  meaning (with-ever x v a m e) = ever-content m e (main-content a (vp-meaning x v))
   meaning (exclamation p b) = high-degree p (degree-content p b)
   meaning (short-exclamation p _) = exclamative-phrase p
   meaning (how-question p _ b) = degree-inquiry p (degree-content p b)
@@ -622,6 +657,7 @@ module _ (ρ : Context) where
   meaning (linked x v c y i w) = connection c (vp-meaning x v) i (vp-meaning y w)
 
   interpret : (s : Sentence) → ClauseForm s → ClauseMeaning
+  interpret s@(with-ever _ _ _ _ _) (ever-order _ i _) = clause-meaning declarative i (meaning s)
   interpret s@(exclamation _ b) (exclaim _) = message (exclamative (just (degree-inflection b))) (meaning s)
   interpret s@(short-exclamation _ _) exclaim-alone = message (exclamative nothing) (meaning s)
   interpret s@(how-question _ _ b) ask-how = clause-meaning interrogative (degree-inflection b) (meaning s)

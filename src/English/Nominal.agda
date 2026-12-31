@@ -133,31 +133,36 @@ resolve-personal _ f (name-ref n) = f n
 data ActivityNoun : Set where
   hobbyN jobN : ActivityNoun
 
-data NounPhrase (R : HeadClass → Set) (I M P G : Set) : SubjectKind → Set where
-  fixed : Fixed → NounPhrase R I M P G referential
-  possessed : PersonalRef → Noun count → NounPhrase R I M P G referential
-  common : ∀ {c n} → Determiner c n → Modifier → Noun c → NounPhrase R I M P G referential
-  ranked : ∀ {n k} → Rank n k → Adjective → Noun count → Domain → NounPhrase R I M P G referential
-  amount-noun : ∀ {c} → Quantity c → Modifier → Noun c → NounPhrase R I M P G referential
-  article-noun : ArticleDegree (NounPhrase R I M P G referential) → Noun count → NounPhrase R I M P G referential
-  this-one that-one : NounPhrase R I M P G referential
-  pre-modified : ∀ {c n} → Determiner c n → PreParticiple → Noun c → NounPhrase R I M P G referential
-  post-modified : ∀ {c n} → Determiner c n → Modifier → Noun c → P → NounPhrase R I M P G referential
+data WhPhrase : Set where
+  who what : WhPhrase
+  which : Number → Modifier → Noun count → WhPhrase
+
+data NounPhrase (R : HeadClass → Set) (I M P G D : Set) : SubjectKind → Set where
+  free-relative : WhPhrase → Inflection → D → NounPhrase R I M P G D referential
+  fixed : Fixed → NounPhrase R I M P G D referential
+  possessed : PersonalRef → Noun count → NounPhrase R I M P G D referential
+  common : ∀ {c n} → Determiner c n → Modifier → Noun c → NounPhrase R I M P G D referential
+  ranked : ∀ {n k} → Rank n k → Adjective → Noun count → Domain → NounPhrase R I M P G D referential
+  amount-noun : ∀ {c} → Quantity c → Modifier → Noun c → NounPhrase R I M P G D referential
+  article-noun : ArticleDegree (NounPhrase R I M P G D referential) → Noun count → NounPhrase R I M P G D referential
+  this-one that-one : NounPhrase R I M P G D referential
+  pre-modified : ∀ {c n} → Determiner c n → PreParticiple → Noun c → NounPhrase R I M P G D referential
+  post-modified : ∀ {c n} → Determiner c n → Modifier → Noun c → P → NounPhrase R I M P G D referential
   with-noun : ∀ {c n} → Determiner c n → Modifier → Noun c →
-              NounPhrase R I M P G referential → NounPhrase R I M P G referential
+              NounPhrase R I M P G D referential → NounPhrase R I M P G D referential
   relativized : ∀ {c n} → Determiner c n → Modifier → (x : Noun c) → Inflection →
-                R (head-class x) → NounPhrase R I M P G referential
-  to-modified : ∀ {c n} → Determiner c n → Modifier → Noun c → M → NounPhrase R I M P G referential
-  to-subject : I → NounPhrase R I M P G eventive
-  ing-subject : G → NounPhrase R I M P G eventive
-  activity-name : PersonalRef → ActivityNoun → NounPhrase R I M P G eventive
-  pro : Pronoun → NounPhrase R I M P G referential
-  it : NounPhrase R I M P G weather
-  anticipatory-it : NounPhrase R I M P G extraposed
-  there : NounPhrase R I M P G existential
+                R (head-class x) → NounPhrase R I M P G D referential
+  to-modified : ∀ {c n} → Determiner c n → Modifier → Noun c → M → NounPhrase R I M P G D referential
+  to-subject : I → NounPhrase R I M P G D eventive
+  ing-subject : G → NounPhrase R I M P G D eventive
+  activity-name : PersonalRef → ActivityNoun → NounPhrase R I M P G D eventive
+  pro : Pronoun → NounPhrase R I M P G D referential
+  it : NounPhrase R I M P G D weather
+  anticipatory-it : NounPhrase R I M P G D extraposed
+  there : NounPhrase R I M P G D existential
 
 -- Canonical mentions used by the original examples.
-ref : ∀ {R I M P G} → Entity → NounPhrase R I M P G referential
+ref : ∀ {R I M P G D} → Entity → NounPhrase R I M P G D referential
 ref johnE = fixed johnName
 ref tomE = fixed tomName
 ref officeE = common theD plain officeN

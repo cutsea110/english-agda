@@ -49,7 +49,18 @@ degree-inflection (fronted-manner _ i _) = i
 data ExclamationMark : Set where
   bang period : ExclamationMark
 
+data MainLicense : Maybe Frequency → Inflection → Set where
+  plain-main : ∀ {i} → MainLicense nothing i
+  positive-main : ∀ {a i} → Inflection.polarity i ≡ positive → MainLicense (just a) i
+
+-- Reserve unpunctuated postverbal nominal -ever clauses for objects.
+data EverPosition : EverClause → Set where
+  initial-ever final-ever : ∀ {e} → EverPosition e
+  integrated-ever : ∀ {k c} {y : NP k} {j w} → EverPosition (adverbial-ever c y j w)
+
 data ClauseForm : Sentence → Set where
+  ever-order : ∀ {k} {x : NP k} {v a m e} → EverPosition e → (i : Inflection) →
+               MainLicense a i → ClauseForm (with-ever x v a m e)
   exclaim : ∀ {p b} → ExclamationMark → ClauseForm (exclamation p b)
   exclaim-alone : ∀ {p ok} → ClauseForm (short-exclamation p ok)
   ask-how : ∀ {p ok b} → ClauseForm (how-question p ok b)

@@ -8,7 +8,7 @@
 
 第一期（1〜9）で単文の生成・解析から量化と束縛までの代表例を実装した。
 [第二期](#第二期の開発順序)（10〜19）で、節の種類、準動詞の使い分け、語順の変化を中心に統語判断の範囲を広げた。
-第20・21段階で比較構文と感嘆文を扱った。次の第22段階では複合関係詞と譲歩節に進む。
+第20〜22段階で比較構文、感嘆文、複合関係詞と譲歩節を扱った。次の第23段階では直接話法と間接話法に進む。
 [対応表](coverage.md)で構文木・生成・解析・不適格な例の排除・意味解釈を個別に確認できるようにする。
 Raising、Control、Tough、Degree の対比は既存の区別が失われていないかを検査する回帰例として残す。
 
@@ -166,7 +166,7 @@ Raising・Control の不定詞48件、動名詞6件の計246件で綴りと解�
 | 19（完了） | [倒置・強調・分裂文](README.md#倒置強調分裂文) | *Never have I seen such a thing.* | 否定句前置による倒置、強調の *do*、分裂文の焦点と空所の対応 |
 | 20（完了） | [原級・比較級・最上級](README.md#副詞と形容詞の比較) | *John is the oldest boy in this class.* | 形容詞・副詞の語形、比較の基準と範囲、比較節の省略 |
 | 21（完了） | [感嘆文](README.md#感嘆文と程度を尋ねる疑問文) | *What a good book this is!* / *How good this book is!* | 文頭に出る句の種類、主語と定形動詞の順序、感嘆符 |
-| 22 | 複合関係詞と譲歩節 | *I will read whatever you recommend.* | 名詞句としての働き、節内の空所、時・場所・様態と譲歩の読み |
+| 22（完了） | [複合関係詞と譲歩節](README.md#複合関係詞と譲歩節) | *I will read whatever you recommend.* | 名詞句としての働き、節内の空所、時・場所・様態と譲歩の読み |
 | 23 | 直接話法と間接話法 | *Mary said, "I am happy."* / *Mary said that she was happy.* | 引用の境界、発話者と指示対象、時制、疑問・命令の伝達 |
 | 24 | 副詞的目的格 | *Mary reads a book every day.* | 時・期間・距離・程度を表す名詞句の修飾先と、動詞が要求する項の区別 |
 | 25 | 同格 | *my friend John* / *the news that Mary left* | 同じものを指す名詞句、名詞の内容を表す節と関係節の区別 |
@@ -298,7 +298,7 @@ Raising・Control の不定詞48件、動名詞6件の計246件で綴りと解�
 - *John is too young to read this book.* と *John is old enough to read this book.* で、形容詞の前の *too* と後ろの *enough* を比較した。*The book is easy enough for Mary to read.* では Mary が読む人、本が読む対象になる。*John has enough books to read.* の *enough* は名詞の前に置く。
 - *such a good book / what a good book*、*so good a book / as good a book as this one / too difficult a book* の語順を比較した。*a / an* は直後の発音に合わせた。*such good books / such good news* で数と可算性も検査した。
 - *all the books / both the books / half the book* では定冠詞の前の語と名詞の単複、主語と動詞の一致を検査した。*no books / no such book* と、比較表現を修飾する *no taller than Mary / no less a scientist than John* の *no* を分けた。
-- `parse-front-degree` で *what a good book / how difficult a problem / however difficult a problem* を通常の名詞句とは別に解析した。ビューアでも文末記号なしで句を確認できる。第21段階で感嘆文に組み込んだ。譲歩節は第22段階で扱う。
+- `parse-front-degree` で *what a good book / how difficult a problem / however difficult a problem* を通常の名詞句とは別に解析した。ビューアでも文末記号なしで句を確認できる。第21段階で感嘆文、第22段階で譲歩節に組み込んだ。
 - **検査**　名詞句27種類を8か所に置く216件をビューアで検査した。*enough* と *both* の単複、冠詞と可算性、不定詞内の空所に関するコンパイル失敗例を加え、合計72件になった。
 
 ### 19. 倒置・強調・分裂文
@@ -331,8 +331,11 @@ Raising・Control の不定詞48件、動名詞6件の計246件で綴りと解�
 
 #### 22. 複合関係詞と譲歩節
 
-- *Whoever comes first wins.* と *I will read whatever you recommend.* で、節全体の主語・目的語としての働きと節内での役割を別々に検査する。*whichever book you choose* のように名詞を伴う場合も扱う。
-- *Whatever happens, I will stay.* と *No matter what happens, I will stay.* を比較する。*whenever / wherever / however* の時・場所・様態・譲歩の読みと、*However difficult a problem he faces, he never gives up.* の語順を検査する。
+- **節の内と外**　[自由関係節](README.md#複合関係詞と譲歩節)を名詞句として扱った。*Whoever comes first wins.* と *Whoever Mary sees wins.* では、節全体はどちらも主語で、節内の *whoever* が主語から目的語に変わる。*I will read whatever you recommend.* と *I will read whichever book you choose.* は節全体が目的語になり、*you* の数に応じた候補が残る。
+- **譲歩節**　*Whatever happens, I will stay.* と *No matter what happens, I will stay.* の意味表示が一致することを、名詞型の譲歩節について証明した。譲歩節内の空所は主節の目的語を補えない。
+- **時・場所・様態・程度**　*whenever / wherever / however* の副詞節では譲歩の読みも表示する。*However difficult a problem he faces, he never gives up.* と *No matter how ...* では、前置した名詞句と *faces* の目的語の対応、主節の *never* の語順を検査した。
+- **検査**　自由関係節を加えた名詞句30種類を8か所で検査した。コンパイル失敗例は7件追加し、合計97件を Agda 2.6.4.3 と 2.9.0 で確認した。
+- **今後**　*whichever* 単独、*whomever*、*whatever* ＋名詞、文脈による読みの選択、節をまたぐ量化を残す。
 
 ### 23〜26. 話法・名詞句の働き・補足情報
 

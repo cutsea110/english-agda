@@ -54,6 +54,11 @@ private
   noun-concord singular dentistN = generic
   noun-concord singular _ = pronoun-concord itP
 
+wh-concord : WhPhrase → Concord
+wh-concord who = generic
+wh-concord what = pronoun-concord itP
+wh-concord (which n _ x) = noun-concord n x
+
 referential-concord : NP referential → Concord
 referential-concord (fixed johnName) = pronoun-concord heP
 referential-concord (fixed benName) = pronoun-concord heP
@@ -73,6 +78,7 @@ referential-concord (post-modified {n = n} _ _ x _) = noun-concord n x
 referential-concord (with-noun {n = n} _ _ x _) = noun-concord n x
 referential-concord (relativized {n = n} _ _ x _ _) = noun-concord n x
 referential-concord (to-modified {n = n} _ _ x _) = noun-concord n x
+referential-concord (free-relative w _ _) = wh-concord w
 referential-concord (pro p) = pronoun-concord p
 
 subject-concord : ∀ {k} → NP k → Concord
@@ -90,11 +96,6 @@ subject-concord {referential} x = referential-concord x
 ing-concord : IngActor → Concord
 ing-concord (genitive p) = referential-concord (personal-np p)
 ing-concord (objective p) = referential-concord (personal-np p)
-
-wh-concord : WhPhrase → Concord
-wh-concord who = generic
-wh-concord what = pronoun-concord itP
-wh-concord (which n _ x) = noun-concord n x
 
 agreement : ∀ {k} → NP k → Agreement
 agreement x = verb-agr (subject-concord x)
@@ -388,11 +389,34 @@ declarative-prefix zeroC = []
 wh-agreement : WhPhrase → Agreement
 wh-agreement w = verb-agr (wh-concord w)
 
+-- Only the first word takes -ever, even in "whichever old books".
+wh-words : (String → String) → WhPhrase → String
+wh-words mark who = mark "who"
+wh-words mark what = mark "what"
+wh-words mark (which singular m n) = mark "which" ++ " " ++ modifier m ++ stem n
+wh-words mark (which plural m n) = mark "which" ++ " " ++ modifier m ++ plural-form n
+
 wh-form : WhPhrase → String
-wh-form who = "who"
-wh-form what = "what"
-wh-form (which singular m n) = "which " ++ modifier m ++ stem n
-wh-form (which plural m n) = "which " ++ modifier m ++ plural-form n
+wh-form = wh-words (λ s → s)
+
+ever-word : EverMarker → String → String
+ever-word suffix-ever s = s ++ "ever"
+ever-word no-matter s = "no matter " ++ s
+
+ever-form : EverMarker → WhPhrase → String
+ever-form m = wh-words (ever-word m)
+
+circumstance-form : EverMarker → Circumstance → String
+circumstance-form m timeAdv = ever-word m "when"
+circumstance-form suffix-ever placeAdv = "wherever"
+circumstance-form no-matter placeAdv = "no matter where"
+circumstance-form m wayAdv = ever-word m "how"
+
+ever-degree-form : EverMarker → (p : FrontDegree) → how-front p ≡ true → String
+ever-degree-form no-matter p _ = "no matter " ++ front-degree-form p
+ever-degree-form suffix-ever (howArt a n) _ = front-degree-form (howeverArt a n)
+ever-degree-form suffix-ever (howAdj a) _ = "however " ++ adjective-form a
+ever-degree-form suffix-ever (howAdv a) _ = "however " ++ adverb-form a
 
 -- The first verb carries tense and agreement. All others take the form
 -- selected immediately to their left.
@@ -424,6 +448,10 @@ module _ (t : Tense) (a : Agreement) (f : VerbForm) where
   have-form = word "have" "has" "had" "having" "had"
 
   unary-form : Unary → String
+  unary-form winV = word "win" "wins" "won" "winning" "won"
+  unary-form happenV = word "happen" "happens" "happened" "happening" "happened"
+  unary-form stayV = word "stay" "stays" "stayed" "staying" "stayed"
+  unary-form giveUpV = word "give" "gives" "gave" "giving" "given" ++ " up"
   unary-form leaveV = word "leave" "leaves" "left" "leaving" "left"
   unary-form arriveV = word "arrive" "arrives" "arrived" "arriving" "arrived"
   unary-form comeV = word "come" "comes" "came" "coming" "come"
@@ -445,6 +473,9 @@ module _ (t : Tense) (a : Agreement) (f : VerbForm) where
   transfer-form explainV = word "explain" "explains" "explained" "explaining" "explained"
 
   binary-form : Binary → String
+  binary-form recommendV = word "recommend" "recommends" "recommended" "recommending" "recommended"
+  binary-form chooseV = word "choose" "chooses" "chose" "choosing" "chosen"
+  binary-form faceV = word "face" "faces" "faced" "facing" "faced"
   binary-form leavePlaceV = unary-form leaveV
   binary-form mentionV = word "mention" "mentions" "mentioned" "mentioning" "mentioned"
   binary-form readV = unary-form readActivityV
@@ -561,6 +592,7 @@ np-head _ that-one = "that one"
 np-head _ (pre-modified d p x) = determined-noun d (λ _ → "a ") (pre-form p ++ " ") x
 np-head _ (post-modified d m x _) = nominal d m x
 np-head _ (with-noun d m x _) = nominal d m x
+np-head _ (free-relative w _ _) = ever-form suffix-ever w
 np-head _ (relativized d m x _ _) = nominal d m x
 np-head _ (to-modified d m x _) = nominal d m x
 np-head _ (activity-name p n) = possessive-form p ++ " " ++ activity-form n

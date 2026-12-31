@@ -4761,3 +4761,205 @@ no-however-exclamation = refl
 
 no-fragment-period : known-rejection (parse "What good news.") ≡ true
 no-fragment-period = refl
+
+-- Free relatives bind a local participant. Their external role is
+-- determined independently by the argument position of the whole NP.
+first-arrival : NP referential
+first-arrival = free-relative who present-simple (subject-site (first-place (unary comeV)))
+
+first-wins : RoundTrip (first-arrival does (unary winV))
+  present-affirmative "Whoever comes first wins."
+first-wins = refl , refl
+
+first-wins-roles : ∀ ρ → meaning ρ (first-arrival does (unary winV)) ≡
+  free-choice who present-simple (first-in-order (one comeV personE)) (one winV personE)
+first-wins-roles ρ = refl
+
+first-wins-literal : ∀ ρ → Literal ρ (first-arrival does (unary winV))
+first-wins-literal ρ = refl , refl
+
+inner-subject-outer-object : RoundTrip
+  (pro iP does (transitive thankV (free-relative who present-simple (subject-site (unary winV)))))
+  present-affirmative "I thank whoever wins."
+inner-subject-outer-object = refl , refl
+
+seen-winner : Sentence
+seen-winner = free-relative who present-simple (object-site direct mary (object-gap seeV)) does (unary winV)
+
+inner-object-outer-subject : RoundTrip seen-winner present-affirmative "Whoever Mary sees wins."
+inner-object-outer-subject = refl , refl
+
+seen-winner-roles : ∀ ρ → meaning ρ seen-winner ≡
+  free-choice who present-simple (two seeV maryE personE) (one winV personE)
+seen-winner-roles ρ = refl
+
+free-preposition : RoundTrip
+  (free-relative who present-simple (object-site prep john (prep-gap talkToV)) does (unary winV))
+  present-affirmative "Whoever John talks to wins."
+free-preposition = refl , refl
+
+read-selection : WhPhrase → Binary → NP referential → Sentence
+read-selection w v x = pro iP does (read-book (free-relative w present-simple
+  (object-site direct x (object-gap v))))
+
+future-selection : WhPhrase → Binary → Pronoun → Analysis
+future-selection w v p = analysis (read-selection w v (pro p)) (statement (clause will-present))
+
+-- Singular and plural you are homographs. Neither is the object of read.
+read-whatever : TwoReadings "I will read whatever you recommend."
+  (future-selection what recommendV youSgP) (future-selection what recommendV youPlP)
+read-whatever = refl , (refl , refl)
+
+read-whichever : TwoReadings "I will read whichever book you choose."
+  (future-selection which-book chooseV youSgP) (future-selection which-book chooseV youPlP)
+read-whichever = refl , (refl , refl)
+
+selection-roles : ∀ ρ w v p → meaning ρ (read-selection w v (pro p)) ≡
+  free-choice w present-simple (two v (ρ p) (representative w)) (two readV (ρ iP) (representative w))
+selection-roles ρ w v p = refl
+
+free-plural : RoundTrip (free-relative (which plural plain bookN) present-simple
+  (object-site direct mary (object-gap chooseV)) does (copular redA))
+  present-affirmative "Whichever books Mary chooses are red."
+free-plural = refl , refl
+
+free-short : ShortPair (written (pro iP does (read-book (free-relative what now-perfect
+    (object-site direct (pro sheP) (object-gap recommendV))))) (statement (clause will-present))
+  (unchanged ∷ unchanged ∷ unchanged ∷ unchanged ∷ attach-aux ascii ∷ []))
+  "I will read whatever she's recommended." "I will read whatever she has recommended."
+free-short = refl , (refl , (refl , refl))
+
+odd-sleeper-choice : Sentence
+odd-sleeper-choice = free-relative which-book present-simple (object-site direct mary (object-gap chooseV)) does sleep
+
+odd-sleeper-text : RoundTrip odd-sleeper-choice present-affirmative "Whichever book Mary chooses sleeps."
+odd-sleeper-text = refl , refl
+
+no-literal-book-sleeper : ∀ ρ → Literal ρ odd-sleeper-choice → ⊥
+no-literal-book-sleeper ρ (_ , ())
+
+-- The adjunct does not fill a matrix argument. The nominal dependency
+-- inside it is the same with either marker, in either position.
+stay-despite : EverMarker → EverClause → Sentence
+stay-despite m e = with-ever (pro iP) (unary stayV) nothing m e
+
+what-happens : EverClause
+what-happens = nominal-ever what present-simple (subject-site (unary happenV))
+
+whatever-happens : RoundTrip (stay-despite suffix-ever what-happens)
+  (ever-order initial-ever will-present plain-main) "Whatever happens, I will stay."
+whatever-happens = refl , refl
+
+no-matter-what : RoundTrip (stay-despite no-matter what-happens)
+  (ever-order initial-ever will-present plain-main) "No matter what happens, I will stay."
+no-matter-what = refl , refl
+
+final-whatever : RoundTrip (stay-despite suffix-ever what-happens)
+  (ever-order final-ever will-present plain-main) "I will stay, whatever happens."
+final-whatever = refl , refl
+
+same-concession : ∀ ρ {k} (x : NP k) v a w i d →
+  meaning ρ (with-ever x v a suffix-ever (nominal-ever w i d)) ≡
+  meaning ρ (with-ever x v a no-matter (nominal-ever w i d))
+same-concession ρ x v a w i d = refl
+
+independent-roles : ∀ ρ → meaning ρ (stay-despite suffix-ever what-happens) ≡
+  across-alternatives (participant-range what) (concessive ∷ []) present-simple
+    (one happenV thingE) (one stayV (ρ iP))
+independent-roles ρ = refl
+
+regardless-of-choice : RoundTrip (stay-despite no-matter
+  (nominal-ever which-book present-simple (object-site direct (pro sheP) (object-gap chooseV))))
+  (ever-order initial-ever will-present plain-main) "No matter which book she chooses, I will stay."
+regardless-of-choice = refl , refl
+
+whenever-leaving : RoundTrip (with-ever john sleep nothing suffix-ever
+  (adverbial-ever timeAdv mary present-simple leave)) (ever-order integrated-ever present-simple plain-main)
+  "John sleeps whenever Mary leaves."
+whenever-leaving = refl , refl
+
+wherever-going : RoundTrip (with-ever (pro iP) (unary goV) nothing suffix-ever
+  (adverbial-ever placeAdv (pro heP) present-simple (unary goV))) (ever-order initial-ever will-present plain-main)
+  "Wherever he goes, I will go."
+wherever-going = refl , refl
+
+however-reading : RoundTrip (stay-despite suffix-ever
+  (adverbial-ever wayAdv (pro sheP) present-simple reading-activity))
+  (ever-order initial-ever will-present plain-main) "However she reads, I will stay."
+however-reading = refl , refl
+
+ever-ambiguity : ∀ {k} c (x : NP k) i v → ever-readings suffix-ever (adverbial-ever c x i v) ≡
+  by-circumstance c ∷ concessive ∷ []
+ever-ambiguity c x i v = refl
+
+only-concessive : ∀ e → ever-readings no-matter e ≡ concessive ∷ []
+only-concessive e = refl
+
+hard-problem : EverClause
+hard-problem = degree-ever problem-front refl
+  (fronted-object refl (pro heP) present-simple (object-gap faceV))
+
+persists : EverMarker → Sentence
+persists m = with-ever (pro heP) (unary giveUpV) (just neverAdv) m hard-problem
+
+however-problem-text : RoundTrip (persists suffix-ever)
+  (ever-order initial-ever present-simple (positive-main refl))
+  "However difficult a problem he faces, he never gives up."
+however-problem-text = refl , refl
+
+no-matter-how : RoundTrip (persists no-matter)
+  (ever-order initial-ever present-simple (positive-main refl))
+  "No matter how difficult a problem he faces, he never gives up."
+no-matter-how = refl , refl
+
+however-roles : ∀ ρ m → meaning ρ (persists m) ≡
+  across-alternatives (degree-range problem-front) (concessive ∷ []) present-simple
+    (two faceV (ρ heP) problemE) (frequency-of neverAdv (one giveUpV (ρ heP)))
+however-roles ρ suffix-ever = refl
+however-roles ρ no-matter = refl
+
+however-adjective : RoundTrip (stay-despite suffix-ever
+  (degree-ever (howAdj difficultAdj) refl (adjectival-predicate (pro itP) present)))
+  (ever-order initial-ever will-present plain-main) "However difficult it is, I will stay."
+however-adjective = refl , refl
+
+however-adverb : RoundTrip (with-ever (pro sheP) (unary giveUpV) (just neverAdv)
+  suffix-ever (degree-ever (howAdv carefullyAdv) refl careful-body))
+  (ever-order initial-ever present-simple (positive-main refl)) "However carefully she reads, she never gives up."
+however-adverb = refl , refl
+
+no-free-inner-agreement : known-rejection (parse "Whoever come first wins.") ≡ true
+no-free-inner-agreement = refl
+
+no-free-outer-agreement : known-rejection (parse "Whoever comes first win.") ≡ true
+no-free-outer-agreement = refl
+
+no-free-plural-is : known-rejection (parse "Whichever books Mary chooses is red.") ≡ true
+no-free-plural-is = refl
+
+no-free-resumption : known-rejection (parse "I will read whatever Mary recommends it.") ≡ true
+no-free-resumption = refl
+
+no-free-inversion : known-rejection (parse "I will read whatever does Mary recommend.") ≡ true
+no-free-inversion = refl
+
+no-whichever-article : known-rejection (parse "I will read whichever a book Mary chooses.") ≡ true
+no-whichever-article = refl
+
+no-nominal-no-matter : known-rejection (parse "I will examine no matter what Mary recommends.") ≡ true
+no-nominal-no-matter = refl
+
+no-ever-main-gap : known-rejection (parse "Whatever happens, Mary examines.") ≡ true
+no-ever-main-gap = refl
+
+no-adverbial-object-gap : known-rejection (parse "Whenever Mary examines, John leaves.") ≡ true
+no-adverbial-object-gap = refl
+
+no-ever-comma : known-rejection (parse "Whatever happens I will stay.") ≡ true
+no-ever-comma = refl
+
+no-degree-resumption : known-rejection (parse "However difficult a problem he faces it, he never gives up.") ≡ true
+no-degree-resumption = refl
+
+no-however-inversion : known-rejection (parse "However difficult a problem does he face, he never gives up.") ≡ true
+no-however-inversion = refl

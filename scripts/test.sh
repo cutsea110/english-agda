@@ -57,16 +57,17 @@ for source in test/negative/*.agda; do
       reject "$name" UnequalTypes 'ClauseAdjective !=< FiniteAdjective' \
         'The type ClauseAdjective is not a subtype of FiniteAdjective' ;;
     UnfilledGap|RelativeEscape|UnfilledAdjunct|UnfilledPolar|NominalInfinitiveGap|PurposeGap|\
-    ParticipleGap|GerundSubjectGap|DepictiveGap|AbsolutePartGap|PassiveEcmGap|ExtrapositionGap|ModalGap|CleftSubjectGap|CorrelativeGap|ExclamationGap)
+    ParticipleGap|GerundSubjectGap|DepictiveGap|AbsolutePartGap|PassiveEcmGap|ExtrapositionGap|ModalGap|CleftSubjectGap|CorrelativeGap|ExclamationGap|\
+    FreeRelativeGap|EverMatrixGap|EverCircumstanceGap)
       reject_unequal "$name" direct-object closed Gap ;;
     GerundComplementSubject) reject_unequal "$name" eventive referential SubjectKind ;;
     TryOvertGerund) reject_unequal "$name" enjoyV try-ingV '(ComplementPredicate gerund)' ;;
     PastParticipleActive) reject_unequal "$name" lexical passive-head Head ;;
-    RaisedToughSaturated|WhResumptive|QuestionEscape|ContactClosed|InfinitiveObjectFilled|EnoughFilled|CleftFilled|CorrelativeFilled|ExclamationFilled)
+    RaisedToughSaturated|WhResumptive|QuestionEscape|ContactClosed|InfinitiveObjectFilled|EnoughFilled|CleftFilled|CorrelativeFilled|ExclamationFilled|FreeRelativeFilled)
       reject_unequal "$name" closed direct-object Gap ;;
     EmphaticCopula) reject_unequal "$name" linking lexical Head ;;
     EmphaticPassive) reject_unequal "$name" passive-head lexical Head ;;
-    InvertedNot) reject_unequal "$name" negative positive Polarity ;;
+    InvertedNot|EverNegative) reject_unequal "$name" negative positive Polarity ;;
     CleftWhoBook) reject_unequal "$name" nonpersonal personal HeadClass ;;
     WhoBook) reject_unequal "$name" personal nonpersonal HeadClass ;;
     WhWrongGap) reject_unequal "$name" prep-object direct-object Gap ;;
@@ -78,7 +79,7 @@ for source in test/negative/*.agda; do
     WonderThat) reject_unequal "$name" finite-question finite-that ComplementForm ;;
     ExplainDoubleObject) reject_unequal "$name" to-only alternating DativeFrame ;;
     BothSingular|EnoughSingular|OneOfSingular) reject_unequal "$name" plural singular Number ;;
-    IndefiniteMass|ArticleMass|FewerMass|ExclamationMass) reject_unequal "$name" mass count Countability ;;
+    IndefiniteMass|ArticleMass|FewerMass|ExclamationMass|EverWhichMass) reject_unequal "$name" mass count Countability ;;
     LessCount) reject_unequal "$name" count mass Countability ;;
     EveryPlural|OneOfPlural) reject_unequal "$name" singular plural Number ;;
     ReflexiveExpletive|ForMismatch|SharedPartWeather|AbleWeather) reject_unequal "$name" referential weather SubjectKind ;;
@@ -87,7 +88,7 @@ for source in test/negative/*.agda; do
     IngAfterPerfect) reject_unequal "$name" ing participle VerbForm ;;
     WereBecause) reject_unequal "$name" ifC becauseC Subordinator ;;
     SelectionViolation|MakeParticiple|LetPassive|WereLexical|WerePerfect|WereResult|\
-    ExclamationCategory|ExclamationHowever|QuestionWhatDegree) reject_unequal "$name" false true Bool ;;
+    ExclamationCategory|ExclamationHowever|QuestionWhatDegree|EverWhatDegree) reject_unequal "$name" false true Bool ;;
     *) echo "Missing expected diagnostic for $source" >&2; exit 1 ;;
   esac
 done

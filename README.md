@@ -5,6 +5,7 @@
 
 | 英文 | 検査できること |
 |---|---|
+| *Whoever Mary sees wins.* | [複合関係詞と譲歩節](#複合関係詞と譲歩節)。節全体は *wins* の主語、*whoever* は *sees* の目的語 |
 | *What a good book it is!* | [感嘆文](#感嘆文と程度を尋ねる疑問文)の *what* に続く名詞句が、*is* の補語に対応する |
 | *This is a book.* | [基本五文型](#名詞句と基本五文型)の SVC。*This* は単独で主語になり、*a book* は主語を説明する |
 | *The book is easy enough for Mary to read.* | [程度表現](#程度表現と冠詞の位置)の *enough* は形容詞の後ろ。Mary が読む人で、主語の本が読む対象 |
@@ -36,7 +37,7 @@
 
 - **試す**　[実行方法](#実行方法) ／ [英文の解析](#英文から構文木を探す) ／ [例文の追加](#例文を追加する)
 - **文を組み立てる**　[名詞句と五文型](#名詞句と基本五文型) ／ [助動詞と態](#定形節助動詞態) ／ [補文](#補文を選ぶ語彙) ／ [不定詞](#不定詞の各用法) ／ [主語要求と空所](#主語要求と空所)
-- **節を広げる**　[wh 疑問文と関係節](#wh-疑問文と関係節) ／ [間接疑問文](#間接疑問文) ／ [感嘆文](#感嘆文と程度を尋ねる疑問文) ／ [修飾と比較](#修飾と比較) ／ [程度と冠詞](#程度表現と冠詞の位置) ／ [接続と省略](#節の接続と省略) ／ [仮定法](#仮定法と条件文)
+- **節を広げる**　[wh 疑問文と関係節](#wh-疑問文と関係節) ／ [複合関係詞と譲歩節](#複合関係詞と譲歩節) ／ [間接疑問文](#間接疑問文) ／ [感嘆文](#感嘆文と程度を尋ねる疑問文) ／ [修飾と比較](#修飾と比較) ／ [程度と冠詞](#程度表現と冠詞の位置) ／ [接続と省略](#節の接続と省略) ／ [仮定法](#仮定法と条件文)
 - **読みを調べる**　[量化と作用域](#量化と作用域) ／ [再帰代名詞](#再帰代名詞の束縛) ／ [証明とモジュール](#何を証明しているか)
 
 ## 実行方法
@@ -55,7 +56,7 @@ Agda が PATH にあれば、以下のコマンドを直接実行できます。
 | コマンド | 内容 |
 |---|---|
 | `make` または `make build` | `test/Positive.agda` と依存するモジュールを `--safe` で型検査 |
-| `make test` | ビルドと90件の失敗例の検査をまとめて実行 |
+| `make test` | ビルドと97件の失敗例の検査をまとめて実行 |
 | `make viewer` | ブラウザで開ける `_build/tree-demo.html` を生成 |
 | `make test-viewer` | ビューアを生成し、構文木の表示と名詞句の位置を検査 |
 | `make clean` | ビューアの生成物と各バージョンの Agda のキャッシュを含む `_build/` を削除 |
@@ -86,7 +87,7 @@ explorer.exe "$(wslpath -w "$PWD/_build/tree-demo.html")"
 
 更新後は同じタブで再読み込みします。HTML には Agda から生成した解析器が入っており、入力は端末内で処理されます。
 例文を押すか英文を入力して「解析する」を押してください。枝を折りたたみ、複数の候補を切り替えたり、元の `ParseResult` を確認したりできます。
-[名詞句や感嘆・譲歩の句](#程度表現と冠詞の位置)だけを試すときは、`such an old book` や `what a good book` のように通常の小文字で入力し、文末記号を付けません。
+[名詞句や感嘆・譲歩の句](#程度表現と冠詞の位置)だけを試すときは、`such an old book`、`whatever Mary recommends`、`what a good book` のように通常の小文字で入力し、文末記号を付けません。
 「句の構文木」と表示され、Agda が返した句の候補も確認できます。
 
 表示対象は構文です。候補0件には未対応の用法も含まれ、候補があっても意味の自然さまでは保証しません。
@@ -832,6 +833,61 @@ recovered = refl
 [book に who を結び付ける項](test/negative/WhoBook.agda)は型検査で失敗します。
 動物を人のように扱う読みなどは区別せず、*deer* は人以外に分類します。目的格でも口語の *who* を許しています。
 
+### 複合関係詞と譲歩節
+
+*Whoever Mary sees wins.* をビューアに入力してみましょう。主節を読むと「誰が勝つのか」、節の中を読むと「Mary は誰を見るのか」が分かります。
+
+```text
+平叙文・SV
+├─ 主語 S・自由関係節・SVO
+│  ├─ 複合関係詞・節内の目的語　Whoever
+│  ├─ 主語 S　Mary
+│  └─ 動詞句 VP
+│     ├─ 動詞 V　sees
+│     └─ 目的語 O の空所　← whoever
+└─ 動詞句 VP
+   └─ 動詞 V　wins
+```
+
+**自由関係節**　*whoever Mary sees* は「Mary が見る人は誰でも」という名詞句です。
+先行詞を含む節全体の働きと、複合関係詞が節の中で果たす働きは別々に決まります。
+
+| 英文 | 節全体が入る位置 | 節内での役割 |
+|---|---|---|
+| *Whoever comes first wins.* | *wins* の主語 | *comes* の主語 |
+| *Whoever Mary sees wins.* | *wins* の主語 | *sees* の目的語 |
+| *I thank whoever wins.* | *thank* の目的語 | *wins* の主語 |
+| *I will read whatever you recommend.* | *read* の目的語 | *recommend* の目的語 |
+| *Whoever John talks to wins.* | *wins* の主語 | 前置詞 *to* の目的語 |
+
+*I will read whichever book you choose.* では *whichever book* がひとまとまりです。
+*Whichever books Mary chooses are red.* では *chooses* は Mary、*are* は複数の *books* に合わせます。
+*whatever you recommend* と *whichever book you choose* は、*you* の単数・複数でそれぞれ2件の候補が残ります。
+
+**譲歩節**　*Whatever happens, I will stay.* と *No matter what happens, I will stay.* はどちらも「何が起きても、私は残る」。
+主節の *I will stay* はそれだけで成立します。*no matter what* は譲歩節を導くため、上の *read* の目的語を作る *whatever* とは交換できません。
+
+*However difficult a problem he faces, he never gives up.* では「どんなに難しい問題に直面しても、彼は決して諦めない」となります。
+*however difficult* が冠詞の前に出ており、*he faces a difficult problem* の目的語に対応する位置を矢印で確認できます。
+*No matter how difficult a problem he faces, he never gives up.* も同じ語順です。
+
+| 副詞節 | 時・場所・様態の読み | 譲歩の読み |
+|---|---|---|
+| *whenever Mary leaves* | Mary が立ち去るたびに | Mary がいつ立ち去っても |
+| *wherever he goes* | 彼の行く所ならどこでも | 彼がどこへ行っても |
+| *however she reads* | 彼女の読むやり方で | 彼女がどう読んでも |
+
+この断片では同じ構文木に両方の意味の候補を持たせます。*no matter when / where / how* では譲歩の読みだけを残します。
+語の用法は Cambridge の [wh 語と -ever](https://dictionary.cambridge.org/us/grammar/british-grammar/however-whatever-whichever-whenever-wherever-whoever) と [no matter](https://dictionary.cambridge.org/grammar/british-grammar/no-matter) を参照してください。
+
+**検査と範囲**　`free-relative` は [Dependency](src/English/Syntax.agda) を節の中で完結させ、名詞句として外側に渡します。
+[Positive.agda](test/Positive.agda) の `selection-roles` は、選ぶ対象と読む対象が同じになることを示します。
+`same-concession` は譲歩を表す名詞型の2形式が同じ意味表示になることを示します。個々の候補を列挙して全称量化の真偽を計算するところまでは扱いません。
+
+- *whichever* は可算名詞を伴う形を扱います。*whichever* 単独、*whomever*、*whatever* ＋名詞は未対応です。
+- 文頭の譲歩節・副詞節の後にはコンマを置きます。主節の後ろでは *I will stay, whatever happens.* のようにコンマで区切ります。
+  時・場所・様態の節は *John sleeps whenever Mary leaves.* のようにコンマなしでもつながります。これは解析対象を決めるための表記上の約束です。
+
 ### 長距離依存と関係節の島
 
 この断片では、平叙の *that* 節や不定詞にある非主語の空所を上位の述語に渡せます。
@@ -1055,7 +1111,7 @@ both = refl
 形容詞が冠詞より前に来る語順は [The Big Mess Construction](https://www.cambridge.org/core/journals/english-language-and-linguistics/article/abs/big-mess-construction-interactions-between-the-lexicon-and-constructions1/D45206A42B4A6255127FA55CE008CCAF) を参考にしました。
 
 **扱う範囲**　通常の名詞句は `parse-np`、*what a good book*、*how difficult a problem*、*however difficult a problem* は
-`parse-front-degree` で調べます。*what / how* は[感嘆文](#感嘆文と程度を尋ねる疑問文)の中でも解析できます。*however* の譲歩節と主節の接続は第22段階で扱います。
+`parse-front-degree` で調べます。*what / how* は[感嘆文](#感嘆文と程度を尋ねる疑問文)の中でも解析できます。*however* の句は[譲歩節](#複合関係詞と譲歩節)での語順も確認できます。
 `meaning` では過剰と十分を `excessive` と `sufficient` で区別します。数量を表す限定詞の作用域、実際の冊数や程度の基準は計算しません。
 *The book is easy enough for this book to read.* のように *this book* が読む側に来る文は構文を作れますが、読み手の選択制限により `Literal` は成立しません。
 
@@ -1372,7 +1428,7 @@ HPSG の主語要求の共有や結合価を、依存型のインデックスと
 ## 実装の範囲
 
 - HPSG の素性構造の一部を型で近似しています。1つの VP が保持する非主語の空所は最大1個です。
-- wh 句は *who*、*what*、*which* ＋可算名詞、関係節は普通名詞を修飾する制限用法を扱います。
+- wh 句は *who*、*what*、*which* ＋可算名詞、関係節は普通名詞を修飾する制限用法と *-ever* による自由関係節を扱います。
   *where* や *why* などの疑問副詞、非制限用法、疑問文・関係節の *whose / whom*、前置詞を伴う wh 句の前置、定形補文を越える主語の取り出しは未実装です。
 - `meaning` は暗黙の一般人と省略された動作主を暫定的に `personE` で代表させています。`scope` は節をまたぐ量化や程度の閾値を扱いません。
 - 有生性などは小さな固定の語彙表で与えています。擬人化、比喩、語義や文脈による違いは今後の課題です。

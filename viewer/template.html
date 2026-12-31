@@ -371,7 +371,7 @@
       <pre></pre>
     </details>
     <footer>
-      文は大文字で始め、末尾に . または ? を置きます。What / How の感嘆表現には ! も使えます。名詞句や感嘆・譲歩の句は文末記号を付けず、通常の小文字で入力できます。単語間は半角スペース1つです。<br />収録した語彙と文法の範囲で解析します。候補数は構文の数です。意味上の自然さや真偽は判定しません。<br />English.Parse
+      文は大文字で始め、末尾に . または ? を置きます。What / How の感嘆表現には ! も使えます。名詞句や自由関係節、感嘆・譲歩の句は文末記号を付けず、通常の小文字で入力できます。単語間は半角スペース1つです。<br />収録した語彙と文法の範囲で解析します。候補数は構文の数です。意味上の自然さや真偽は判定しません。<br />English.Parse
       · Agda 2.9.0 · 試作版　入力はブラウザ内で処理します。
     </footer>
   </main>
@@ -583,6 +583,22 @@
         tips.push("形容詞の主語を、不定詞節の動詞や前置詞の目的語の位置に戻してみましょう。");
       if (has("数量を表す限定詞"))
         tips.push("数量の enough は複数名詞や不可算名詞の前に置きます。形容詞があれば enough good books の順です。");
+      if (has("自由関係節"))
+        tips.push("自由関係節は、先行詞を含む名詞句として働きます。節全体が外側で果たす役割と、複合関係詞が節内で果たす役割を別々に追ってみましょう。");
+      if (has("譲歩節"))
+        tips.push("譲歩節は「たとえ〜でも」という条件を添えます。どの場合にも主節の内容は変わりません。");
+      if (has("譲歩節・程度"))
+        tips.push("however や no matter how の直後の形容詞・副詞に注目してください。名詞を伴う場合は however difficult a problem の順です。");
+      for (const part of nodes) {
+        const sense = part.everReadings?.find(([kind]) => kind === "by-circumstance");
+        if (!sense) continue;
+        const [ordinary, concession] = {
+          timeAdv: ["〜するたびに", "いつ〜しても"],
+          placeAdv: ["〜する所ならどこでも", "どこで〜しても"],
+          wayAdv: ["〜するやり方で", "どんなやり方で〜しても"],
+        }[sense[1][0]];
+        tips.push("同じ語順で「" + ordinary + "」という読みと、「" + concession + "」という譲歩の読みが考えられます。文脈に合う方を選んでみましょう。");
+      }
       if (t.name.startsWith("感嘆文"))
         tips.push("感嘆の気持ちを表す句を文頭に置きます。後ろは主語、動詞の順です。文末がピリオドでもこの語順は同じです。");
       if (t.name === "感嘆表現")
@@ -709,7 +725,7 @@
         tips.push("with 句が名詞句の内側にあります。その人や物が何を持つかを示す読みです。");
       if (has("関係詞省略"))
         tips.push("関係節内に主語があり、先行詞が動詞や前置詞の目的語になるとき、関係詞を省略できます。");
-      else if (has("関係節"))
+      else if (nodes.some((n) => n.name.startsWith("関係節")))
         tips.push("関係節は直前の名詞を説明します。関係詞が節内で主語になるときは省略できません。");
       if (nodes.some((x) => x.kind === "implicit" && x.name === "意味上の主語"))
         tips.push("破線は発音されない主語の解釈です。下の動詞の主語が誰になるかを確認しましょう。");
@@ -804,6 +820,16 @@
       ["SVO", "Mary persuaded John."],
       ["SVOO", "They gave Mary a book."],
       ["SVOC", "They made Mary a teacher."],
+      ["複合関係詞・主語", "Whoever comes first wins."],
+      ["節内では目的語", "Whoever Mary sees wins."],
+      ["複合関係詞・目的語", "I will read whatever you recommend."],
+      ["whichever と名詞", "I will read whichever book you choose."],
+      ["whatever の譲歩", "Whatever happens, I will stay."],
+      ["no matter と譲歩", "No matter what happens, I will stay."],
+      ["時と譲歩", "John sleeps whenever Mary leaves."],
+      ["場所と譲歩", "Wherever he goes, I will go."],
+      ["様態と譲歩", "However she reads, I will stay."],
+      ["however と程度", "However difficult a problem he faces, he never gives up."],
       ["感嘆文・what", "What a good book it is!"],
       ["感嘆文・目的語", "What a good book Mary reads!"],
       ["感嘆文・形容詞", "How good this book is!"],

@@ -309,11 +309,14 @@ private
   predicate t a (manner v adv) f = predicate t a v f ++ " " ++ adverb-form adv
   predicate t a (degree-manner v adv d) f = predicate t a v f ++ " " ++ manner-text (head v) adv d
   predicate t a (with-instrument v y) f = predicate t a v f ++ " with " ++ np-form accusative y
+  predicate t a (first-place v) f = predicate t a v f ++ " first"
   predicate t a (in-class v) f = predicate t a v f ++ " in this class"
 
 np-form c x@(article-noun (asArt _ y) _) = np-head c x ++ " as " ++ np-form accusative y
 np-form c x@(article-noun (noLessArt y) _) = np-head c x ++ " than " ++ np-form accusative y
 np-form c x@(with-noun _ _ _ y) = np-head c x ++ " with " ++ np-form accusative y
+np-form c x@(free-relative w i d) =
+  np-head c x ++ " " ++ dependency-text declarative (wh-concord w) i d
 np-form c x@(relativized _ _ _ i r) =
   np-head c x ++ " " ++ relative-text (subject-concord x) i r
 np-form c x@(to-modified _ _ _ m) =
@@ -351,6 +354,21 @@ private
     " " ++ be-form t (agreement x) finite
   scale-text (manner-change a x t v) = adverb-higher a ++ " " ++ clause-text x (simple-positive t) v
 
+  ever-text : EverMarker → EverClause → String
+  ever-text m (nominal-ever w i d) =
+    ever-form m w ++ " " ++ dependency-text declarative (wh-concord w) i d
+  ever-text m (adverbial-ever c x i v) = circumstance-form m c ++ " " ++ clause-text x i v
+  ever-text m (degree-ever p ok b) = ever-degree-form m p ok ++ " " ++ degree-body-text declarative b
+
+  frequency-text : ∀ {k} → FrequencyPosition → Frequency → NP k → Inflection → VP k closed → String
+  frequency-text pos a x i v =
+    finite-text (np-form nominative x) (frequency-layout pos a i (head v) (agreement x))
+      (predicate (Inflection.tense i) (subject-concord x) v)
+
+  main-text : ∀ {k} → Maybe Frequency → NP k → Inflection → VP k closed → String
+  main-text nothing = clause-text
+  main-text (just a) = frequency-text mid-position a
+
   frequency-start : FrequencyPosition → Frequency → String → String
   frequency-start mid-position _ s = capitalize s
   frequency-start initial-position a s = capitalize (prefix (frequency-words a []) s)
@@ -360,6 +378,12 @@ exclamation-mark bang = "!"
 exclamation-mark period = "."
 
 linearize : (s : Sentence) → ClauseForm s → String
+linearize (with-ever x v a m e) (ever-order initial-ever i _) =
+  capitalize (ever-text m e) ++ ", " ++ main-text a x i v ++ "."
+linearize (with-ever x v a m e) (ever-order final-ever i _) =
+  capitalize (main-text a x i v) ++ ", " ++ ever-text m e ++ "."
+linearize (with-ever x v a m e) (ever-order integrated-ever i _) =
+  capitalize (main-text a x i v) ++ " " ++ ever-text m e ++ "."
 linearize (exclamation p b) (exclaim mark) =
   capitalize (front-degree-form p) ++ " " ++ degree-body-text declarative b ++ exclamation-mark mark
 linearize (short-exclamation p _) exclaim-alone = capitalize (front-degree-form p) ++ "!"
@@ -370,8 +394,7 @@ linearize (simple x v) (emphatic t _) =
   finite-text (capitalize (np-form nominative x)) (emphatic-layout t (agreement x))
     (predicate t (subject-concord x) v) ++ "."
 linearize (frequent a x v) (frequency-form pos i _) =
-  frequency-start pos a (finite-text (np-form nominative x) (frequency-layout pos a i (head v) (agreement x))
-    (predicate (Inflection.tense i) (subject-concord x) v)) ++ "."
+  frequency-start pos a (frequency-text pos a x i v) ++ "."
 linearize (cleft x i d) (it-cleft t p c marker) =
   prefix ("It" ∷ Layout.after (cleft-be t p)) (np-form (focus-case c) x ++ " " ++
     prefix (cleft-prefix marker) (dependency-text declarative (cleft-concord (focus-case c) x) i d)) ++ "."

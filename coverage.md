@@ -24,8 +24,8 @@
 
 - **V の選択**　SV の *sleep*、SVC の *be*、SVO の *persuade*、SVOO の *give*、SVOC の *make* などを登録しています。
   *give Mary a book* と *make Mary a teacher* は語順が同じでも、動詞が選ぶ枠によって O₂ と C に分かれます。*become* など他の連結動詞は未登録です。
-- **位置を変えた検査**　`make test-viewer` は分詞の前置・後置修飾や程度表現を含む[名詞句27種類](viewer/test.mjs)を SV・SVC の S、SVO の O、SVOO の O₁・O₂、SVOC の O、SVC・SVOC の C に入れます。
-  計216件で文型、元の名詞句の復元、再生成した綴りを照合します。意味的に奇妙な組み合わせも含む統語の検査です。
+- **位置を変えた検査**　`make test-viewer` は分詞の前置・後置修飾、程度表現、自由関係節を含む[名詞句30種類](viewer/test.mjs)を SV・SVC の S、SVO の O、SVOO の O₁・O₂、SVOC の O、SVC・SVOC の C に入れます。
+  計240件で文型、元の名詞句の復元、再生成した綴りを照合します。意味的に奇妙な組み合わせも含む統語の検査です。
 - **分類の限界**　[文型の表示](src/English/Patterns.agda)では平叙・疑問・動名詞の補文と *want / try* の不定詞補文を O として表示し、*give a book to Mary* は SVO に受け手の句が続くと分析します。
   目的語繰り上げの ECM は SVOC とします。主語繰り上げ、目的語 Control、受動、前置詞を選ぶ動詞などは個別の構造を表示します。*it* と *there* の非指示用法は主語要求が合う位置に限られます。
   名詞を修飾する不定詞、目的を示す不定詞は下の[補文と依存関係](#補文と依存関係)を参照してください。
@@ -40,7 +40,7 @@
 | [程度表現と冠詞](README.md#程度表現と冠詞の位置) | `suchD` / `article-noun` | `such-an` / `so-old-a` / `so-good-an` / `too-difficult-a` | `such-plural` / `such-news` / `as-good-a` | `no-bare-such` / `no-such-news-article` / `no-so-before-article` / `no-wrong-so-article` | `as-good-standard` |
 | 定冠詞の前の数量表現 | `allThe` / `bothThe` / `halfThe` | `all-books` / `both-books` / `both-participle` | `half-book` / `half-books` | `no-both-singular` / `no-all-singular-verb` | 数量の計算は対象外 |
 | *no* と比較 | `noD` / `noSuchD` / `no-greater` / `noLessArt` | `no-books` / `no-such-book` | `no-taller` / `no-less` | `no-such-indefinite` / `no-less-as` | `no-less-standard` |
-| 譲歩の句 | `howeverArt` | `front-degree-form` | `parse-front-degree` で `however-problem` | `no-however-exclamation` | 譲歩節は第22段階 |
+| 譲歩の句 | `howeverArt` | `front-degree-form` | `parse-front-degree` で `however-problem` | `no-however-exclamation` | 節内の対応は `however-roles` |
 | [感嘆文](README.md#感嘆文と程度を尋ねる疑問文)の補語 | `exclamation` / `DegreeBody` | `book-bang` / `book-period` / `this-exclamation` / `good-exclamation` | 往復。句は `what-book` / `how-problem` | `no-what-singular` / `no-how-agreement` / `no-front-object` | `book-complement` / `same-exclamation` |
 | 感嘆文の目的語・副詞 | `fronted-object` / `fronted-manner` | `object-exclamation` / `careful-exclamation` | 往復。短縮形は `careful-progressive` | `no-what-resumption` / `no-how-object-gap` | `object-exclamation-roles` / `manner-exclamation` / `no-literal-careful-reader` |
 | 句だけの感嘆 | `FrontDegree` / `short-exclamation` | `short-flowers` / `short-news` / `short-beautiful` / `short-old` | 往復。句は `parse-front-degree` | `no-what-plural-article` / `no-what-mass-article` / `no-fragment-period` | `no-flower-tense` |
@@ -88,6 +88,11 @@
 | 直接 wh 疑問文 | `wh` / `Dependency` | `book-question-text` / `direct-what` | 往復 | `no-missing-inversion` | `question-roles` |
 | 制限用法の *that* 関係節 | `relative` | `relative-text` | `relative-parse` / `relative-ambiguity` | `no-relative-escape` | `relative-roles` |
 | *who / which* 関係節 | `relativized` / `marked` | `who-relative-text` / `which-relative-text` | 往復。主格・目的格、複数も検査 | `no-personal-which` / `no-book-who` / `no-wrong-relative-agreement` | `who-relative-roles` |
+| [自由関係節](README.md#複合関係詞と譲歩節) | `free-relative` / `Dependency` | `first-wins` / `inner-object-outer-subject` / `inner-subject-outer-object` / `free-preposition` | 往復。*you* は `read-whatever` / `read-whichever`、短縮形は `free-short` | `no-free-inner-agreement` / `no-free-outer-agreement` / `no-free-resumption` | `seen-winner-roles` / `selection-roles` / `no-literal-book-sleeper` |
+| *whichever* ＋名詞 | `which` / `free-relative` | `free-plural` | `read-whichever` | `no-free-plural-is` / `no-whichever-article` | `selection-roles` |
+| [譲歩節](README.md#複合関係詞と譲歩節) | `with-ever` / `nominal-ever` | `whatever-happens` / `no-matter-what` / `regardless-of-choice` | 文頭・文末。後置は `final-whatever` | `no-nominal-no-matter` / `no-ever-main-gap` / `no-ever-comma` | `same-concession` / `independent-roles` |
+| 時・場所・様態 | `adverbial-ever` | `whenever-leaving` / `wherever-going` / `however-reading` | 往復。*no matter* との対比は [ビューアの検査](viewer/test.mjs) | `no-adverbial-object-gap` | `ever-ambiguity` / `only-concessive` |
+| *however* と程度 | `degree-ever` / `DegreeBody` | `however-problem-text` / `no-matter-how` | 往復。補語は `however-adjective`、副詞は `however-adverb` | `no-degree-resumption` / `no-however-inversion` | `however-roles` |
 | 目的格の関係詞の省略 | `contact` | `contact-text` / `contact-preposition` | 往復。時制の曖昧さは `contact-ambiguity` | `no-subject-omission` / `no-contact-resumptive` | `same-relative-body` |
 | 接続詞 *that* の省略 | `declarative-clause` / `zeroC` | `known-book-text` / `known-bare-text` / `bare-declarative` | 往復。関係詞も省略する `two-omissions` | `no-inverted-report` / `no-double-report-object` | `same-report` / `same-known-question` |
 | 長距離の目的語依存 | `object-site` | `long-question` / `long-control` | 往復 | `no-lower-inversion` | `object-site-meaning` |
@@ -122,7 +127,8 @@
 
 | 分野 | 今の範囲 | 次に検査する対比 |
 |---|---|---|
-| 関係節 | 人と人以外に分けた制限用法。目的格の関係詞を省略可能 | 複合関係詞（22）、所有格・非制限用法・前置詞の前置（26） |
+| 関係節 | 人と人以外に分けた制限用法。目的格の関係詞を省略可能 | 所有格・非制限用法・前置詞の前置（26） |
+| [複合関係詞と譲歩節](README.md#複合関係詞と譲歩節) | 自由関係節、時・場所・様態・程度、*no matter* との対応 | *whichever* 単独、*whomever*、*whatever* ＋名詞 |
 | 平叙補文 | *think / say / know / believe* の後で接続詞 *that* を省略可能 | 直接話法と間接話法の対応（23）、名詞の内容を表す同格節（25） |
 | [不定詞](README.md#不定詞の各用法) | 主語・補語・選択された補文、名詞修飾、移動の目的 | 文頭の目的句、理由・結果、否定不定詞、文脈から決まる主語 |
 | [分詞の形容詞用法](README.md#分詞による名詞修飾) | 語彙で指定した前置修飾、普通名詞に続く能動・受動・完了の分詞句 | 分詞と他の修飾語の重なり、形容詞化した分詞、非制限用法 |
@@ -134,7 +140,7 @@
 | [法助動詞と準助動詞](README.md#法助動詞の読みを比べる) | *must / shall / should / ought to / have to / be able to* など、*need / dare* の両用法、完了と否定の読み | 様相を重ねた場合の作用域、話法（23）との組み合わせ |
 | [仮定法と条件文](README.md#仮定法と条件文) | *if* 節の前置と後置、仮定法過去・過去完了、混合仮定法、過去の習慣 | *wish* の補文、*if* を省く倒置、条件節の *will* の用法 |
 | [倒置・強調・分裂文](README.md#倒置強調分裂文) | *never / rarely / seldom / hardly ever* の前置、肯定の強調の *do*、名詞句を焦点にする分裂文 | *not only* や場所句による倒置、副詞句の焦点化、疑似分裂文 |
-| [程度表現と冠詞](README.md#程度表現と冠詞の位置) | *too / enough* と不定詞、*such a ... / so ... a ...*、*all / both / half the ...*、*no* の働き | 譲歩の句から節への拡張（22）、数量の作用域 |
+| [程度表現と冠詞](README.md#程度表現と冠詞の位置) | *too / enough* と不定詞、*such a ... / so ... a ...*、*all / both / half the ...*、*no* の働き | 程度や数量の作用域 |
 | [比較](README.md#副詞と形容詞の比較) | 形容詞・副詞の原級、比較級、最上級、数量、比較節の省略、反復と相関比較 | 任意の差・倍率や比較範囲、動詞句を明示する比較節、法助動詞・完了形による省略 |
 | [感嘆文と程度を尋ねる疑問文](README.md#感嘆文と程度を尋ねる疑問文) | *what / how* の感嘆、句だけの感嘆、直接・間接疑問文 | 倒置を伴う感嘆、埋め込みの感嘆、補語を前置した完了形や法助動詞のある文 |
 | 名詞句の働き（24〜25） | 主語・目的語・補語、前置詞の目的語 | 副詞的目的格、名詞句どうしの同格 |

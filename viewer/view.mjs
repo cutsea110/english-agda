@@ -62,6 +62,8 @@ function conditionName(i, marked) {
 }
 
 function np(label, x, c = obj, first = false, owner = "一般の人") {
+  if (tag(x) === "free-relative")
+    return everNominal(label ? label + "・自由関係節" : "自由関係節", ["suffix-ever"], x[1], x[2], x[3], first);
   if (tag(x) === "ing-subject") return nominalIng(label, x[1], M.generic, "一般の人", first);
   if (tag(x) === "to-subject") return nominalTo(label + "・名詞的用法", x[1], first);
   const name = cap(M["np-head"](null)(c)(x), first),
@@ -165,15 +167,16 @@ function np(label, x, c = obj, first = false, owner = "一般の人") {
       label === "目的語 O" ? "形式目的語 O（外置）" : label + "（外置の it）";
   return node(label.replace(/^・/, "") || "名詞句", name, parts, "noun");
 }
-function degreePhrase(p, label, first) {
-  const text = cap(M["front-degree-form"](p), first), words = text.split(" "), parts = [];
+function degreePhrase(p, label, first, marker = null) {
+  const form = marker ? M["ever-degree-form"](marker)(p)(null) : M["front-degree-form"](p);
+  const text = cap(form, first), words = text.split(" "), parts = [];
   if (tag(p) === "whatArt") {
     parts.push(node("感嘆の what", words.shift()));
     if (tag(p[3]) === "oneCount") parts.push(node("冠詞", words.shift()));
     if (tag(p[4]) === "modified") parts.push(node("形容詞", words.shift()));
     parts.push(node(tag(p[1]) === "mass" ? "不可算名詞" : tag(p[2]) === "plural" ? "名詞・複数" : "名詞・単数", words.shift()));
   } else if (tag(p) === "howAdj" || tag(p) === "howAdv") {
-    parts.push(node("程度副詞の how", words.shift()), node(tag(p) === "howAdj" ? "形容詞" : "様態副詞", words.shift()));
+    parts.push(node(tag(marker) === "suffix-ever" ? "程度副詞の however" : "程度副詞の how", words.shift()), node(tag(p) === "howAdj" ? "形容詞" : "様態副詞", words.shift()));
   } else {
     parts.push(node("程度副詞・冠詞の前", words.shift()), node("形容詞", words.shift()),
       node("冠詞", words.shift()), node("名詞・単数", words.shift()));
@@ -250,7 +253,7 @@ function clauseLabel(title, v) {
   const pattern = tag(Patterns["pattern-of"](null)(null)(v));
   return pattern === "other" ? title : title + "・" + pattern;
 }
-function degreeClause(title, p, body, direct = false, first = true) {
+function degreeClause(title, p, body, direct = false, first = true, marker = null) {
   const kind = tag(body), i = Clause["degree-inflection"](null)(body);
   const label = {
     "nominal-predicate": "前置した補語 C・名詞句",
@@ -258,7 +261,7 @@ function degreeClause(title, p, body, direct = false, first = true) {
     "fronted-object": "前置した目的語 O",
     "fronted-manner": "前置した様態副詞句",
   }[kind];
-  const phrase = degreePhrase(p, label, first);
+  const phrase = degreePhrase(p, label, first, marker);
   const pattern = tag(Patterns["degree-pattern"](null)(body));
   const clause = node(pattern === "other" ? title : title + "・" + pattern, inflName(i), [phrase], "clause");
   const nominal = () => npText(Syntax["front-np"](p)(null));
@@ -276,19 +279,40 @@ function degreeClause(title, p, body, direct = false, first = true) {
   return clause;
 }
 
-function dependency(title, w, i, d, direct = false, relative = "", binder = null) {
-  const isSub = tag(d) === "subject-site",
-    label = isSub ? "主語" : tag(d[2]) === "prep-object" ? "前置詞の目的語" : "目的語";
-  const word = relative ? w : M["wh-form"](w),
-    fill = relative || word;
-  const intro = relative
-    ? node((word ? "関係詞・" : "関係詞省略・") + label, word || "∅", [], word ? "gap" : "implicit")
-    : node("疑問句・" + label, cap(word, direct), [], "gap");
-  const body = isSub
-    ? finite(null, d[1], i, false, false, fill, false, binder || M["wh-concord"](w))
+function siteLabel(d) {
+  return tag(d) === "subject-site" ? "主語" : tag(d[2]) === "prep-object" ? "前置詞の目的語" : "目的語";
+}
+
+function siteClause(title, intro, i, d, direct, fill, binder) {
+  const body = tag(d) === "subject-site"
+    ? finite(null, d[1], i, false, false, fill, false, binder)
     : finite(d[4], d[5], i, direct, false, fill);
   return node(clauseLabel(title, d.at(-1)), inflName(i), [intro, ...body], "clause");
 }
+
+function dependency(title, w, i, d, direct = false, relative = "", binder = null) {
+  const label = siteLabel(d), word = relative ? w : M["wh-form"](w);
+  const intro = relative
+    ? node((word ? "関係詞・" : "関係詞省略・") + label, word || "∅", [], word ? "gap" : "implicit")
+    : node("疑問句・" + label, cap(word, direct), [], "gap");
+  return siteClause(title, intro, i, d, direct, relative || word, binder || M["wh-concord"](w));
+}
+
+function everNominal(title, marker, w, i, d, first) {
+  const bare = tag(marker) === "no-matter";
+  const fill = bare ? M["wh-form"](w) : M["ever-form"](marker)(w);
+  const label = (bare ? "疑問詞" : "複合関係詞") + "・節内の" + siteLabel(d);
+  const parts = [];
+  if (tag(w) === "which") {
+    const words = fill.split(" ");
+    parts.push(node("限定詞", cap(words.shift(), first)));
+    if (tag(w[2]) === "modified") parts.push(node("形容詞", words.shift()));
+    parts.push(node(tag(w[1]) === "plural" ? "名詞・複数" : "名詞・単数", words.shift()));
+  }
+  const intro = node(label, cap(fill, first), parts, "gap");
+  return siteClause(title, intro, i, d, false, fill, M["wh-concord"](w));
+}
+
 function nominalTo(label, clause, first = false) {
   const [actor, aspect, vp] = clause.slice(-3);
   return toPhrase(label, actor, aspect, vp, { first });
@@ -724,6 +748,8 @@ function predicate(v, b, t, f, fill, subject, subjectNP = null) {
         ]),
       ])];
     }
+    case "first-place":
+      return [...child(v[3]), node("順序を表す副詞", "first")];
     case "in-class":
       return [...child(v[3]), node("場所", "in this class")];
     case "with-instrument":
@@ -770,9 +796,45 @@ function cleftView([, focus, i, d], form) {
   ], "clause");
 }
 
+// Keep the concessive marker separate from the wh phrase. Only the
+// latter supplies a participant to the subordinate verb.
+function everAdjunct(m, e, first) {
+  const bare = tag(m) === "no-matter";
+  const clause = everBody(m, e, first && !bare);
+  if (bare) clause.children.unshift(node("譲歩の標識", cap("no matter", first)));
+  return clause;
+}
+
+function everBody(m, e, first) {
+  if (tag(e) === "nominal-ever") return everNominal("譲歩節", m, e[1], e[2], e[3], first);
+  if (tag(e) === "degree-ever") return degreeClause("譲歩節・程度", e[1], e[3], false, first, tag(m) === "no-matter" ? null : m);
+  const [, , c, x, i, v] = e;
+  const role = { timeAdv: "時", placeAdv: "場所", wayAdv: "様態" }[tag(c)];
+  const readings = Syntax["ever-readings"](m)(e);
+  const title = readings.some((r) => tag(r) === "by-circumstance") ? "副詞節" : "譲歩節";
+  const word = M["circumstance-form"](m)(c).split(" ").at(-1);
+  const intro = node("節を導く語句・" + role, cap(word, first));
+  const clause = node(clauseLabel(title + "・" + role, v), inflName(i),
+    [intro, ...finite(x, v, i, false, false)], "clause");
+  clause.everReadings = readings;
+  return clause;
+}
+
+function everView(entry) {
+  const [, [, , x, v, frequency, m, e], form] = entry;
+  const [position, i] = form.slice(-3);
+  const front = tag(position) === "initial-ever";
+  const options = { frequency: frequency[1], position: ["mid-position"], main: entry };
+  const main = node(clauseLabel("主節", v), inflName(i),
+    finite(x, v, i, false, !front, "", true, null, options), "clause");
+  const adjunct = everAdjunct(m, e, front);
+  return node(clauseLabel("平叙文", v), "", front ? [adjunct, main] : [main, adjunct], "clause");
+}
+
 function view(entry) {
   const [, tree, form] = entry;
   const k = tag(tree);
+  if (k === "with-ever") return everView(entry);
   if (k === "short-exclamation") return degreePhrase(tree[1], "感嘆表現", true);
   if (k === "exclamation") return degreeClause("感嘆文", tree[1], tree[2]);
   if (k === "how-question") return degreeClause("直接疑問文", tree[1], tree[3], true);
@@ -850,6 +912,14 @@ function explain([, consumed, remaining, expectation]) {
   switch (kind) {
     case "final-punctuation":
       return "平叙文にはピリオド、疑問文には疑問符を付けます。What / How で始まる感嘆文には感嘆符も使えます。";
+    case "ever-site":
+      return "whoever comes / whatever she recommends のように、節内の主語か目的語を複合関係詞が受け持ちます。疑問文のような倒置はしません。";
+    case "ever-comma":
+      return "文頭の副詞節の後にはコンマと主節を続けます。Whatever happens, I will stay. のように書きます。";
+    case "ever-noun":
+      return "この文法では whichever book や whichever old books のように、冠詞なしで可算名詞を続けます。";
+    case "no-matter-np":
+      return "no matter は譲歩節を導きます。名詞句が必要な位置なら、例えば whatever she recommends 全体を目的語にできます。";
     case "exclamation-start":
       return "この文法で感嘆符を使えるのは What または How で始まる感嘆表現です。";
     case "what-degree":

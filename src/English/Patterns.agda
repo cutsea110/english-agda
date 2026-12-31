@@ -74,6 +74,7 @@ pattern-of (object-nominal _ _ _) = SVOC noun-C
 pattern-of (manner v _) = pattern-of v
 pattern-of (degree-manner v _ _) = pattern-of v
 pattern-of (with-instrument v _) = pattern-of v
+pattern-of (first-place v) = pattern-of v
 pattern-of (in-class v) = pattern-of v
 pattern-of _ = other
 
@@ -86,6 +87,7 @@ degree-pattern (fronted-manner _ _ v) = pattern-of v
 -- A linked sentence has two local patterns. Select the main/first
 -- clause here, irrespective of whether a subordinate clause is fronted.
 main-pattern : Analysis → Pattern
+main-pattern (written (with-ever _ v _ _ _) _ _) = pattern-of v
 main-pattern (written (exclamation _ b) _ _) = degree-pattern b
 main-pattern (written (short-exclamation _ _) _ _) = other
 main-pattern (written (how-question _ _ b) _ _) = degree-pattern b
@@ -106,6 +108,7 @@ degree-readings _ _ = []
 -- As for main-pattern, return the matrix / first clause. Spelling
 -- choices such as shouldn't do not change the candidate meanings.
 clause-readings : (s : Sentence) → ClauseForm s → List ModalReading
+clause-readings (with-ever _ v _ _ _) (ever-order _ i _) = modal-readings declarative i v
 clause-readings (exclamation _ b) _ = degree-readings declarative b
 clause-readings (short-exclamation _ _) _ = []
 clause-readings (how-question _ _ b) _ = degree-readings interrogative b

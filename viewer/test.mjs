@@ -43,6 +43,81 @@ function checkLabels(sentence, analysis, pattern, expected) {
   }
 }
 
+// The outer NP role and the dependency inside it vary independently.
+checkTree("Whoever comes first wins.", "SV", [
+  ["主語 S・自由関係節・SV", "現在"], ["複合関係詞・節内の主語", "Whoever"],
+  ["動詞 V", "comes"], ["順序を表す副詞", "first"], ["動詞 V", "wins"],
+]);
+checkTree("Whoever Mary sees wins.", "SV", [
+  ["主語 S・自由関係節・SVO", "現在"], ["複合関係詞・節内の目的語", "Whoever"],
+  ["目的語 O の空所", "← whoever"],
+]);
+checkTree("I thank whoever wins.", "SVO", [
+  ["目的語 O・自由関係節・SV", "現在"], ["複合関係詞・節内の主語", "whoever"],
+]);
+checkTree("Whoever John talks to wins.", "SV", [
+  ["複合関係詞・節内の前置詞の目的語", "Whoever"], ["前置詞の目的語 の空所", "← whoever"],
+]);
+for (const [idx, number] of ["単数", "複数"].entries()) {
+  checkReading("I will read whatever you recommend.", idx, "SVO", [
+    ["目的語 O・自由関係節・SVO", "現在"], ["複合関係詞・節内の目的語", "whatever"],
+    ["主語 S・人称代名詞・" + number, "you"], ["目的語 O の空所", "← whatever"],
+  ]);
+  checkReading("I will read whichever book you choose.", idx, "SVO", [
+    ["限定詞", "whichever"], ["名詞・単数", "book"], ["主語 S・人称代名詞・" + number, "you"],
+    ["目的語 O の空所", "← whichever book"],
+  ]);
+}
+checkTree("Whichever old books Mary chooses are red.", "SVC", [
+  ["名詞・複数", "books"], ["形容詞", "old"], ["動詞 V・be", "are"],
+]);
+for (const phrase of ["whoever comes first", "whatever Mary recommends", "whichever book Mary chooses"]) {
+  const [result] = viewer.phrases(phrase);
+  assert.equal(result.text, phrase);
+  assert.ok(result.tree.name.startsWith("自由関係節"));
+}
+assert.deepEqual(viewer.phrases("no matter what happens"), []);
+
+for (const marker of ["Whatever", "No matter what"]) {
+  const t = view(unique(marker + " happens, I will stay.", "SV"));
+  assert.deepEqual(t.children.map((c) => c.name), ["譲歩節・SV", "主節・SV"]);
+  assert.equal(t.children[1].word, "will");
+  assert.equal(t.children[0].children[0].word, marker === "Whatever" ? marker : "No matter");
+}
+for (const [ever, base, role, subject, verb] of [
+  ["Whenever", "when", "時", "Mary", "leaves"],
+  ["Wherever", "where", "場所", "he", "goes"],
+  ["However", "how", "様態", "she", "reads"],
+]) {
+  const clause = subject + " " + verb;
+  for (const [sentence, position] of [
+    [ever + " " + clause + ", I will stay.", 0],
+    ["I will stay " + ever.toLowerCase() + " " + clause + ".", 1],
+    ["I will stay, " + ever.toLowerCase() + " " + clause + ".", 1],
+    ["No matter " + base + " " + clause + ", I will stay.", 0],
+  ]) {
+    const part = view(unique(sentence, "SV")).children[position];
+    const bare = sentence.startsWith("No matter");
+    assert.equal(part.name, (bare ? "譲歩節・" : "副詞節・") + role + "・SV");
+    assert.deepEqual(part.everReadings.map(([name]) => name),
+      bare ? ["concessive"] : ["by-circumstance", "concessive"]);
+  }
+}
+for (const marker of ["However", "No matter how"]) {
+  const input = marker + " difficult a problem he faces, he never gives up.";
+  checkTree(input, "SV", [
+    ["譲歩節・程度・SVO", "現在"], ["程度副詞・冠詞の前", marker === "However" ? marker : "how"],
+    ["形容詞", "difficult"], ["冠詞", "a"], ["名詞・単数", "problem"],
+    ["目的語 O の空所", "← a difficult problem"], ["頻度の副詞", "never"], ["動詞 V", "gives up"],
+  ]);
+}
+checkTree("He never gives up, however difficult a problem he faces.", "SV", [
+  ["頻度の副詞", "never"], ["前置した目的語 O", "however difficult a problem"],
+]);
+checkTree("However carefully she reads, she never gives up.", "SV", [
+  ["程度副詞の however", "However"], ["様態副詞", "carefully"], ["頻度の副詞", "never"],
+]);
+
 // An exclamation and a direct how question share the fronted phrase.
 // The remaining words give away the clause type.
 for (const end of ["!", "."]) {
@@ -90,6 +165,10 @@ for (const [sentence, label, word] of [
 // Exercise every contraction entry with both apostrophes. The expanded
 // inputs must recover precisely the same trees and inflections.
 const shortForms = [
+  ["Whatever happens, I'll stay.", "Whatever happens, I will stay."],
+  ["I'll read whatever Mary recommends.", "I will read whatever Mary recommends."],
+  ["I will read whatever she's recommended.", "I will read whatever she has recommended."],
+  ["I will read whatever she doesn't recommend.", "I will read whatever she does not recommend."],
   ["How carefully she's reading this book!", "How carefully she is reading this book!"],
   ["How carefully doesn't she read?", "How carefully does she not read?"],
   ["I've never seen such a thing.", "I have never seen such a thing."],
@@ -908,6 +987,9 @@ const forms = [
   ["books", "books", "are"],
   ["water", "water", "is"],
   ["the book that Mary read", "the book that Mary read", "is"],
+  ["whoever wins", "whoever wins", "is"],
+  ["whatever Mary recommends", "whatever Mary recommends", "is"],
+  ["whichever books Mary chooses", "whichever books Mary chooses", "are"],
   ["a sleeping boy", "a sleeping boy", "is"],
   ["the boys reading a book", "the boys reading a book", "are"],
   ["the book written by Mary", "the book written by Mary", "is"],
@@ -943,6 +1025,12 @@ for (const [subject, object, be] of forms) {
 console.log(`Checked ${forms.length} NP forms in 8 positions.`);
 
 for (const [sentence, prefix, kind, tip] of [
+  ["Whoever comes first win.", "Whoever comes first", "finite-verb", "三人称単数"],
+  ["I will read whatever does Mary recommend.", "I will read whatever", "ever-site", "倒置"],
+  ["I will read whichever a book Mary chooses.", "I will read whichever", "ever-noun", "冠詞なし"],
+  ["I will examine no matter what Mary recommends.", "I will examine no matter", "no-matter-np", "譲歩節"],
+  ["Whatever happens I will stay.", "Whatever happens", "ever-comma", "コンマ"],
+  ["No matter what happens I will stay.", "No matter what happens", "ever-comma", "コンマ"],
   ["She reads!", "", "exclamation-start", "What"],
   ["What a good news!", "What", "what-degree", "不可算名詞"],
   ["How a good book it is!", "How", "how-degree", "形容詞"],
