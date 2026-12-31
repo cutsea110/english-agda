@@ -123,24 +123,7 @@ agreement : ∀ {k} → NP k → Agreement
 agreement x = verb-agr (subject-concord x)
 
 adjective-form : Adjective → String
-adjective-form redA = "red"
-adjective-form oldA = "old"
-adjective-form carefulA = "careful"
-adjective-form happyA = "happy"
-adjective-form tiredA = "tired"
-adjective-form famousA = "famous"
-adjective-form easyAdj = "easy"
-adjective-form difficultAdj = "difficult"
-adjective-form youngA = "young"
-adjective-form goodA = "good"
-adjective-form beautifulA = "beautiful"
-adjective-form badA = "bad"
-adjective-form fastA = "fast"
-adjective-form bigA = "big"
-adjective-form smallA = "small"
-adjective-form valuableA = "valuable"
-adjective-form wideA = "wide"
-adjective-form tallA = "tall"
+adjective-form a = AdjectiveEntry.spelling (adjective-entry a)
 
 degree-form : Degree → Gradable → String
 degree-form tooDeg a = "too " ++ adjective-form a
@@ -187,19 +170,9 @@ private
   periphrastic x = degrees ("more " ++ x) ("most " ++ x) ("more and more " ++ x)
 
   adjective-degrees : Adjective → Degrees
-  adjective-degrees goodA = inflected "better" "best"
-  adjective-degrees badA = inflected "worse" "worst"
-  adjective-degrees fastA = inflected "faster" "fastest"
-  adjective-degrees bigA = inflected "bigger" "biggest"
-  adjective-degrees smallA = inflected "smaller" "smallest"
-  adjective-degrees youngA = inflected "younger" "youngest"
-  adjective-degrees wideA = inflected "wider" "widest"
-  adjective-degrees tallA = inflected "taller" "tallest"
-  adjective-degrees easyAdj = inflected "easier" "easiest"
-  adjective-degrees oldA = inflected "older" "oldest"
-  adjective-degrees happyA = inflected "happier" "happiest"
-  adjective-degrees redA = inflected "redder" "reddest"
-  adjective-degrees a = periphrastic (adjective-form a)
+  adjective-degrees a with AdjectiveEntry.grades (adjective-entry a)
+  ... | inflected-pair c s = inflected c s
+  ... | with-more = periphrastic (adjective-form a)
 
   adverb-degrees : Adverb → Degrees
   adverb-degrees fastAdv = inflected "faster" "fastest"

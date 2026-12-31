@@ -39,7 +39,7 @@
 対象は登録済みの語彙と構文です。自然な英語でも、未実装の用法には解析候補が出ません。
 [対応表](coverage.md)で検査済みの範囲を、[開発計画](plan.md)で今後の順序を確認できます。
 
-- **試す**　[実行方法](#実行方法) ／ [英文の解析](#英文から構文木を探す) ／ [例文の追加](#例文を追加する)
+- **試す**　[実行方法](#実行方法) ／ [英文の解析](#英文から構文木を探す) ／ [例文の追加](#例文を追加する) ／ [形容詞の追加](#一般形容詞を追加する)
 - **文を組み立てる**　[名詞句と五文型](#名詞句と基本五文型) ／ [同格と内容節](#同格と名詞の内容節) ／ [助動詞と態](#定形節助動詞態) ／ [補文](#補文を選ぶ語彙) ／ [不定詞](#不定詞の各用法) ／ [主語要求と空所](#主語要求と空所)
 - **節を広げる**　[wh 疑問文と関係節](#wh-疑問文と関係節) ／ [複合関係詞と譲歩節](#複合関係詞と譲歩節) ／ [間接疑問文](#間接疑問文) ／ [話法](#直接話法と間接話法) ／ [感嘆文](#感嘆文と程度を尋ねる疑問文) ／ [修飾と比較](#修飾と比較) ／ [副詞的目的格](#副詞的目的格と数量句) ／ [程度と冠詞](#程度表現と冠詞の位置) ／ [接続と省略](#節の接続と省略) ／ [仮定法](#仮定法と条件文)
 - **読みを調べる**　[量化と作用域](#量化と作用域) ／ [再帰代名詞](#再帰代名詞の束縛) ／ [証明とモジュール](#何を証明しているか)
@@ -60,7 +60,7 @@ Agda が PATH にあれば、以下のコマンドを直接実行できます。
 | コマンド | 内容 |
 |---|---|
 | `make` または `make build` | `test/Positive.agda` と依存するモジュールを `--safe` で型検査 |
-| `make test` | ビルドと120件の失敗例の検査をまとめて実行 |
+| `make test` | ビルドと122件の失敗例の検査をまとめて実行 |
 | `make viewer` | ブラウザで開ける `_build/tree-demo.html` を生成 |
 | `make test-viewer` | ビューアを生成し、構文木の表示と名詞句の位置を検査 |
 | `make clean` | ビューアの生成物と各バージョンの Agda のキャッシュを含む `_build/` を削除 |
@@ -252,6 +252,39 @@ acceptable ρ = refl , tt
 `expects` を `persuades` に置き換えると、天候の *it* は説得の相手になれず、`Sentence` の構築に失敗します。
 一方 `the-color-red tries-to be-his-favorite-color` は構築可能です。通常の読みでは「赤」に意識がないため、
 `Literal` の証拠を作れません。この区別を統語上の * と意味上の # のモデルとして使います。
+
+### 一般形容詞を追加する
+
+まず [Adjectives.agda](src/English/Adjectives.agda) で `Adjective` に語義を表す名前を加え、`adjective-entry` にその語の情報を1行分書きます。
+たとえば *hungry* の登録は次のようになります。
+
+```text
+adjective-entry hungryA =
+  lexeme "hungry" (inflected-pair "hungrier" "hungriest") (arg experiencer sentient) permitted no-units
+```
+
+| 項目 | この語での指定 | どこで使うか |
+|---|---|---|
+| 原級 | `"hungry"` | *the hungry boy* や *Tom is hungry.* |
+| 比較変化 | `inflected-pair "hungrier" "hungriest"` | *hungrier than Mary* や *the hungriest boy*。*more / most* を付ける語では `with-more` を選ぶ |
+| 意味役割と選択制限 | `arg experiencer sentient` | 空腹を感じる主体を `Literal` で検査する |
+| 主語の状態を表す二次述語 | `permitted` | *Tom came home hungry.* の *hungry* が帰宅時の Tom の状態を表す |
+| 数量表現 | `no-units` | この語義には年齢や長さの単位を付けない。*old* は年齢と年齢差、*young* は年齢差を許す |
+
+[Inventory.agda](src/English/Inventory.agda) の `enumerate` が型検査時に全ての識別子を列挙します。
+[Lexicon.agda](src/English/Lexicon.agda) の `collect` はその一覧を一度たどり、各語を該当する全ての用途に振り分けます。
+`state-predicates` や `scales` への追記は不要です。新しい識別子の登録情報やレコードの必須項目が欠けていると型検査に通りません。
+
+用法の指定はこの断片での判断です。移動時の主語を説明する形容詞として、次の違いを試せます。
+
+- *Tom came home hungry.* は解析でき、*This book came home hungry.* にも同じ構文木の形を与えます。本が空腹を感じるという読みは `Literal` で排除します。
+- *Tom arrived careful.* では、この断片は *careful* を主語の状態を表す二次述語の対象外（`excluded`）としています。動作の仕方を表す *Tom arrived carefully.* や、補語にする *Tom is careful.* は解析できます。
+- *Tom arrived famous.* の `famousA` はこの位置での用法が未判断（`undecided`）です。ビューアでも未判断と表示します。*She came home a famous singer.* では名詞を修飾しているので解析できます。
+
+同じ綴りに別の品詞がある場合もあります。*Tom came home fast.* は、形容詞の二次述語としての用法が未判断でも、様態を表す副詞の *fast* で解析できます。
+
+対象は一般形容詞です。*easy to read* のように特定の補文や空所を要求する用法には [Tough 構文などの型](#主語要求と空所)が別にあります。
+追加後は [Positive.agda](test/Positive.agda) に綴り・構文・意味の対比例を書き、`make test` と `make test-viewer` で確認します。
 
 ## 一つの構文木から英文と意味を得る
 
@@ -1259,7 +1292,7 @@ HPSG での付加詞の分析は Stefan Müller の [Depictive Secondary Predica
 `simultaneous` は出来事とその時の状態を組にします。[テスト](test/Positive.agda)の `depictive-pattern` と `depictive-roles` は文型の保存と項の対応を全ての対象 VP について検査します。
 
 - *Which office did Tom leave tired?* でも *tired* が指すのは Tom です。目的語の空所は *which office* が埋めます。*his office* の所有者は文脈 `ρ` で指定でき、Tom と同一とは限りません。
-- 解析では *come / go / leave / arrive* と *come / go / run home* の後に状態形容詞 *tired / happy* または不定の名詞句を置けます。個々の主語に身分を割り当てる読みを選び、複数なら *They came home famous singers.* とします。
+- 解析では *come / go / leave / arrive* と *come / go / run home* の後に状態形容詞 *tired / happy / hungry* または不定の名詞句を置けます。個々の主語に身分を割り当てる読みを選び、複数なら *They came home famous singers.* とします。
   他動詞の *leave* の後では形容詞を扱います。目的語指向の付加詞や結果を表す二次述語一般は今後の課題です。
 - 自動詞と他動詞の *leave* を登録したことで、*John seems to be too tired to leave.* には John が去る読みのほか、John を *leave* の目的語とする候補も残ります。後者の自然さはこの解析器では判断できません。
 - *This book came home tired.* は構文上は成立します。本は疲れを感じる主体になれないという語彙上の仮定から `Literal` が成立しないことを別に検査します。
@@ -1631,7 +1664,9 @@ HPSG の主語要求の共有や結合価を、依存型のインデックスと
 |---|---|
 | [Features](src/English/Features.agda) | 主語の種類、空所、人称・数・格、時制・極性・法助動詞・相、可算性、個体、意味素性 |
 | [Nominal](src/English/Nominal.agda) | 名詞句の構造、限定詞と名詞の組み合わせ、形容詞・前置詞句・関係節・不定詞・分詞による修飾 |
-| [Lexicon](src/English/Lexicon.agda) | 語彙クラス、項ごとの役割と選択制限 |
+| [Inventory](src/English/Inventory.agda) | 引数のないコンストラクタを型検査時に一覧化するマクロ |
+| [Adjectives](src/English/Adjectives.agda) | 一般形容詞の語形・用法・意味役割と選択制限 |
+| [Lexicon](src/English/Lexicon.agda) | 語彙クラス、形容詞の用途別の集約、項ごとの役割と選択制限 |
 | [Syntax](src/English/Syntax.agda) | VP の結合、空所の伝播、wh 疑問文・関係節に共通する依存、文の形成 |
 | [Semantics](src/English/Semantics.agda) | 代名詞の解釈、引数の対応、態の正規化、選択制限の検査 |
 | [Scope](src/English/Scope.agda) | 束縛変数、量化と作用域の候補、有限モデルでの真偽の評価 |

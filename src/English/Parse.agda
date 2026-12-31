@@ -48,6 +48,8 @@ data Expectation : Set where
   measure-unit : Dimension → Number → Expectation
   measure-adjective : Dimension → Expectation
   price-required every-interval : Expectation
+  state-position : Expectation
+  excluded-state unassessed-state : Adjective → Expectation
   enough-position such-article degree-article standard-as standard-than : Expectation
   finite-verb negative-agreement : Agreement → Expectation
   selected-verb : VerbForm → Expectation
@@ -100,7 +102,7 @@ private
   choose entries spell input next =
     concatMap (λ x → consume (tokens (spell x)) input (next x)) entries
 
-  with-determiners : (∀ {c n} → Determiner c n → List (NP referential)) → List (NP referential)
+  with-determiners : ∀ {B : Set} → (∀ {c n} → Determiner c n → List B) → List B
   with-determiners build =
     build (thisD {count}) ++ build (thatD {count}) ++ build (theD {count}) ++
     build aD ++ build everyD ++ build theseD ++ build thoseD ++ build thePluralD ++ build barePlural ++
@@ -1147,7 +1149,8 @@ module Search (Result : Set) (note : Note Result) where
     -- Start with motion predicates. In the transitive departure
     -- frame, keep the same state reading across an object dependency.
     state : FinishVP referential
-    state v rest = choose state-predicates secondary-form rest (λ d → next (depictive v d))
+    state v rest = note state-position rest ++
+      choose state-predicates secondary-form rest (λ d → next (depictive v d))
 
     departure-state : Binary → FinishVP referential
     departure-state leavePlaceV v rest = next v rest ++ state v rest
@@ -1702,28 +1705,32 @@ private
     (λ a → aux-form t a support ∷ verb-forms t a finite)
     (agr first singular ∷ agr third singular ∷ agr third plural ∷ [])
 
-  -- Keep multi-word entries grouped. Flattening all inflected phrases
-  -- makes a failed membership check exhaust the JS backend's stack.
-  vocabulary : List (List String)
-  vocabulary = map (λ a → frequency-words a []) frequencies ++ map (λ phrase → map lower (tokens phrase))
+  -- The JS backend uses a stack frame for each recursive list step.
+  -- Bound the depth of a failed lookup by keeping each paradigm separate.
+  word-groups : List (List String)
+  word-groups =
     ("whoever" ∷ "whatever" ∷ "whichever" ∷ "whenever" ∷ "wherever" ∷ "where" ∷ "matter" ∷ "first" ∷
-      "whose" ∷ "whom" ∷ "who" ∷ "what" ∷ "how" ∷ "however" ∷ "which" ∷ "to" ∷ "for" ∷ "by" ∷ "not" ∷ "cannot" ∷ "that" ∷ "too" ∷ "admitted" ∷ "in this class" ∷
-      "enough" ∷ "so" ∷ "less" ∷ "such" ∷ "no" ∷ "both" ∷ "all" ∷ "half" ∷
-      "please" ∷ "with" ∷ "home" ∷ (map numeral-form numerals ++ map place-word place-words ++ map time-word time-words ++
-       map short-form reductions ++ map possessive-form personal-refs ++ map activity-form activity-nouns ++
-       map marker-form polar-markers ++ map adverb-form adverbs ++ map connector-form connectors ++
-       "more" ∷ "most" ∷ "fewer" ∷ "much" ∷ "twice" ∷ "of the three" ∷ "than" ∷ "as" ∷ "many" ∷
-       map comparative-form adjectives ++ map superlative-form adjectives ++
-       map adverb-higher adverbs ++ map adverb-highest adverbs ++
-       map tough-form tough-adjectives ++ map gradable-form gradables ++ map clause-adjective-form clause-adjectives ++
-       map finite-adjective-form finite-adjectives ++
-       map adjective-form adjectives ++ map pre-form pre-participles ++
-       map (np-form nominative) (atomic-nominals ++
-         with-determiners (λ {c} d → map (common d plain) (nouns c))) ++
-       map (np-form accusative) atomic-nominals ++
-       map (λ x → self-form (subject-concord x)) atomic-nominals ++
-       finite-forms present ++ finite-forms past ++
-       concatMap (verb-forms present (agr third singular)) (bare ∷ ing ∷ participle ∷ [])))
+     "whose" ∷ "whom" ∷ "who" ∷ "what" ∷ "how" ∷ "however" ∷ "which" ∷ "to" ∷ "for" ∷ "by" ∷
+     "not" ∷ "cannot" ∷ "that" ∷ "too" ∷ "admitted" ∷ "in this class" ∷ "enough" ∷ "so" ∷ "less" ∷
+     "such" ∷ "no" ∷ "both" ∷ "all" ∷ "half" ∷ "please" ∷ "with" ∷ "home" ∷
+     "more" ∷ "most" ∷ "fewer" ∷ "much" ∷ "twice" ∷ "of the three" ∷ "than" ∷ "as" ∷ "many" ∷ []) ∷
+    map numeral-form numerals ∷ map place-word place-words ∷ map time-word time-words ∷
+    map short-form reductions ∷ map possessive-form personal-refs ∷ map activity-form activity-nouns ∷
+    map marker-form polar-markers ∷ map connector-form connectors ∷
+    map adverb-form adverbs ∷ map adverb-higher adverbs ∷ map adverb-highest adverbs ∷
+    map adjective-form adjectives ∷ map comparative-form adjectives ∷ map superlative-form adjectives ∷
+    map tough-form tough-adjectives ∷ map clause-adjective-form clause-adjectives ∷
+    map finite-adjective-form finite-adjectives ∷ map pre-form pre-participles ∷
+    map (np-form nominative) atomic-nominals ∷ map (np-form accusative) atomic-nominals ∷
+    map (λ x → self-form (subject-concord x)) atomic-nominals ∷
+    (with-determiners (λ {c} d → map (λ n → np-form nominative (common d plain n)) (nouns c) ∷ []) ++
+     finite-forms present ∷ finite-forms past ∷
+     map (verb-forms present (agr third singular)) (bare ∷ ing ∷ participle ∷ []))
+
+  -- Multi-word forms contribute individual tokens to the known words.
+  vocabulary : List (List (List String))
+  vocabulary = map (λ a → frequency-words a []) frequencies ∷
+               map (map (λ phrase → map lower (tokens phrase))) word-groups
 
   matches : ∀ {A : Set} → (A → Bool) → List A → Bool
   matches p [] = false
@@ -1770,6 +1777,8 @@ private
   prefer (measure-adjective _) _ = at-least-as-far
   prefer (measure-unit _ _) clause-end = at-least-as-far
   prefer every-interval clause-end = at-least-as-far
+  prefer (excluded-state _) clause-end = at-least-as-far
+  prefer (unassessed-state _) clause-end = at-least-as-far
   prefer (comparison-aux _) clause-end = at-least-as-far
   prefer quote-boundary _ = at-least-as-far
   prefer quote-endmark _ = at-least-as-far
@@ -1823,6 +1832,16 @@ private
   ... | true = locate ws (w ∷ acc) p
 
   trace : Note Checkpoint
+  -- Inspect the wider inventory only on failure, and only when the
+  -- adjective stands alone. It might otherwise start a nominal adjunct.
+  trace state-position rest = choose adjectives adjective-form rest status
+    where
+    status : Adjective → List String → List Checkpoint
+    status a (_ ∷ _) = []
+    status a [] with state-use a
+    ... | permitted = []
+    ... | excluded = at (excluded-state a) rest ∷ []
+    ... | undecided = at (unassessed-state a) rest ∷ []
   trace e rest = at e rest ∷ []
 
   explain : End → List String → Diagnostic
@@ -1874,7 +1893,7 @@ private
 
   known : List String → Bool
   known [] = true
-  known (w ∷ ws) with matches (matches (primStringEquality (lower w))) vocabulary
+  known (w ∷ ws) with matches (matches (matches (primStringEquality (lower w)))) vocabulary
   ... | true = known ws
   ... | false = false
 

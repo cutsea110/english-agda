@@ -2,6 +2,7 @@
 module English.Nominal where
 
 open import English.Features public
+open import English.Adjectives public
 
 data Fixed : Set where
   johnName maryName benName patName tomName colorRed : Fixed
@@ -41,10 +42,6 @@ numeral-number _ = plural
 
 data Measure (d : Dimension) : Set where
   measure : Numeral → MeasureUnit d → Measure d
-
-data Adjective : Set where
-  redA oldA carefulA happyA tiredA famousA easyAdj difficultAdj : Adjective
-  youngA goodA valuableA tallA wideA fastA badA bigA smallA beautifulA : Adjective
 
 -- The number of the ranked set and the number of the whole NP
 -- can differ: "one of the oldest books" takes singular agreement.

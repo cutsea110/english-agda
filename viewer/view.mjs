@@ -1114,6 +1114,12 @@ function view(entry) {
 function explain([, consumed, remaining, expectation]) {
   const [kind, detail] = expectation;
   switch (kind) {
+    case "excluded-state":
+      return "この文法では " + M["adjective-form"](detail) +
+        " を動作時の主語の状態を表す二次述語に使えません。動作の仕方を表すなら副詞を試してください。";
+    case "unassessed-state":
+      return M["adjective-form"](detail) +
+        " は登録済みですが、動作時の主語の状態を表す二次述語として使えるかは未判断です。";
     case "relative-comma":
       return "文の途中に補足の関係節を挟むときは、John, who lives here, is a teacher. のようにコンマで囲みます。";
     case "aside-marker":

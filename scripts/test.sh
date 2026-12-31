@@ -47,6 +47,8 @@ for source in test/negative/*.agda; do
     SubjectControlExpletive|RaisingMismatch|InstrumentExpletive|NominalExpletive|ParticipleWeather|DepictiveWeather|AbsolutePartMismatch|PerceptionMismatch|TellExpletive)
       reject_unequal "$name" weather referential SubjectKind ;;
     PastMust) reject "$name" InstanceNoCandidate 'No instance of type HasForm past mustM was found in scope.' ;;
+    ExcludedState) reject_unequal "$name" excluded permitted Usage ;;
+    UndecidedState) reject_unequal "$name" undecided permitted Usage ;;
     DepictiveManner) reject_unequal "$name" happyA carefulA Adjective ;;
     KeepNominal|FindNominal) reject_unequal "$name" adjective-C noun-C ComplementCategory ;;
     ObjectControlExpletive) reject_unequal "$name" existential referential SubjectKind ;;

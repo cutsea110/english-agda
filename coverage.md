@@ -1,7 +1,7 @@
 # 英語文法の対応表
 
 五文型の表は現在表現できる構造と未対応の範囲を示します。続く分野ごとの表には [test/Positive.agda](test/Positive.agda) のテスト名または確認した結果を記します。
-[開発計画](plan.md#第二期の開発順序) には、ここから広げる範囲と例文があります。
+[開発計画](plan.md#第三期の開発順序) には、ここから広げる範囲と例文があります。
 
 - **生成・解析**　「往復」は `RoundTrip` による綴りの照合と、解析候補が元の木と形式の1件になることの検査です。曖昧な例は候補を列挙します。
 - **不適格例**　入力の候補が0件になる例を載せます。[型検査で失敗する項](test/negative/)は別に検査します。未登録の語は `unknown-word`、既知語の失敗は `rejected` です。[失敗位置と期待した形](README.md#解析が止まった位置を読む)は `agreement-detail`、`relative-detail`、`embedded-order-detail` などで検査します。
@@ -24,6 +24,7 @@
 
 - **V の選択**　SV の *sleep*、SVC の *be*、SVO の *persuade*、SVOO の *give*、SVOC の *make* などを登録しています。
   *give Mary a book* と *make Mary a teacher* は語順が同じでも、動詞が選ぶ枠によって O₂ と C に分かれます。*become* など他の連結動詞は未登録です。
+- **形容詞の位置**　`make test-viewer` は一般形容詞全語を補語・名詞修飾・自動詞と他動詞の後の二次述語・年齢と長さの数量表現（絶対量と差）の計8か所で検査します。同じ綴りの副詞で成立する場合は構文木の種類を区別します。
 - **数量句の位置**　[副詞的目的格と数量句](README.md#副詞的目的格と数量句)では *walk three miles* は SV、*cost ten dollars* は SVO（`measure-O`）、*be ten meters wide* は SVC です。ビューアで数詞10語と単位6語の全組み合わせについて、単数と複数のどちらを受け付けるか検査します。
 - **位置を変えた検査**　`make test-viewer` は分詞の前置・後置修飾、程度表現、自由関係節を含む[名詞句30種類](viewer/test.mjs)を SV・SVC の S、SVO の O、SVOO の O₁・O₂、SVOC の O、SVC・SVOC の C に入れます。
   計240件で文型、元の名詞句の復元、再生成した綴りを照合します。意味的に奇妙な組み合わせも含む統語の検査です。
@@ -48,6 +49,7 @@
 | 程度を尋ねる疑問文 | `how-question` / `how-clause` | `problem-question` / `problem-exclamation` / `careful-inquiry` | 往復。埋め込みは `embedded-how-text` / `embedded-careful` | `no-how-direct-order` / `no-how-embedded-order` | `problem-inquiry` / `embedded-how-roles` |
 | 限定詞・可算性 | `common` | `indefinite-apple` | 往復 | `wrong-article` / `no-indefinite-water` | 代表個体。*every* と *a/an* は後述 |
 | 形容詞の SVC・SVOC | `copular` / `object-predicate` | `singular-book` / `make-text` | 往復 | `no-object-complement` | `happy-mary` / `make-roles` |
+| [一般形容詞の語彙](README.md#一般形容詞を追加する) | `adjective-entry` / `state-predicates` / `scales` | `hungry-state` / `hungry-modifier` / `hungry-comparison` / `hungry-superlative` | 往復。補語と様態副詞は `careful-property` / `careful-arrival` | `no-careful-as-state` と `no-unassessed-state` で対象外と未判断の診断を区別 | `hungry-roles` / `hungry-literal` / `hungry-book` / `no-hungry-book` |
 | [主語を説明する二次述語](README.md#主語を説明する二次述語) | `depictive` / `homeward` / `possessed` | `home-as-singer-text` / `left-tired-text` | 往復。空所は `office-question-text`、複数は `plural-singers` | `no-weather-depictive` / `no-singular-role` | `home-as-singer-roles` / `left-tired-roles` / `no-literal-depictive` |
 | 指示代名詞・名詞句の SVC | `pro` / `copular-np` | `this-text` / `these-text` / `relative-complement-text` | 往復。疑問・否定も検査 | `this-agreement` / `no-bare-book` | `this-meaning` / `this-scope` / `no-literal-book` |
 | SVOO と名詞句の SVOC | `double-object` / `object-nominal` | `two-objects-text` / `teacher-text` / `naming-text` | 往復。文型は `svoo-pattern` / `svoc-pattern` | `naming-case` / `keep-frame` | `teacher-roles` / `naming-roles` |
@@ -145,6 +147,9 @@
 
 | 分野 | 今の範囲 | 次に検査する対比 |
 |---|---|---|
+| [形容詞の登録](README.md#一般形容詞を追加する) | 一般形容詞19語で語形・選択制限・二次述語・数量表現を集約 | 補文や空所を要求する形容詞と一般形容詞が語形を共有する場合の整理 |
+| 連結動詞 | be と形容詞・名詞句などの補語 | *become / look* の補語選択と前置詞を取る用法（28） |
+| 疑問句 | *who / what / which* と程度の *how* | *where / when / why*、期間・距離、所有格、前置詞句の前置（29〜30） |
 | 関係節 | 制限用法と非制限用法、目的語・主格補語の省略、出来事を受ける *which*、*whose* ＋主語、*where / when*、前置詞句の前置と残置、*of* 句の内外への修飾 | *whose* を含む目的語、*why*、複数の関係節が重なる例、長距離の補語の空所、より深い前置詞句の前置 |
 | [複合関係詞と譲歩節](README.md#複合関係詞と譲歩節) | 自由関係節、時・場所・様態・程度、*no matter* との対応 | *whichever* 単独、*whomever*、*whatever* ＋名詞 |
 | 平叙補文 | *think / say / know / believe* と *tell ＋ 人* の後で接続詞 *that* を省略可能 | 名詞・動詞ごとの省略の可否と文体差の一般化 |

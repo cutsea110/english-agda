@@ -2759,6 +2759,61 @@ odd-depictive-text = refl , refl
 no-literal-depictive : ∀ ρ → Literal ρ odd-depictive → ⊥
 no-literal-depictive ρ (_ , ())
 
+-- One new sense supplies its inflection, depictive use and selection.
+-- Its entry needs no separate named witness or parser registration.
+came-hungry : NP referential → Sentence
+came-hungry x = x does depictive (homeward comeHome) (secondary-adj hungryA (temporary refl))
+
+hungry-state : RoundTrip (came-hungry tom) past-affirmative "Tom came home hungry."
+hungry-state = refl , refl
+
+hungry-roles : ∀ ρ → meaning ρ (came-hungry tom) ≡
+  simultaneous (toward-home (one comeV tomE)) (property hungryA tomE)
+hungry-roles ρ = refl
+
+hungry-literal : ∀ ρ → Literal ρ (came-hungry tom)
+hungry-literal ρ = refl , refl
+
+hungry-book : RoundTrip (came-hungry this-book) past-affirmative "This book came home hungry."
+hungry-book = refl , refl
+
+no-hungry-book : ∀ ρ → Literal ρ (came-hungry this-book) → ⊥
+no-hungry-book ρ (_ , ())
+
+hungry-modifier : RoundTrip (common theD (modified hungryA) boyN does copular happyA)
+  present-affirmative "The hungry boy is happy."
+hungry-modifier = refl , refl
+
+hungry-comparison : RoundTrip (tom does compare-to greater hungryA mary)
+  present-affirmative "Tom is hungrier than Mary."
+hungry-comparison = refl , refl
+
+hungry-superlative : RoundTrip (ranked (top {singular}) hungryA boyN contextual does copular-np tom)
+  present-affirmative "The hungriest boy is Tom."
+hungry-superlative = refl , refl
+
+-- A manner reading and a use we have not assessed are different
+-- decisions, although neither licenses a depictive in this fragment.
+manner-excluded : state-use carefulA ≡ excluded
+manner-excluded = refl
+
+state-undecided : state-use famousA ≡ undecided
+state-undecided = refl
+
+careful-property : RoundTrip (tom does copular carefulA) present-affirmative "Tom is careful."
+careful-property = refl , refl
+
+careful-arrival : RoundTrip (tom does manner arrive carefullyAdv) past-affirmative "Tom arrived carefully."
+careful-arrival = refl , refl
+
+no-careful-as-state : parse "Tom arrived careful." ≡
+  rejected (stopped ("Tom" ∷ "arrived" ∷ []) ("careful" ∷ []) (excluded-state carefulA))
+no-careful-as-state = refl
+
+no-unassessed-state : parse "Tom arrived famous." ≡
+  rejected (stopped ("Tom" ∷ "arrived" ∷ []) ("famous" ∷ []) (unassessed-state famousA))
+no-unassessed-state = refl
+
 -- The short and full spellings recover the same tree and clause form.
 -- Only the short one carries instructions for reconstructing the spelling.
 ShortPair : Analysis → String → String → Set

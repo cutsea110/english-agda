@@ -138,23 +138,91 @@ data EventForm (r : EventVerb) : Set where
   whole : EventForm r
   ongoing : takes-parts (eventFrame r) ≡ true → EventForm r
 
--- Secondary predicates have no overt subject of their own. The
--- initial AP inventory licenses temporary states, not manner readings.
-data AsState : Adjective → Set where
-  tired-state : AsState tiredA
-  happy-state : AsState happyA
+-- Secondary predicates have no overt subject of their own.
+data AsState (a : Adjective) : Set where
+  temporary : state-use a ≡ permitted → AsState a
 
 data Secondary : Set where
   secondary-adj : (a : Adjective) → AsState a → Secondary
   secondary-noun : Number → Modifier → Noun count → Secondary
 
+-- Names retained for older trees. The index below does not use them.
+tired-state : AsState tiredA
+tired-state = temporary refl
+
+happy-state : AsState happyA
+happy-state = temporary refl
+
+-- The unit and availability of an absolute measure are determined by
+-- the same row. For example younger allows a difference in years only.
+data Age : Set where
+  age-adj : (a : Adjective) (u : ExtentUse) → measurement a ≡ age-units u → Age
+
+data Scale : Dimension → Set where
+  age-scale : Age → Scale temporal
+  length-scale : (a : Adjective) (u : ExtentUse) → measurement a ≡ length-units u → Scale spatial
+
+age-adjective : Age → Adjective
+age-adjective (age-adj a _ _) = a
+
+scale-adjective : ∀ {d} → Scale d → Adjective
+scale-adjective (age-scale a) = age-adjective a
+scale-adjective (length-scale a _ _) = a
+
+absolute-scale : ∀ {d} → Scale d → Bool
+absolute-scale (age-scale (age-adj _ absolute-and-difference _)) = true
+absolute-scale (age-scale (age-adj _ difference-only _)) = false
+absolute-scale (length-scale _ absolute-and-difference _) = true
+absolute-scale (length-scale _ difference-only _) = false
+
+pattern older-age = age-adj oldA absolute-and-difference refl
+pattern younger-age = age-adj youngA difference-only refl
+pattern width-scale = length-scale wideA absolute-and-difference refl
+pattern height-scale = length-scale tallA absolute-and-difference refl
+
+-- Each row can contribute to several indexes. Proofs for constructing
+-- a tree are obtained while inspecting the row, never supplied by a
+-- separate list of eligible words.
+private
+  record Index : Set where
+    constructor index
+    field
+      states : List Secondary
+      ages : List (Scale temporal)
+      lengths : List (Scale spatial)
+
+  add-state : Adjective → Index → Index
+  add-state a i@(index ss ts ls) with state-use a in ok
+  ... | permitted = index (secondary-adj a (temporary ok) ∷ ss) ts ls
+  ... | excluded = i
+  ... | undecided = i
+
+  add-scale : Adjective → Index → Index
+  add-scale a i@(index ss ts ls) with measurement a in ok
+  ... | age-units u = index ss (age-scale (age-adj a u ok) ∷ ts) ls
+  ... | length-units u = index ss ts (length-scale a u ok ∷ ls)
+  ... | no-units = i
+  ... | units-undecided = i
+
+  collect : List Adjective → Index
+  collect [] = index [] [] []
+  collect (a ∷ as) = add-state a (add-scale a (collect as))
+
+  inventory : Index
+  inventory = collect adjectives
+
+state-predicates : List Secondary
+state-predicates = Index.states inventory
+
+scales : (d : Dimension) → List (Scale d)
+scales temporal = Index.ages inventory
+scales spatial = Index.lengths inventory
+scales monetary = []
+
 -- The first nominal reading is distributive, one role per subject.
 indefinite : (n : Number) → Determiner count n
 indefinite singular = aD
 indefinite plural = barePlural
-
-state-predicates : List Secondary
-state-predicates = secondary-adj tiredA tired-state ∷ secondary-adj happyA happy-state ∷ []
 
 data PlaceWord : Set where
   hereAdv thereAdv : PlaceWord
@@ -210,33 +278,6 @@ data MeasureVerb : Dimension → Set where
 
 measureFrame : ∀ {d} → MeasureVerb d → Argument
 measureFrame costV = arg theme any
-
--- A difference in years is a measure of age.
-data Age : Set where
-  older-age younger-age : Age
-
-age-adjective : Age → Adjective
-age-adjective older-age = oldA
-age-adjective younger-age = youngA
-
-data Scale : Dimension → Set where
-  age-scale : Age → Scale temporal
-  width-scale height-scale : Scale spatial
-
-scale-adjective : ∀ {d} → Scale d → Adjective
-scale-adjective (age-scale a) = age-adjective a
-scale-adjective width-scale = wideA
-scale-adjective height-scale = tallA
-
--- "two years old", "two years older / younger".
-absolute-scale : ∀ {d} → Scale d → Bool
-absolute-scale (age-scale younger-age) = false
-absolute-scale _ = true
-
-scales : (d : Dimension) → List (Scale d)
-scales temporal = age-scale older-age ∷ age-scale younger-age ∷ []
-scales spatial = width-scale ∷ height-scale ∷ []
-scales monetary = []
 
 data Standard (A : Set) : Set where
   nominal-standard : A → Standard A
@@ -304,10 +345,6 @@ nouns mass = waterN ∷ weatherN ∷ timeN ∷ newsN ∷ []
 relativizers : (h : HeadClass) → List (Relativizer h)
 relativizers personal = thatR ∷ whoR ∷ []
 relativizers nonpersonal = thatR ∷ whichR ∷ []
-
-adjectives : List Adjective
-adjectives = redA ∷ oldA ∷ carefulA ∷ happyA ∷ tiredA ∷ famousA ∷ easyAdj ∷ difficultAdj ∷
-             youngA ∷ goodA ∷ valuableA ∷ tallA ∷ wideA ∷ fastA ∷ badA ∷ bigA ∷ smallA ∷ beautifulA ∷ []
 
 adverbs : List Adverb
 adverbs = carefullyAdv ∷ quicklyAdv ∷ slowlyAdv ∷ fastAdv ∷ wellAdv ∷ []
@@ -461,26 +498,6 @@ unaryFrame runV = arg agent animate
 unaryFrame fallV = arg theme physical
 unaryFrame sleepV = arg experiencer animate
 unaryFrame favoriteColorV = arg theme any
-
-adjectiveFrame : Adjective → Argument
-adjectiveFrame redA = arg theme physical
-adjectiveFrame oldA = arg theme any
-adjectiveFrame carefulA = arg experiencer sentient
-adjectiveFrame happyA = arg experiencer sentient
-adjectiveFrame tiredA = arg experiencer sentient
-adjectiveFrame famousA = arg theme any
-adjectiveFrame easyAdj = arg theme any
-adjectiveFrame difficultAdj = arg theme any
-adjectiveFrame youngA = arg theme any
-adjectiveFrame goodA = arg theme any
-adjectiveFrame beautifulA = arg theme any
-adjectiveFrame valuableA = arg theme any
-adjectiveFrame wideA = arg theme physical
-adjectiveFrame tallA = arg theme physical
-adjectiveFrame fastA = arg theme any
-adjectiveFrame badA = arg theme any
-adjectiveFrame bigA = arg theme any
-adjectiveFrame smallA = arg theme any
 
 -- Coarse restrictions on the bearer of a predicative noun. These
 -- check compatibility, not whether a person really is a teacher.

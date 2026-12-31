@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import viewer from "./view.mjs";
 import chapters from "./examples.mjs";
+import Adjectives from "../_build/tree-demo/jAgda.English.Adjectives.mjs";
+import M from "../_build/tree-demo/jAgda.English.Morphology.mjs";
 
 const { P, L, mainPattern, view } = viewer;
 
@@ -43,6 +45,16 @@ function checkLabels(sentence, analysis, pattern, expected) {
     );
   }
 }
+
+// Exercise failed lookups before the JS engine has warmed up. Words
+// from all inflection groups and multi-word entries remain recognizable.
+for (const s of [
+  "How glorp did John sleep?",
+  "Tom came home hungry glorp.",
+  "The hungriest boys have been reading glorp.",
+  "A more careful teacher hasn't been reading glorp.",
+  "The students who had been examined by Mary will glorp.",
+]) assert.deepEqual(P.parse(s), ["unknown-word", "glorp"], s);
 
 // Apposition shares one referent. Content and relative clauses can
 // have the very same introductory word and a different argument count.
@@ -660,6 +672,9 @@ checkTree("They came home famous singers.", "SV", [
   ["二次述語・名詞句", "famous singers"],
   ["名詞・複数", "singers"],
 ]);
+checkTree("Tom came home hungry.", "SV", [
+  ["二次述語・形容詞", "hungry"], ["意味上の主語", "Tom"],
+]);
 checkTree("Tom left his office tired.", "SVO", [
   ["動詞 V", "left"],
   ["目的語 O・名詞句", "his office"],
@@ -822,6 +837,32 @@ checkReading("John has enough books to read.", 1, "SVO", [
   ["数量を表す限定詞", "enough"], ["名詞・複数", "books"],
   ["意味上の主語", "John"], ["目的語 O の空所", "← enough books"],
 ]);
+// Adding a sense should place it in every appropriate construction.
+// Check the trees, since a spelling such as fast also has an adverb use.
+for (const a of Adjectives.adjectives) {
+  const base = M["adjective-form"](a), comparative = M["comparative-form"](a);
+  const [state] = Adjectives["state-use"](a);
+  const [units, extent] = Adjectives.measurement(a);
+  function countReadings(sentence, matches, expected) {
+    const [tag, result] = P.parse(sentence);
+    assert.notEqual(tag, "unknown-word", sentence);
+    const trees = tag === "analyses" ? result.filter(([, s]) => matches(s)) : [];
+    assert.equal(trees.length, expected ? 1 : 0, sentence);
+    for (const entry of trees) assert.equal(P.reproduce(entry), sentence);
+  }
+  countReadings(`Tom is ${base}.`, (s) => s[3][0] === "copular", true);
+  countReadings(`The ${base} boy is Tom.`, (s) => s[2][4][0] === "modified", true);
+  for (const head of ["Tom came home", "Tom left his office"])
+    countReadings(`${head} ${base}.`, (s) => s[3][0] === "depictive", state === "permitted");
+  for (const [quantity, axis] of [["two years", "age-units"], ["two meters", "length-units"]]) {
+    countReadings(`Tom is ${quantity} ${base}.`, (s) => s[3][0] === "extent",
+      units === axis && extent[0] === "absolute-and-difference");
+    countReadings(`Tom is ${quantity} ${comparative}.`, (s) => s[3][0] === "difference", units === axis);
+  }
+}
+checkTree("Tom came home fast.", "SV", [["様態副詞", "fast"]]);
+console.log(`Checked ${Adjectives.adjectives.length} adjective entries in 8 positions.`);
+
 // Compare all three grades independently of the word forms in Agda.
 // Each superlative NP also checks internal plural vs external singular.
 const adjectiveGrades = [
@@ -829,6 +870,7 @@ const adjectiveGrades = [
   ["old", "older", "oldest"], ["young", "younger", "youngest"],
   ["good", "better", "best"], ["bad", "worse", "worst"],
   ["happy", "happier", "happiest"], ["easy", "easier", "easiest"],
+  ["hungry", "hungrier", "hungriest"],
   ["big", "bigger", "biggest"], ["tall", "taller", "tallest"],
   ["red", "redder", "reddest"], ["small", "smaller", "smallest"],
   ["fast", "faster", "fastest"], ["famous", "more famous", "most famous"],
@@ -1228,6 +1270,8 @@ for (const [subject, object, be] of forms) {
 console.log(`Checked ${forms.length} NP forms in 8 positions.`);
 
 for (const [sentence, prefix, kind, tip] of [
+  ["Tom arrived careful.", "Tom arrived", "excluded-state", "副詞"],
+  ["Tom arrived famous.", "Tom arrived", "unassessed-state", "未判断"],
   ["John, Mary knows, lives here.", "John ,", "aside-marker", "省い"],
   ["John, that Mary knows, lives here.", "John ,", "aside-marker", "that"],
   ["John, who lives here is a teacher.", "John , who lives here", "relative-comma", "コンマ"],
