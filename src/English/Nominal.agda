@@ -7,6 +7,7 @@ data Fixed : Set where
   johnName maryName benName patName tomName colorRed : Fixed
 
 data Noun : Countability → Set where
+  unitN : ∀ {d} → MeasureUnit d → Noun count
   bookN partyN problemN appleN computerN chairN hospitalN dentistN personN : Noun count
   riverN deerN throneN castleN manN telescopeN studentN thingN : Noun count
   boyN treeN teacherN penN goalN officeN singerN streetN scientistN flowerN : Noun count
@@ -27,9 +28,21 @@ data Determiner : Countability → Number → Set where
   enoughMass : Determiner mass singular
   suchD noD noSuchD allThe halfThe : ∀ {c n} → NounNumber c n → Determiner c n
 
+-- Number on the unit is determined by the numeral. Keep this small
+-- nominal fragment separate from unconstrained referential objects.
+data Numeral : Set where
+  oneNum twoNum threeNum fourNum fiveNum sixNum sevenNum eightNum nineNum tenNum : Numeral
+
+numeral-number : Numeral → Number
+numeral-number oneNum = singular
+numeral-number _ = plural
+
+data Measure (d : Dimension) : Set where
+  measure : Numeral → MeasureUnit d → Measure d
+
 data Adjective : Set where
   redA oldA carefulA happyA tiredA famousA easyAdj difficultAdj : Adjective
-  youngA goodA valuableA tallA fastA badA bigA smallA beautifulA : Adjective
+  youngA goodA valuableA tallA wideA fastA badA bigA smallA beautifulA : Adjective
 
 -- The number of the ranked set and the number of the whole NP
 -- can differ: "one of the oldest books" takes singular agreement.
@@ -163,6 +176,7 @@ data NounPhrase (R : HeadClass → Set) (I M P G D : Set) : SubjectKind → Set 
 
 -- Canonical mentions used by the original examples.
 ref : ∀ {R I M P G D} → Entity → NounPhrase R I M P G D referential
+ref (unitE u) = common theD plain (unitN u)
 ref johnE = fixed johnName
 ref tomE = fixed tomName
 ref officeE = common theD plain officeN

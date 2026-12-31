@@ -43,6 +43,54 @@ function checkLabels(sentence, analysis, pattern, expected) {
   }
 }
 
+// The same unit can occur inside a selected argument or a modifier.
+checkTree("Mary reads a book every day.", "SVO", [
+  ["目的語 O・名詞句", "a book"], ["副詞的目的格・頻度", "every day"],
+]);
+checkReading("Mary reads every day.", 0, "SV", [["副詞的目的格・頻度", "every day"]]);
+checkReading("Mary reads every day.", 1, "SVO", [["目的語 O・名詞句", "every day"]]);
+checkTree("Which book does Mary read every day?", "SVO", [
+  ["目的語 O の空所", "← which book"], ["副詞的目的格・頻度", "every day"],
+]);
+checkTree("John slept three hours.", "SV", [
+  ["副詞的目的格・期間", "three hours"], ["数詞", "three"], ["単位・複数", "hours"],
+]);
+checkTree("John slept for three hours.", "SV", [
+  ["前置詞句・期間", "for three hours"], ["前置詞の目的語・数量句", "three hours"],
+]);
+checkTree("John walked three miles every day.", "SV", [
+  ["副詞的目的格・距離", "three miles"], ["副詞的目的格・頻度", "every day"],
+]);
+checkTree("John ran ten meters.", "SV", [["副詞的目的格・距離", "ten meters"]]);
+checkTree("The book cost one dollar.", "SVO", [
+  ["動詞 V", "cost"], ["目的語 O・価格の数量補語", "one dollar"], ["単位・単数", "dollar"],
+]);
+checkTree("The river is ten meters wide.", "SVC", [
+  ["程度を表す数量", "ten meters"], ["形容詞", "wide"],
+]);
+checkTree("John is two meters taller than Mary is.", "SVC", [
+  ["差を表す数量", "two meters"], ["比較級", "taller"], ["比較節に残る be", "is"],
+]);
+checkTree("Mary examines every day.", "SVO", [["目的語 O・名詞句", "every day"]]);
+checkTree("Which book does Mary examine for three hours?", "SVO", [
+  ["目的語 O の空所", "← which book"], ["前置詞句・期間", "for three hours"],
+]);
+checkTree("The river is one meter wider than the street.", "SVC", [
+  ["差を表す数量", "one meter"], ["比較級", "wider"], ["比較対象・名詞句", "the street"],
+]);
+const numerals = ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+const units = { hour: "時間", day: "時間", year: "時間", mile: "長さ", meter: "長さ", dollar: "金額" };
+for (const [unit, dimension] of Object.entries(units)) {
+  for (const n of numerals) {
+    const s = n + " " + unit, correct = n === "one" ? s : s + "s", wrong = n === "one" ? s + "s" : s;
+    assert.deepEqual(viewer.phrases(correct).map((p) => [p.tree.name, p.text]), [["数量句・" + dimension, correct]]);
+    assert.deepEqual(viewer.phrases(wrong), [], wrong);
+  }
+}
+assert.deepEqual(viewer.phrases("ten dollars wide"), []);
+assert.equal(viewer.phrases("an hour")[0].tree.name, "名詞句");
+console.log(`Checked ${numerals.length} numerals with ${Object.keys(units).length} units in both numbers.`);
+
 // Quoted clauses keep their own word order and deictic center.
 for (const [input, expected] of [
   ['Mary said, "I am happy."', [["発話者を指す", "Mary"], ["引用・平叙文・SVC", "現在"]]],
@@ -694,6 +742,7 @@ checkReading("John has enough books to read.", 1, "SVO", [
 // Compare all three grades independently of the word forms in Agda.
 // Each superlative NP also checks internal plural vs external singular.
 const adjectiveGrades = [
+  ["wide", "wider", "widest"],
   ["old", "older", "oldest"], ["young", "younger", "youngest"],
   ["good", "better", "best"], ["bad", "worse", "worst"],
   ["happy", "happier", "happiest"], ["easy", "easier", "easiest"],
@@ -1096,6 +1145,14 @@ for (const [subject, object, be] of forms) {
 console.log(`Checked ${forms.length} NP forms in 8 positions.`);
 
 for (const [sentence, prefix, kind, tip] of [
+  ["John slept one hours.", "John slept one", "measure-number", "単数"],
+  ["John walked three mile.", "John walked three", "measure-number", "複数"],
+  ["John slept three miles.", "John slept three", "measure-unit", "時間"],
+  ["The book costs.", "The book costs", "price-required", "金額"],
+  ["The book costs ten hours.", "The book costs ten", "measure-unit", "金額"],
+  ["The river is ten meters.", "The river is ten meters", "measure-adjective", "wide"],
+  ["John is two years taller than Mary.", "John is two years", "measure-adjective", "年齢"],
+  ["Mary reads a book every days.", "Mary reads a book every", "every-interval", "単数"],
   ['Mary asked, "did John leave?"', 'Mary asked , "', "quote-capital", "大文字"],
   ['Mary said, “I am happy”', "Mary said , “ I am happy", "quote-endmark", "文末記号"],
   ['Mary said "I am happy."', "Mary said", "quote-boundary", "コンマ"],

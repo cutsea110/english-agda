@@ -49,7 +49,12 @@ data Proposition : Set where
   manner-of : Adverb → Proposition → Proposition
   comparison : Comparison → Adjective → Entity → Entity → Proposition
   compared-clause : Comparison → Adjective → Entity → Entity → Tense → Proposition
-  age-distance : Age → Entity → Maybe (Standard Entity) → Proposition
+  repeats-every : MeasureUnit temporal → Proposition → Proposition
+  duration-of : Measure temporal → Proposition → Proposition
+  distance-of : Measure spatial → Proposition → Proposition
+  amount-required : ∀ {d} → MeasureVerb d → Entity → Measure d → Proposition
+  extent-of : ∀ {d} → Measure d → Scale d → Entity → Proposition
+  difference-of : ∀ {d} → Measure d → Scale d → Entity → Maybe (Standard Entity) → Proposition
   grade-of : Grade → Adjective → Entity → Proposition
   manner-degree : Adverb → AdverbDegree Entity → Proposition → Proposition
   compared-events : Comparison → Adverb → Tense → Proposition → Proposition → Proposition
@@ -91,6 +96,7 @@ data Proposition : Set where
   nominal-restriction : Proposition → Proposition → Proposition
   scaled-nominal : Entity → ArticleDegree Entity → Noun count → Proposition
 
+pattern age-distance a x y = difference-of (measure twoNum yearU) (age-scale a) x y
 pattern excessive a x p = measured-for tooDeg a x p
 pattern sufficient a x p = measured-for enoughDeg a x p
 
@@ -152,7 +158,14 @@ Appropriate (possession x y p) =
 Appropriate (manner-of _ p) = Appropriate p
 Appropriate (comparison _ a x y) = Meets x (adjectiveFrame a) × Meets y (adjectiveFrame a)
 Appropriate (compared-clause _ a x y _) = Meets x (adjectiveFrame a) × Meets y (adjectiveFrame a)
-Appropriate (age-distance _ _ _) = ⊤
+Appropriate (repeats-every _ p) = Appropriate p
+Appropriate (duration-of _ p) = Appropriate p
+Appropriate (distance-of _ p) = Appropriate p
+Appropriate (amount-required r x _) = Meets x (measureFrame r)
+Appropriate (extent-of _ s x) = Meets x (adjectiveFrame (scale-adjective s))
+Appropriate (difference-of _ s x nothing) = Meets x (adjectiveFrame (scale-adjective s))
+Appropriate (difference-of _ s x (just (nominal-standard y))) = Appropriate (comparison greater (scale-adjective s) x y)
+Appropriate (difference-of _ s x (just (clause-standard y t))) = Appropriate (compared-clause greater (scale-adjective s) x y t)
 Appropriate (grade-of _ a x) = Meets x (adjectiveFrame a)
 Appropriate (manner-degree _ _ p) = Appropriate p
 Appropriate (compared-events _ _ _ p q) = Appropriate p × Appropriate q
@@ -221,6 +234,7 @@ default-actor _ = personE
 
 -- Representatives for role and selection checks. English.Scope binds quantified NPs.
 noun-entity : ∀ {c} → Noun c → Entity
+noun-entity (unitN u) = unitE u
 noun-entity officeN = officeE
 noun-entity streetN = streetE
 noun-entity singerN = singerE
@@ -505,6 +519,10 @@ module Evaluation (ρ : Context) where
   read-vp x (located p) _ = add-modifiers x (located-at (referent x) p)
   read-vp x (situated v p) z = at-place p (read-vp x v z)
   read-vp x (timed v w) z = at-time w (read-vp x v z)
+  read-vp x (recurring v u) z = repeats-every u (read-vp x v z)
+  read-vp x (lasting v _ m) z = duration-of m (read-vp x v z)
+  read-vp x (over-distance u _ _ m) _ = distance-of m (add-modifiers x (one u (referent x)))
+  read-vp x (measure-complement r m) _ = add-modifiers x (amount-required r (referent x) m)
   read-vp x (purpose-of m a v) z = add-modifiers x
     (with-purpose (host-event m (referent x))
       (infinitive-meaning a (read-vp (ordinary (referent x)) v z)))
@@ -520,9 +538,10 @@ module Evaluation (ρ : Context) where
   read-vp (clause-value p) (equate-ing g) _ = equates p (gerund-meaning (default-actor p) g)
   read-vp x (compare-clause c a y t) _ =
     add-modifiers x (add-modifiers (denote y) (compared-clause c a (referent x) (referent (denote y)) t))
-  read-vp x (age-difference a nothing) _ = add-modifiers x (age-distance a (referent x) nothing)
-  read-vp x (age-difference a (just y)) _ =
-    add-modifiers x (add-modifiers (standard-subject y) (age-distance a (referent x) (just (standard-value y))))
+  read-vp x (extent m s _) _ = add-modifiers x (extent-of m s (referent x))
+  read-vp x (difference m s nothing) _ = add-modifiers x (difference-of m s (referent x) nothing)
+  read-vp x (difference m s (just y)) _ =
+    add-modifiers x (add-modifiers (standard-subject y) (difference-of m s (referent x) (just (standard-value y))))
   read-vp x (graded g a) _ = add-modifiers x (grade-of g a (referent x))
   read-vp x (compare-amount h q m n y) _ = quantity-comparison q m n (standard-value y)
     (amount-event h x (noun-entity n)) (amount-event h (standard-subject y) (noun-entity n))
@@ -615,6 +634,8 @@ module Evaluation (ρ : Context) where
   fill-value s e x (depictive v d) rewrite fill-value s e x v = refl
   fill-value s e x (situated v p) rewrite fill-value s e x v = refl
   fill-value s e x (timed v w) rewrite fill-value s e x v = refl
+  fill-value s e x (recurring v u) rewrite fill-value s e x v = refl
+  fill-value s e x (lasting v p m) rewrite fill-value s e x v = refl
   fill-value s e x (tell-that r m y i v) rewrite fill-value (denote y) e x v = refl
   fill-value s e x (purpose-of m a v) rewrite fill-value (ordinary (referent s)) e x v = refl
   fill-value s direct x (object-gap v) = refl

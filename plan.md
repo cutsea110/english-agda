@@ -8,7 +8,7 @@
 
 第一期（1〜9）で単文の生成・解析から量化と束縛までの代表例を実装した。
 [第二期](#第二期の開発順序)（10〜19）で、節の種類、準動詞の使い分け、語順の変化を中心に統語判断の範囲を広げた。
-第20〜23段階で比較構文、感嘆文、複合関係詞と譲歩節、直接話法と間接話法を扱った。次の第24段階では副詞的目的格に進む。
+第20〜24段階で比較構文、感嘆文、複合関係詞と譲歩節、直接話法と間接話法、副詞的目的格を扱った。次の第25段階では同格に進む。
 [対応表](coverage.md)で構文木・生成・解析・不適格な例の排除・意味解釈を個別に確認できるようにする。
 Raising、Control、Tough、Degree の対比は既存の区別が失われていないかを検査する回帰例として残す。
 
@@ -168,9 +168,9 @@ Raising・Control の不定詞48件、動名詞6件の計246件で綴りと解�
 | 21（完了） | [感嘆文](README.md#感嘆文と程度を尋ねる疑問文) | *What a good book this is!* / *How good this book is!* | 文頭に出る句の種類、主語と定形動詞の順序、感嘆符 |
 | 22（完了） | [複合関係詞と譲歩節](README.md#複合関係詞と譲歩節) | *I will read whatever you recommend.* | 名詞句としての働き、節内の空所、時・場所・様態と譲歩の読み |
 | 23（完了） | [直接話法と間接話法](README.md#直接話法と間接話法) | *Mary said, "I am happy."* / *Mary said that she was happy.* | 引用の境界、発話者と指示対象、時制、疑問・命令の伝達 |
-| 24 | 副詞的目的格 | *Mary reads a book every day.* | 時・期間・距離・程度を表す名詞句の修飾先と、動詞が要求する項の区別 |
+| 24（完了） | [副詞的目的格と数量句](README.md#副詞的目的格と数量句) | *Mary reads a book every day.* | 時・期間・距離・程度を表す名詞句の修飾先と、動詞が要求する項の区別 |
 | 25 | 同格 | *my friend John* / *the news that Mary left* | 同じものを指す名詞句、名詞の内容を表す節と関係節の区別 |
-| 26 | 関係詞の非制限用法 | *John, who lives here, is a teacher.* | 先行詞の特定と補足情報の区別、コンマの範囲、前の節全体を受ける場合 |
+| 26 | 関係詞の非制限用法・補語の空所・修飾先 | *John, who lives here, is a teacher.* | 先行詞の特定と補足情報の区別、コンマの範囲、前の節全体を受ける場合 |
 
 10〜11では主語位置と非主語の空所の区別を共有する。12〜16では補文・名詞修飾・副詞修飾の位置と、
 動詞の語形、意味上の主語、残る空所を別々に検査する。17〜19では既存の節と助動詞の規則を組み合わせる。
@@ -360,20 +360,34 @@ Raising・Control の不定詞48件、動名詞6件の計246件で綴りと解�
 - どちらも *tell* の意味上の主語は *I*。*tell ＋ 人 ＋ that 節*、*couldn't*、*go to ＋ 場所・行事* を組み合わせ、*I told him to go.* の目的語コントロールと比べた。
 - 主節と目的の不定詞節を別の文脈で解釈し、二つの *him* に異なる指示対象を与えられることを証明した。*I called Mary to tell him …* でも二つの役割は独立する。
 
-#### 24. 副詞的目的格
+#### 24. 副詞的目的格と数量句（完了）
 
-- *Mary reads a book every day.* の目的語 *a book* と時を表す *every day* を区別する。*John slept three hours.* と *John slept for three hours.* で前置詞の有無を比べる。
-- *John walked three miles.* の距離、*The river is ten meters wide.* の程度、*two years older* の差を扱う。*The book costs ten dollars.* のように述語が求める数量表現との違いも検査する。
+- **修飾と目的語**　*Mary reads a book every day.* と *Which book does Mary read every day?* で、頻度を表す修飾語を加えても目的語やその空所が保たれることを検査した。*Mary reads every day.* では自動詞・他動詞の二つの木と、文字どおりに解釈できる条件を比べた。
+- **数量と修飾先**　*John slept (for) three hours.* の期間、*John walked three miles.* の距離、*The river is ten meters wide.* の程度、*two years older* の差を扱った。価格の *cost* には金額を必須とする用法を設けた。
+- **検査**　単位の種類と数、形容詞や移動動詞との組み合わせ、空所の保持を検査した。コンパイル失敗例は7件追加し、合計109件になった。
+- **今後**　数字表記、不定冠詞を使う *an hour / a mile*、*last week / next year* などの時点、*how long / how far / how much* による数量の疑問文を残す。
 
 #### 25. 同格
 
 - *my friend John* と *John, my brother, lives here.* で、名詞句どうしの同一指示とコンマによる補足の範囲を調べる。
 - *the news that Mary left* の *that* 節は内容を示し、*the news that Mary heard* の関係節には *heard* の目的語の空所がある。どの名詞が内容節を取れるか、*that* を省ける条件も検査する。
 
-#### 26. 関係詞の非制限用法
+#### 26. 関係詞の非制限用法・補語の空所・修飾先
 
 - *The students who read the book passed.* と *The students, who read the book, passed.* で、どの学生を指すかと補足情報の範囲を比較する。主節の途中と文末でコンマの位置を確認する。
 - *John, whom Mary knows, lives here.* で目的格の関係詞を省略する形や *that* に替えた形を標準的な書き言葉でどう扱うか検査する。*John left, which surprised Mary.* では先行する出来事全体を受ける。*whose / where / when* や前置詞を伴う形も検討する。
+
+##### TODO　関係節の補語の空所と、前置詞句を含む名詞句のまとまり
+
+- **補語になる関係詞と省略**　*He is not the man that he was.* と *He is not the man he was.* を比べる。先行詞 *the man* は関係節内の `he was ___` で主格補語 C に対応する。`the man (that) he saw ___` の目的語 O、`the man that ___ saw him` の主語 S と区別し、これらの制限用法で C と O では省ける *that* を S では省けないことを検査する。関係節の中で補語がすでに埋まっている例や、同格の内容節との対比も残す。
+- **前置詞句と関係節の修飾先**　まず *I talked to the teacher who lives here.* のような「前置詞＋名詞句＋関係詞」を扱う。次に「前置詞＋名詞句＋前置詞＋名詞句＋関係詞」の *I talked to the sister of the teacher who lives here.* で、下の2通りを別の木として生成・解析し、どちらが *lives* の主語かを表示する。*the sisters of the teacher who live / lives here* では先行詞の数と動詞の一致で候補を絞る。
+
+  ```text
+  to [the sister [of [the teacher [who lives here]]]]   ← 先生がここに住む
+  to [[the sister [of the teacher]] [who lives here]]   ← 姉妹の一人がここに住む
+  ```
+
+- **関係詞と一緒に前置される範囲**　*the house in which John lives* と *the house John lives in* に加え、*the house on the roof of which John stood* のように複数の前置詞を含む句が関係節の先頭に来る場合も扱う。`John stood [on the roof of the house]` から `the house [[on the roof of which] John stood ___]` への対応を示す。先行詞側に残る修飾語と、関係節内で *which* とまとまって前置される範囲を木で区別し、前置詞の残置・関係詞の省略・*that* への置換の可否を調べる。
 
 ## 規模が大きくなったときの判断
 

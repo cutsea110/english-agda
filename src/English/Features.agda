@@ -38,9 +38,20 @@ instance
   prep-instance : NonSubject prep-object
   prep-instance = prep
 
+-- Unit selection is independent of inflection. A quantity of money
+-- cannot satisfy the same slot as a duration or a distance.
+data Dimension : Set where
+  temporal spatial monetary : Dimension
+
+data MeasureUnit : Dimension → Set where
+  hourU dayU yearU : MeasureUnit temporal
+  mileU meterU : MeasureUnit spatial
+  dollarU : MeasureUnit monetary
+
 -- A tiny domain, not an exhaustive ontology. personE models the
 -- generic human participant used in the examples.
 data Entity : Set where
+  unitE : ∀ {d} → MeasureUnit d → Entity
   johnE maryE benE dentistE patE personE manE boyE studentE teacherE : Entity
   treeE penE goalE tomE officeE singerE streetE : Entity
   problemE bookE partyE computerE hospitalE chairE riverE redE appleE telescopeE thingE : Entity
@@ -155,6 +166,7 @@ abstract-profile : Profile
 abstract-profile = profile false false false false false
 
 properties : Entity → Profile
+properties (unitE _) = abstract-profile
 properties johnE = human-profile
 properties tomE = human-profile
 properties singerE = human-profile

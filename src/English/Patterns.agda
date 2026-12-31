@@ -12,7 +12,7 @@ open import English.Parse using (Analysis; written)
 -- A teaching view of a clause after parsing. Source categories survive
 -- in the tree, even when two clauses share the same five-pattern label.
 data ObjectForm : Set where
-  noun-O that-O question-O gerund-O infinitive-O : ObjectForm
+  noun-O measure-O that-O question-O gerund-O infinitive-O : ObjectForm
 
 data Pattern : Set where
   SV SVOO : Pattern
@@ -33,6 +33,10 @@ pattern-of (purpose-of (phone-head (just _)) _ _) = SVO noun-O
 pattern-of (tell-that _ _ _ _ _) = SVOO
 pattern-of (situated v _) = pattern-of v
 pattern-of (timed v _) = pattern-of v
+pattern-of (recurring v _) = pattern-of v
+pattern-of (lasting v _ _) = pattern-of v
+pattern-of (over-distance _ _ _ _) = SV
+pattern-of (measure-complement _ _) = SVO measure-O
 pattern-of (with-prep goToV _) = SV
 pattern-of rain = SV
 pattern-of (copular _) = SVC adjective-C
@@ -47,7 +51,8 @@ pattern-of (possess _) = SVO noun-O
 pattern-of possess-gap = SVO noun-O
 pattern-of (compare-to _ _ _) = SVC adjective-C
 pattern-of (compare-clause _ _ _ _) = SVC adjective-C
-pattern-of (age-difference _ _) = SVC adjective-C
+pattern-of (extent _ _ _) = SVC adjective-C
+pattern-of (difference _ _ _) = SVC adjective-C
 pattern-of (graded _ _) = SVC adjective-C
 pattern-of (compare-amount _ _ _ _ _) = SVO noun-O
 pattern-of (tough-with _ _ _ _ _) = SVC adjective-C

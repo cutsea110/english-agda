@@ -24,6 +24,7 @@
 
 - **V の選択**　SV の *sleep*、SVC の *be*、SVO の *persuade*、SVOO の *give*、SVOC の *make* などを登録しています。
   *give Mary a book* と *make Mary a teacher* は語順が同じでも、動詞が選ぶ枠によって O₂ と C に分かれます。*become* など他の連結動詞は未登録です。
+- **数量句の位置**　[副詞的目的格と数量句](README.md#副詞的目的格と数量句)では *walk three miles* は SV、*cost ten dollars* は SVO（`measure-O`）、*be ten meters wide* は SVC です。ビューアで数詞10語と単位6語の全組み合わせについて、単数と複数のどちらを受け付けるか検査します。
 - **位置を変えた検査**　`make test-viewer` は分詞の前置・後置修飾、程度表現、自由関係節を含む[名詞句30種類](viewer/test.mjs)を SV・SVC の S、SVO の O、SVOO の O₁・O₂、SVOC の O、SVC・SVOC の C に入れます。
   計240件で文型、元の名詞句の復元、再生成した綴りを照合します。意味的に奇妙な組み合わせも含む統語の検査です。
 - **分類の限界**　[文型の表示](src/English/Patterns.agda)では平叙・疑問・動名詞の補文と *want / try* の不定詞補文を O として表示し、*give a book to Mary* は SVO に受け手の句が続くと分析します。
@@ -107,6 +108,10 @@
 
 | 項目 | 構文木 | 生成 | 解析 | 不適格例 | 意味 |
 |---|---|---|---|---|---|
+| [頻度と目的語](README.md#副詞的目的格と数量句) | `recurring` / `unitN` | `daily-reading` | `day-readings` で2件、空所は `daily-question` | `no-interval-plural` | `daily-roles` / `daily-activity` / `no-literal-day-object` |
+| 期間と距離 | `lasting` / `over-distance` | `slept-hours` / `walk-distance` | `slept-for-hours` / `walk-for-distance` / `daily-duration` / `weather-duration` / `quantity-alone`（句単独） | `no-number-mismatch` / `no-distance-sleep` / `no-duration-object` | `same-duration` / `walk-distance-roles` / `no-book-duration` |
+| 価格の数量補語 | `measure-complement` / `costV` | `book-price` / `single-price` | `price-question` | `no-empty-price` / `no-duration-price` | `price-roles` |
+| 形容詞の程度と差 | `extent` / `difference` | `river-width` / `measured-age` | `one-year-younger` / `height-difference` | `no-temporal-width` / `no-age-height` | `width-roles` |
 | *with* 句の付加先 | `with-instrument` / `with-noun` | `tool-text` / `owner-text` | `pp-ambiguity` で2件 | `bad-prepositional-case` | `distinct-attachments` |
 | 分詞の前置修飾 | `pre-modified` | `sleeping-boy` / `broken-chair` / `fallen-tree` | 往復 | `no-pre-object` / `no-pre-agent` | `pre-participle-roles` / `fallen-intransitive` / `broken-passive` |
 | 現在分詞の後置修飾 | `post-modified` / `ing-modifier` | `boy-reading-text` / `reading-complement-text` | 往復。進行形と関係節も比較 | `boys-reading-agreement` / `no-participle-escape` | `participle-subject` / `participle-and-infinitive` / `no-literal-participle` |
@@ -131,7 +136,7 @@
 
 | 分野 | 今の範囲 | 次に検査する対比 |
 |---|---|---|
-| 関係節 | 人と人以外に分けた制限用法。目的格の関係詞を省略可能 | 所有格・非制限用法・前置詞の前置（26） |
+| 関係節 | 人と人以外に分けた制限用法。目的格の関係詞を省略可能 | 所有格・非制限用法、補語の空所と *that* の省略、前置詞句の前置と関係節の修飾先（26） |
 | [複合関係詞と譲歩節](README.md#複合関係詞と譲歩節) | 自由関係節、時・場所・様態・程度、*no matter* との対応 | *whichever* 単独、*whomever*、*whatever* ＋名詞 |
 | 平叙補文 | *think / say / know / believe* と *tell ＋ 人* の後で接続詞 *that* を省略可能 | 名詞の内容を表す同格節（25） |
 | [話法](README.md#直接話法と間接話法) | 伝達節を先に置く引用、間接話法の時制・疑問・命令・依頼 | 引用を先に置く形、引用の入れ子、否定命令、文脈全体の照応 |
@@ -148,7 +153,8 @@
 | [程度表現と冠詞](README.md#程度表現と冠詞の位置) | *too / enough* と不定詞、*such a ... / so ... a ...*、*all / both / half the ...*、*no* の働き | 程度や数量の作用域 |
 | [比較](README.md#副詞と形容詞の比較) | 形容詞・副詞の原級、比較級、最上級、数量、比較節の省略、反復と相関比較 | 任意の差・倍率や比較範囲、動詞句を明示する比較節、法助動詞・完了形による省略 |
 | [感嘆文と程度を尋ねる疑問文](README.md#感嘆文と程度を尋ねる疑問文) | *what / how* の感嘆、句だけの感嘆、直接・間接疑問文 | 倒置を伴う感嘆、埋め込みの感嘆、補語を前置した完了形や法助動詞のある文 |
-| 名詞句の働き（24〜25） | 主語・目的語・補語、前置詞の目的語 | 副詞的目的格、名詞句どうしの同格 |
+| [副詞的目的格と数量句](README.md#副詞的目的格と数量句) | *every day* などの頻度、期間、距離、価格、程度と差 | 数字表記、*an hour* などを使う期間、時点を表す *last week*、数量の疑問文 |
+| 名詞句の働き（25） | 主語・目的語・補語、前置詞の目的語 | 名詞句どうしの同格、名詞の内容を表す節 |
 | 意味解釈 | 単文の一部で量化と否定・様相の作用域を列挙 | 埋め込み節や関係節における量化子の作用域。現在の `scope` は `outside-fragment` を返す |
 
 例文を試す方法は [README](README.md#英文から構文木を探す) を参照してください。

@@ -7,7 +7,7 @@ open import English.Nominal public
 -- Lexical classes encode syntactic subcategorization; semantic frames are
 -- separate from those classes. Adding a word typically extends a class.
 data Unary : Set where
-  winV happenV stayV giveUpV : Unary
+  walkV winV happenV stayV giveUpV : Unary
   phoneV leaveV arriveV comeV goV sleepV runV fallV liveV learnV permitV understandV readActivityV singV favoriteColorV : Unary
 
 -- Motion predicates and both phone frames allow a purpose adjunct.
@@ -183,6 +183,34 @@ data Grade : Set where
   higher increasing intensified reduced-degree doubled : Grade
   highest : Domain → Grade
 
+numerals : List Numeral
+numerals = oneNum ∷ twoNum ∷ threeNum ∷ fourNum ∷ fiveNum ∷ sixNum ∷ sevenNum ∷ eightNum ∷ nineNum ∷ tenNum ∷ []
+
+units : (d : Dimension) → List (MeasureUnit d)
+units temporal = hourU ∷ dayU ∷ yearU ∷ []
+units spatial = mileU ∷ meterU ∷ []
+units monetary = dollarU ∷ []
+
+-- A bare quantity and a for-phrase have different forms but can
+-- measure the same interval. Distance requires a path of motion.
+data SpanForm : Set where
+  bare-span for-span : SpanForm
+
+covers-distance : Unary → Bool
+covers-distance walkV = true
+covers-distance runV = true
+covers-distance comeV = true
+covers-distance goV = true
+covers-distance _ = false
+
+-- The price sense of cost selects a monetary complement. It is
+-- not licensed as a plain unary verb or a passivizable binary.
+data MeasureVerb : Dimension → Set where
+  costV : MeasureVerb monetary
+
+measureFrame : ∀ {d} → MeasureVerb d → Argument
+measureFrame costV = arg theme any
+
 -- A difference in years is a measure of age.
 data Age : Set where
   older-age younger-age : Age
@@ -190,6 +218,25 @@ data Age : Set where
 age-adjective : Age → Adjective
 age-adjective older-age = oldA
 age-adjective younger-age = youngA
+
+data Scale : Dimension → Set where
+  age-scale : Age → Scale temporal
+  width-scale height-scale : Scale spatial
+
+scale-adjective : ∀ {d} → Scale d → Adjective
+scale-adjective (age-scale a) = age-adjective a
+scale-adjective width-scale = wideA
+scale-adjective height-scale = tallA
+
+-- "two years old", "two years older / younger".
+absolute-scale : ∀ {d} → Scale d → Bool
+absolute-scale (age-scale younger-age) = false
+absolute-scale _ = true
+
+scales : (d : Dimension) → List (Scale d)
+scales temporal = age-scale older-age ∷ age-scale younger-age ∷ []
+scales spatial = width-scale ∷ height-scale ∷ []
+scales monetary = []
 
 data Standard (A : Set) : Set where
   nominal-standard : A → Standard A
@@ -230,10 +277,16 @@ personal-refs = iRef ∷ youSgRef ∷ youPlRef ∷ heRef ∷ sheRef ∷ itRef �
 activity-nouns : List ActivityNoun
 activity-nouns = hobbyN ∷ jobN ∷ []
 
+private
+  with-units : ∀ {d} → List (MeasureUnit d) → List (Noun count) → List (Noun count)
+  with-units [] ns = ns
+  with-units (u ∷ us) ns = unitN u ∷ with-units us ns
+
 nouns : (c : Countability) → List (Noun c)
 nouns count = partyN ∷ bookN ∷ problemN ∷ appleN ∷ computerN ∷ chairN ∷ hospitalN ∷ dentistN ∷
               personN ∷ riverN ∷ deerN ∷ throneN ∷ castleN ∷ manN ∷ telescopeN ∷
-              boyN ∷ treeN ∷ studentN ∷ teacherN ∷ penN ∷ goalN ∷ thingN ∷ officeN ∷ singerN ∷ streetN ∷ scientistN ∷ flowerN ∷ []
+              boyN ∷ treeN ∷ studentN ∷ teacherN ∷ penN ∷ goalN ∷ thingN ∷ officeN ∷ singerN ∷ streetN ∷ scientistN ∷ flowerN ∷
+              with-units (units temporal) (with-units (units spatial) (with-units (units monetary) []))
 nouns mass = waterN ∷ weatherN ∷ timeN ∷ newsN ∷ []
 
 relativizers : (h : HeadClass) → List (Relativizer h)
@@ -242,7 +295,7 @@ relativizers nonpersonal = thatR ∷ whichR ∷ []
 
 adjectives : List Adjective
 adjectives = redA ∷ oldA ∷ carefulA ∷ happyA ∷ tiredA ∷ famousA ∷ easyAdj ∷ difficultAdj ∷
-             youngA ∷ goodA ∷ valuableA ∷ tallA ∷ fastA ∷ badA ∷ bigA ∷ smallA ∷ beautifulA ∷ []
+             youngA ∷ goodA ∷ valuableA ∷ tallA ∷ wideA ∷ fastA ∷ badA ∷ bigA ∷ smallA ∷ beautifulA ∷ []
 
 adverbs : List Adverb
 adverbs = carefullyAdv ∷ quicklyAdv ∷ slowlyAdv ∷ fastAdv ∷ wellAdv ∷ []
@@ -263,7 +316,7 @@ subordinators : List Subordinator
 subordinators = becauseC ∷ whenC ∷ ifC ∷ []
 
 intransitives fixed-complements : List Unary
-intransitives = phoneV ∷ leaveV ∷ arriveV ∷ comeV ∷ goV ∷ sleepV ∷ runV ∷ fallV ∷ liveV ∷ learnV ∷ permitV ∷ understandV ∷ readActivityV ∷ singV ∷
+intransitives = walkV ∷ phoneV ∷ leaveV ∷ arriveV ∷ comeV ∷ goV ∷ sleepV ∷ runV ∷ fallV ∷ liveV ∷ learnV ∷ permitV ∷ understandV ∷ readActivityV ∷ singV ∷
                 winV ∷ happenV ∷ stayV ∷ giveUpV ∷ []
 fixed-complements = favoriteColorV ∷ []
 
@@ -381,6 +434,7 @@ unaryFrame singV = arg agent animate
 unaryFrame understandV = arg experiencer sentient
 -- Intransitive permit as in "if time permits".
 unaryFrame permitV = arg theme any
+unaryFrame walkV = arg agent animate
 unaryFrame runV = arg agent animate
 unaryFrame fallV = arg theme physical
 unaryFrame sleepV = arg experiencer animate
@@ -399,6 +453,7 @@ adjectiveFrame youngA = arg theme any
 adjectiveFrame goodA = arg theme any
 adjectiveFrame beautifulA = arg theme any
 adjectiveFrame valuableA = arg theme any
+adjectiveFrame wideA = arg theme physical
 adjectiveFrame tallA = arg theme physical
 adjectiveFrame fastA = arg theme any
 adjectiveFrame badA = arg theme any

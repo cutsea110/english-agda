@@ -35,6 +35,8 @@ sources past i = source retained i ∷ []
 report-inflection : ∀ {k g} → VP k g → Maybe Inflection
 report-inflection (situated v _) = report-inflection v
 report-inflection (timed v _) = report-inflection v
+report-inflection (recurring v _) = report-inflection v
+report-inflection (lasting v _ _) = report-inflection v
 report-inflection (declarative-clause sayV _ _ i _) = just i
 report-inflection (tell-that _ _ _ i _) = just i
 report-inflection (polar-clause askV _ _ i _) = just i

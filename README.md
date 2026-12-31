@@ -5,6 +5,7 @@
 
 | 英文 | 検査できること |
 |---|---|
+| *Mary reads a book every day.* | [副詞的目的格と数量句](#副詞的目的格と数量句)。目的語と頻度を表す名詞句の違いを見る |
 | *Mary asked, "Did John leave?"* | [直接話法と間接話法](#直接話法と間接話法)。*Mary asked whether John had left.* と語順や時制を比べる |
 | *I called him to tell him that I couldn't go to the party.* | [電話の相手と伝える相手](#電話の相手と伝える相手)。最初の *him* を省くと主節が SVO から SV に変わる |
 | *Whoever Mary sees wins.* | [複合関係詞と譲歩節](#複合関係詞と譲歩節)。節全体は *wins* の主語、*whoever* は *sees* の目的語 |
@@ -39,7 +40,7 @@
 
 - **試す**　[実行方法](#実行方法) ／ [英文の解析](#英文から構文木を探す) ／ [例文の追加](#例文を追加する)
 - **文を組み立てる**　[名詞句と五文型](#名詞句と基本五文型) ／ [助動詞と態](#定形節助動詞態) ／ [補文](#補文を選ぶ語彙) ／ [不定詞](#不定詞の各用法) ／ [主語要求と空所](#主語要求と空所)
-- **節を広げる**　[wh 疑問文と関係節](#wh-疑問文と関係節) ／ [複合関係詞と譲歩節](#複合関係詞と譲歩節) ／ [間接疑問文](#間接疑問文) ／ [話法](#直接話法と間接話法) ／ [感嘆文](#感嘆文と程度を尋ねる疑問文) ／ [修飾と比較](#修飾と比較) ／ [程度と冠詞](#程度表現と冠詞の位置) ／ [接続と省略](#節の接続と省略) ／ [仮定法](#仮定法と条件文)
+- **節を広げる**　[wh 疑問文と関係節](#wh-疑問文と関係節) ／ [複合関係詞と譲歩節](#複合関係詞と譲歩節) ／ [間接疑問文](#間接疑問文) ／ [話法](#直接話法と間接話法) ／ [感嘆文](#感嘆文と程度を尋ねる疑問文) ／ [修飾と比較](#修飾と比較) ／ [副詞的目的格](#副詞的目的格と数量句) ／ [程度と冠詞](#程度表現と冠詞の位置) ／ [接続と省略](#節の接続と省略) ／ [仮定法](#仮定法と条件文)
 - **読みを調べる**　[量化と作用域](#量化と作用域) ／ [再帰代名詞](#再帰代名詞の束縛) ／ [証明とモジュール](#何を証明しているか)
 
 ## 実行方法
@@ -58,7 +59,7 @@ Agda が PATH にあれば、以下のコマンドを直接実行できます。
 | コマンド | 内容 |
 |---|---|
 | `make` または `make build` | `test/Positive.agda` と依存するモジュールを `--safe` で型検査 |
-| `make test` | ビルドと102件の失敗例の検査をまとめて実行 |
+| `make test` | ビルドと109件の失敗例の検査をまとめて実行 |
 | `make viewer` | ブラウザで開ける `_build/tree-demo.html` を生成 |
 | `make test-viewer` | ビューアを生成し、構文木の表示と名詞句の位置を検査 |
 | `make clean` | ビューアの生成物と各バージョンの Agda のキャッシュを含む `_build/` を削除 |
@@ -89,7 +90,7 @@ explorer.exe "$(wslpath -w "$PWD/_build/tree-demo.html")"
 
 更新後は同じタブで再読み込みします。HTML には Agda から生成した解析器が入っており、入力は端末内で処理されます。
 例文を押すか英文を入力して「解析する」を押してください。枝を折りたたみ、複数の候補を切り替えたり、元の `ParseResult` を確認したりできます。
-[名詞句や感嘆・譲歩の句](#程度表現と冠詞の位置)だけを試すときは、`such an old book`、`whatever Mary recommends`、`what a good book` のように通常の小文字で入力し、文末記号を付けません。
+[名詞句や感嘆・譲歩の句](#程度表現と冠詞の位置)、[数量句](#副詞的目的格と数量句)だけを試すときは、`three hours`、`such an old book`、`whatever Mary recommends`、`what a good book` のように通常の小文字で入力し、文末記号を付けません。
 「句の構文木」と表示され、Agda が返した句の候補も確認できます。
 
 表示対象は構文です。候補0件には未対応の用法も含まれ、候補があっても意味の自然さまでは保証しません。
@@ -1028,6 +1029,46 @@ I called him to tell him that I couldn't go to the party.
 
 ## 修飾と比較
 
+### 副詞的目的格と数量句
+
+*Mary reads a book every day.* で「何を読むのか」に答えるのは *a book*、「どのくらいの頻度で読むのか」に答えるのは *every day* です。
+このように前置詞を伴わずに動詞句を修飾する名詞句を、ここでは **副詞的目的格** と呼びます。後ろに名詞句が二つ並んでも、この文は SVO です。
+
+```text
+Mary reads [a book]     [every day].
+           目的語 O      頻度
+
+[Which book] does Mary read ___ [every day]?
+    └────────────────────────┘   頻度
+              目的語 O の空所
+```
+
+*Which book* を文頭に出すと、*read* の直後に目的語の空所が残ります。
+`recurring`（頻度）と `lasting`（期間）は元の動詞句の主語要求と空所を保ちます。目的語が必要な *examine* に期間だけを続けた *Mary examines three hours.* は、この断片では解析できません。
+
+| 例文 | 木で確認する点 | 文型 |
+|---|---|---|
+| *John slept three hours.* | *three hours* が睡眠の期間を表す | SV |
+| *John slept for three hours.* | *three hours* は前置詞 *for* の目的語。前置詞句全体で期間を表す | SV |
+| *John walked three miles.* | *three miles* が移動した距離を表す | SV |
+| *The book costs ten dollars.* | 価格を表す *cost* が金額を要求する | SVO |
+| *The river is ten meters wide.* | *ten meters* が *wide* を修飾し、全体が C になる | SVC |
+| *John is two meters taller than Mary is.* | *two meters* が比較の基準との差を表す | SVC |
+
+**同じ表面形の二つの読み**　ビューアの「every day の役割」で *Mary reads every day.* を試せます。
+日常的な「メアリーは毎日読書する」という読みでは、*read* は自動詞、*every day* は頻度を表す修飾語です。
+もう一つの木では *read* は他動詞で、*every day* が読む対象になります。この断片では日を抽象的なものとし、読む対象には物理的な実体を求めるので、後者は `Literal` を満たしません。
+[正例と反例](test/Positive.agda)の `day-readings`、`daily-activity`、`no-literal-day-object` でこの違いを検査します。
+
+**分析上の選択**　期間については *for* の有無を構文木に残し、意味表示では同じ `duration-of` に写します（`same-duration`）。
+価格の *cost* は金額を必須とする語彙項目を設けました。五文型の表示ではこの数量補語を O（`measure-O`）に分類します。一般の他動詞から作る受動態や目的語の空所には対応していません。
+実際の英語での長さと形容詞の組み合わせは Cambridge の [Measurements](https://dictionary.cambridge.org/us/grammar/british-grammar/measurements) も参照してください。
+
+**範囲**　数詞は英単語の *one* から *ten* までです。*one hour* と *three hours* のように単位の単複を決めます。
+`Measure` の型で時間（*hour / day / year*）、長さ（*mile / meter*）、金額（*dollar*）を区別します。時間は *every* に続く間隔や期間、年齢と年齢差に使います。
+距離は *walk / run / come / go*、長さを使う形容詞は *wide / tall* とその比較級に対応します。
+`parse-measure` は *three hours* だけでも数量句を返します。数字表記、*an hour* のような不定冠詞による数量修飾、単位換算、一般の数詞付き名詞句は未対応です。
+
 ### 分詞による名詞修飾
 
 *The boy reading a book is John.* では、*reading a book* をいったん外すと *The boy is John.* が残ります。
@@ -1258,7 +1299,7 @@ both = refl
 ビューアの「相関比較」では、第1節の *read* について、上の2通りと現在形 /riːd/・過去形 /red/ を組み合わせた4件を切り替えられます。一般的な傾向を述べるなら現在形が自然です。解析では文脈から意図した時制を絞り込みません。
 
 **範囲**　副詞の比較は動詞句の末尾、比較節は名詞句と定形の *do / be* が残る形、相関比較は単純現在・過去の二つの節で扱います。
-年齢差は *two years older / younger*、倍率は *twice*、最上級の明示的な範囲は *in this class / of the three* を実装しました。
+[差を表す数量句](#副詞的目的格と数量句)は *one year younger / two years older / two meters taller* など、倍率は *twice*、最上級の明示的な範囲は *in this class / of the three* を実装しました。
 任意の数詞、比較節で動詞句をすべて発音する形、実際の年齢・個数などの大小関係の計算は未対応です。
 
 ## 節の接続と省略

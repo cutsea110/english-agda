@@ -58,13 +58,17 @@ for source in test/negative/*.agda; do
         'The type ClauseAdjective is not a subtype of FiniteAdjective' ;;
     UnfilledGap|RelativeEscape|UnfilledAdjunct|UnfilledPolar|NominalInfinitiveGap|PurposeGap|\
     ParticipleGap|GerundSubjectGap|DepictiveGap|AbsolutePartGap|PassiveEcmGap|ExtrapositionGap|ModalGap|CleftSubjectGap|CorrelativeGap|ExclamationGap|\
-    FreeRelativeGap|EverMatrixGap|EverCircumstanceGap|QuoteGap|PhonePurposeGap)
+    FreeRelativeGap|EverMatrixGap|EverCircumstanceGap|QuoteGap|PhonePurposeGap|MeasureGap)
       reject_unequal "$name" direct-object closed Gap ;;
     GerundComplementSubject) reject_unequal "$name" eventive referential SubjectKind ;;
     TryOvertGerund) reject_unequal "$name" enjoyV try-ingV '(ComplementPredicate gerund)' ;;
     PastParticipleActive) reject_unequal "$name" lexical passive-head Head ;;
     RaisedToughSaturated|WhResumptive|QuestionEscape|ContactClosed|InfinitiveObjectFilled|EnoughFilled|CleftFilled|CorrelativeFilled|ExclamationFilled|FreeRelativeFilled)
       reject_unequal "$name" closed direct-object Gap ;;
+    DurationDistance|WidthDuration) reject_unequal "$name" spatial temporal Dimension ;;
+    AgeDistance) reject_unequal "$name" temporal spatial Dimension ;;
+    PriceDuration) reject_unequal "$name" temporal monetary Dimension ;;
+    DistanceSleep|AbsoluteYounger) reject_unequal "$name" false true Bool ;;
     EmphaticCopula) reject_unequal "$name" linking lexical Head ;;
     EmphaticPassive) reject_unequal "$name" passive-head lexical Head ;;
     InvertedNot|EverNegative) reject_unequal "$name" negative positive Polarity ;;

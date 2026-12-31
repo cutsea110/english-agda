@@ -42,6 +42,10 @@ data Expectation : Set where
   subject-np object-np noun-tail be-complement : Expectation
   quantity-number-error rank-number comparison-degree comparison-case comparison-than comparison-as paired-comparison : Expectation
   comparison-aux : Head → Expectation
+  measure-number : Dimension → Number → Expectation
+  measure-unit : Dimension → Number → Expectation
+  measure-adjective : Dimension → Expectation
+  price-required every-interval : Expectation
   enough-position such-article degree-article standard-as standard-than : Expectation
   finite-verb negative-agreement : Agreement → Expectation
   selected-verb : VerbForm → Expectation
@@ -378,6 +382,35 @@ module Search (Result : Set) (note : Note Result) where
       with-standard read (head v) c tail (λ y → more (degree-manner v a (adverb-standard c y))))) comparisons
   read-manner _ _ _ _ = []
 
+  -- Consume the numeral once. Its number controls the inflection of
+  -- the following unit, whose dimension comes from its syntactic site.
+  read-unit : (d : Dimension) → Numeral → List String → (Measure d → Next) → List Result
+  read-unit d n ws done = note (measure-unit d (numeral-number n)) ws ++
+    choose (units d) (unit-form n) ws (λ u → done (measure n u)) ++
+    choose (units d) (λ u → rank-noun (other (numeral-number n)) (unitN u)) ws
+      (λ _ _ → note (measure-number d (numeral-number n)) ws)
+    where
+    other : Number → Number
+    other singular = plural
+    other plural = singular
+
+  span-adjunct : ∀ {k g} → VP k g → FinishVP k → SpanForm → Next
+  span-adjunct v more p input = choose numerals numeral-form input λ n rest →
+    read-unit temporal n rest (λ m → more (lasting v p m)) ++ path v more n rest
+    where
+    path : ∀ {k g} → VP k g → FinishVP k → Numeral → Next
+    path (unary u) next n rest with covers-distance u in ok
+    ... | true = read-unit spatial n rest (λ m → next (over-distance u ok p m))
+    ... | false = []
+    path _ _ _ _ = []
+
+  intervals : ∀ {k g} → VP k g → FinishVP k → Next
+  intervals v more [] = []
+  intervals v more ("for" ∷ rest) = span-adjunct v more for-span rest
+  intervals v more input@("every" ∷ rest) = note every-interval rest ++
+    choose (units temporal) interval-form input (λ u → more (recurring v u))
+  intervals v more input = span-adjunct v more bare-span input
+
   -- Prefer the local comparison set after a superlative complement.
   -- This avoids generating the same surface form as a VP place adjunct.
   place : ∀ {k g} → VP k g → FinishVP k → Next
@@ -390,7 +423,7 @@ module Search (Result : Set) (note : Note Result) where
   modifiers : ∀ {k} → Grammar → Nat → FinishVP k → FinishVP k
   modifiers read zero next v rest = next v rest
   modifiers read (suc n) next v rest =
-    next v rest ++
+    next v rest ++ intervals v more rest ++
     choose place-words place-word rest (λ p → more (situated v p)) ++
     choose time-words time-word rest (λ w → more (timed v w)) ++
     choose adverbs adverb-form rest (λ a → more (manner v a)) ++
@@ -857,6 +890,21 @@ module Search (Result : Set) (note : Note Result) where
       (λ ws → read-standard read lexical ws (λ y → next (compare-amount h q m n y)))
     amount-tail _ _ _ = []
 
+    -- Absolute degree and comparative difference both attach to
+    -- the adjective. Only a comparative can introduce a than-standard.
+    scaled : ∀ {d} → Measure d → Next
+    scaled {d} m ws = note (measure-adjective d) ws ++ concatMap try (scales d)
+      where
+      absolute : (s : Scale d) → List Result
+      absolute s with absolute-scale s in ok
+      ... | true = consume (adjective-form (scale-adjective s) ∷ []) ws (next (extent m s ok))
+      ... | false = []
+
+      try : Scale d → List Result
+      try s = absolute s ++ consume (tokens (comparative-form (scale-adjective s))) ws (λ rest →
+        next (difference m s nothing) rest ++
+        with-standard read linking greater rest (λ y → next (difference m s (just y))))
+
     compare-adjective : Comparison → Next
     compare-adjective c input = choose adjectives (comparison-start c) input
       (λ adj rest → with-standard read linking c rest (standard adj))
@@ -979,6 +1027,9 @@ module Search (Result : Set) (note : Note Result) where
       choose event-verbs (event-form t a f) input event-complement-of ++
       choose (object-predicators adjective-C) (predicator-form t a f) input object-adjective ++
       choose intransitives (unary-form t a f) input (λ v → next (unary v)) ++
+      consume (measure-verb-form t a f costV ∷ []) input (λ rest → note price-required rest ++
+        choose numerals numeral-form rest (λ n ws → read-unit monetary n ws
+          (λ m → next (measure-complement costV m)))) ++
       consume (unary-form t a f phoneV ∷ []) input (λ rest →
         to-vp read binder referential rest (λ b v → next (purpose-of (phone-head nothing) b v)) ++
         object read rest (λ y tail →
@@ -1008,9 +1059,8 @@ module Search (Result : Set) (note : Note Result) where
       object read input (λ y → next (copular-np y)) ++
       nominal-to read medial input (λ c → next (copular-to c)) ++
       degree-conflict input ++ concatMap (λ c → compare-adjective c input) comparisons ++
-      choose (older-age ∷ younger-age ∷ []) age-form input (λ age rest →
-        next (age-difference age nothing) rest ++
-        with-standard read linking greater rest (λ y → next (age-difference age (just y)))) ++
+      choose numerals numeral-form input (λ n rest →
+        read-unit temporal n rest scaled ++ read-unit spatial n rest scaled) ++
       concatMap (λ g → choose adjectives (grade-form g) input (λ adj → next (graded g adj))) grades ++
       choose fixed-complements (unary-form t a f) input (λ v → next (unary v)) ++
       control control-adjectives input ++
@@ -1073,6 +1123,17 @@ parse-np s = Search.Grammar.np (Search.readers (NP referential) ignore (length i
   finish : NP referential → List String → List (NP referential)
   finish x [] = x ∷ []
   finish x (_ ∷ _) = []
+
+-- A quantity in isolation carries its dimension but has no syntactic
+-- role until a verb, adjective or adjunct construction selects it.
+data MeasurePhrase : Set where
+  quantity-phrase : ∀ {d} → Measure d → MeasurePhrase
+
+parse-measure : String → List MeasurePhrase
+parse-measure s = choose numerals numeral-form (tokens s) λ n rest →
+  concatMap (λ d → Search.read-unit MeasurePhrase ignore d n rest
+    (λ where m [] → quantity-phrase m ∷ [] ; _ (_ ∷ _) → []))
+    (temporal ∷ spatial ∷ monetary ∷ [])
 
 -- Exclamative and concessive phrases have their own entry point.
 -- In particular, licensing "what a good book" must not license it as
@@ -1477,7 +1538,7 @@ private
   -- Diagnose unknown words independently of case, position and agreement.
   verb-forms : Tense → Agreement → VerbForm → List String
   verb-forms t a f = be-form t a f ∷ have-form t a f ∷
-    rain-form t a f ∷
+    rain-form t a f ∷ measure-verb-form t a f costV ∷
     (map (prep-form t a f) prep-verbs ++
      map (raiser-form t a f) (raising-verbs ++ raising-adjectives) ++
      map (complement-form t a f) that-verbs ++ map (complement-form t a f) gerund-verbs ++
@@ -1503,10 +1564,10 @@ private
     ("whoever" ∷ "whatever" ∷ "whichever" ∷ "whenever" ∷ "wherever" ∷ "where" ∷ "matter" ∷ "first" ∷
       "whom" ∷ "who" ∷ "what" ∷ "how" ∷ "however" ∷ "which" ∷ "to" ∷ "for" ∷ "by" ∷ "not" ∷ "cannot" ∷ "that" ∷ "too" ∷ "admitted" ∷ "in this class" ∷
       "enough" ∷ "so" ∷ "less" ∷ "such" ∷ "no" ∷ "both" ∷ "all" ∷ "half" ∷
-      "please" ∷ "with" ∷ "home" ∷ (map place-word place-words ++ map time-word time-words ++
+      "please" ∷ "with" ∷ "home" ∷ (map numeral-form numerals ++ map place-word place-words ++ map time-word time-words ++
        map short-form reductions ++ map possessive-form personal-refs ++ map activity-form activity-nouns ++
        map marker-form polar-markers ++ map adverb-form adverbs ++ map connector-form connectors ++
-       "more" ∷ "most" ∷ "fewer" ∷ "much" ∷ "twice" ∷ "two years" ∷ "of the three" ∷ "than" ∷ "as" ∷ "many" ∷
+       "more" ∷ "most" ∷ "fewer" ∷ "much" ∷ "twice" ∷ "of the three" ∷ "than" ∷ "as" ∷ "many" ∷
        map comparative-form adjectives ++ map superlative-form adjectives ++
        map adverb-higher adverbs ++ map adverb-highest adverbs ++
        map tough-form tough-adjectives ++ map gradable-form gradables ++ map clause-adjective-form clause-adjectives ++
@@ -1554,6 +1615,10 @@ private
   prefer unexpected-as _ = at-least-as-far
   prefer finite-case _ = at-least-as-far
   prefer conditional-comma _ = at-least-as-far
+  prefer (measure-number _ _) _ = at-least-as-far
+  prefer (measure-adjective _) _ = at-least-as-far
+  prefer (measure-unit _ _) clause-end = at-least-as-far
+  prefer every-interval clause-end = at-least-as-far
   prefer (comparison-aux _) clause-end = at-least-as-far
   prefer quote-boundary _ = at-least-as-far
   prefer quote-endmark _ = at-least-as-far

@@ -371,7 +371,7 @@
       <pre></pre>
     </details>
     <footer>
-      文は大文字で始め、末尾に . または ? を置きます。What / How の感嘆表現には ! も使えます。直接話法は Mary said, "I am happy." のように書きます。名詞句や自由関係節、感嘆・譲歩の句は文末記号を付けず、通常の小文字で入力できます。単語間は半角スペース1つです。<br />収録した語彙と文法の範囲で解析します。候補数は構文の数です。意味上の自然さや真偽は判定しません。<br />English.Parse
+      文は大文字で始め、末尾に . または ? を置きます。What / How の感嘆表現には ! も使えます。直接話法は Mary said, "I am happy." のように書きます。名詞句や数量句、自由関係節、感嘆・譲歩の句は文末記号を付けず、通常の小文字で入力できます。単語間は半角スペース1つです。<br />収録した語彙と文法の範囲で解析します。候補数は構文の数です。意味上の自然さや真偽は判定しません。<br />English.Parse
       · Agda 2.9.0 · 試作版　入力はブラウザ内で処理します。
     </footer>
   </main>
@@ -405,6 +405,8 @@
     // Distinguish analyses even when the five-pattern labels coincide.
     function choiceLabel(t) {
       if (t.timeSite) return t.timeSite;
+      if (t.name === "副詞的目的格・頻度") return t.word + " は頻度";
+      if (t.intervalObject) return t.word + " は目的語";
       if (t.name === "相関比較")
         return t.children.map((c) => c.name.split("・")[0] + " " + c.word + "・" + c.children[1].name).join(" / ");
       if (t.name === "形容詞的用法・名詞が主語" || t.name === "不定詞節・主語を共有") return "不定詞の主語";
@@ -720,6 +722,16 @@
         );
       if (has("目的語コントロール"))
         tips.push("この不定詞の意味上の主語は直前の目的語です。例えば told John to leave で立ち去るのは John です。");
+      for (const n of nodes.filter((x) => x.intervalObject))
+        tips.push("この読みでは " + n.word + " を動作の対象とします。「何を」と尋ねたときの答えとして意味が通るか考えてみましょう。");
+      if (has("副詞的目的格"))
+        tips.push("この名詞句は動作の頻度・期間・距離を表します。前置詞を伴わず、動詞の目的語 O とは別に付けられます。");
+      if (has("前置詞の目的語・数量句"))
+        tips.push("数量句は for の目的語です。for を含む句全体で期間や距離を表します。");
+      if (has("価格の数量補語"))
+        tips.push("この用法の cost は「いくらかかるか」を表す金額を必要とします。ここでは数量を表す O として表示します。");
+      if (has("程度を表す数量") || has("差を表す数量"))
+        tips.push("数量句が直後の形容詞を修飾します。原級なら大きさや年齢、比較級なら比較の基準との差を表します。");
       if (t.name === "直接話法") {
         tips.push("引用内の I は発話者、you はその聞き手を指します。伝達節と引用の時制は別々に読みます。");
         if (has("引用・命令") || has("引用・依頼"))
@@ -846,6 +858,13 @@
       ["SVO", "Mary persuaded John."],
       ["SVOO", "They gave Mary a book."],
       ["SVOC", "They made Mary a teacher."],
+      ["目的語と頻度", "Mary reads a book every day."],
+      ["every day の役割", "Mary reads every day."],
+      ["期間", "John slept three hours."],
+      ["for と期間", "John slept for three hours."],
+      ["距離", "John walked three miles."],
+      ["幅", "The river is ten meters wide."],
+      ["価格", "The book costs ten dollars."],
       ["直接話法", 'Mary said, "I am happy."'],
       ["時制の一致", "Mary said that she was happy."],
       ["現在形を維持", "Mary said she is happy."],

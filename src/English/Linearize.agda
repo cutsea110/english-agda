@@ -231,6 +231,10 @@ private
   predicate t a (located p) f = place-word p
   predicate t a (situated v p) f = predicate t a v f ++ " " ++ place-word p
   predicate t a (timed v w) f = predicate t a v f ++ " " ++ time-word w
+  predicate t a (recurring v u) f = predicate t a v f ++ " " ++ interval-form u
+  predicate t a (lasting v p m) f = predicate t a v f ++ " " ++ span-form p m
+  predicate t a (over-distance u _ p m) f = unary-form t (verb-agr a) f u ++ " " ++ span-form p m
+  predicate t a (measure-complement r m) f = measure-verb-form t (verb-agr a) f r ++ " " ++ measure-form m
   predicate t a (possess y) f = have-form t (verb-agr a) f ++ " " ++ np-form accusative y
   predicate t a possess-gap f = have-form t (verb-agr a) f
   predicate t a (copular c) f = adjective-form c
@@ -246,8 +250,9 @@ private
   predicate t a (compare-to c adj y) f = comparison-form c adj ++ " " ++ np-form accusative y
   predicate t a (compare-clause c adj y u) f =
     comparison-form c adj ++ " " ++ standard-text linking (clause-standard y u)
-  predicate t a (age-difference age nothing) f = age-form age
-  predicate t a (age-difference age (just y)) f = age-form age ++ " than " ++ standard-text linking y
+  predicate t a (extent m s _) f = measure-form m ++ " " ++ adjective-form (scale-adjective s)
+  predicate t a (difference m s nothing) f = difference-form m s
+  predicate t a (difference m s (just y)) f = difference-form m s ++ " than " ++ standard-text linking y
   predicate t a (graded g adj) f = grade-form g adj
   predicate t a (compare-amount h q m n y) f =
     amount-verb t (verb-agr a) f h ++ " " ++ quantity-form q ++ " " ++ amount-body m n ++

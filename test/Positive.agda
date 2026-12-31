@@ -5224,3 +5224,143 @@ go-actor ρ = refl
 
 no-subject-case-target : known-rejection (parse "I called he to tell him that I couldn't go to the party.") ≡ true
 no-subject-case-target = refl
+
+-- Measure phrases. An adjunct preserves both valence and the open site.
+daily-reading : RoundTrip (mary does (recurring (read-book a-book) dayU))
+  present-affirmative "Mary reads a book every day."
+daily-reading = refl , refl
+
+daily-roles : ∀ ρ → meaning ρ (mary does (recurring (read-book a-book) dayU)) ≡
+  repeats-every dayU (two readV maryE bookE)
+daily-roles ρ = refl
+
+daily-question : RoundTrip (wh which-book (object-site direct mary (recurring read-gap dayU)))
+  (ask present-simple) "Which book does Mary read every day?"
+daily-question = refl , refl
+
+every-day-np : NP referential
+every-day-np = common everyD plain (unitN dayU)
+
+day-readings : TwoReadings "Mary reads every day."
+  (analysis (mary does (recurring reading-activity dayU)) present-affirmative)
+  (analysis (mary does (read-book every-day-np)) present-affirmative)
+day-readings = refl , (refl , refl)
+
+daily-activity : ∀ ρ → Literal ρ (mary does (recurring reading-activity dayU))
+daily-activity ρ = refl
+
+no-literal-day-object : ∀ ρ → Literal ρ (mary does (read-book every-day-np)) → ⊥
+no-literal-day-object ρ (_ , ())
+
+three-hours : Measure temporal
+three-hours = measure threeNum hourU
+
+slept-hours : RoundTrip (john does (lasting sleep bare-span three-hours))
+  past-affirmative "John slept three hours."
+slept-hours = refl , refl
+
+slept-for-hours : RoundTrip (john does (lasting sleep for-span three-hours))
+  past-affirmative "John slept for three hours."
+slept-for-hours = refl , refl
+
+same-duration : ∀ ρ {k} (x : NP k) (v : VP k closed) (m : Measure temporal) →
+  meaning ρ (simple x (lasting v bare-span m)) ≡ meaning ρ (simple x (lasting v for-span m))
+same-duration ρ x v m = refl
+
+daily-duration : RoundTrip (mary does (recurring (lasting (read-book a-book) for-span three-hours) dayU))
+  present-affirmative "Mary reads a book for three hours every day."
+daily-duration = refl , refl
+
+weather-duration : RoundTrip (it does (lasting rain for-span (measure twoNum dayU)))
+  past-affirmative "It rained for two days."
+weather-duration = refl , refl
+
+book-duration : RoundTrip (this-book does (lasting sleep bare-span three-hours))
+  present-affirmative "This book sleeps three hours."
+book-duration = refl , refl
+
+no-book-duration : ∀ ρ → Literal ρ (this-book does (lasting sleep bare-span three-hours)) → ⊥
+no-book-duration ρ ()
+
+three-miles : Measure spatial
+three-miles = measure threeNum mileU
+
+walk-distance : RoundTrip (john does (over-distance walkV refl bare-span three-miles))
+  past-affirmative "John walked three miles."
+walk-distance = refl , refl
+
+walk-distance-roles : ∀ ρ → meaning ρ (john does (over-distance walkV refl bare-span three-miles))
+  ≡ distance-of three-miles (one walkV johnE)
+walk-distance-roles ρ = refl
+
+walk-for-distance : RoundTrip (john does (over-distance walkV refl for-span three-miles))
+  past-affirmative "John walked for three miles."
+walk-for-distance = refl , refl
+
+ten-dollars : VP referential closed
+ten-dollars = measure-complement costV (measure tenNum dollarU)
+
+book-price : RoundTrip (the-book does ten-dollars) present-affirmative "The book costs ten dollars."
+book-price = refl , refl
+
+price-question : RoundTrip (the-book does (measure-complement costV (measure twoNum dollarU)))
+  (question (clause present-simple)) "Does the book cost two dollars?"
+price-question = refl , refl
+
+price-roles : ∀ ρ → meaning ρ (the-book does ten-dollars) ≡
+  amount-required costV bookE (measure tenNum dollarU)
+price-roles ρ = refl
+
+single-price : RoundTrip (the-book does (measure-complement costV (measure oneNum dollarU)))
+  past-affirmative "The book cost one dollar."
+single-price = refl , refl
+
+price-pattern : pattern-of ten-dollars ≡ SVO measure-O
+price-pattern = refl
+
+distance-pattern : pattern-of (over-distance walkV refl bare-span three-miles) ≡ SV
+distance-pattern = refl
+
+river-width : RoundTrip (river does (extent (measure tenNum meterU) width-scale refl))
+  present-affirmative "The river is ten meters wide."
+river-width = refl , refl
+
+width-roles : ∀ ρ → meaning ρ (river does (extent (measure tenNum meterU) width-scale refl)) ≡
+  extent-of (measure tenNum meterU) width-scale riverE
+width-roles ρ = refl
+
+measured-age : RoundTrip (john does (extent (measure tenNum yearU) (age-scale older-age) refl))
+  present-affirmative "John is ten years old."
+measured-age = refl , refl
+
+one-year-younger : RoundTrip (john does (difference (measure oneNum yearU) (age-scale younger-age) nothing))
+  present-affirmative "John is one year younger."
+one-year-younger = refl , refl
+
+height-difference : RoundTrip (john does (difference (measure twoNum meterU) height-scale
+  (just (clause-standard mary present)))) present-affirmative "John is two meters taller than Mary is."
+height-difference = refl , refl
+
+quantity-alone : parse-measure "three hours" ≡ quantity-phrase three-hours ∷ []
+quantity-alone = refl
+
+no-number-mismatch : known-rejection (parse "John slept three hour.") ≡ true
+no-number-mismatch = refl
+
+no-distance-sleep : known-rejection (parse "John slept three miles.") ≡ true
+no-distance-sleep = refl
+
+no-duration-object : known-rejection (parse "Mary examines three hours.") ≡ true
+no-duration-object = refl
+
+no-interval-plural : known-rejection (parse "Mary reads a book every days.") ≡ true
+no-interval-plural = refl
+
+no-empty-price : known-rejection (parse "The book costs.") ≡ true
+no-empty-price = refl
+
+no-duration-price : known-rejection (parse "The book costs ten hours.") ≡ true
+no-duration-price = refl
+
+no-temporal-width : known-rejection (parse "The river is ten years wide.") ≡ true
+no-temporal-width = refl

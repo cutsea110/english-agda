@@ -68,6 +68,12 @@ data VP : SubjectKind → Gap → Set where
   situated : ∀ {k g} → VP k g → PlaceWord → VP k g
   located : PlaceWord → VP referential closed
   timed : ∀ {k g} → VP k g → TimeWord → VP k g
+  -- Temporal adjuncts preserve every outstanding complement. A path
+  -- length modifies a motion verb, whereas a price saturates a slot.
+  recurring : ∀ {k g} → VP k g → MeasureUnit temporal → VP k g
+  lasting : ∀ {k g} → VP k g → SpanForm → Measure temporal → VP k g
+  over-distance : (u : Unary) → covers-distance u ≡ true → SpanForm → Measure spatial → VP referential closed
+  measure-complement : ∀ {d} → MeasureVerb d → Measure d → VP referential closed
   copular     : Adjective → VP referential closed
   copular-np  : NP referential → VP referential closed
   copular-to  : ToClause → VP referential closed
@@ -88,7 +94,8 @@ data VP : SubjectKind → Gap → Set where
   purpose-of : ∀ {g} → PurposeHead → Aspect → VP referential g → VP referential g
   compare-to  : Comparison → Adjective → NP referential → VP referential closed
   compare-clause : Comparison → Adjective → NP referential → Tense → VP referential closed
-  age-difference : Age → Maybe (Standard (NP referential)) → VP referential closed
+  extent : ∀ {d} → Measure d → (s : Scale d) → absolute-scale s ≡ true → VP referential closed
+  difference : ∀ {d} → Measure d → Scale d → Maybe (Standard (NP referential)) → VP referential closed
   graded : Grade → Adjective → VP referential closed
   compare-amount : ∀ {c} → AmountHead → Quantity c → Modifier → Noun c →
                   Standard (NP referential) → VP referential closed
@@ -189,6 +196,8 @@ head (unary favoriteColorV) = linking
 head (located _) = linking
 head (situated v _) = head v
 head (timed v _) = head v
+head (recurring v _) = head v
+head (lasting v _ _) = head v
 head (copular _) = linking
 head (copular-np _) = linking
 head (copular-to _) = linking
@@ -198,7 +207,8 @@ head (equate-clauses _) = linking
 head (equate-ing _) = linking
 head (compare-to _ _ _) = linking
 head (compare-clause _ _ _ _) = linking
-head (age-difference _ _) = linking
+head (extent _ _ _) = linking
+head (difference _ _ _) = linking
 head (graded _ _) = linking
 head be-a-problem = linking
 head (raise-s-with likelyA _ _) = linking
@@ -281,6 +291,7 @@ relative-dependency (contact e y v) = object-site e y v
 
 -- Retain the original notation for the overt that forms.
 pattern relative d m x i dep = relativized d m x i (marked thatR dep)
+pattern age-difference a y = difference (measure twoNum yearU) (age-scale a) y
 pattern purpose m a v = purpose-of (motion-head m) a v
 pattern that-clause c y i v = declarative-clause c thatC y i v
 
@@ -337,6 +348,8 @@ fill-gap e x (degree-manner v a d) = degree-manner (fill-gap e x v) a d
 fill-gap e x (with-instrument v y) = with-instrument (fill-gap e x v) y
 fill-gap e x (situated v p) = situated (fill-gap e x v) p
 fill-gap e x (timed v a) = timed (fill-gap e x v) a
+fill-gap e x (recurring v u) = recurring (fill-gap e x v) u
+fill-gap e x (lasting v f m) = lasting (fill-gap e x v) f m
 fill-gap e x (first-place v) = first-place (fill-gap e x v)
 fill-gap e x (in-class v) = in-class (fill-gap e x v)
 

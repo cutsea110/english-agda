@@ -125,6 +125,7 @@ adjective-form fastA = "fast"
 adjective-form bigA = "big"
 adjective-form smallA = "small"
 adjective-form valuableA = "valuable"
+adjective-form wideA = "wide"
 adjective-form tallA = "tall"
 
 degree-form : Degree → Gradable → String
@@ -178,6 +179,7 @@ private
   adjective-degrees bigA = inflected "bigger" "biggest"
   adjective-degrees smallA = inflected "smaller" "smallest"
   adjective-degrees youngA = inflected "younger" "youngest"
+  adjective-degrees wideA = inflected "wider" "widest"
   adjective-degrees tallA = inflected "taller" "tallest"
   adjective-degrees easyAdj = inflected "easier" "easiest"
   adjective-degrees oldA = inflected "older" "oldest"
@@ -231,9 +233,6 @@ comparison-form c a = comparison-start c a ++ " " ++ comparison-marker c
 greater-form : Adjective → String
 greater-form = comparison-form greater
 
-age-form : Age → String
-age-form a = "two years " ++ comparative-form (age-adjective a)
-
 adverb-higher adverb-highest : Adverb → String
 adverb-higher a = comparative (adverb-degrees a)
 adverb-highest a = superlative (adverb-degrees a)
@@ -271,6 +270,12 @@ marker-form ifQ = "if"
 
 private
   stem : ∀ {c} → Noun c → String
+  stem (unitN hourU) = "hour"
+  stem (unitN dayU) = "day"
+  stem (unitN yearU) = "year"
+  stem (unitN mileU) = "mile"
+  stem (unitN meterU) = "meter"
+  stem (unitN dollarU) = "dollar"
   stem partyN = "party"
   stem bookN = "book"
   stem problemN = "problem"
@@ -314,6 +319,7 @@ private
   article : Modifier → Noun count → String
   article (modified easyAdj) _ = "an "
   article (modified oldA) _ = "an "
+  article plain (unitN hourU) = "an "
   article plain officeN = "an "
   article plain appleN = "an "
   article _ _ = "a "
@@ -360,6 +366,34 @@ rank-prefix one-of = "one of the"
 rank-noun : Number → Noun count → String
 rank-noun singular = stem
 rank-noun plural = plural-form
+
+numeral-form : Numeral → String
+numeral-form oneNum = "one"
+numeral-form twoNum = "two"
+numeral-form threeNum = "three"
+numeral-form fourNum = "four"
+numeral-form fiveNum = "five"
+numeral-form sixNum = "six"
+numeral-form sevenNum = "seven"
+numeral-form eightNum = "eight"
+numeral-form nineNum = "nine"
+numeral-form tenNum = "ten"
+
+unit-form : ∀ {d} → Numeral → MeasureUnit d → String
+unit-form n u = rank-noun (numeral-number n) (unitN u)
+
+measure-form : ∀ {d} → Measure d → String
+measure-form (measure n u) = numeral-form n ++ " " ++ unit-form n u
+
+span-form : ∀ {d} → SpanForm → Measure d → String
+span-form bare-span m = measure-form m
+span-form for-span m = "for " ++ measure-form m
+
+interval-form : MeasureUnit temporal → String
+interval-form u = nominal everyD plain (unitN u)
+
+difference-form : ∀ {d} → Measure d → Scale d → String
+difference-form m s = measure-form m ++ " " ++ comparative-form (scale-adjective s)
 
 amount-body : ∀ {c} → Modifier → Noun c → String
 amount-body {count} = nominal barePlural
@@ -457,7 +491,11 @@ module _ (t : Tense) (a : Agreement) (f : VerbForm) where
   have-form : String
   have-form = word "have" "has" "had" "having" "had"
 
+  measure-verb-form : ∀ {d} → MeasureVerb d → String
+  measure-verb-form costV = word "cost" "costs" "cost" "costing" "cost"
+
   unary-form : Unary → String
+  unary-form walkV = word "walk" "walks" "walked" "walking" "walked"
   unary-form winV = word "win" "wins" "won" "winning" "won"
   unary-form happenV = word "happen" "happens" "happened" "happening" "happened"
   unary-form stayV = word "stay" "stays" "stayed" "staying" "stayed"

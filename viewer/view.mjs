@@ -8,6 +8,7 @@ import Modals from "../_build/tree-demo/jAgda.English.Modals.mjs";
 import Speech from "../_build/tree-demo/jAgda.English.Speech.mjs";
 import Patterns from "../_build/tree-demo/jAgda.English.Patterns.mjs";
 import Syntax from "../_build/tree-demo/jAgda.English.Syntax.mjs";
+import Nominal from "../_build/tree-demo/jAgda.English.Nominal.mjs";
 import Lexicon from "../_build/tree-demo/jAgda.English.Lexicon.mjs";
 
 const mainPattern = (analysis) => Patterns["main-pattern"](analysis)[0];
@@ -167,6 +168,9 @@ function np(label, x, c = obj, first = false, owner = "一般の人") {
     label = label === "主語 S" ? "形式主語 S（外置）" :
       label === "目的語 O" ? "形式目的語 O（外置）" : label + "（外置の it）";
   const result = node(label.replace(/^・/, "") || "名詞句", name, parts, "noun");
+  if (tag(x) === "common" && tag(x[3]) === "everyD" && tag(x[4]) === "plain" &&
+      tag(x[5]) === "unitN" && tag(x[5][1]) === "temporal" && label.startsWith("目的語 O"))
+    result.intervalObject = true;
   if (tag(x) === "pro") result.pronoun = tag(x[1]);
   return result;
 }
@@ -187,8 +191,28 @@ function degreePhrase(p, label, first, marker = null) {
   return node(label, text, parts, "phrase");
 }
 
+function measureNode(label, m) {
+  const [, n, unit] = m;
+  const number = tag(Nominal["numeral-number"](n)) === "singular" ? "単数" : "複数";
+  return node(label, M["measure-form"](null)(m), [
+    node("数詞", M["numeral-form"](n)), node("単位・" + number, M["unit-form"](null)(n)(unit)),
+  ], "phrase");
+}
+
+function spanNode(role, form, m) {
+  if (tag(form) === "bare-span") return measureNode("副詞的目的格・" + role, m);
+  return node("前置詞句・" + role, M["span-form"](null)(form)(m),
+    [node("前置詞", "for"), measureNode("前置詞の目的語・数量句", m)], "phrase");
+}
+
 // Phrase entry points return lists, independently of sentence ParseResult.
 function phrases(input) {
+  const measures = P["parse-measure"](input);
+  if (measures.length) return measures.map((p) => {
+    const unit = { temporal: "時間", spatial: "長さ", monetary: "金額" }[tag(p[1])];
+    const tree = measureNode("数量句・" + unit, p[2]);
+    return { raw: p, text: tree.word, tree };
+  });
   const front = P["parse-front-degree"](input);
   if (front.length) return front.map((p) => {
     const label = tag(p) === "howeverArt" ? "譲歩節の冒頭の句" :
@@ -510,6 +534,18 @@ function predicate(v, b, t, f, fill, subject, subjectNP = null) {
         verb(F["have-form"](t)(b[1])(f)),
         k === "possess" ? np("目的語 O", v[1], obj, false, subject) : gap("目的語 O"),
       ];
+    case "recurring": {
+      const text = M["interval-form"](end);
+      const [det, noun] = text.split(" ");
+      return [...child(v[3]), node("副詞的目的格・頻度", text,
+        [node("限定詞", det), node("名詞・単数", noun)], "phrase")];
+    }
+    case "lasting":
+      return [...child(v[3]), spanNode("期間", v[4], end)];
+    case "over-distance":
+      return [verb(word("unary", v[1])), spanNode("距離", v[3], end)];
+    case "measure-complement":
+      return [verb(word("measure-verb", v[2], true)), measureNode("目的語 O・価格の数量補語", end)];
     case "homeward":
       return [verb(word("unary", Lexicon["home-verb"](v[1]))), node("方向を表す副詞", "home")];
     case "depictive": {
@@ -579,10 +615,17 @@ function predicate(v, b, t, f, fill, subject, subjectNP = null) {
         standardNode(M["comparison-marker"](c), standard, head(v), () => [node("形容詞", a)]),
       ])];
     }
-    case "age-difference": {
-      const adj = Lexicon["age-adjective"](v[1]);
-      return [node("年齢差", M["age-form"](v[1]), [
-        node("差を表す数量", "two years"), node("比較級", M["comparative-form"](adj)),
+    case "extent": {
+      const adj = Lexicon["scale-adjective"](null)(v[3]);
+      return [node("主格補語 C・形容詞句", "", [
+        measureNode("程度を表す数量", v[2]), node("形容詞", M["adjective-form"](adj)),
+      ], "phrase")];
+    }
+    case "difference": {
+      const adj = Lexicon["scale-adjective"](null)(v[3]);
+      const label = tag(v[3]) === "age-scale" ? "年齢差" : "長さの差";
+      return [node(label, M["difference-form"](null)(v[2])(v[3]), [
+        measureNode("差を表す数量", v[2]), node("比較級", M["comparative-form"](adj)),
         tag(end) === "just" && standardNode("than", end[1], head(v), () => [node("形容詞", M["adjective-form"](adj))]),
       ])];
     }
@@ -988,6 +1031,24 @@ function view(entry) {
 function explain([, consumed, remaining, expectation]) {
   const [kind, detail] = expectation;
   switch (kind) {
+    case "measure-number":
+      return tag(expectation[2]) === "singular"
+        ? "one の後ろには単数形の単位を置きます。例は one hour です。"
+        : "この数詞には複数形の単位を続けます。例は three hours や ten meters です。";
+    case "measure-unit":
+      return {
+        temporal: "ここでは時間の単位を探しました。three hours や two days のように書きます。",
+        spatial: "ここでは長さの単位を探しました。three miles や ten meters のように書きます。",
+        monetary: "この cost の用法では、金額を one dollar や ten dollars のように書きます。",
+      }[tag(detail)];
+    case "measure-adjective":
+      return tag(detail) === "temporal"
+        ? "時間の単位の後ろには、ten years old や two years older のように年齢を表す形容詞を置けます。"
+        : "長さの単位の後ろには wide や tall、その比較級 wider や taller を置けます。";
+    case "price-required":
+      return "この用法の cost は金額を要求します。The book costs ten dollars. のように書きます。";
+    case "every-interval":
+      return "頻度を表す every の後ろには hour、day、year のような単数形の時間の単位を置きます。";
     case "quote-boundary":
       return 'この文法の直接話法では Mary said, "I am happy." のように伝達節の後にコンマと空白を置き、引用を二重引用符で囲みます。';
     case "quote-capital":
