@@ -706,7 +706,23 @@
         tips.push("感嘆の気持ちを表す句を文頭に置きます。後ろは主語、動詞の順です。文末がピリオドでもこの語順は同じです。");
       if (t.name === "感嘆表現")
         tips.push("句だけで感嘆を表しています。主語や時制を決めずに読めます。");
-      if (t.name.startsWith("直接疑問文") && t.children[0].word.startsWith("How "))
+      if (has("疑問副詞・場所"))
+        tips.push("where は場所を尋ねます。the house where John lives のように先行詞を説明する関係副詞の where と比べましょう。");
+      if (has("疑問副詞・時"))
+        tips.push("when は「いつ」と時点を尋ねます。the day when Mary arrived では、when 以下が先行詞 the day を説明します。");
+      if (has("疑問副詞・理由"))
+        tips.push("why は、主語と動詞を含む節全体について「なぜ」と理由を尋ねます。");
+      if (has("疑問副詞・様態"))
+        tips.push("how は動作の仕方を尋ねます。How does she read? と、程度を尋ねる How carefully does she read? を比べましょう。");
+      if (has("疑問副詞・状態"))
+        tips.push("ここでの how は be の補語に対応し、主語がどんな状態かを尋ねます。");
+      if (has("疑問句・期間"))
+        tips.push("How long は「どのくらいの間」と期間を尋ねます。three hours や for three hours が答えの例です。");
+      if (has("疑問句・距離"))
+        tips.push("How far は移動した距離を尋ねます。three miles のように長さの単位で答えられます。");
+      if (nodes.some((n) => n.directAdverb))
+        tips.push("直接疑問文では疑問句の後に助動詞や be が来て、その後に主語が続きます。");
+      if (t.name.startsWith("直接疑問文") && t.children[0].word.startsWith("How ") && t.children[0].name.startsWith("前置した"))
         tips.push("程度を尋ねる直接疑問文です。How で始まる句に続いて、be や助動詞が主語の前に来ます。");
       if (has("間接疑問文") && (has("程度副詞の how") || has("程度副詞・冠詞の前")))
         tips.push("ここでは how で始まる節が「どのくらい〜か」という内容を表します。節の中は主語、動詞の順です。");

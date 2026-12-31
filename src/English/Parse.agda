@@ -41,6 +41,9 @@ data Expectation : Set where
   ever-site ever-comma ever-noun no-matter-np : Expectation
   exclamation-start what-degree how-degree : Expectation
   degree-order : Mood → Expectation
+  adverb-order : Expectation
+  adverb-agreement : Agreement → Expectation
+  adverb-conflict : QuestionAdverb → Expectation
   subject-np object-np noun-tail be-complement : Expectation
   quantity-number-error rank-number comparison-degree comparison-case comparison-than comparison-as paired-comparison : Expectation
   comparison-aux : Head → Expectation
@@ -266,6 +269,30 @@ private
   modal-words : ∀ {t} → Modality t → List String
   modal-words no-modal = []
   modal-words {t} (with-modal m) = modal-form t m ∷ []
+
+  matches : ∀ {A : Set} → (A → Bool) → List A → Bool
+  matches p [] = false
+  matches p (x ∷ xs) with p x
+  ... | true = true
+  ... | false = matches p xs
+
+  -- Do not start a subject search behind a supposed auxiliary such as
+  -- "Where" or the adjective of "How difficult ...". Otherwise a failed
+  -- NP can obscure the order error and the degree reading.
+  front-agrees : List String → Agreement → Bool
+  front-agrees [] _ = true
+  front-agrees front a = matches (λ w → matches (primStringEquality w) forms)
+    (leads (at-verb front []) front [])
+    where
+    finite-words : Tense → List String
+    finite-words t = be-form t a finite ∷ have-form t a finite ∷ aux-form t a support ∷
+      concatMap modal-words (modals t)
+    forms = finite-words present ++ finite-words past
+
+  can-invert : List String → Bool
+  can-invert [] = true
+  can-invert front = matches (front-agrees front)
+    (agr third singular ∷ agr first singular ∷ agr third plural ∷ [])
 
   License : Set
   License = ∀ {t} → Polarity → Modality t → Bool
@@ -583,8 +610,9 @@ module Search (Result : Set) (note : Note Result) where
 
   finite-clause : Grammar → Mood → List String → (String → String) →
                   List String → FinishClause → List Result
-  finite-clause read m front start input next =
-    finite-subject read front start input (λ x rest →
+  finite-clause read m front start input next with can-invert front
+  ... | false = []
+  ... | true = finite-subject read front start input (λ x rest →
       finite-vp read (verb-layout m) (subject-concord x) front rest (next x))
 
   -- A degree question inverts only when it is a direct question.
@@ -820,20 +848,52 @@ module Search (Result : Set) (note : Note Result) where
   -- Match the inflected chain when C is missing from be or a selected
   -- preposition has moved with its object. Reuse the ordinary affirmative,
   -- negative and contracted layouts, including the selected verb form.
-  relative-chain : Head → Agreement → List String → (Inflection → VerbForm → Next) → List Result
-  relative-chain h a ws done = concatMap try (inflections (licensed declarative) (leads choices [] ws))
+  site-chain : Mood → List String → Head → Agreement → List String → (Inflection → VerbForm → Next) → List Result
+  site-chain m front h a ws done = concatMap try (inflections (licensed m) (leads choices front ws))
     where
-    choices = at-verb [] ws
+    choices = at-verb front ws
     try : Inflection → List Result
-    try i = concatMap match (variants choices (body-layout declarative i h a))
+    try i = concatMap match (variants choices (body-layout m i h a))
       where
       match : Layout → List Result
-      match (layout [] after f) = consume after ws (done i f)
-      match _ = []
+      match (layout before after f) = consume before front λ where
+        [] → consume after ws (done i f)
+        (_ ∷ _) → []
+
+  -- Direct questions invert the first finite word after the wh phrase.
+  -- An embedded question has its own subject and declarative word order.
+  adverb-body : Grammar → Mood → (String → String) → List String →
+                (Inflection → AdverbBody → Next) → List Result
+  adverb-body read m start input done =
+    choose question-adverbs (λ q → start (question-adverb q)) input (ordered m)
+    where
+    adjunct : ∀ {k} → QuestionAdverb → NP k → Inflection → VP k closed → Next
+    adjunct q x i v with adverb-allowed q v in ok
+    ... | true = done i (adverb-site q x v ok)
+    ... | false = note (adverb-conflict q)
+
+    predicate-site : ∀ {k} → QuestionAdverb → List String → NP k → Next
+    predicate-site {referential} q front x ws with predicative-adverb q in ok
+    ... | true = site-chain m front linking (agreement x) ws (λ i _ → done i (be-site q ok x))
+    ... | false = []
+    predicate-site _ _ _ _ = []
+
+    after-subject : ∀ {k} → QuestionAdverb → List String → NP k → Next
+    after-subject q front x tail with front-agrees front (agreement x)
+    ... | false = note (adverb-agreement (agreement x)) tail
+    ... | true = finite-vp read (body-layout m) (subject-concord x) front tail
+      (λ i → closed-only (adjunct q x i)) ++ predicate-site q front x tail
+
+    ordered : Mood → QuestionAdverb → Next
+    ordered declarative q rest = note embedded-order rest ++ subject read medial rest (after-subject q [])
+    ordered interrogative q [] = note adverb-order []
+    ordered interrogative q (aux ∷ rest) with can-invert (aux ∷ [])
+    ... | false = note adverb-order (aux ∷ rest)
+    ... | true = note subject-np rest ++ subject read medial rest (after-subject q (aux ∷ []))
 
   missing-predicate : ∀ {h k} → DeclarativeMarker → FinishRelative restrictive h → NP k → Next
   missing-predicate {k = referential} m done y ws =
-    relative-chain linking (agreement y) ws (λ i _ → done i (predicative m y))
+    site-chain declarative [] linking (agreement y) ws (λ i _ → done i (predicative m y))
   missing-predicate _ _ _ _ = []
 
   -- A fronted PP must contain whom/which. Its preposition and the
@@ -844,7 +904,7 @@ module Search (Result : Set) (note : Note Result) where
     site : PrepVerb → PrepPath → Next
     site v p rest = note (pp-marker h) rest ++ consume (prep-relative h ∷ []) rest λ tail →
       np read (np-form nominative) tail λ y body →
-        relative-chain lexical (agreement y) body (λ i f rest′ →
+        site-chain declarative [] lexical (agreement y) body (λ i f rest′ →
           consume (prep-stem (Inflection.tense i) (agreement y) f v ∷ [])
             rest′ (done i (fronted-pp h v p y)))
     path : PrepVerb → Next
@@ -1076,6 +1136,7 @@ module Search (Result : Set) (note : Note Result) where
     -- have all its arguments when the outer VP is built.
     indirect : ComplementPredicate finite-question → Next
     indirect c input =
+      adverb-body read declarative medial input (λ i b → next (adverb-clause c i b)) ++
       how-body read declarative medial input (λ p ok b → next (how-clause c p ok b)) ++
       choose polar-markers marker-form input (λ m rest → note embedded-order rest ++
         finite-clause read declarative [] medial rest
@@ -1634,6 +1695,7 @@ module Sentences (Result : Set) (note : Note Result) (accept : Analysis → List
     choose wh-phrases (λ w → capitalize (wh-form w)) input
       (λ w tail → dependency read interrogative (wh-concord w) tail
         (λ i d → end-quote "?" (quote-wh w i d))) ++
+    adverb-body read interrogative capitalize input (λ i b → end-quote "?" (quote-adverb i b)) ++
     nonfinite-start capitalize input (command plain-command) ++
     consume ("Please" ∷ []) input (command please)
     where
@@ -1684,6 +1746,7 @@ module Sentences (Result : Set) (note : Note Result) (accept : Analysis → List
   candidates question-end input@(aux ∷ rest) =
     finite-clause read interrogative (aux ∷ []) medial rest (complete read interrogative) ++
     wh-candidates read input ++
+    adverb-body read interrogative capitalize input (λ i b → finish (adverbial-question b) (ask-adverb i)) ++
     how-body read interrogative capitalize input (λ p ok b → finish (how-question p ok b) ask-how)
     where read = readers (length input)
 
@@ -1724,8 +1787,9 @@ private
   -- Bound the depth of a failed lookup by keeping each paradigm separate.
   word-groups : List (List String)
   word-groups =
-    ("whoever" ∷ "whatever" ∷ "whichever" ∷ "whenever" ∷ "wherever" ∷ "where" ∷ "matter" ∷ "first" ∷
-     "whose" ∷ "whom" ∷ "who" ∷ "what" ∷ "how" ∷ "however" ∷ "which" ∷ "to" ∷ "for" ∷ "by" ∷
+    map question-adverb question-adverbs ∷
+    ("whoever" ∷ "whatever" ∷ "whichever" ∷ "whenever" ∷ "wherever" ∷ "matter" ∷ "first" ∷
+     "whose" ∷ "whom" ∷ "who" ∷ "what" ∷ "however" ∷ "which" ∷ "to" ∷ "for" ∷ "by" ∷
      "not" ∷ "cannot" ∷ "that" ∷ "too" ∷ "admitted" ∷ "in this class" ∷ "enough" ∷ "so" ∷ "less" ∷
      "such" ∷ "no" ∷ "both" ∷ "all" ∷ "half" ∷ "please" ∷ "with" ∷ "home" ∷
      "more" ∷ "most" ∷ "fewer" ∷ "much" ∷ "twice" ∷ "of the three" ∷ "than" ∷ "as" ∷ "many" ∷ []) ∷
@@ -1746,12 +1810,6 @@ private
   vocabulary : List (List (List String))
   vocabulary = map (λ a → frequency-words a []) frequencies ∷
                map (map (λ phrase → map lower (tokens phrase))) word-groups
-
-  matches : ∀ {A : Set} → (A → Bool) → List A → Bool
-  matches p [] = false
-  matches p (x ∷ xs) with p x
-  ... | true = true
-  ... | false = matches p xs
 
   data Checkpoint : Set where
     at : Expectation → List String → Checkpoint
@@ -1797,6 +1855,9 @@ private
   prefer (comparison-aux _) clause-end = at-least-as-far
   prefer quote-boundary _ = at-least-as-far
   prefer quote-endmark _ = at-least-as-far
+  prefer (adverb-agreement _) _ = at-least-as-far
+  prefer adverb-order subject-np = at-least-as-far
+  prefer (adverb-conflict _) _ = at-least-as-far
   prefer embedded-order subject-np = at-least-as-far
   prefer ever-site subject-np = at-least-as-far
   prefer ever-comma _ = at-least-as-far

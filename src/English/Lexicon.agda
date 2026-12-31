@@ -418,6 +418,20 @@ data PrepPath : Set where
   simple-path : PrepPath
   via-noun : Noun count → PrepPath
 
+-- Interrogative adjuncts are distinct from the relative markers below.
+data QuestionAdverb : Set where
+  whereQ whenQ whyQ howQ howLongQ howFarQ : QuestionAdverb
+
+question-adverbs : List QuestionAdverb
+question-adverbs = enumerate QuestionAdverb
+
+-- The complement of be can ask for a location, time or condition.
+predicative-adverb : QuestionAdverb → Bool
+predicative-adverb whereQ = true
+predicative-adverb whenQ = true
+predicative-adverb howQ = true
+predicative-adverb _ = false
+
 data RelativeAdverb : Set where
   whereR whenR : RelativeAdverb
 

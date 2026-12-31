@@ -8,6 +8,7 @@ open import English.Lexicon public
 -- Questions and argument relatives bind exactly one dependency.
 -- Subject extraction uses the ordinary subject slot, never a VP gap.
 data Dependency : Set
+data AdverbBody : Set
 data DegreeBody : FrontDegree → Set
 data RelativeClause : RelativeUse → HeadClass → Set
 
@@ -148,6 +149,7 @@ data VP : SubjectKind → Gap → Set where
                  NP k → Inflection → VP k closed → VP referential closed
   wh-clause : ComplementPredicate finite-question → WhPhrase → Inflection →
               Dependency → VP referential closed
+  adverb-clause : ComplementPredicate finite-question → Inflection → AdverbBody → VP referential closed
   how-clause : ComplementPredicate finite-question → (p : FrontDegree) → how-front p ≡ true →
                DegreeBody p → VP referential closed
   gerund-clause : ∀ {g} → ComplementPredicate gerund → IngAspect →
@@ -292,6 +294,29 @@ data ContentClause where
 data Dependency where
   subject-site : VP referential closed → Dependency
   object-site : ∀ {k g} → NonSubject g → NP k → VP k g → Dependency
+
+-- A duration or path question leaves the verb's arguments intact.
+-- Follow local modifiers without looking through an embedded clause.
+adverb-allowed : ∀ {k} → QuestionAdverb → VP k closed → Bool
+adverb-allowed whereQ (located _) = false
+adverb-allowed whereQ (situated _ _) = false
+adverb-allowed whenQ (timed _ _) = false
+adverb-allowed howLongQ (lasting _ _ _) = false
+adverb-allowed q (situated v _) = adverb-allowed q v
+adverb-allowed q (timed v _) = adverb-allowed q v
+adverb-allowed q (lasting v _ _) = adverb-allowed q v
+adverb-allowed q (recurring v _) = adverb-allowed q v
+adverb-allowed q (manner v _) = adverb-allowed q v
+adverb-allowed howFarQ (unary u) = covers-distance u
+adverb-allowed howFarQ _ = false
+adverb-allowed _ _ = true
+
+-- The same body is used in direct, embedded and quoted questions.
+-- A predicative question supplies the missing complement of be itself.
+data AdverbBody where
+  adverb-site : ∀ {k} (q : QuestionAdverb) → NP k → (v : VP k closed) →
+                adverb-allowed q v ≡ true → AdverbBody
+  be-site : (q : QuestionAdverb) → predicative-adverb q ≡ true → NP referential → AdverbBody
 
 -- An overt marker permits either site. A contact relative needs its
 -- own subject and an unfilled object of a verb or preposition.
@@ -472,6 +497,7 @@ data Courtesy : Set where
 
 data Quotation : Set where
   quote-statement quote-polar : ∀ {k} → NP k → Inflection → VP k closed → Quotation
+  quote-adverb : Inflection → AdverbBody → Quotation
   quote-wh : WhPhrase → Inflection → Dependency → Quotation
   quote-command : Courtesy → VP referential closed → ExclamationMark → Quotation
 
@@ -479,6 +505,7 @@ allows-quote : Reporter → Quotation → Bool
 allows-quote (report-say _) _ = true
 allows-quote (report-ask _) (quote-statement _ _ _) = false
 allows-quote (report-tell _) (quote-polar _ _ _) = false
+allows-quote (report-tell _) (quote-adverb _ _) = false
 allows-quote (report-tell _) (quote-wh _ _ _) = false
 allows-quote _ _ = true
 
@@ -488,6 +515,7 @@ data Sentence : Set where
   with-ever : ∀ {k} → NP k → VP k closed → Maybe Frequency → EverMarker → EverClause → Sentence
   exclamation : (p : FrontDegree) → DegreeBody p → Sentence
   short-exclamation : (p : FrontDegree) → exclamatory-front p ≡ true → Sentence
+  adverbial-question : AdverbBody → Sentence
   how-question : (p : FrontDegree) → how-front p ≡ true → DegreeBody p → Sentence
   correlative : ScaleClause → ScaleClause → Sentence
   simple : ∀ {k} → NP k → VP k closed → Sentence

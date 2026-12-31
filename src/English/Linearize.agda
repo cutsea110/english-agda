@@ -140,6 +140,7 @@ private
 np-text : ∀ {k} → Case → NP k → String
 
 private
+  adverb-text : Mood → Inflection → AdverbBody → String
   dependency-text : Mood → Concord → Inflection → Dependency → String
   degree-body-text : ∀ {p} → Mood → DegreeBody p → String
   degree-copula : Mood → NP referential → Tense → String
@@ -180,6 +181,11 @@ private
   -- Relatives and embedded questions both use declarative order.
   dependency-text m a i (subject-site v) = vp-text a i v
   dependency-text m _ i (object-site e x v) = ordered-clause m x i v
+
+  adverb-text m i (adverb-site q x v _) = question-adverb q ++ " " ++ ordered-clause m x i v
+  adverb-text m i (be-site q _ x) with body-layout m i linking (agreement x)
+  ... | layout front after _ = question-adverb q ++ " " ++
+    prefix front (phrase (np-text nominative x ∷ after))
 
   degree-body-text m (nominal-predicate _ x t) = degree-copula m x t
   degree-body-text m (adjectival-predicate x t) = degree-copula m x t
@@ -326,6 +332,8 @@ private
   predicate t a (wh-clause c w i d) f =
     complement-form t (verb-agr a) f c ++ " " ++ wh-form w ++ " " ++
     dependency-text declarative (wh-concord w) i d
+  predicate t a (adverb-clause c i b) f =
+    complement-form t (verb-agr a) f c ++ " " ++ adverb-text declarative i b
   predicate t a (how-clause c p _ b) f =
     complement-form t (verb-agr a) f c ++ " " ++ front-degree-form p ++ " " ++ degree-body-text declarative b
   predicate t a (gerund-clause c b v) f =
@@ -491,6 +499,7 @@ private
 quote-text : Quotation → String
 quote-text (quote-statement x i v) = sentence-text declarative x i v
 quote-text (quote-polar x i v) = sentence-text interrogative x i v
+quote-text (quote-adverb i b) = capitalize (adverb-text interrogative i b) ++ "?"
 quote-text (quote-wh w i d) = question-text w i d
 quote-text (quote-command p v mark) = command-text p v ++ exclamation-mark mark
 
@@ -509,6 +518,7 @@ raw-sentence (with-ever x v a m e) (ever-order integrated-ever i _) =
 raw-sentence (exclamation p b) (exclaim mark) =
   capitalize (front-degree-form p) ++ " " ++ degree-body-text declarative b ++ exclamation-mark mark
 raw-sentence (short-exclamation p _) exclaim-alone = capitalize (front-degree-form p) ++ "!"
+raw-sentence (adverbial-question b) (ask-adverb i) = capitalize (adverb-text interrogative i b) ++ "?"
 raw-sentence (how-question p _ b) ask-how =
   capitalize (front-degree-form p) ++ " " ++ degree-body-text interrogative b ++ "?"
 raw-sentence (correlative p q) paired = "The " ++ scale-text p ++ ", the " ++ scale-text q ++ "."

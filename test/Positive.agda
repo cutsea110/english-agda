@@ -5886,3 +5886,139 @@ no-finite-look-after-do = refl
 
 no-past-after-did : known-rejection (parse "Did Mary became a teacher?") ≡ true
 no-past-after-did = refl
+
+-- Adverbial questions keep all the arguments of the local predicate.
+-- The finite layout, not the question word, determines inversion.
+residence arrival-time departure-reason reading-manner sleep-duration walking-distance : AdverbBody
+residence = adverb-site whereQ john (unary liveV) refl
+arrival-time = adverb-site whenQ mary arrive refl
+departure-reason = adverb-site whyQ john leave refl
+reading-manner = adverb-site howQ mary (read-book this-book) refl
+sleep-duration = adverb-site howLongQ john sleep refl
+walking-distance = adverb-site howFarQ john (unary walkV) refl
+
+where-live : RoundTrip (adverbial-question residence) (ask-adverb present-simple) "Where does John live?"
+where-live = refl , refl
+
+know-where : RoundTrip (pro iP does adverb-clause knowV present-simple residence)
+  present-affirmative "I know where John lives."
+know-where = refl , refl
+
+ask-know-where : RoundTrip (mary does adverb-clause knowV present-simple residence)
+  (question (clause present-simple)) "Does Mary know where John lives?"
+ask-know-where = refl , refl
+
+when-arrive : RoundTrip (adverbial-question arrival-time) (ask-adverb past-simple) "When did Mary arrive?"
+when-arrive = refl , refl
+
+why-leave : RoundTrip (adverbial-question departure-reason) (ask-adverb past-simple) "Why did John leave?"
+why-leave = refl , refl
+
+how-read : RoundTrip (adverbial-question reading-manner) (ask-adverb present-simple)
+  "How does Mary read this book?"
+how-read = refl , refl
+
+where-read : RoundTrip (adverbial-question (adverb-site whereQ mary (read-book (common theD plain bookN)) refl))
+  (ask-adverb past-simple) "Where did Mary read the book?"
+where-read = refl , refl
+
+how-long-sleep : RoundTrip (adverbial-question sleep-duration) (ask-adverb past-simple)
+  "How long did John sleep?"
+how-long-sleep = refl , refl
+
+how-long-rain : RoundTrip (adverbial-question (adverb-site howLongQ it rain refl))
+  (ask-adverb (infl present positive no-modal perfect-progressive)) "How long has it been raining?"
+how-long-rain = refl , refl
+
+how-long-walk : RoundTrip (adverbial-question (adverb-site howLongQ john (unary walkV) refl))
+  (ask-adverb past-simple) "How long did John walk?"
+how-long-walk = refl , refl
+
+how-far-walk : RoundTrip (adverbial-question walking-distance) (ask-adverb past-simple)
+  "How far did John walk?"
+how-far-walk = refl , refl
+
+know-distance : RoundTrip (pro iP does adverb-clause knowV past-simple walking-distance)
+  present-affirmative "I know how far John walked."
+know-distance = refl , refl
+
+where-be : RoundTrip (adverbial-question (be-site whereQ refl john))
+  (ask-adverb present-simple) "Where is John?"
+where-be = refl , refl
+
+where-be-indirect : RoundTrip (pro iP does adverb-clause knowV present-simple (be-site whereQ refl john))
+  present-affirmative "I know where John is."
+where-be-indirect = refl , refl
+
+short-where : ShortPair (written (adverbial-question (be-site whereQ refl john))
+  (ask-adverb present-simple) (attach-aux ascii ∷ [])) "Where's John?" "Where is John?"
+short-where = refl , (refl , (refl , refl))
+
+negative-why : ShortPair (written (adverbial-question departure-reason)
+  (ask-adverb (infl past negative no-modal simple-aspect)) (unchanged ∷ inverted-negative ascii ∷ []))
+  "Why didn't John leave?" "Why did John not leave?"
+negative-why = refl , (refl , (refl , refl))
+
+quoted-where : RoundTrip (direct-speech mary (report-ask nothing) (quote-adverb present-simple residence) refl)
+  (quote-form past straight-quotes) "Mary asked, \"Where does John live?\""
+quoted-where = refl , refl
+
+reported-where : RoundTrip (mary does adverb-clause askV past-simple residence)
+  past-affirmative "Mary asked where John lived."
+reported-where = refl , refl
+
+same-adverb-content : ∀ ρ x c i b →
+  meaning ρ (x does adverb-clause c i b) ≡
+  add-modifiers (denote ρ x) (inquiry c (entity ρ x) i
+    (ClauseMeaning.proposition (interpret ρ (adverbial-question b) (ask-adverb i))))
+same-adverb-content ρ x c i b = refl
+
+place-question-roles : ∀ ρ → meaning ρ (adverbial-question residence) ≡ asked-about whereQ (one liveV johnE)
+place-question-roles ρ = refl
+
+place-predicate-roles : ∀ ρ → meaning ρ (adverbial-question (be-site whereQ refl john)) ≡ asked-predicate whereQ johnE
+place-predicate-roles ρ = refl
+
+distance-question-roles : ∀ ρ → meaning ρ (adverbial-question walking-distance) ≡
+  asked-about howFarQ (one walkV johnE)
+distance-question-roles ρ = refl
+
+duration-question-roles : ∀ ρ → meaning ρ (adverbial-question (adverb-site howLongQ john (unary walkV) refl)) ≡
+  asked-about howLongQ (one walkV johnE)
+duration-question-roles ρ = refl
+
+adverbial-patterns :
+  (main-pattern (analysis (adverbial-question reading-manner) (ask-adverb present-simple)) ≡ SVO noun-O) ×
+  (main-pattern (analysis (pro iP does adverb-clause knowV present-simple residence) present-affirmative) ≡ SVO question-O)
+adverbial-patterns = refl , refl
+
+literal-distance : ∀ ρ → Literal ρ (adverbial-question walking-distance)
+literal-distance ρ = refl
+
+odd-duration-question : RoundTrip (adverbial-question (adverb-site howLongQ this-book sleep refl))
+  (ask-adverb past-simple) "How long did this book sleep?"
+odd-duration-question = refl , refl
+
+no-sleeping-book-question : ∀ ρ → Literal ρ (adverbial-question (adverb-site howLongQ this-book sleep refl)) → ⊥
+no-sleeping-book-question ρ ()
+
+missing-where-inversion : parse "Where John lives?" ≡
+  rejected (stopped ("Where" ∷ []) ("John" ∷ "lives" ∷ []) adverb-order)
+missing-where-inversion = refl
+
+extra-where-inversion : parse "I know where does John live." ≡
+  rejected (stopped ("I" ∷ "know" ∷ "where" ∷ []) ("does" ∷ "John" ∷ "live" ∷ []) embedded-order)
+extra-where-inversion = refl
+
+no-sleep-distance : parse "How far did John sleep?" ≡
+  rejected (stopped ("How" ∷ "far" ∷ "did" ∷ "John" ∷ "sleep" ∷ []) [] (adverb-conflict howFarQ))
+no-sleep-distance = refl
+
+no-duration-twice : known-rejection (parse "How long did John sleep three hours?") ≡ true
+no-duration-twice = refl
+
+no-adverb-object-gap : known-rejection (parse "How long did Mary examine?") ≡ true
+no-adverb-object-gap = refl
+
+no-double-adverb-inversion : known-rejection (parse "Does Mary know where does John live?") ≡ true
+no-double-adverb-inversion = refl

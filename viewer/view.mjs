@@ -361,6 +361,35 @@ function clauseLabel(title, v) {
   const pattern = tag(Patterns["pattern-of"](null)(null)(v));
   return pattern === "other" ? title : title + "・" + pattern;
 }
+function adverbQuestion(title, i, body, direct) {
+  const predicative = tag(body) === "be-site";
+  const [q, x, v] = predicative ? [body[1], body[3]] : body.slice(2);
+  const word = M["question-adverb"](q);
+  const role = {
+    whereQ: "場所", whenQ: "時", whyQ: "理由", howQ: predicative ? "状態" : "様態",
+    howLongQ: "期間", howFarQ: "距離",
+  }[tag(q)];
+  const intro = node((["howLongQ", "howFarQ"].includes(tag(q)) ? "疑問句・" : "疑問副詞・") + role,
+    cap(word, direct), [], "gap");
+  intro.directAdverb = direct;
+  const target = node(role + (predicative ? "を表す補語" : "の対応先"), "← " + word, [], "gap");
+  if (predicative) {
+    const [, front, after] = L["body-layout"](direct ? question : decl)(i)(["linking"])(conc(x)[1]);
+    const simpleBe = tag(i[4]) === "simple-aspect" && !modalWord(i);
+    return node(title, inflName(i), [
+      intro,
+      front.length && node(simpleBe ? "動詞 V・be" : "前置した助動詞", front.join(" "), [], "verb"),
+      np("主語 S", x, sub),
+      after.length && node(direct && simpleBe ? "否定" : "動詞 V・be", after.join(" "), [], "verb"),
+      target,
+    ], "clause");
+  }
+  const parts = finite(x, v, i, direct, false);
+  if (tag(q) === "whyQ") parts.push(target);
+  else parts.at(-1).children.push(target);
+  return node(clauseLabel(title, v), inflName(i), [intro, ...parts], "clause");
+}
+
 function degreeClause(title, p, body, direct = false, first = true, marker = null) {
   const kind = tag(body), i = Clause["degree-inflection"](null)(body);
   const label = {
@@ -807,6 +836,8 @@ function predicate(v, b, t, f, fill, subject, subjectNP = null, frontedPP = fals
     case "admitted-to":
     case "admitted-to-gap":
       return [verb("admitted to"), v[1] ? np("前置詞の目的語", v[1]) : gap("前置詞の目的語")];
+    case "adverb-clause":
+      return [comp(v[1]), adverbQuestion("目的語 O・間接疑問文", v[2], v[3], false)];
     case "how-clause":
       return [comp(v[1]), degreeClause("目的語 O・間接疑問文", v[2], v[4], false, false)];
     case "wh-clause":
@@ -1011,7 +1042,9 @@ function directSpeech([, [, speaker, reporter, q], form]) {
     y ? np("聞き手", y) : node("聞き手", "未指定", [], "implicit"),
   ], "clause");
   let body;
-  if (tag(q) === "quote-wh") {
+  if (tag(q) === "quote-adverb") {
+    body = adverbQuestion("引用・直接疑問文", q[1], q[2], true);
+  } else if (tag(q) === "quote-wh") {
     body = dependency("引用・直接疑問文", q[1], q[2], q[3], true);
   } else if (tag(q) === "quote-command") {
     const [, courtesy, v] = q, polite = tag(courtesy) === "please";
@@ -1044,6 +1077,7 @@ function view(entry) {
   if (k === "with-ever") return everView(entry);
   if (k === "short-exclamation") return degreePhrase(tree[1], "感嘆表現", true);
   if (k === "exclamation") return degreeClause("感嘆文", tree[1], tree[2]);
+  if (k === "adverbial-question") return adverbQuestion("直接疑問文", form.at(-1), tree[1], true);
   if (k === "how-question") return degreeClause("直接疑問文", tree[1], tree[3], true);
   if (k === "wh") return dependency("直接疑問文", tree[1], form.at(-1), tree[2], true);
   if (k === "clause-relative") {
@@ -1249,10 +1283,13 @@ function explain([, consumed, remaining, expectation]) {
       return "become の後には、変化した後の状態や身分を表す形容詞や名詞句が必要です。例は become happy や become a teacher です。";
     case "be-complement":
       return "be の後に続く補語を探しました。形容詞や名詞句などを続けられます。";
+    case "adverb-agreement":
     case "negative-agreement":
     case "finite-verb": {
       const person = { first: "一", second: "二", third: "三" }[tag(detail[1])];
       const number = tag(detail[2]) === "plural" ? "複数" : "単数";
+      if (kind === "adverb-agreement")
+        return "主語は" + person + "人称" + number + "です。疑問句の後で、主語の前に置いた助動詞や be の形を確認してください。";
       if (kind === "negative-agreement")
         return "主語は" + person + "人称" + number + "です。主語の前の否定短縮形が人称と数に合うか確認してください。";
       const tense = ["was", "were"].includes(remaining[0]) ? "past" : "present";
@@ -1305,6 +1342,16 @@ function explain([, consumed, remaining, expectation]) {
       return "ここでは動名詞を使います。動作をする人を明示する場合は his reading や him reading のように置きます。";
     case "participle-start":
       return "この読みでは分詞節が続きます。reading や having read、受動の examined などの形を確認してください。";
+    case "adverb-order":
+      return "直接疑問文では疑問句の後に助動詞や be を置き、その後に主語が続きます。Where does John live? の語順を確認してください。";
+    case "adverb-conflict":
+      switch (tag(detail)) {
+        case "howFarQ": return "How far は移動距離を尋ねます。この文法では walk / run / come / go が対象です。距離を表す数量句は重ねません。期間を尋ねる場合は How long を使います。";
+        case "howLongQ": return "How long で期間を尋ねているので、答えに当たる three hours などの期間は残しません。";
+        case "whereQ": return "Where で場所を尋ねているので、この読みでは here や there を同じ位置に重ねられません。";
+        case "whenQ": return "When で時を尋ねているので、この読みでは now や then を同じ位置に重ねられません。";
+        default: return "この文法では疑問句と動詞句の組み合わせに対応していません。";
+      }
     case "embedded-order":
       return "間接疑問文では whether / if や疑問句の後を平叙文の語順にします。疑問句が主語なら、続けて動詞を置きます。";
     case "clause-end":

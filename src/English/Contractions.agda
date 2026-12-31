@@ -102,6 +102,11 @@ private
   reduce (attached short long) (layout [] (v ∷ vs) f) with primStringEquality long v
   ... | true = layout [] (short ∷ vs) f ∷ []
   ... | false = []
+  -- After a question phrase the inverted auxiliary can attach to
+  -- the last word of that phrase ("Where's John?", "How's he been?").
+  reduce (attached short long) (layout (v ∷ []) vs f) with primStringEquality long v
+  ... | true = layout (short ∷ []) vs f ∷ []
+  ... | false = []
   -- "Aren't I ...?" expands to "Am I not ...?". A statement with
   -- first-person singular agreement still requires "am not".
   reduce (negated _ "am") (layout [] _ _) = []
@@ -169,10 +174,16 @@ private
 
   -- In "Which book doesn't the boy read?", not follows the entire NP
   -- in the expansion. A relative inside that NP can have its own not.
+  adverb-subject : AdverbBody → List String
+  adverb-subject (adverb-site _ x _ _) = words-of (np-form nominative x)
+  adverb-subject (be-site _ _ x) = words-of (np-form nominative x)
+
   inverted-subject : (s : Sentence) → ClauseForm s → List String
   inverted-subject (direct-speech _ _ (quote-polar x _ _) _) _ = words-of (np-form nominative x)
   inverted-subject (direct-speech _ _ (quote-wh _ _ (object-site _ x _)) _) _ = words-of (np-form nominative x)
   inverted-subject (simple x _) (question _) = words-of (np-form nominative x)
+  inverted-subject (adverbial-question b) _ = adverb-subject b
+  inverted-subject (direct-speech _ _ (quote-adverb _ b) _) _ = adverb-subject b
   inverted-subject (wh _ (object-site _ x _)) _ = words-of (np-form nominative x)
   inverted-subject (how-question _ _ (fronted-manner x _ _)) _ = words-of (np-form nominative x)
   inverted-subject (how-question _ _ (fronted-object _ x _ _)) _ = words-of (np-form nominative x)

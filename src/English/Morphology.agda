@@ -427,9 +427,17 @@ prep-relative : HeadClass → String
 prep-relative personal = "whom"
 prep-relative nonpersonal = "which"
 
+question-adverb : QuestionAdverb → String
+question-adverb whereQ = "where"
+question-adverb whenQ = "when"
+question-adverb whyQ = "why"
+question-adverb howQ = "how"
+question-adverb howLongQ = "how long"
+question-adverb howFarQ = "how far"
+
 relative-adverb : RelativeAdverb → String
-relative-adverb whereR = "where"
-relative-adverb whenR = "when"
+relative-adverb whereR = question-adverb whereQ
+relative-adverb whenR = question-adverb whenQ
 
 prep-word : PrepVerb → String
 prep-word goToV = "to"

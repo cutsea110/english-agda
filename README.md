@@ -32,6 +32,7 @@
 | *Never have I seen such a thing.* | [否定語の前置](#倒置強調分裂文)で *have* が主語の前に出る平叙文 |
 | *It was the book that Mary read.* | [分裂文](#倒置強調分裂文)の焦点と、関係節が修飾する名詞句を比べられる |
 | *Which book did Mary read?* | 直接疑問文では *did* が Mary の前に出る |
+| *Where does John live?* | [疑問副詞と数量の疑問文](#疑問副詞と数量の疑問文)。*I know where John lives.* と比べて、主語と動詞の順を見る |
 | *Does John know which book Mary read?* | [間接疑問文](#間接疑問文)を含むときは主節だけが倒置する |
 | *Does John know which book did Mary read?* | 埋め込み節も倒置すると、この文法では解析候補がなくなる |
 | *This book sleeps.* | [構文木](#一つの構文木から英文と意味を得る)は作れるが、*sleep* の主語の選択制限に違反する |
@@ -61,7 +62,7 @@ Agda が PATH にあれば、以下のコマンドを直接実行できます。
 | コマンド | 内容 |
 |---|---|
 | `make` または `make build` | `test/Positive.agda` と依存するモジュールを `--safe` で型検査 |
-| `make test` | ビルドと124件の失敗例の検査をまとめて実行 |
+| `make test` | ビルドと127件の失敗例の検査をまとめて実行 |
 | `make viewer` | ブラウザで開ける `_build/tree-demo.html` を生成 |
 | `make test-viewer` | ビューアを生成し、構文木の表示と名詞句の位置を検査 |
 | `make clean` | ビューアの生成物と各バージョンの Agda のキャッシュを含む `_build/` を削除 |
@@ -164,6 +165,8 @@ VP や名詞句の内部に再帰するときは、上位の述語や主要部�
 | *I'd leave.* | *I would leave.* | *leave* は原形 |
 | *If he'd left, she'd have left.* | *If he had left, she would have left.* | 条件節の *had* と帰結節の *would*。後者に続く *have* は原形 |
 | *I'd read the book.* | *I had read the book.* / *I would read the book.* | *read* は過去分詞 /red/ と原形 /riːd/ が同じ綴り |
+| *Where's John?* | *Where is John?* | 場所を尋ねる *where* が *be* の補語 |
+| *Where's John been?* | *Where has John been?* | 完了の *has* が過去分詞 *been* を選ぶ |
 | *He's happy.* | *He is happy.* | 形容詞が補語 |
 | *He's reading a book.* | *He is reading a book.* | *be* と現在分詞で進行形 |
 | *He's read this book.* | *He has read this book.* | *read* が目的語 *this book* を取る。この受動の語義では目的語をもう一つ取れない |
@@ -179,6 +182,7 @@ VP や名詞句の内部に再帰するときは、上位の述語や主要部�
 
 | 入力 | 展開形 |
 |---|---|
+| *Why didn't John leave?* | *Why did John not leave?* |
 | *Can't he read it?* | *Can he not read it?* |
 | *Aren't I tired?* | *Am I not tired?* |
 | *Which book doesn't John read?* | *Which book does John not read?* |
@@ -1087,6 +1091,41 @@ to [[the sister [of the teacher]] [who lives here]]   姉妹の一人がここ�
 関係節からの取り出しで話者・文脈によって容認度が揺れる場合は区別しません。
 島一般の理論や、英語で可能な全分析を証明したわけではありません。
 
+## 疑問副詞と数量の疑問文
+
+ビューアの「疑問文・間接疑問文」で、*where* の直後に何が来るかを比べられます。
+
+| 英文 | 語順と役割 |
+|---|---|
+| *Where **does John live**?* | 場所を直接尋ねる。*does* が主語の前に出て、*live* は原形 |
+| *I know where **John lives**.* | *where* 以下の間接疑問文全体が *know* の目的語。*lives* が John に一致する |
+| *Does Mary know where **John lives**?* | 倒置するのは主節だけ。尋ねているのは Mary が知っているかどうか |
+| *The house where **John lives** is old.* | [関係副詞](#wh-疑問文と関係節)の *where* 以下が先行詞 *house* を説明する |
+
+[疑問詞を使う疑問文](https://dictionary.cambridge.org/us/grammar/british-grammar/wh-questions)のうち、ここで扱う疑問副詞には別に主語が必要です。
+*Where did Mary read the book?* では、*Mary* と *the book* がそれぞれ *read* の主語と目的語の位置を満たします。
+[構文木](src/English/Syntax.agda) の `adverb-site` は、目的語などの空所が残っていない動詞句を取ります。
+*Where is John?* や *How is Mary?* には、場所や状態を表す補語を尋ねる `be-site` を使います。この場合は五文型のラベルを付けません。
+
+| 尋ねる内容 | 直接疑問文 | 間接疑問文を含む文 |
+|---|---|---|
+| 時点 | *When did Mary arrive?* | *I know when Mary arrived.* |
+| 理由 | *Why did John leave?* | *I wonder why John left.* |
+| 動作の仕方 | *How does Mary read this book?* | *I know how Mary reads this book.* |
+| 期間 | *How long did John walk?* | *I know how long John walked.* |
+| 距離 | *How far did John walk?* | *I know how far John walked.* |
+
+*How does she read?* は読み方を、[*How carefully does she read?*](#感嘆文と程度を尋ねる疑問文) は注意深さの程度を尋ねます。
+*How long* の答えには *three hours*、[*How far*](https://dictionary.cambridge.org/grammar/british-grammar/far-or-a-long-way) の答えには *three miles* が考えられます。
+この断片で移動距離を尋ねられるのは、[距離の数量句](#副詞的目的格と数量句)を取れる *walk / run / come / go* です。
+*How long did John sleep?* は解析でき、*How far did John sleep?* は距離の条件で止まります。
+同じ節で *How long* と *three hours* のように問いと答えを重ねる読みも除いています。
+
+[テスト](test/Positive.agda) の `same-adverb-content` は、どの `AdverbBody` でも直接疑問と間接疑問が同じ問いの内容を持つことを示します。
+*How long did this book sleep?* は統語上の木を作れますが、睡眠の主語についての制約により `Literal` が成立しません。
+*When did Mary say that John left?* では、Mary が発言した時を尋ねる読みを返します。John が立ち去った時を尋ねる読みは、補文を越えて修飾先を探す必要があるため未対応です。
+物の長さを尋ねる *How long is the river?*、金額の *How much*、個数の *How many* も今後の課題です。
+
 ## 間接疑問文
 
 *Which book did Mary read?* と *John knows which book Mary read.* は、同じ目的語の空所を持ちます。
@@ -1176,7 +1215,8 @@ no-double-inversion = refl
 場所と時の基準を独立に変える例を `same-site-later` で検査しています。ビューアの「then の修飾先」では、*then* が *said* に付く「報告の時」と *was there* に付く「内容の時」を切り替えられます。
 
 ここでは伝達節を先に置き、コンマ、空白、直線または曲線の二重引用符で囲んだ一文を続けます。ピリオドや疑問符は閉じ引用符の内側です。
-引用するのは平叙文、Yes/No 疑問文、名詞句を問う wh 疑問文、肯定の命令・依頼です。引用を先に置く形、引用の入れ子、単一引用符、否定命令は未対応です。
+*Mary asked, "Where does John live?"* と *Mary asked where John lived.* では、引用内の倒置と間接疑問文の語順を比べられます。
+引用するのは平叙文、Yes/No 疑問文、名詞句や[疑問副詞](#疑問副詞と数量の疑問文)を使う wh 疑問文、肯定の命令・依頼です。引用を先に置く形、引用の入れ子、単一引用符、否定命令は未対応です。
 間接疑問文は *asked whether …* や *asked which book …* を扱い、*asked John whether …* のように聞き手も明示する形は今後の課題です。
 英語での表記や時制の選択については Cambridge の [話法と句読法](https://dictionary.cambridge.org/grammar/british-grammar/reported-speech-reporting-verbs)と[間接話法](https://dictionary.cambridge.org/grammar/british-grammar/reported-speech-indirect-speech)を参照してください。
 
@@ -1714,7 +1754,7 @@ HPSG の主語要求の共有や結合価を、依存型のインデックスと
 ## 実装の範囲
 
 - HPSG の素性構造の一部を型で近似しています。1つの VP が保持する非主語の空所は最大1個です。
-- 疑問詞には *who*、*what*、*which* ＋可算名詞、程度の *how* を使えます。疑問文の *where / why / whose / whom*、前置詞句の前置、定形補文を越える主語の取り出しは未対応です。
+- 疑問詞には *who*、*what*、*which* ＋可算名詞、程度の *how*、[疑問副詞と期間・距離の疑問句](#疑問副詞と数量の疑問文)を使えます。疑問文の *whose / whom*、前置詞句の前置、定形補文を越える主語の取り出しは未対応です。
 - 関係節は制限用法・非制限用法と *-ever* の自由関係節を扱います。*whose* は主語になる名詞句、補語の空所は同じ節の be に続く位置、前置詞句の前置は登録した動詞と前置詞の組み合わせに限ります。出来事を受ける *which* は平叙文の末尾で主語になる形を扱います。
 - `meaning` は暗黙の一般人と省略された動作主を暫定的に `personE` で代表させています。`scope` は節をまたぐ量化や程度の閾値を扱いません。
 - 有生性などは小さな固定の語彙表で与えています。擬人化、比喩、語義や文脈による違いは今後の課題です。

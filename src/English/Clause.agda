@@ -65,6 +65,7 @@ data ClauseForm : Sentence → Set where
                MainLicense a i → ClauseForm (with-ever x v a m e)
   exclaim : ∀ {p b} → ExclamationMark → ClauseForm (exclamation p b)
   exclaim-alone : ∀ {p ok} → ClauseForm (short-exclamation p ok)
+  ask-adverb : ∀ {b} → Inflection → ClauseForm (adverbial-question b)
   ask-how : ∀ {p ok b} → ClauseForm (how-question p ok b)
   paired : ∀ {first-clause second-clause} → ClauseForm (correlative first-clause second-clause)
   -- Emphatic do carries the only tense of a positive simple lexical VP.

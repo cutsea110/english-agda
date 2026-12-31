@@ -97,6 +97,9 @@
 | [Tough・Degree の *for*](README.md#tough-構文で見る人を明示する) | `tough-with` / `degree-with` | `tough-for-text` / `degree-for-text` | 往復。前置詞の空所は `tough-for-prep` | `tough-for-filled` / `tough-for-nominative` / `tough-no-for` | `tough-for-roles` / `tough-for-reading` / `tough-for-inanimate` |
 | 不定詞の名詞修飾 | `to-modified` / `head-subject` / `head-object` | `have-book-text` / `have-for-text` / `infinitive-preposition` | 往復。能動と受動も検査 | `no-doubled-infinitive-object` / `no-finite-to-modifier` | `have-book-roles` / `no-reading-book` / `modifier-voice` / `no-literal-reader` |
 | 移動の目的 | `purpose` | `purpose-text` / `purpose-question-text` | 往復。再帰形は `purpose-self` | `no-purpose-gap` / `no-purpose-resumptive` | `purpose-roles` / `purpose-question-roles` |
+| [疑問副詞](README.md#疑問副詞と数量の疑問文) | `adverbial-question` / `adverb-site` / `be-site` | `where-live` / `where-be` / `when-arrive` / `why-leave` / `how-read` | 往復。短縮は `short-where` / `negative-why` | `missing-where-inversion` / `no-adverb-object-gap` | `place-question-roles` / `place-predicate-roles` |
+| 期間と移動距離の問い | `howLongQ` / `howFarQ` | `how-long-sleep` / `how-long-walk` / `how-far-walk` | 往復。天候の主語は `how-long-rain` | `no-sleep-distance` / `no-duration-twice` | `duration-question-roles` / `distance-question-roles` / `no-sleeping-book-question` |
+| 疑問副詞と埋め込み | `adverb-clause` / `quote-adverb` | `know-where` / `ask-know-where` / `know-distance` | 引用と間接話法は `quoted-where` / `reported-where` | `extra-where-inversion` / `no-double-adverb-inversion` | `same-adverb-content` |
 | 直接 wh 疑問文 | `wh` / `Dependency` | `book-question-text` / `direct-what` | 往復 | `no-missing-inversion` | `question-roles` |
 | 制限用法の *that* 関係節 | `relative` | `relative-text` | `relative-parse` / `relative-ambiguity` | `no-relative-escape` | `relative-roles` |
 | *who / which* 関係節 | `relativized` / `marked` | `who-relative-text` / `which-relative-text` | 往復。主格・目的格、複数も検査 | `no-personal-which` / `no-book-who` / `no-wrong-relative-agreement` | `who-relative-roles` |
@@ -151,7 +154,7 @@
 |---|---|---|
 | [形容詞の登録](README.md#一般形容詞を追加する) | 一般形容詞19語で語形・選択制限・二次述語・数量表現を集約 | 補文や空所を要求する形容詞と一般形容詞が語形を共有する場合の整理 |
 | [連結動詞](README.md#連結動詞と主格補語) | *be* に加え、*become* ＋名詞句・形容詞、*look* ＋形容詞、*look at* ＋名詞句 | *look like a teacher*、*look happier*、*feel / sound / get* などの補語選択 |
-| 疑問句 | *who / what / which* と程度の *how* | *where / when / why*、期間・距離、所有格、前置詞句の前置（29〜30） |
+| [疑問句](README.md#疑問副詞と数量の疑問文) | *who / what / which*、*where / when / why / how*、程度・期間・移動距離 | 所有格、前置詞句の前置（30）、補文を越える副詞の依存 |
 | 関係節 | 制限用法と非制限用法、目的語・主格補語の省略、出来事を受ける *which*、*whose* ＋主語、*where / when*、前置詞句の前置と残置、*of* 句の内外への修飾 | *whose* を含む目的語、*why*、複数の関係節が重なる例、長距離の補語の空所、より深い前置詞句の前置 |
 | [複合関係詞と譲歩節](README.md#複合関係詞と譲歩節) | 自由関係節、時・場所・様態・程度、*no matter* との対応 | *whichever* 単独、*whomever*、*whatever* ＋名詞 |
 | 平叙補文 | *think / say / know / believe* と *tell ＋ 人* の後で接続詞 *that* を省略可能 | 名詞・動詞ごとの省略の可否と文体差の一般化 |
@@ -169,7 +172,7 @@
 | [程度表現と冠詞](README.md#程度表現と冠詞の位置) | *too / enough* と不定詞、*such a ... / so ... a ...*、*all / both / half the ...*、*no* の働き | 程度や数量の作用域 |
 | [比較](README.md#副詞と形容詞の比較) | 形容詞・副詞の原級、比較級、最上級、数量、比較節の省略、反復と相関比較 | 任意の差・倍率や比較範囲、動詞句を明示する比較節、法助動詞・完了形による省略 |
 | [感嘆文と程度を尋ねる疑問文](README.md#感嘆文と程度を尋ねる疑問文) | *what / how* の感嘆、句だけの感嘆、直接・間接疑問文 | 倒置を伴う感嘆、埋め込みの感嘆、補語を前置した完了形や法助動詞のある文 |
-| [副詞的目的格と数量句](README.md#副詞的目的格と数量句) | *every day* などの頻度、期間、距離、価格、程度と差 | 数字表記、*an hour* などを使う期間、時点を表す *last week*、数量の疑問文 |
+| [副詞的目的格と数量句](README.md#副詞的目的格と数量句) | *every day* などの頻度、期間、距離、価格、程度と差 | 数字表記、*an hour* などを使う期間、時点を表す *last week*、長さの *how long*、金額の *how much*、個数の *how many* |
 | [同格と名詞の内容節](README.md#同格と名詞の内容節) | 人名と単数名詞句、文中・文末の補足。*news / fact / idea* の内容節、*fact* の後の接続詞省略 | 複数名詞句・代名詞の同格、補足の入れ子、内容を示す疑問節 |
 | 意味解釈 | 単文の一部で量化と否定・様相の作用域を列挙 | 埋め込み節や関係節における量化子の作用域。現在の `scope` は `outside-fragment` を返す |
 

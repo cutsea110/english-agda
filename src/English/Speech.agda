@@ -41,6 +41,7 @@ report-inflection (declarative-clause sayV _ _ i _) = just i
 report-inflection (tell-that _ _ _ i _) = just i
 report-inflection (polar-clause askV _ _ i _) = just i
 report-inflection (wh-clause askV _ i _) = just i
+report-inflection (adverb-clause askV i _) = just i
 report-inflection (how-clause askV _ _ b) = just (degree-inflection b)
 report-inflection _ = nothing
 

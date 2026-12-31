@@ -23,6 +23,8 @@ data Proposition : Set where
   free-choice : WhPhrase → Inflection → Proposition → Proposition → Proposition
   across-alternatives : Alternative → List EverReading → Inflection → Proposition → Proposition → Proposition
   first-in-order : Proposition → Proposition
+  asked-about : QuestionAdverb → Proposition → Proposition
+  asked-predicate : QuestionAdverb → Entity → Proposition
   queried : WhPhrase → Proposition → Proposition
   high-degree degree-inquiry : FrontDegree → Proposition → Proposition
   exclamative-phrase : FrontDegree → Proposition
@@ -147,6 +149,8 @@ Appropriate (quotation-of _ x y _ p) = Meets x (complementFrame sayV) × audienc
 Appropriate (free-choice _ _ condition p) = Appropriate condition × Appropriate p
 Appropriate (across-alternatives _ _ _ condition p) = Appropriate condition × Appropriate p
 Appropriate (first-in-order p) = Appropriate p
+Appropriate (asked-about _ p) = Appropriate p
+Appropriate (asked-predicate _ _) = ⊤
 Appropriate (queried w p) = Appropriate p
 Appropriate (high-degree _ p) = Appropriate p
 Appropriate (degree-inquiry _ p) = Appropriate p
@@ -417,6 +421,7 @@ module Evaluation (ρ : Context) where
   scale-value : ArticleDegree (NP referential) → ArticleDegree Entity
   denote : ∀ {k} → NP k → NPMeaning k
   body : NPMeaning referential → Dependency → Proposition
+  adverb-content : AdverbBody → Proposition
   degree-content : (p : FrontDegree) → DegreeBody p → Proposition
   antecedent-value : ∀ {u h} → Antecedent (NP referential) u h → NPMeaning referential
   relative-body : ∀ {u h} → NPMeaning referential → RelativeClause u h → Proposition
@@ -522,6 +527,9 @@ module Evaluation (ρ : Context) where
   relative-body x (whose-subject _ n v) =
     nominal-link (noun-entity n) (referent x) (read-vp (ordinary (noun-entity n)) v tt)
   relative-body x (adverb-relative a y v) = circumstance-of a (referent x) (read-vp (denote y) v tt)
+
+  adverb-content (adverb-site q x v _) = asked-about q (read-vp (denote x) v tt)
+  adverb-content (be-site q _ x) = add-modifiers (denote x) (asked-predicate q (referent (denote x)))
 
   wh-meaning : WhPhrase → Dependency → Proposition
   wh-meaning w d = queried w (body (ordinary (representative w)) d)
@@ -674,6 +682,8 @@ module Evaluation (ρ : Context) where
     add-modifiers x (inquiry c (referent x) i (read-vp (denote y) v tt))
   read-vp x (wh-clause c w i d) _ =
     add-modifiers x (inquiry c (referent x) i (wh-meaning w d))
+  read-vp x (adverb-clause c i b) _ =
+    add-modifiers x (inquiry c (referent x) i (adverb-content b))
   read-vp x (how-clause c p _ b) _ =
     add-modifiers x (inquiry c (referent x) (degree-inflection b) (degree-inquiry p (degree-content p b)))
   read-vp x (gerund-clause c a v) z = activity c (referent x) a (read-vp x v z)
@@ -812,6 +822,8 @@ module _ (ρ : Context) where
     quotation-of r s y (assertion i) (Evaluation.vp-meaning (quote-context ρ s y) x v)
   report-content r s y (quote-polar x i v) =
     quotation-of r s y (polar-question i) (Evaluation.vp-meaning (quote-context ρ s y) x v)
+  report-content r s y (quote-adverb i b) =
+    quotation-of r s y (wh-question i) (Evaluation.adverb-content (quote-context ρ s y) b)
   report-content r s y (quote-wh w i d) =
     quotation-of r s y (wh-question i) (Evaluation.wh-meaning (quote-context ρ s y) w d)
   report-content r s y (quote-command p v _) =
@@ -825,6 +837,7 @@ module _ (ρ : Context) where
   meaning (with-ever x v a m e) = ever-content m e (main-content a (vp-meaning x v))
   meaning (exclamation p b) = high-degree p (degree-content p b)
   meaning (short-exclamation p _) = exclamative-phrase p
+  meaning (adverbial-question b) = adverb-content b
   meaning (how-question p _ b) = degree-inquiry p (degree-content p b)
   meaning (correlative p q) = correlated (scale-tense p) (scale-meaning p) (scale-tense q) (scale-meaning q)
   meaning (simple x v) = vp-meaning x v
@@ -848,6 +861,7 @@ module _ (ρ : Context) where
   interpret s@(with-ever _ _ _ _ _) (ever-order _ i _) = clause-meaning declarative i (meaning s)
   interpret s@(exclamation _ b) (exclaim _) = message (exclamative (just (degree-inflection b))) (meaning s)
   interpret s@(short-exclamation _ _) exclaim-alone = message (exclamative nothing) (meaning s)
+  interpret s@(adverbial-question _) (ask-adverb i) = clause-meaning interrogative i (meaning s)
   interpret s@(how-question _ _ b) ask-how = clause-meaning interrogative (degree-inflection b) (meaning s)
   interpret s@(correlative p q) paired = clause-meaning declarative (simple-positive (scale-tense q)) (meaning s)
   interpret (simple x v) (utter m (clause i)) = clause-meaning m i (vp-meaning x v)

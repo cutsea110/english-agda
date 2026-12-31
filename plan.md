@@ -366,7 +366,7 @@ Raising・Control の不定詞48件、動名詞6件の計246件で綴りと解�
 - **修飾と目的語**　*Mary reads a book every day.* と *Which book does Mary read every day?* で、頻度を表す修飾語を加えても目的語やその空所が保たれることを検査した。*Mary reads every day.* では自動詞・他動詞の二つの木と、文字どおりに解釈できる条件を比べた。
 - **数量と修飾先**　*John slept (for) three hours.* の期間、*John walked three miles.* の距離、*The river is ten meters wide.* の程度、*two years older* の差を扱った。価格の *cost* には金額を必須とする用法を設けた。
 - **検査**　単位の種類と数、形容詞や移動動詞との組み合わせ、空所の保持を検査した。コンパイル失敗例は7件追加し、合計109件になった。
-- **今後**　数字表記、不定冠詞を使う *an hour / a mile*、*last week / next year* などの時点、*how long / how far / how much* による数量の疑問文を残す。
+- **今後**　数字表記、不定冠詞を使う *an hour / a mile*、*last week / next year* などの時点、*how much* による金額の疑問文を残す。期間の *how long* と移動距離の *how far* は第29段階で扱った。
 
 #### 25. 同格と名詞の内容節（完了）
 
@@ -399,7 +399,7 @@ Raising・Control の不定詞48件、動名詞6件の計246件で綴りと解�
 |---|---|---|---|
 | 27（完了） | [一般形容詞の登録](README.md#一般形容詞を追加する) | *Tom came home hungry.* / *Tom is hungrier than Mary.* | 1語の登録から語形、二次述語、数量との結び付き、意味上の条件を取り出す |
 | 28（完了） | [be 以外の連結動詞](README.md#連結動詞と主格補語) | *Mary became a teacher.* / *Mary looks happy.* / *Mary looks at John.* | SVC の名詞句と形容詞句、前置詞を選ぶ別の用法、主語の共有、疑問・否定の do |
-| 29 | 疑問副詞と数量の疑問文 | *Where does John live?* / *I know where John lives.* / *How long did John sleep?* | 主節と埋め込み節の語順、場所・時・理由・様態、期間と距離の区別。関係副詞との対比を残す |
+| 29（完了） | [疑問副詞と数量の疑問文](README.md#疑問副詞と数量の疑問文) | *Where does John live?* / *I know where John lives.* / *How long did John sleep?* | 主節と埋め込み節の語順、場所・時・理由・様態、期間と距離の区別。関係副詞との対比を残す |
 | 30 | 所有格と前置詞を伴う疑問句 | *Whose book did Mary read?* / *To whom did Mary talk?* / *Who did Mary talk to?* | wh 句全体の役割と内部の格、前置・残置、*the man whose book Mary read* への応用 |
 | 31 | 動詞の語義と補語の登録 | *I called.* / *I called him.* / *I called him to tell him …* | 語形を共有する複数の結合価と、目的を表す付加詞を分ける。まず既存の *call / leave / read* で移行を検査する |
 | 32 | 句動詞と前置詞を取る動詞 | *Mary picked up the book.* / *Mary picked it up.* / *Mary looked at it.* | 名詞句と代名詞での語順、目的語の空所、受動化、前置詞を伴う疑問文と関係節 |
@@ -419,6 +419,14 @@ Raising・Control の不定詞48件、動名詞6件の計246件で綴りと解�
 - **活用と語順**　`linkFrame` に活用と補語選択を登録した。*Does Mary look happy?*、*Mary does not look happy.*、*Did Mary become a teacher?* で一般動詞の語順を検査し、完了形と進行形も往復させた。
 - **前置詞の目的語**　*Mary looks at John.* は *look* の活用を共有する別の用法。*Who does Mary look at?* では *at* の目的語が空所になる。ビューアでこの対応と主格補語の意味上の主語を表示する。
 - **範囲**　一般形容詞19語を *become* と *look* の補語にも置き、各10か所で検査する。型検査の失敗例は2件追加し、合計124件。*look like*、比較級の補語、ほかの連結動詞を残す。第32段階では *look at* を、目的語の位置を変えられる句動詞の対比例として使う。
+
+### 29. 疑問副詞と数量の疑問文（完了）
+
+- **語順と意味**　*Where does John live?*、*I know where John lives.*、*Does Mary know where John lives?* を比較した。直接疑問・間接疑問・直接話法が `AdverbBody` を共有する。*the house where John lives* の関係副詞は先行詞と結び付く。
+- **問いの内容**　場所・時・理由・様態・期間・移動距離を区別する。*How long did John walk?* と *How far did John walk?* はともに SV。後者には距離の数量句と同じ動詞の条件がある。*Where is John?* では *where* が補語になる。
+- **検査と表示**　目的語が欠けた動詞句、距離を取れない *sleep*、*why* を *be* の補語にする木を型検査の失敗例に加え、合計127件。ビューアでは語順と問いの対応先を表示し、*Where's John?* と *Where's John been?* の短縮形を展開する。
+- **組み合わせ**　6種類の疑問句それぞれに時制・主語・否定・相・法助動詞を変えた10通りを用意し、直接疑問、間接疑問、主節も疑問文の形、引用、倒置が不足する例と余分な例の計360件を JavaScript 版で確認した。
+- **今後**　物の長さ、金額、個数を尋ねる表現や補文を越える副詞の依存を残す。次は第30段階で所有格と前置詞を伴う疑問句を扱う。
 
 ## 規模が大きくなったときの判断
 

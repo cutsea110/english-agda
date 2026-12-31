@@ -224,6 +224,9 @@ for (const [input, expected] of [
   ['Mary said, "I am happy."', [["発話者を指す", "Mary"], ["引用・平叙文・SVC", "現在"]]],
   ['Mary asked, "Did John leave?"', [["前置した定形動詞", "Did"], ["引用の終わり", '?"']]],
   ['Mary asked, "Which book did John read?"', [["疑問句・目的語", "Which book"], ["目的語 O の空所", "← which book"]]],
+  ['Mary asked, "Where does John live?"', [
+    ["引用・直接疑問文・SV", "現在"], ["疑問副詞・場所", "Where"], ["前置した定形動詞", "does"],
+  ]],
   ['Mary told John, "Leave."', [["意味上の主語", "John"], ["動詞 V", "Leave"]]],
   ['Mary asked John, "Please leave!"', [["依頼の表現", "Please"], ["意味上の主語", "John"]]],
   ['Mary said, “I’m here now.”', [["場所を表す副詞", "here"], ["時を表す副詞", "now"], ["引用の終わり", ".”"]]],
@@ -361,6 +364,48 @@ checkTree("However carefully she reads, she never gives up.", "SV", [
   ["程度副詞の however", "However"], ["様態副詞", "carefully"], ["頻度の副詞", "never"],
 ]);
 
+// The direct and embedded orders differ even with the same wh phrase.
+// A complete VP is still required, including its object when selected.
+for (const [phrase, role, direct, embedded, pattern] of [
+  ["where", "疑問副詞・場所", "does John live", "John lives", "SV"],
+  ["when", "疑問副詞・時", "did Mary arrive", "Mary arrived", "SV"],
+  ["why", "疑問副詞・理由", "did John leave", "John left", "SV"],
+  ["how", "疑問副詞・様態", "does Mary read this book", "Mary reads this book", "SVO"],
+  ["how long", "疑問句・期間", "did John walk", "John walked", "SV"],
+  ["how far", "疑問句・距離", "did John walk", "John walked", "SV"],
+]) {
+  const first = L.capitalize(phrase);
+  const directTree = view(unique(first + " " + direct + "?", pattern));
+  assert.deepEqual(directTree.children.slice(0, 3).map((n) => n.word), [first, ...direct.split(" ").slice(0, 2)]);
+  assert.equal(directTree.children[0].name, role);
+  const indirect = "I know " + phrase + " " + embedded + ".";
+  checkTree(indirect, "SVO", [[role, phrase], ["動詞 V", embedded.split(" ")[1]]]);
+  assert.ok(!labelsOf(view(unique(indirect, "SVO"))).some(([l]) => l.startsWith("前置した")));
+  assert.equal(P.parse(first + " " + embedded + "?")[0], "rejected", phrase);
+  assert.equal(P.parse("I know " + phrase + " " + direct + ".")[0], "rejected", phrase);
+}
+checkTree("Does Mary know where John lives?", "SVO", [
+  ["前置した定形動詞", "Does"], ["目的語 O・間接疑問文・SV", "現在"], ["場所の対応先", "← where"],
+]);
+checkTree("Where did Mary read the book?", "SVO", [
+  ["目的語 O・名詞句", "the book"], ["場所の対応先", "← where"],
+]);
+checkTree("How long has it been raining?", "SV", [
+  ["主語 S（天候の it）", "it"], ["動詞 V", "raining"], ["期間の対応先", "← how long"],
+]);
+checkTree("How far do they walk every day?", "SV", [
+  ["距離の対応先", "← how far"], ["副詞的目的格・頻度", "every day"],
+]);
+checkTree("Mary asked where John lived.", "SVO", [
+  ["目的語 O・間接疑問文・SV", "過去"], ["動詞 V", "lived"],
+]);
+for (const [sentence, words] of [
+  ["Where is John?", ["Where", "is", "John", "← where"]],
+  ["When is the party?", ["When", "is", "the party", "← when"]],
+  ["How is Mary?", ["How", "is", "Mary", "← how"]],
+]) assert.deepEqual(view(unique(sentence, "other")).children.map((n) => n.word), words);
+checkTree("I know where John is.", "SVO", [["動詞 V・be", "is"], ["場所を表す補語", "← where"]]);
+
 // An exclamation and a direct how question share the fronted phrase.
 // The remaining words give away the clause type.
 for (const end of ["!", "."]) {
@@ -408,6 +453,10 @@ for (const [sentence, label, word] of [
 // Exercise every contraction entry with both apostrophes. The expanded
 // inputs must recover precisely the same trees and inflections.
 const shortForms = [
+  ["Where's John?", "Where is John?"],
+  ["Where's John been?", "Where has John been?"],
+  ["Why didn't John leave?", "Why did John not leave?"],
+  ["Why doesn't Mary look happy?", "Why does Mary not look happy?"],
   ["Whatever happens, I'll stay.", "Whatever happens, I will stay."],
   ["I'll read whatever Mary recommends.", "I will read whatever Mary recommends."],
   ["I will read whatever she's recommended.", "I will read whatever she has recommended."],
@@ -1305,6 +1354,13 @@ for (const [subject, object, be] of forms) {
 console.log(`Checked ${forms.length} NP forms in 8 positions.`);
 
 for (const [sentence, prefix, kind, tip] of [
+  ["Where John lives?", "Where", "adverb-order", "直接疑問文"],
+  ["Where do John live?", "Where do John", "adverb-agreement", "三人称単数"],
+  ["Where does John lives?", "Where does John", "selected-verb", "原形"],
+  ["I know where does John live.", "I know where", "embedded-order", "間接疑問文"],
+  ["How far did John sleep?", "How far did John sleep", "adverb-conflict", "移動距離"],
+  ["How long did John sleep three hours?", "How long did John sleep three hours", "adverb-conflict", "期間"],
+  ["How long did Mary examine?", "How long did Mary examine", "required-object", "目的語"],
   ["Mary became.", "Mary became", "link-complement", "名詞句"],
   ["Mary looks John.", "Mary looks", "link-complement", "look at John"],
   ["Mary looks at he.", "Mary looks at", "required-object", "目的格"],
