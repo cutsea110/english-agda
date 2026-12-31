@@ -77,6 +77,12 @@ data VP : SubjectKind → Gap → Set where
   lasting : ∀ {k g} → VP k g → SpanForm → Measure temporal → VP k g
   over-distance : (u : Unary) → covers-distance u ≡ true → SpanForm → Measure spatial → VP referential closed
   measure-complement : ∀ {d} → MeasureVerb d → Measure d → VP referential closed
+  -- The subject supplies the argument of C. Unlike be, these verbs
+  -- have a lexical head for inflection, negation and inversion.
+  link-adjective : (v : LinkVerb) → LinkEntry.adjective-use (linkFrame v) ≡ permitted →
+                   Adjective → VP referential closed
+  link-nominal : (v : LinkVerb) → LinkEntry.nominal-use (linkFrame v) ≡ permitted →
+                 NP referential → VP referential closed
   copular     : Adjective → VP referential closed
   copular-np  : NP referential → VP referential closed
   copular-to  : ToClause → VP referential closed

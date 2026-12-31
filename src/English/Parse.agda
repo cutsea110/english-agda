@@ -48,6 +48,7 @@ data Expectation : Set where
   measure-unit : Dimension → Number → Expectation
   measure-adjective : Dimension → Expectation
   price-required every-interval : Expectation
+  link-complement : LinkVerb → Expectation
   state-position : Expectation
   excluded-state unassessed-state : Adjective → Expectation
   enough-position such-article degree-article standard-as standard-than : Expectation
@@ -1107,6 +1108,19 @@ module Search (Result : Set) (note : Note Result) where
       (λ c rest → note to-or-for rest ++ to-phrase read b medial rest
         (λ s b → open-only (λ e v → finish c e s b v)))
 
+    subject-complement : LinkVerb → Next
+    subject-complement v rest = note (link-complement v) rest ++ as-adjective ++ as-nominal
+      where
+      as-adjective : List Result
+      as-adjective with LinkEntry.adjective-use (linkFrame v) in ok
+      ... | permitted = choose adjectives adjective-form rest (λ c → next (link-adjective v ok c))
+      ... | _ = []
+
+      as-nominal : List Result
+      as-nominal with LinkEntry.nominal-use (linkFrame v) in ok
+      ... | permitted = object read rest (λ y → next (link-nominal v ok y))
+      ... | _ = []
+
     object-adjective : ObjectPredicator adjective-C → Next
     object-adjective v rest = object read rest λ y tail →
       missing-marker v tail ++ consume (predicator-prefix v) tail λ ws →
@@ -1168,6 +1182,7 @@ module Search (Result : Set) (note : Note Result) where
 
     predicate : Head → Next
     predicate lexical input =
+      choose link-verbs (link-form t a f) input subject-complement ++
       choose object-extraposers (λ r → predicator-form t a f (extraposer-verb r)) input delayed-object ++
       choose event-verbs (event-form t a f) input event-complement-of ++
       choose (object-predicators adjective-C) (predicator-form t a f) input object-adjective ++
@@ -1687,7 +1702,7 @@ private
   verb-forms : Tense → Agreement → VerbForm → List String
   verb-forms t a f = be-form t a f ∷ have-form t a f ∷
     rain-form t a f ∷ measure-verb-form t a f costV ∷
-    (map (prep-form t a f) prep-verbs ++
+    (map (link-form t a f) link-verbs ++ map (prep-form t a f) prep-verbs ++
      map (raiser-form t a f) (raising-verbs ++ raising-adjectives) ++
      map (complement-form t a f) that-verbs ++ map (complement-form t a f) gerund-verbs ++
      map (complement-form t a f) question-verbs ++

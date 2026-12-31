@@ -2,6 +2,8 @@
 module English.Lexicon where
 
 open import Agda.Builtin.List using (List; []; _∷_)
+open import Agda.Builtin.String using (String)
+open import English.Inventory using (enumerate)
 open import English.Nominal public
 
 -- Lexical classes encode syntactic subcategorization; semantic frames are
@@ -385,8 +387,30 @@ object-predicators gerund-C = []
 object-predicators bare-C = []
 object-predicators participle-C = []
 
+-- Subject complements with a lexical verb. Keep the inflection shared
+-- with other frames (look at), but license each complement separately.
+data LinkVerb : Set where
+  becomeV lookV : LinkVerb
+
+data LinkSense : Set where
+  change-of-state appearance : LinkSense
+
+record LinkEntry : Set where
+  constructor link-entry
+  field
+    base-spelling singular-spelling past-spelling ing-spelling participle-spelling : String
+    sense : LinkSense
+    adjective-use nominal-use : Usage
+
+linkFrame : LinkVerb → LinkEntry
+linkFrame becomeV = link-entry "become" "becomes" "became" "becoming" "become" change-of-state permitted permitted
+linkFrame lookV = link-entry "look" "looks" "looked" "looking" "looked" appearance permitted excluded
+
+link-verbs : List LinkVerb
+link-verbs = enumerate LinkVerb
+
 data PrepVerb : Set where
-  goToV talkToV sitOnV swimInV liveInV standOnV : PrepVerb
+  goToV talkToV sitOnV swimInV liveInV standOnV lookAtV : PrepVerb
 
 -- The preposition is selected by the verb. Its object can itself
 -- contain an of phrase, as in on [the roof of which].
@@ -437,7 +461,7 @@ pattern tiredG = tiredA
 pattern valuableG = valuableA
 
 prep-verbs : List PrepVerb
-prep-verbs = goToV ∷ talkToV ∷ sitOnV ∷ swimInV ∷ liveInV ∷ standOnV ∷ []
+prep-verbs = enumerate PrepVerb
 
 that-verbs : List (ComplementPredicate finite-that)
 that-verbs = thinkV ∷ sayV ∷ know-thatV ∷ believe-thatV ∷ []
@@ -553,6 +577,7 @@ objectPredicateFrame keepV = arg agent sentient , arg patient any
 objectPredicateFrame callV = arg agent sentient , arg theme any
 
 prepFrame : PrepVerb → Argument × Argument
+prepFrame lookAtV = arg experiencer sentient , arg stimulus physical
 prepFrame goToV = arg agent physical , arg goal any
 prepFrame liveInV = arg experiencer animate , arg location physical
 prepFrame standOnV = arg agent animate , arg location physical

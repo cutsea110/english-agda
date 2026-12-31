@@ -438,6 +438,7 @@ prep-word sitOnV = "on"
 prep-word swimInV = "in"
 prep-word liveInV = "in"
 prep-word standOnV = "on"
+prep-word lookAtV = "at"
 
 path-form : PrepPath → String
 path-form simple-path = ""
@@ -581,7 +582,12 @@ module _ (t : Tense) (a : Agreement) (f : VerbForm) where
   rain-form : String
   rain-form = word "rain" "rains" "rained" "raining" "rained"
 
+  link-form : LinkVerb → String
+  link-form v with linkFrame v
+  ... | link-entry b s p i pp _ _ _ = word b s p i pp
+
   prep-stem : PrepVerb → String
+  prep-stem lookAtV = link-form lookV
   prep-stem goToV = unary-form goV
   prep-stem talkToV = word "talk" "talks" "talked" "talking" "talked"
   prep-stem sitOnV = word "sit" "sits" "sat" "sitting" "sat"

@@ -628,7 +628,7 @@
       const has = (word) => nodes.some((x) => x.name.includes(word));
       const tips = [];
       const patternTip = {
-        SV: "主語 S と動詞 V だけで文が成立します。",
+        SV: "主語 S と動詞 V を確認しましょう。動詞の後に前置詞句や副詞が続くこともあります。",
         SVC: "補語 C が主語 S の性質や正体を表します。",
         SVO: "動詞 V の目的語 O を探しましょう。節全体が O になることもあります。",
         SVOO: "最初の目的語 O₁ は受け手、次の O₂ は渡すものや伝える内容です。",
@@ -777,6 +777,12 @@
         tips.push("be の後の動名詞節が主語の内容を説明します。誰が何をしている途中かを表す進行形と比べてみましょう。");
       if (has("意味上の主語・所有格") || has("意味上の主語・目的格"))
         tips.push("動名詞の直前に動作をする人が明示されています。her のように所有格と目的格が同じ形になる語もあります。");
+      if (nodes.some((n) => n.linkSense === "change-of-state"))
+        tips.push("become の補語 C は、主語が何になったか、どんな状態になったかを表します。単純過去の疑問文では Did と原形 become を使います。");
+      if (nodes.some((n) => n.linkSense === "appearance"))
+        tips.push("look の後の形容詞は、主語がどう見えるかを表します。Is she happy? と Does she look happy? の語順を比べましょう。");
+      if (has("視線の対象"))
+        tips.push("look at の at が視線の対象を導きます。誰を見ているかを尋ねる Who ... at? では、Who が at の目的語です。");
       if (has("二次述語"))
         tips.push("二次述語を外して主語と動詞を確認しましょう。ここでは、出来事の時点で主語がどんな状態・身分だったかを付け加えています。");
       if (has("分詞・前置修飾")) tips.push("名詞の前に置かれた分詞が、その名詞の動作や状態を表します。");

@@ -263,6 +263,8 @@ private
   predicate t a (measure-complement r m) f = measure-verb-form t (verb-agr a) f r ++ " " ++ measure-form m
   predicate t a (possess y) f = have-form t (verb-agr a) f ++ " " ++ np-text accusative y
   predicate t a possess-gap f = have-form t (verb-agr a) f
+  predicate t a (link-adjective v _ c) f = link-form t (verb-agr a) f v ++ " " ++ adjective-form c
+  predicate t a (link-nominal v _ y) f = link-form t (verb-agr a) f v ++ " " ++ np-text accusative y
   predicate t a (copular c) f = adjective-form c
   predicate t a (copular-np y) f = np-text accusative y
   predicate t a (copular-to (to-clause s b v)) f = to-text s b v

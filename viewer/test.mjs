@@ -56,6 +56,39 @@ for (const s of [
   "The students who had been examined by Mary will glorp.",
 ]) assert.deepEqual(P.parse(s), ["unknown-word", "glorp"], s);
 
+// C describes the subject, whereas the object of at belongs inside the PP.
+checkTree("Mary became a teacher.", "SVC", [
+  ["動詞 V", "became"], ["主格補語 C・名詞句", "a teacher"], ["意味上の主語", "Mary"],
+]);
+checkTree("Did Mary become a teacher?", "SVC", [["前置した定形動詞", "Did"], ["動詞 V", "become"]]);
+checkTree("Mary didn't become a teacher.", "SVC", [["助動詞・否定", "did not"], ["動詞 V", "become"]]);
+checkTree("They've become teachers.", "SVC", [
+  ["完了の助動詞", "have"], ["動詞 V", "become"], ["主格補語 C・名詞句", "teachers"],
+]);
+checkTree("Mary looks happy.", "SVC", [
+  ["動詞 V", "looks"], ["主格補語 C・形容詞", "happy"], ["意味上の主語", "Mary"],
+]);
+checkTree("Does Mary look happy?", "SVC", [["前置した定形動詞", "Does"], ["動詞 V", "look"]]);
+checkTree("Mary does not look happy.", "SVC", [["助動詞・否定", "does not"], ["動詞 V", "look"]]);
+checkTree("It looks happy.", "SVC", [["主語 S・人称代名詞", "It"], ["意味上の主語", "it"]]);
+checkTree("I think Mary looks happy.", "SVO", [
+  ["目的語 O・平叙の補文・SVC", "現在"], ["意味上の主語", "Mary"],
+]);
+checkTree("John wants to become a teacher.", "SVO", [
+  ["動詞 V", "become"], ["主格補語 C・名詞句", "a teacher"], ["意味上の主語", "John"],
+]);
+checkTree("Who looks happy?", "SVC", [["動詞 V", "looks"], ["意味上の主語", "who"]]);
+checkTree("Mary looks at John.", "SV", [
+  ["動詞 V", "looks"], ["視線の対象・前置詞句", "at"], ["前置詞の目的語", "John"],
+]);
+checkTree("John looked at her.", "SV", [["動詞 V", "looked"], ["前置詞の目的語・人称代名詞", "her"]]);
+checkTree("Who is Mary looking at?", "SV", [
+  ["動詞 V", "looking"], ["視線の対象・前置詞句", "at"], ["前置詞の目的語 の空所", "← who"],
+]);
+checkTree("The teacher Mary looks at is happy.", "SVC", [
+  ["関係節・SV", "現在"], ["前置詞の目的語 の空所", "← The teacher"],
+]);
+
 // Apposition shares one referent. Content and relative clauses can
 // have the very same introductory word and a different argument count.
 checkTree("My friend John lives here.", "SV", [
@@ -851,6 +884,8 @@ for (const a of Adjectives.adjectives) {
     for (const entry of trees) assert.equal(P.reproduce(entry), sentence);
   }
   countReadings(`Tom is ${base}.`, (s) => s[3][0] === "copular", true);
+  for (const head of ["Tom becomes", "Tom looks"])
+    countReadings(`${head} ${base}.`, (s) => s[3][0] === "link-adjective", true);
   countReadings(`The ${base} boy is Tom.`, (s) => s[2][4][0] === "modified", true);
   for (const head of ["Tom came home", "Tom left his office"])
     countReadings(`${head} ${base}.`, (s) => s[3][0] === "depictive", state === "permitted");
@@ -861,7 +896,7 @@ for (const a of Adjectives.adjectives) {
   }
 }
 checkTree("Tom came home fast.", "SV", [["様態副詞", "fast"]]);
-console.log(`Checked ${Adjectives.adjectives.length} adjective entries in 8 positions.`);
+console.log(`Checked ${Adjectives.adjectives.length} adjective entries in 10 positions.`);
 
 // Compare all three grades independently of the word forms in Agda.
 // Each superlative NP also checks internal plural vs external singular.
@@ -1270,6 +1305,11 @@ for (const [subject, object, be] of forms) {
 console.log(`Checked ${forms.length} NP forms in 8 positions.`);
 
 for (const [sentence, prefix, kind, tip] of [
+  ["Mary became.", "Mary became", "link-complement", "名詞句"],
+  ["Mary looks John.", "Mary looks", "link-complement", "look at John"],
+  ["Mary looks at he.", "Mary looks at", "required-object", "目的格"],
+  ["Does Mary looks happy?", "Does Mary", "selected-verb", "原形"],
+  ["Did Mary became a teacher?", "Did Mary", "selected-verb", "原形"],
   ["Tom arrived careful.", "Tom arrived", "excluded-state", "副詞"],
   ["Tom arrived famous.", "Tom arrived", "unassessed-state", "未判断"],
   ["John, Mary knows, lives here.", "John ,", "aside-marker", "省い"],

@@ -674,6 +674,16 @@ function predicate(v, b, t, f, fill, subject, subjectNP = null, frontedPP = fals
       return [verb(word("binary", v[1])), node("再帰目的語 O", b[2] + " ← " + subject, [], "gap")];
     case "object-gap":
       return [verb(word("binary", v[1])), gap("目的語 O")];
+    case "link-adjective":
+    case "link-nominal": {
+      const head = verb(word("link", v[1]));
+      head.linkSense = tag(Lexicon.LinkEntry.sense(Lexicon.linkFrame(v[1])));
+      const complement = k === "link-adjective"
+        ? node("主格補語 C・形容詞", M["adjective-form"](end), [], "phrase")
+        : np("主格補語 C", end);
+      complement.children.unshift(node("意味上の主語", subject, [], "implicit"));
+      return [head, complement];
+    }
     case "copular":
       return [node("主格補語 C・形容詞", M["adjective-form"](v[1]))];
     case "copular-np":
@@ -786,10 +796,13 @@ function predicate(v, b, t, f, fill, subject, subjectNP = null, frontedPP = fals
     case "with-prep":
     case "prep-gap":
       if (frontedPP) return [verb(F["prep-stem"](t)(b[1])(f)(v[1])), gap("前置詞句")];
-      if (tag(v[1]) === "goToV") return [
-        verb(word("unary", ["goV"])),
-        node("行き先", "to", [v[2] ? np("前置詞の目的語", v[2]) : gap("前置詞の目的語")], "phrase"),
-      ];
+      if (tag(v[1]) === "goToV" || tag(v[1]) === "lookAtV") {
+        const label = tag(v[1]) === "lookAtV" ? "視線の対象・前置詞句" : "行き先";
+        return [
+          verb(F["prep-stem"](t)(b[1])(f)(v[1])),
+          node(label, M["prep-word"](v[1]), [v[2] ? np("前置詞の目的語", v[2]) : gap("前置詞の目的語")], "phrase"),
+        ];
+      }
       return [verb(word("prep", v[1])), v[2] ? np("前置詞の目的語", v[2]) : gap("前置詞の目的語")];
     case "admitted-to":
     case "admitted-to-gap":
@@ -1230,6 +1243,10 @@ function explain([, consumed, remaining, expectation]) {
       return "no less a scientist のような表現の後で、than を使って比較対象を示します。";
     case "noun-tail":
       return "名詞句が完成していません。限定詞と名詞の単複や、a と an の使い分けを確認してください。";
+    case "link-complement":
+      if (tag(detail) === "lookV")
+        return "見え方を表すときは look happy のように形容詞を続けます。視線の対象を示すときは look at John のように at を使います。";
+      return "become の後には、変化した後の状態や身分を表す形容詞や名詞句が必要です。例は become happy や become a teacher です。";
     case "be-complement":
       return "be の後に続く補語を探しました。形容詞や名詞句などを続けられます。";
     case "negative-agreement":

@@ -74,6 +74,7 @@ data Proposition : Set where
   connection : Connector → Proposition → Inflection → Proposition → Proposition
   one : Unary → Entity → Proposition
   property : Adjective → Entity → Proposition
+  ascription : LinkSense → Proposition → Proposition
   nominal-property : ∀ {c n} → Entity → Determiner c n → Modifier → Noun c → Proposition
   identified-as : Entity → Entity → Proposition
   two : Binary → Entity → Entity → Proposition
@@ -200,6 +201,7 @@ Appropriate (varying _ p) = Appropriate p
 Appropriate (correlated _ p _ q) = Appropriate p × Appropriate q
 Appropriate (connection _ p _ q) = Appropriate p × Appropriate q
 Appropriate (one v x) = Meets x (unaryFrame v)
+Appropriate (ascription _ p) = Appropriate p
 Appropriate (property a x) = Meets x (adjectiveFrame a)
 Appropriate (nominal-property x _ plain n) = Meets x (nounFrame n)
 Appropriate (nominal-property x _ (modified a) n) = Meets x (nounFrame n) × Meets x (adjectiveFrame a)
@@ -610,6 +612,10 @@ module Evaluation (ρ : Context) where
   read-vp x (purpose-of m a v) z = add-modifiers x
     (with-purpose (host-event m (referent x))
       (infinitive-meaning a (read-vp (ordinary (referent x)) v z)))
+  read-vp x (link-adjective v _ a) _ =
+    add-modifiers x (ascription (LinkEntry.sense (linkFrame v)) (property a (referent x)))
+  read-vp x (link-nominal v _ y) _ =
+    add-modifiers x (ascription (LinkEntry.sense (linkFrame v)) (describe (referent x) y))
   read-vp x (copular a) _ = add-modifiers x (property a (referent x))
   read-vp x (copular-np y) _ = add-modifiers x (describe (referent x) y)
   read-vp x (copular-to c) _ = add-modifiers x (goal-of (referent x) (to-meaning c))

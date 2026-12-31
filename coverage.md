@@ -22,9 +22,9 @@
 | SVOC の O | 可・目的格 | 可 | — | — | 別・平叙節の外置 | 別・外置と Raising / Control | 未 | — |
 | SVOC の C | 可・命名など | 可・身分など | 可・状態や判断 | 別・*see O as C* | 未 | 可・ECM | — | 可・知覚と使役 |
 
-- **V の選択**　SV の *sleep*、SVC の *be*、SVO の *persuade*、SVOO の *give*、SVOC の *make* などを登録しています。
-  *give Mary a book* と *make Mary a teacher* は語順が同じでも、動詞が選ぶ枠によって O₂ と C に分かれます。*become* など他の連結動詞は未登録です。
-- **形容詞の位置**　`make test-viewer` は一般形容詞全語を補語・名詞修飾・自動詞と他動詞の後の二次述語・年齢と長さの数量表現（絶対量と差）の計8か所で検査します。同じ綴りの副詞で成立する場合は構文木の種類を区別します。
+- **V の選択**　SV の *sleep*、SVC の *be / become / look*、SVO の *persuade*、SVOO の *give*、SVOC の *make* などを登録しています。
+  *give Mary a book* と *make Mary a teacher* は語順が同じでも、動詞が選ぶ枠によって O₂ と C に分かれます。*look happy* は SVC、*look at John* は SV ＋ 前置詞句です。
+- **形容詞の位置**　`make test-viewer` は一般形容詞全語を *be / become / look* の補語・名詞修飾・自動詞と他動詞の後の二次述語・年齢と長さの数量表現（絶対量と差）の計10か所で検査します。同じ綴りの副詞で成立する場合は構文木の種類を区別します。
 - **数量句の位置**　[副詞的目的格と数量句](README.md#副詞的目的格と数量句)では *walk three miles* は SV、*cost ten dollars* は SVO（`measure-O`）、*be ten meters wide* は SVC です。ビューアで数詞10語と単位6語の全組み合わせについて、単数と複数のどちらを受け付けるか検査します。
 - **位置を変えた検査**　`make test-viewer` は分詞の前置・後置修飾、程度表現、自由関係節を含む[名詞句30種類](viewer/test.mjs)を SV・SVC の S、SVO の O、SVOO の O₁・O₂、SVOC の O、SVC・SVOC の C に入れます。
   計240件で文型、元の名詞句の復元、再生成した綴りを照合します。意味的に奇妙な組み合わせも含む統語の検査です。
@@ -37,6 +37,8 @@
 | 項目 | 構文木 | 生成 | 解析 | 不適格例 | 意味 |
 |---|---|---|---|---|---|
 | SV・SVO | `unary` / `transitive` | `sleeping-book-text` / `reading-text` | `sleeping-book-round-trip` / `book-round-trip` | `missing-object` | `reading-roles` / `no-literal-sleeping-book` |
+| [連結動詞](README.md#連結動詞と主格補語) | `link-nominal` / `link-adjective` | `became-teacher` / `became-happy` / `looks-happy` | 往復。疑問・否定は `did-become` / `does-look` / `does-not-look` | `missing-become-complement` / `no-direct-look-nominal` / `no-finite-look-after-do` | `teacher-change` / `happy-change` / `happy-appearance` / `no-book-teacher` |
+| *look at* | `with-prep` / `prep-gap` | `looks-at-john` / `who-look-at` | 往復。進行形は `who-looking-at` | `look-without-at` / `look-without-target` | `look-target` |
 | 自動詞 *read* | `readActivityV` | `enjoy-reading-activity` / `make-read` / `while-reading-activity` | 往復。外置は `tough-it` | `no-examining` / `no-make-examine-gap` | `activity-it-roles` |
 | 人称・数・格 | `pro` | `she-text` | `she-round-trip` / `ambiguous-you` | `subject-case-mismatch` / `plural-mismatch` | `pronoun-roles` |
 | [程度表現と冠詞](README.md#程度表現と冠詞の位置) | `suchD` / `article-noun` | `such-an` / `so-old-a` / `so-good-an` / `too-difficult-a` | `such-plural` / `such-news` / `as-good-a` | `no-bare-such` / `no-such-news-article` / `no-so-before-article` / `no-wrong-so-article` | `as-good-standard` |
@@ -148,7 +150,7 @@
 | 分野 | 今の範囲 | 次に検査する対比 |
 |---|---|---|
 | [形容詞の登録](README.md#一般形容詞を追加する) | 一般形容詞19語で語形・選択制限・二次述語・数量表現を集約 | 補文や空所を要求する形容詞と一般形容詞が語形を共有する場合の整理 |
-| 連結動詞 | be と形容詞・名詞句などの補語 | *become / look* の補語選択と前置詞を取る用法（28） |
+| [連結動詞](README.md#連結動詞と主格補語) | *be* に加え、*become* ＋名詞句・形容詞、*look* ＋形容詞、*look at* ＋名詞句 | *look like a teacher*、*look happier*、*feel / sound / get* などの補語選択 |
 | 疑問句 | *who / what / which* と程度の *how* | *where / when / why*、期間・距離、所有格、前置詞句の前置（29〜30） |
 | 関係節 | 制限用法と非制限用法、目的語・主格補語の省略、出来事を受ける *which*、*whose* ＋主語、*where / when*、前置詞句の前置と残置、*of* 句の内外への修飾 | *whose* を含む目的語、*why*、複数の関係節が重なる例、長距離の補語の空所、より深い前置詞句の前置 |
 | [複合関係詞と譲歩節](README.md#複合関係詞と譲歩節) | 自由関係節、時・場所・様態・程度、*no matter* との対応 | *whichever* 単独、*whomever*、*whatever* ＋名詞 |

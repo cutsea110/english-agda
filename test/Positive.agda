@@ -5785,3 +5785,104 @@ reject-wrong-pp = refl
 
 reject-event-plural : known-rejection (parse "John left, which surprise Mary.") ≡ true
 reject-event-plural = refl
+
+-- Lexical linking verbs share the subject with the complement. The
+-- other frame of look takes a PP whose object can be questioned.
+become-teacher look-happy look-at-john : VP referential closed
+become-teacher = link-nominal becomeV refl (common aD plain teacherN)
+look-happy = link-adjective lookV refl happyA
+look-at-john = with-prep lookAtV john
+
+became-teacher : RoundTrip (mary does become-teacher) past-affirmative "Mary became a teacher."
+became-teacher = refl , refl
+
+became-happy : RoundTrip (mary does link-adjective becomeV refl happyA) past-affirmative "Mary became happy."
+became-happy = refl , refl
+
+looks-happy : RoundTrip (mary does look-happy) present-affirmative "Mary looks happy."
+looks-happy = refl , refl
+
+looks-at-john : RoundTrip (mary does look-at-john) present-affirmative "Mary looks at John."
+looks-at-john = refl , refl
+
+link-patterns :
+  (main-pattern (analysis (mary does become-teacher) past-affirmative) ≡ SVC noun-C) ×
+  (main-pattern (analysis (mary does look-happy) present-affirmative) ≡ SVC adjective-C) ×
+  (main-pattern (analysis (mary does look-at-john) present-affirmative) ≡ SV)
+link-patterns = refl , (refl , refl)
+
+teacher-change : ∀ ρ → meaning ρ (mary does become-teacher) ≡
+  ascription change-of-state (nominal-property maryE aD plain teacherN)
+teacher-change ρ = refl
+
+happy-change : ∀ ρ → meaning ρ (mary does link-adjective becomeV refl happyA) ≡
+  ascription change-of-state (meaning ρ (mary does copular happyA))
+happy-change ρ = refl
+
+happy-appearance : ∀ ρ → meaning ρ (mary does look-happy) ≡
+  ascription appearance (meaning ρ (mary does copular happyA))
+happy-appearance ρ = refl
+
+look-target : ∀ ρ → meaning ρ (mary does look-at-john) ≡ pp lookAtV maryE johnE
+look-target ρ = refl
+
+literal-links : ∀ ρ → Literal ρ (mary does become-teacher) × Literal ρ (mary does look-happy) ×
+  Literal ρ (mary does look-at-john)
+literal-links ρ = refl , (refl , (refl , refl))
+
+odd-teacher : RoundTrip (this-book does become-teacher) past-affirmative "This book became a teacher."
+odd-teacher = refl , refl
+
+no-book-teacher : ∀ ρ → Literal ρ (this-book does become-teacher) → ⊥
+no-book-teacher ρ ()
+
+did-become : RoundTrip (mary does become-teacher) (question (clause past-simple))
+  "Did Mary become a teacher?"
+did-become = refl , refl
+
+has-become : RoundTrip (mary does become-teacher) (statement (clause now-perfect))
+  "Mary has become a teacher."
+has-become = refl , refl
+
+is-becoming : RoundTrip (mary does become-teacher) (statement (clause now-progressive))
+  "Mary is becoming a teacher."
+is-becoming = refl , refl
+
+does-look : RoundTrip (mary does look-happy) (question (clause present-simple)) "Does Mary look happy?"
+does-look = refl , refl
+
+does-not-look : RoundTrip (mary does look-happy) (statement (clause now-negative)) "Mary does not look happy."
+does-not-look = refl , refl
+
+look-question : Sentence
+look-question = wh who (object-site prep mary (prep-gap lookAtV))
+
+who-look-at : RoundTrip look-question (ask present-simple) "Who does Mary look at?"
+who-look-at = refl , refl
+
+who-looking-at : RoundTrip look-question (ask now-progressive) "Who is Mary looking at?"
+who-looking-at = refl , refl
+
+look-question-pattern : main-pattern (analysis look-question (ask present-simple)) ≡ SV
+look-question-pattern = refl
+
+look-without-at : parse "Mary looks John." ≡
+  rejected (stopped ("Mary" ∷ "looks" ∷ []) ("John" ∷ []) (link-complement lookV))
+look-without-at = refl
+
+look-without-target : parse "Mary looks at." ≡
+  rejected (stopped ("Mary" ∷ "looks" ∷ "at" ∷ []) [] required-object)
+look-without-target = refl
+
+missing-become-complement : parse "Mary became." ≡
+  rejected (stopped ("Mary" ∷ "became" ∷ []) [] (link-complement becomeV))
+missing-become-complement = refl
+
+no-direct-look-nominal : known-rejection (parse "Mary looks a teacher.") ≡ true
+no-direct-look-nominal = refl
+
+no-finite-look-after-do : known-rejection (parse "Does Mary looks happy?") ≡ true
+no-finite-look-after-do = refl
+
+no-past-after-did : known-rejection (parse "Did Mary became a teacher?") ≡ true
+no-past-after-did = refl

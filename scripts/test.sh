@@ -47,7 +47,7 @@ for source in test/negative/*.agda; do
     SubjectControlExpletive|RaisingMismatch|InstrumentExpletive|NominalExpletive|ParticipleWeather|DepictiveWeather|AbsolutePartMismatch|PerceptionMismatch|TellExpletive)
       reject_unequal "$name" weather referential SubjectKind ;;
     PastMust) reject "$name" InstanceNoCandidate 'No instance of type HasForm past mustM was found in scope.' ;;
-    ExcludedState) reject_unequal "$name" excluded permitted Usage ;;
+    ExcludedState|LookNominal) reject_unequal "$name" excluded permitted Usage ;;
     UndecidedState) reject_unequal "$name" undecided permitted Usage ;;
     DepictiveManner) reject_unequal "$name" happyA carefulA Adjective ;;
     KeepNominal|FindNominal) reject_unequal "$name" adjective-C noun-C ComplementCategory ;;
@@ -89,7 +89,7 @@ for source in test/negative/*.agda; do
     IndefiniteMass|ArticleMass|FewerMass|ExclamationMass|EverWhichMass|AppositionMass) reject_unequal "$name" mass count Countability ;;
     LessCount) reject_unequal "$name" count mass Countability ;;
     EveryPlural|OneOfPlural) reject_unequal "$name" singular plural Number ;;
-    ReflexiveExpletive|ForMismatch|SharedPartWeather|AbleWeather) reject_unequal "$name" referential weather SubjectKind ;;
+    ReflexiveExpletive|ForMismatch|SharedPartWeather|AbleWeather|LinkWeather) reject_unequal "$name" referential weather SubjectKind ;;
     FreeVariable) reject_unequal "$name" 1 0 Agda.Builtin.Nat.Nat ;;
     FiniteAfterDo|FiniteAfterModal|DoubleModal) reject_unequal "$name" finite bare VerbForm ;;
     IngAfterPerfect) reject_unequal "$name" ing participle VerbForm ;;

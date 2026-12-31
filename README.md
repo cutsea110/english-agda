@@ -11,6 +11,7 @@
 | *I called him to tell him that I couldn't go to the party.* | [電話の相手と伝える相手](#電話の相手と伝える相手)。最初の *him* を省くと主節が SVO から SV に変わる |
 | *Whoever Mary sees wins.* | [複合関係詞と譲歩節](#複合関係詞と譲歩節)。節全体は *wins* の主語、*whoever* は *sees* の目的語 |
 | *What a good book it is!* | [感嘆文](#感嘆文と程度を尋ねる疑問文)の *what* に続く名詞句が、*is* の補語に対応する |
+| *Mary looks happy.* | [連結動詞と主格補語](#連結動詞と主格補語)。*Mary looks at John.* と比べて、主語の様子と視線の対象を見分ける |
 | *This is a book.* | [基本五文型](#名詞句と基本五文型)の SVC。*This* は単独で主語になり、*a book* は主語を説明する |
 | *The book is easy enough for Mary to read.* | [程度表現](#程度表現と冠詞の位置)の *enough* は形容詞の後ろ。Mary が読む人で、主語の本が読む対象 |
 | *I have a book to read.* | [不定詞の形容詞的用法](#不定詞の各用法)。読む人は I、読む対象は a book |
@@ -60,7 +61,7 @@ Agda が PATH にあれば、以下のコマンドを直接実行できます。
 | コマンド | 内容 |
 |---|---|
 | `make` または `make build` | `test/Positive.agda` と依存するモジュールを `--safe` で型検査 |
-| `make test` | ビルドと122件の失敗例の検査をまとめて実行 |
+| `make test` | ビルドと124件の失敗例の検査をまとめて実行 |
 | `make viewer` | ブラウザで開ける `_build/tree-demo.html` を生成 |
 | `make test-viewer` | ビューアを生成し、構文木の表示と名詞句の位置を検査 |
 | `make clean` | ビューアの生成物と各バージョンの Agda のキャッシュを含む `_build/` を削除 |
@@ -369,6 +370,36 @@ SVC と SVOC の補語には形容詞と名詞句を、SVC では[不定詞節](
 補語の代名詞には口語の *It is me.* のような目的格を採用しました。主語と動詞の一致、名詞句内の数を検査します。
 *They are a problem.* のような例もあるため、主語と名詞句補語の数を一律に一致させる規則は置いていません。
 そのため *These are a book.* のように通常の読みでは不自然な例にも木ができます。
+
+### 連結動詞と主格補語
+
+ビューアの「文の基本と五文型」で、*Mary* の後の動詞と、その後ろの句の働きを比べてみてください。
+
+| 英文 | 文型 | 誰について何を述べるか |
+|---|---|---|
+| *Mary became a teacher.* | SVC・名詞句 | 教師になったのは Mary |
+| *Mary became happy.* | SVC・形容詞 | 幸せになったのは Mary |
+| *Mary looks happy.* | SVC・形容詞 | 幸せそうに見えるのは Mary |
+| *Mary looks at John.* | SV ＋ 前置詞句 | Mary が視線を向ける先は John |
+
+最初の3文では、補語 C の「意味上の主語」に Mary が現れます。
+[主格補語](https://dictionary.cambridge.org/us/grammar/british-grammar/subject-complements)の表す性質や身分を主語に帰属させ、
+`meaning` はその上に変化（`change-of-state`）か見え方（`appearance`）を記録します。
+*This book became a teacher.* も構文木は作れますが、この断片では *teacher* が人を要求するため `Literal` は成立しません。
+
+最後の文で [*look*](https://dictionary.cambridge.org/dictionary/english/look) が選ぶのは *at John* です。
+五文型ではこれを SV に前置詞句が続く形と数えます。*John* は *at* の目的語で、
+*Who does Mary look at?* では *at* の後ろの空所が *Who* に対応します。
+
+*Is Mary happy?* と *Does Mary look happy?* はどちらも SVC です。
+*become* と *look* は一般動詞として活用するので、単純形の諾否疑問文や否定文では
+*Did Mary become a teacher?* や *Mary does not look happy.* のように *do* が時制と一致を担います。
+[語彙の `linkFrame`](src/English/Lexicon.agda) で活用と補語の種類を指定し、*look at* も *look* の活用を共有します。
+
+この段階で登録した連結動詞の形容詞補語は一般形容詞1語です。
+[*look* に名詞句を直接続ける木](test/negative/LookNominal.agda)と[天候の虚辞を主語にする木](test/negative/LinkWeather.agda)は型検査に失敗します。
+*It looks happy.* のように何かを指す代名詞の *it* は主語にできます。
+*look like a teacher* や *look a fool* のようなほかの用法、*look happier* のような比較級は未対応です。
 
 ### 同格と名詞の内容節
 
