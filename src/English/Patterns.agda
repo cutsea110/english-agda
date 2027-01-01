@@ -106,6 +106,7 @@ degree-pattern (fronted-manner _ _ v) = pattern-of v
 -- A linked sentence has two local patterns. Select the main/first
 -- clause here, irrespective of whether a subordinate clause is fronted.
 main-pattern : Analysis → Pattern
+main-pattern (written (imperative (command _ _ _ v)) _ _) = pattern-of v
 main-pattern (written (direct-speech _ _ _ _) _ _) = other
 main-pattern (written (clause-relative _ v _ _) _ _) = pattern-of v
 main-pattern (written (with-ever _ v _ _ _) _ _) = pattern-of v
@@ -132,6 +133,7 @@ degree-readings _ _ = []
 -- As for main-pattern, return the matrix / first clause. Spelling
 -- choices such as shouldn't do not change the candidate meanings.
 clause-readings : (s : Sentence) → ClauseForm s → List ModalReading
+clause-readings (imperative _) _ = []
 clause-readings (direct-speech _ _ _ _) _ = []
 clause-readings (clause-relative _ v _ _) (commenting i) = modal-readings declarative i v
 clause-readings (with-ever _ v _ _ _) (ever-order _ i _) = modal-readings declarative i v

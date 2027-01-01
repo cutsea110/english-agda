@@ -6667,3 +6667,123 @@ missing-order-to = refl
 missing-that-subject : parse "John left so that could sleep." ≡ rejected
   (stopped ("John" ∷ "left" ∷ "so" ∷ "that" ∷ []) ("could" ∷ "sleep" ∷ []) finite-purpose-subject)
 missing-that-subject = refl
+
+-- Standalone imperatives. Silent you can have either number. The
+-- punctuation and contracted spelling do not supply tense or mood.
+leave-order : Polarity → Number → Sentence
+leave-order q n = imperative (command plain-command q n leave)
+
+order-leave : TwoReadings "Leave."
+  (analysis (leave-order positive singular) (issue period))
+  (analysis (leave-order positive plural) (issue period))
+order-leave = refl , (refl , refl)
+
+order-stay : TwoReadings "Don't leave."
+  (written (leave-order negative singular) (issue period) (contract-not ascii ∷ []))
+  (written (leave-order negative plural) (issue period) (contract-not ascii ∷ []))
+order-stay = refl , (refl , refl)
+
+order-stay-expanded : TwoReadings "Do not leave."
+  (analysis (leave-order negative singular) (issue period))
+  (analysis (leave-order negative plural) (issue period))
+order-stay-expanded = refl , (refl , refl)
+
+order-stay-content : ∀ ρ n mark →
+  interpret ρ (leave-order negative n) (issue mark) ≡
+  message (imperative-force plain-command) (negated-event (one leaveV (ρ (addressee n))))
+order-stay-content ρ n mark = refl
+
+order-copula : TwoReadings "Don't be late!"
+  (written (imperative (command plain-command negative singular (copular lateA))) (issue bang)
+    (contract-not ascii ∷ []))
+  (written (imperative (command plain-command negative plural (copular lateA))) (issue bang)
+    (contract-not ascii ∷ []))
+order-copula = refl , (refl , refl)
+
+order-one : RoundTrip (imperative (command plain-command positive singular self-exam))
+  (issue period) "Examine yourself."
+order-one = refl , refl
+
+order-many : ShortPair (written (imperative (command please negative plural self-exam))
+  (issue bang) (unchanged ∷ contract-not curly ∷ []))
+  "Please don’t examine yourselves!" "Please do not examine yourselves!"
+order-many = refl , (refl , (refl , refl))
+
+order-many-content : ∀ ρ → interpret ρ (imperative (command please negative plural self-exam)) (issue bang) ≡
+  message (imperative-force please) (negated-event (two examineV (ρ youPlP) (ρ youPlP)))
+order-many-content ρ = refl
+
+-- A negative command and a report of it agree on the prohibition.
+-- The act of telling is outside the negation.
+quoted-prohibition : Sentence
+quoted-prohibition = direct-speech mary (report-tell john)
+  (quote-directive (command plain-command negative singular leave) period) refl
+
+quoted-prohibition-text : ShortPair (written quoted-prohibition (quote-form past straight-quotes)
+  (unchanged ∷ unchanged ∷ unchanged ∷ unchanged ∷ unchanged ∷ contract-not ascii ∷ []))
+  "Mary told John, \"Don't leave.\"" "Mary told John, \"Do not leave.\""
+quoted-prohibition-text = refl , (refl , (refl , refl))
+
+quoted-prohibition-content : ∀ ρ → meaning ρ quoted-prohibition ≡
+  quotation-of (report-tell john) maryE (just johnE) (directive plain-command)
+    (negated-event (one leaveV johnE))
+quoted-prohibition-content ρ = refl
+
+quoted-prohibition-literal : ∀ ρ → Literal ρ quoted-prohibition
+quoted-prohibition-literal ρ = refl , (refl , refl)
+
+reported-prohibition : RoundTrip (mary does control-o-to tellV john lower-not leave)
+  past-affirmative "Mary told John not to leave."
+reported-prohibition = refl , refl
+
+reported-prohibition-content : ∀ ρ → meaning ρ (mary does control-o-to tellV john lower-not leave) ≡
+  oc tellV maryE johnE (negated-event (one leaveV johnE))
+reported-prohibition-content ρ = refl
+
+request-negative : RoundTrip (direct-speech mary (report-ask (just john))
+  (quote-directive (command please negative singular leave) bang) refl)
+  (quote-form past curly-quotes) "Mary asked John, “Please do not leave!”"
+request-negative = refl , refl
+
+reported-request-negative : RoundTrip (mary does control-o-to requestV john lower-not leave)
+  past-affirmative "Mary asked John not to leave."
+reported-request-negative = refl , refl
+
+quoted-reflexive : RoundTrip (direct-speech mary (report-tell john)
+  (quote-directive (command plain-command negative singular self-exam) period) refl)
+  (quote-form past straight-quotes) "Mary told John, \"Do not examine yourself.\""
+quoted-reflexive = refl , refl
+
+quoted-plural : RoundTrip (direct-speech mary (report-tell (common thePluralD plain boyN))
+  (quote-directive (command plain-command negative plural self-exam) period) refl)
+  (quote-form past straight-quotes) "Mary told the boys, \"Do not examine yourselves.\""
+quoted-plural = refl , refl
+
+reported-reflexive : RoundTrip (mary does control-o-to tellV john lower-not self-exam)
+  past-affirmative "Mary told John not to examine himself."
+reported-reflexive = refl , refl
+
+-- Negation leaves the lexical selection restrictions in place.
+book-address : Context
+book-address youSgP = bookE
+book-address _ = personE
+
+no-book-command : Literal book-address (imperative (command plain-command negative singular self-exam)) → ⊥
+no-book-command (() , _)
+
+order-negative-reflexive : RoundTrip (imperative (command plain-command negative singular self-exam))
+  (issue period) "Do not examine yourself."
+order-negative-reflexive = refl , refl
+
+no-past-command : parse "Don't left." ≡ rejected
+  (stopped ("Don't" ∷ []) ("left" ∷ []) imperative-base)
+no-past-command = refl
+
+no-command-gap : known-rejection (parse "Don't examine.") ≡ true
+no-command-gap = refl
+
+no-third-person-command : known-rejection (parse "Please examine himself.") ≡ true
+no-third-person-command = refl
+
+no-plural-command-to-john : known-rejection (parse "Mary told John, \"Don't examine yourselves.\"") ≡ true
+no-plural-command-to-john = refl

@@ -122,6 +122,7 @@ pattern object-assessment v x y p = describes-object {adjective-C} v x y p
 data Force : Set where
   finite-force : Mood → Inflection → Force
   exclamative : Maybe Inflection → Force
+  imperative-force : Courtesy → Force
 
 record ClauseMeaning : Set where
   constructor message
@@ -828,6 +829,11 @@ module Evaluation (ρ : Context) where
   ever-content m e@(degree-ever p _ b) =
     across-alternatives (degree-range p) (ever-readings m e) (degree-inflection b) (degree-content p b)
 
+-- The speech act is still a directive when its content is negative.
+command-content : Context → Command → Proposition
+command-content ρ (command _ positive n v) = Evaluation.vp-meaning ρ (pro (addressee n)) v
+command-content ρ (command _ negative n v) = negated-event (Evaluation.vp-meaning ρ (pro (addressee n)) v)
+
 -- The addressee of an unaddressed quotation must be supplied by
 -- context. I never denotes the outer narrator merely by default.
 quote-context : Context → Entity → Maybe Entity → Context
@@ -859,10 +865,11 @@ module _ (ρ : Context) where
     quotation-of r s y (wh-question i) (Evaluation.adverb-content (quote-context ρ s y) b)
   report-content r s y (quote-query i b) =
     quotation-of r s y (wh-question i) (Evaluation.wh-content (quote-context ρ s y) b)
-  report-content r s y (quote-command p v _) =
-    quotation-of r s y (directive p) (Evaluation.vp-meaning (quote-context ρ s y) (pro youSgP) v)
+  report-content r s y (quote-directive c@(command p _ _ _) _) =
+    quotation-of r s y (directive p) (command-content (quote-context ρ s y) c)
 
   meaning : Sentence → Proposition
+  meaning (imperative c) = command-content ρ c
   meaning (direct-speech x r q _) with listener r
   ... | nothing = add-modifiers (denote x) (report-content r (entity x) nothing q)
   ... | just y = add-modifiers (denote x) (add-modifiers (denote y) (report-content r (entity x) (just (entity y)) q))
@@ -889,7 +896,8 @@ module _ (ρ : Context) where
   meaning-with-purpose σ s = meaning s
 
   interpret : (s : Sentence) → ClauseForm s → ClauseMeaning
-  interpret s@(direct-speech _ _ _ _) (quote-form t _) = clause-meaning declarative (simple-positive t) (meaning s)
+  interpret (imperative c@(command p _ _ _)) (issue _) = message (imperative-force p) (command-content ρ c)
+  interpret s@(direct-speech _ _ _ _) (quoted _ t _) = clause-meaning declarative (simple-positive t) (meaning s)
   interpret s@(clause-relative _ _ _ _) (commenting i) = clause-meaning declarative i (meaning s)
   interpret s@(with-ever _ _ _ _ _) (ever-order _ i _) = clause-meaning declarative i (meaning s)
   interpret s@(exclamation _ b) (exclaim _) = message (exclamative (just (degree-inflection b))) (meaning s)

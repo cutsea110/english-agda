@@ -4,7 +4,6 @@ module English.Morphology where
 open import Agda.Builtin.String using (String) renaming (primStringAppend to infixr 5 _++_)
 open import Agda.Builtin.List using (List; []; _∷_)
 open import English.Syntax
-open import English.Clause
 
 place-word : PlaceWord → String
 place-word hereAdv = "here"

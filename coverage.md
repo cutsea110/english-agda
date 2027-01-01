@@ -49,6 +49,7 @@
 | 定冠詞の前の数量表現 | `allThe` / `bothThe` / `halfThe` | `all-books` / `both-books` / `both-participle` | `half-book` / `half-books` | `no-both-singular` / `no-all-singular-verb` | 数量の計算は対象外 |
 | *no* と比較 | `noD` / `noSuchD` / `no-greater` / `noLessArt` | `no-books` / `no-such-book` | `no-taller` / `no-less` | `no-such-indefinite` / `no-less-as` | `no-less-standard` |
 | 譲歩の句 | `howeverArt` | `front-degree-form` | `parse-front-degree` で `however-problem` | `no-however-exclamation` | 節内の対応は `however-roles` |
+| [命令文と否定命令](README.md#命令文と否定命令) | `imperative` / `command` / `issue` | `order-leave` / `order-stay` / `order-copula` | 再帰形は `order-one` / `order-many` | `no-past-command` / [空所](test/negative/ImperativeGap.agda) / [天候](test/negative/ImperativeWeather.agda) | `order-stay-content` / `order-many-content` / `no-book-command` |
 | [感嘆文](README.md#感嘆文と程度を尋ねる疑問文)の補語 | `exclamation` / `DegreeBody` | `book-bang` / `book-period` / `this-exclamation` / `good-exclamation` | 往復。句は `what-book` / `how-problem` | `no-what-singular` / `no-how-agreement` / `no-front-object` | `book-complement` / `same-exclamation` |
 | 感嘆文の目的語・副詞 | `fronted-object` / `fronted-manner` | `object-exclamation` / `careful-exclamation` | 往復。短縮形は `careful-progressive` | `no-what-resumption` / `no-how-object-gap` | `object-exclamation-roles` / `manner-exclamation` / `no-literal-careful-reader` |
 | 句だけの感嘆 | `FrontDegree` / `short-exclamation` | `short-flowers` / `short-news` / `short-beautiful` / `short-old` | 往復。句は `parse-front-degree` | `no-what-plural-article` / `no-what-mass-article` / `no-fragment-period` | `no-flower-tense` |
@@ -90,6 +91,7 @@
 | 名詞の後での接続詞・関係詞の省略 | `licenses-content` / `zeroC` / `contact` | `fact-marked` / `fact-unmarked` | 往復。関係詞の省略は `news-contact` | `no-bare-news-content` | `same-fact` |
 | [直接話法](README.md#直接話法と間接話法) | `direct-speech` / `quote-form` | `said-happy-text` / `said-location` | 引用符と短縮は `said-happy-short`、*you* の数は `addressed-text` | `no-mixed-quotes` / `no-quoted-question-period` / `missing-quote-mark` | `said-speaker` / `addressed-roles` / `quoted-sighting-roles` / `no-literal-speaker` |
 | 時制と指示 | `sources` / `reported-place` / `reported-time` | `said-that` / `said-zero` / `said-still` | *then* の修飾先は `said-there` の2件 | 時制の維持は一律に排除しない | `said-reference` / `same-site-later` / `possible-backshift` / `retaining-present` / `possible-would` |
+| [否定命令の引用と伝達](README.md#命令文と否定命令) | `quote-directive` / `quote-agreement` / `control-o-to` | `quoted-prohibition-text` / `reported-prohibition` / `request-negative` | `quoted-reflexive` / `quoted-plural` / `reported-reflexive` / `reported-request-negative` | `no-plural-command-to-john` / [数の不一致](test/negative/ImperativeNumber.agda) | `quoted-prohibition-content` / `reported-prohibition-content` |
 | 質問と命令・依頼の伝達 | `quote-polar` / `quote-wh` / `quote-command` | `asked-direct` / `asked-wh` / `told-direct-text` / `asked-please` | 間接話法は `asked-indirect` / `asked-if` / `asked-wh-indirect` / `told-indirect` / `requested` | `no-whether-inversion` / `no-indirect-wh-inversion` / `no-tell-question` | `asked-quoted-content` / `asked-content` / `earlier-question` / `told-direct-actor` / `told-indirect-actor` |
 | [電話と目的の不定詞](README.md#電話の相手と伝える相手) | `purpose-of` / `phone-head` / `tell-that` | `called-to-tell` / `called-him-to-tell` / `called-mary-to-tell` | 短縮・展開の往復。命名との曖昧さは `call-water` | `no-subject-case-target` | `phone-implicit` / `phone-explicit` / `different-listeners` / `go-actor` / `no-phone-water` |
 | 平叙の *that* 節 | `that-clause` | `thought-question` | 往復 | `embedded-inversion` | `thought-content` |
@@ -169,14 +171,15 @@
 | 分野 | 今の範囲 | 次に検査する対比 |
 |---|---|---|
 | [動詞の登録](README.md#動詞の語義と補語を登録する) | *call / leave / read / arrive / come / go* の SV・SVO・名詞句補語の SVOC と *pick / turn* の句動詞を集約 | 同じ文型に複数の語義を登録すること、節・前置詞句を取る用法、ほかの動詞の移行 |
-| [形容詞の登録](README.md#一般形容詞を追加する) | 一般形容詞19語で語形・選択制限・二次述語・数量表現を集約 | 補文や空所を要求する形容詞と一般形容詞が語形を共有する場合の整理 |
+| [形容詞の登録](README.md#一般形容詞を追加する) | 一般形容詞20語で語形・選択制限・二次述語・数量表現を集約 | 補文や空所を要求する形容詞と一般形容詞が語形を共有する場合の整理 |
 | [句動詞と前置詞を取る動詞](README.md#句動詞と前置詞を取る動詞) | *pick up / turn on / turn off* の語順と空所。*look at / talk to* の前置詞を残す受動態 | *pick / turn* 単独の用法、*put up with* のように不変化詞と前置詞の両方を伴う用法、前置詞の目的語の受動化を許す範囲 |
 | [連結動詞](README.md#連結動詞と主格補語) | *be* に加え、*become* ＋名詞句・形容詞、*look* ＋形容詞、*look at* ＋名詞句 | *look like a teacher*、*look happier*、*feel / sound / get* などの補語選択 |
 | [疑問句](README.md#所有格と前置詞を伴う疑問句) | *who / whom / what / which*、*whose* ＋可算名詞、前置詞の前置・残置、[疑問副詞と期間・移動距離](README.md#疑問副詞と数量の疑問文)、程度 | *whose* 単独、不可算名詞との組み合わせ、補文を越える前置詞句や副詞の依存 |
 | 関係節 | 制限用法と非制限用法、目的語・主格補語の省略、出来事を受ける *which*、主語や目的語に含まれる *whose*、*where / when*、前置詞句の前置と残置、*of* 句の内外への修飾 | *why*、複数の関係節が重なる例、長距離の補語の空所、より深い前置詞句の前置 |
 | [複合関係詞と譲歩節](README.md#複合関係詞と譲歩節) | 自由関係節、時・場所・様態・程度、*no matter* との対応 | *whichever* 単独、*whomever*、*whatever* ＋名詞 |
 | 平叙補文 | *think / say / know / believe* と *tell ＋ 人* の後で接続詞 *that* を省略可能 | 名詞・動詞ごとの省略の可否と文体差の一般化 |
-| [話法](README.md#直接話法と間接話法) | 伝達節を先に置く引用、間接話法の時制・疑問・命令・依頼 | 引用を先に置く形、引用の入れ子、否定命令、文脈全体の照応 |
+| [命令文と否定命令](README.md#命令文と否定命令) | 暗黙の二人称と再帰形、文頭の *please*、*do not / don't*、原形の *be* と受動態 | 主語の明示、強調の *do*、*let's*、文末の *please*、呼びかけ |
+| [話法](README.md#直接話法と間接話法) | 伝達節を先に置く引用、間接話法の時制・疑問・肯定と否定の命令や依頼 | 引用を先に置く形、引用の入れ子、文脈全体の照応 |
 | [不定詞](README.md#不定詞の各用法) | 主語・補語・選択された補文、名詞修飾、*not to / to not*、移動・電話・読書の目的句の前置と後置 | 主節の目的語の空所と目的句の組み合わせ、理由・結果、文脈から決まる主語 |
 | [目的の不定詞と副詞節](README.md#目的の不定詞と副詞節) | *in order (not) to / so as (not) to*、*so that / in order that* ＋定形節。文頭と文末 | *so that* の結果用法、*that* の省略、目的の不定詞のほかの否定位置 |
 | [分詞の形容詞用法](README.md#分詞による名詞修飾) | 語彙で指定した前置修飾、普通名詞に続く能動・受動・完了の分詞句 | 分詞と他の修飾語の重なり、形容詞化した分詞、非制限用法 |

@@ -443,6 +443,57 @@ assert.deepEqual(viewer.phrases("ten dollars wide"), []);
 assert.equal(viewer.phrases("an hour")[0].tree.name, "名詞句");
 console.log(`Checked ${numerals.length} numerals with ${Object.keys(units).length} units in both numbers.`);
 
+// Commands keep the implicit subject and select a bare VP, including
+// be. Changing punctuation or spelling preserves argument structure.
+let commandChecks = 0;
+for (const [body, pattern] of [
+  ["leave", "SV"], ["be late", "SVC"], ["read this book", "SVO"],
+  ["give Mary a book", "SVOO"], ["call him Ben", "SVOC"], ["be examined by Mary", "other"],
+]) {
+  for (const polite of ["", "please "]) {
+    for (const neg of ["", "do not ", "don't ", "don’t "]) {
+      const full = L.capitalize(polite + (neg ? "do not " : "") + body);
+      const input = L.capitalize(polite + neg + body);
+      const trees = [".", "!"].map((end) => {
+        const [tag, analyses] = P.parse(input + end);
+        assert.equal(tag, "analyses", input);
+        assert.equal(analyses.length, 2, input);
+        for (const [index, a] of analyses.entries()) {
+          assert.equal(mainPattern(a), pattern, input);
+          assert.equal(P.reproduce(a), input + end);
+          assert.equal(viewer.spellings(a).expanded, full + end);
+          const tree = view(a);
+          assert.deepEqual(tree.command, { number: index ? "複数" : "単数", negative: !!neg });
+          assert.equal(tree.children.at(-2).word, "you");
+          assert.equal(tree.children.at(-2).kind, "implicit");
+          const vp = tree.children.at(-1).children;
+          if (neg) assert.deepEqual(vp.slice(0, 2).map(n => n.word), [polite ? "do" : "Do", "not"]);
+          assert.equal(vp[neg ? 2 : 0].word, (polite || neg ? body : L.capitalize(body)).split(" ")[0]);
+        }
+        commandChecks++;
+        return analyses.map(a => a[1]);
+      });
+      assert.deepEqual(trees[0], trees[1], input);
+    }
+  }
+}
+console.log(`Checked ${commandChecks} commands in both numbers.`);
+checkTree("Examine yourself.", "SVO", [["再帰目的語 O", "yourself ← you"]]);
+checkTree("Please don’t examine yourselves!", "SVO", [
+  ["依頼の表現", "Please"], ["命令文の助動詞", "do"], ["再帰目的語 O", "yourselves ← you"],
+]);
+checkReading("Don't pick it up.", 0, "SVO", [["動詞 V", "pick"], ["句動詞の不変化詞", "up"]]);
+checkReading("Don't be late!", 1, "SVC", [
+  ["命令文の助動詞", "Do"], ["命令文の否定", "not"], ["動詞 V・be", "be"], ["主格補語 C・形容詞", "late"],
+]);
+for (const a of P.parse("Don't you leave?")[1]) assert.equal(view(a).name, "疑問文・SV");
+for (const s of [
+  "Leave?", "Please can leave.", "Don't not leave.", "Please do not be is late.", "Don't examine.",
+  "Don't examine himself.", 'Mary told John, "Do not examine himself."',
+  'Mary told the boys, "Don\'t examine yourself."', 'Mary told John, "Don\'t leave?"',
+  "Mary told John don't leave.", "Mary told John not to examine yourself.",
+]) assert.equal(P.parse(s)[0], "rejected", s);
+
 // Quoted clauses keep their own word order and deictic center.
 for (const [input, expected] of [
   ['Mary said, "I am happy."', [["発話者を指す", "Mary"], ["引用・平叙文・SVC", "現在"]]],
@@ -453,6 +504,12 @@ for (const [input, expected] of [
     ["引用・直接疑問文・SV", "現在"], ["疑問副詞・場所", "Where"], ["前置した定形動詞", "does"],
   ]],
   ['Mary told John, "Leave."', [["意味上の主語", "John"], ["動詞 V", "Leave"]]],
+  ['Mary told John, "Don\'t leave."', [["引用・命令・SV", "否定"], ["命令文の助動詞", "Do"], ["動詞 V", "leave"]]],
+  ['Mary told John, "Don\'t examine yourself."', [["再帰目的語 O", "yourself ← John"]]],
+  ['Mary told the boys, "Examine yourselves."', [["再帰目的語 O", "yourselves ← the boys"]]],
+  ["Mary asked John, “Please don’t leave!”", [
+    ["引用・依頼・SV", "否定"], ["命令文の否定", "not"], ["意味上の主語", "John"], ["引用の終わり", "!”"],
+  ]],
   ['Mary asked John, "Please leave!"', [["依頼の表現", "Please"], ["意味上の主語", "John"]]],
   ['Mary said, “I’m here now.”', [["場所を表す副詞", "here"], ["時を表す副詞", "now"], ["引用の終わり", ".”"]]],
 ]) {
@@ -461,6 +518,13 @@ for (const [input, expected] of [
   const labels = labelsOf(tree);
   for (const [name, word] of expected)
     assert.ok(labels.some(([l, w]) => l === name && w === word), input + " / " + name);
+}
+assert.equal(viewer.spellings(unique("Mary asked John, “Please don’t leave!”", "other")).expanded,
+  "Mary asked John, “Please do not leave!”");
+for (const verb of ["asked", "told"]) {
+  const c = view(unique("Mary " + verb + " John not to examine himself.", "other")).children.at(-1).children.at(-1);
+  assert.equal(c.reportedDirective, "not-to");
+  assert.deepEqual(c.children.map(n => n.word), ["John", "not", "to", "examine", "himself ← John"]);
 }
 const motionPurpose = view(unique("John came to call Mary.", "SV")).children.at(-1).children.at(-1);
 assert.equal(motionPurpose.host, "comeSense");
@@ -1226,7 +1290,7 @@ const adjectiveGrades = [
   ["old", "older", "oldest"], ["young", "younger", "youngest"],
   ["good", "better", "best"], ["bad", "worse", "worst"],
   ["happy", "happier", "happiest"], ["easy", "easier", "easiest"],
-  ["hungry", "hungrier", "hungriest"],
+  ["hungry", "hungrier", "hungriest"], ["late", "later", "latest"],
   ["big", "bigger", "biggest"], ["tall", "taller", "tallest"],
   ["red", "redder", "reddest"], ["small", "smaller", "smallest"],
   ["fast", "faster", "fastest"], ["famous", "more famous", "most famous"],
@@ -1695,6 +1759,9 @@ for (const [sentence, prefix, kind, tip] of [
   ["Whatever happens I will stay.", "Whatever happens", "ever-comma", "コンマ"],
   ["No matter what happens I will stay.", "No matter what happens", "ever-comma", "コンマ"],
   ["She reads!", "", "exclamation-start", "What"],
+  ["Don't left.", "Don't", "imperative-base", "原形"],
+  ["Please do not leaves!", "Please do not", "imperative-base", "原形"],
+  ['Mary told John, "Don\'t examine yourselves."', 'Mary told John , " Don\'t examine yourselves .', "command-number", "聞き手"],
   ["What a good news!", "What", "what-degree", "不可算名詞"],
   ["How a good book it is!", "How", "how-degree", "形容詞"],
   ["How difficult a problem it is?", "How difficult a problem", "degree-order", "直接疑問文"],

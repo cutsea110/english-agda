@@ -44,7 +44,7 @@ for source in test/negative/*.agda; do
   case "$name" in
     ToughPassive|ToughIntransitive|ToughSaturated)
       reject "$name" InstanceNoCandidate 'No instance of type NonSubject closed was found in scope.' ;;
-    SubjectControlExpletive|RaisingMismatch|InstrumentExpletive|NominalExpletive|ParticipleWeather|DepictiveWeather|AbsolutePartMismatch|PerceptionMismatch|TellExpletive|FrontedWeather|NegatedControlWeather|PurposeWeather)
+    ImperativeWeather|SubjectControlExpletive|RaisingMismatch|InstrumentExpletive|NominalExpletive|ParticipleWeather|DepictiveWeather|AbsolutePartMismatch|PerceptionMismatch|TellExpletive|FrontedWeather|NegatedControlWeather|PurposeWeather)
       reject_unequal "$name" weather referential SubjectKind ;;
     PastMust) reject "$name" InstanceNoCandidate 'No instance of type HasForm past mustM was found in scope.' ;;
     ExcludedState|LookNominal|ArrivalObject) reject_unequal "$name" excluded permitted Usage ;;
@@ -58,7 +58,7 @@ for source in test/negative/*.agda; do
     DifficultThat)
       reject "$name" UnequalTypes 'ClauseAdjective !=< FiniteAdjective' \
         'The type ClauseAdjective is not a subtype of FiniteAdjective' ;;
-    PurposeThatGap|InitialPurposeGap|NegativeGerundGap|UnfilledGap|RelativeEscape|UnfilledAdjunct|UnfilledPolar|NominalInfinitiveGap|PurposeGap|\
+    ImperativeGap|PurposeThatGap|InitialPurposeGap|NegativeGerundGap|UnfilledGap|RelativeEscape|UnfilledAdjunct|UnfilledPolar|NominalInfinitiveGap|PurposeGap|\
     ParticipleGap|GerundSubjectGap|DepictiveGap|AbsolutePartGap|PassiveEcmGap|ExtrapositionGap|ModalGap|CleftSubjectGap|CorrelativeGap|ExclamationGap|\
     FreeRelativeGap|EverMatrixGap|EverCircumstanceGap|QuoteGap|PhonePurposeGap|MeasureGap|ContentGap|EventRelativeGap|AdverbQuestionGap)
       reject_unequal "$name" direct-object closed Gap ;;
@@ -95,7 +95,7 @@ for source in test/negative/*.agda; do
     FiniteAfterDo|FiniteAfterModal|DoubleModal) reject_unequal "$name" finite bare VerbForm ;;
     IngAfterPerfect) reject_unequal "$name" ing participle VerbForm ;;
     WereBecause) reject_unequal "$name" ifC becauseC Subordinator ;;
-    SelectionViolation|MakeParticiple|LetPassive|WereLexical|WerePerfect|WereResult|\
+    ImperativeNumber|SelectionViolation|MakeParticiple|LetPassive|WereLexical|WerePerfect|WereResult|\
     ExclamationCategory|ExclamationHowever|QuestionWhatDegree|EverWhatDegree|AskStatement|TellQuestion) reject_unequal "$name" false true Bool ;;
     *) echo "Missing expected diagnostic for $source" >&2; exit 1 ;;
   esac

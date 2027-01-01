@@ -35,6 +35,7 @@ wording (written s f edits) = segments s f edits
 -- a judgment that the input is ungrammatical in English.
 data Expectation : Set where
   quote-boundary quote-capital quote-endmark quote-kind quote-close : Expectation
+  imperative-base command-number : Expectation
   final-punctuation single-space initial-capital : Expectation
   apposition-comma content-that relative-comma whom-subject : Expectation
   whose-head prep-question-np repeated-prep pp-order : Expectation
@@ -1846,6 +1847,31 @@ module Sentences (Result : Set) (note : Note Result) (accept : Analysis → List
     ... | true = short p ok mark rest ++
       degree-body read declarative p rest (λ b → finish (exclamation p b) (exclaim mark))
 
+  -- Try both readings of silent you. A reflexive can select one
+  -- locally, and the reporting clause can constrain it at the boundary.
+  read-command : Grammar → List String → (Command → Next) → List Result
+  read-command read input next = nonfinite-start capitalize input λ ws →
+    concatMap (λ p → consume (courtesy-words p) ws (start p)) (plain-command ∷ please ∷ [])
+    where
+    body : Courtesy → Polarity → Next
+    body p q ws = hint p q ++ match singular ++ match plural
+      where
+      hint : Courtesy → Polarity → List Result
+      hint plain-command positive = []
+      hint _ _ = note imperative-base ws
+
+      match : Number → List Result
+      match n = nonfinite read (pronoun-concord (addressee n)) (infinitive simple-aspect) referential ws
+        (closed-only (λ v → next (command p q n v)))
+
+    start : Courtesy → Next
+    start p ws = body p positive ws ++
+      concatMap (λ l → consume (Layout.after l) ws (body p negative))
+        (variants (at-verb [] ws) (layout [] (command-aux negative) bare))
+
+  standalone-command : Grammar → ExclamationMark → Next
+  standalone-command read mark input = read-command read input λ c → finish (imperative c) (issue mark)
+
   -- The closing quote selects the style. The inner clause consumes
   -- its own end mark, including the question mark after inversion.
   quotation : Grammar → List String → (Quotation → List Result) → List Result
@@ -1859,18 +1885,13 @@ module Sentences (Result : Set) (note : Note Result) (accept : Analysis → List
       (λ x i → closed-only (λ v → end-quote "?" (quote-polar x i v))) ++
     wh-body read interrogative capitalize input (λ i b → end-quote "?" (quote-query i b)) ++
     adverb-body read interrogative capitalize input (λ i b → end-quote "?" (quote-adverb i b)) ++
-    nonfinite-start capitalize input (command plain-command) ++
-    consume ("Please" ∷ []) input (command please)
+    read-command read input (λ c tail →
+      end-quote "." (quote-directive c period) tail ++ end-quote "!" (quote-directive c bang) tail)
     where
     end-quote : String → Quotation → Next
     end-quote mark q tail = note quote-endmark tail ++ consume (mark ∷ []) tail λ where
       [] → done q
       (_ ∷ _) → []
-
-    command : Courtesy → Next
-    command p ws = nonfinite read (pronoun-concord youSgP) (infinitive simple-aspect) referential ws
-      (closed-only (λ v tail → end-quote "." (quote-command p v period) tail ++
-        end-quote "!" (quote-command p v bang) tail))
 
   direct-report : Grammar → QuoteStyle → Next
   direct-report read style input = Grammar.np read (λ x → capitalize (np-form nominative x)) input
@@ -1878,8 +1899,10 @@ module Sentences (Result : Set) (note : Note Result) (accept : Analysis → List
     where
     complete-quote : NP referential → Tense → Reporter → Quotation → List Result
     complete-quote x t r q with allows-quote r q in ok
-    ... | true = finish (direct-speech x r q ok) (quote-form t style) []
     ... | false = note quote-kind []
+    ... | true with quote-agreement r q in same
+    ...   | false = note command-number []
+    ...   | true = finish (direct-speech x r q ok) (quoted same t style) []
 
     at-tense : NP referential → List String → Tense → List Result
     at-tense x rest t =
@@ -1899,11 +1922,13 @@ module Sentences (Result : Set) (note : Note Result) (accept : Analysis → List
   candidates : End → List String → List Result
   candidates (quoted-end style) input = direct-report (readers (length input)) style input
   candidates exclamation-end input =
-    note exclamation-start input ++ exclamations (readers (length input)) bang input
+    note exclamation-start input ++ exclamations read bang input ++ standalone-command read bang input
+    where read = readers (length input)
   candidates statement-end input =
     plain-start read input ++ preposed read input ++ initial-adjunct read input ++
     read-inversion read input ++ read-cleft read input ++ read-pair read input ++
-    exclamations read period input ++ read-ever read capitalize input (main-after-ever read)
+    exclamations read period input ++ read-ever read capitalize input (main-after-ever read) ++
+    standalone-command read period input
     where read = readers (length input)
   candidates question-end [] = []
   candidates question-end input@(aux ∷ rest) =
@@ -1995,6 +2020,7 @@ private
   prefer (negative-agreement _) _ = at-least-as-far
   -- A saturated Tough complement explains the missing gap even when
   -- its verb could also begin a longer perception construction.
+  prefer imperative-base _ = at-least-as-far
   prefer negative-to _ = at-least-as-far
   prefer purpose-main _ = at-least-as-far
   prefer finite-purpose-subject _ = at-least-as-far

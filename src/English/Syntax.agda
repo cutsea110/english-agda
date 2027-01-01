@@ -593,11 +593,22 @@ data ExclamationMark : Set where
 data Courtesy : Set where
   plain-command please : Courtesy
 
+-- Commands have a silent second-person subject. Its number can
+-- surface on a reflexive even when there is no overt addressee.
+addressee : Number → Pronoun
+addressee singular = youSgP
+addressee plural = youPlP
+
+data Command : Set where
+  command : Courtesy → Polarity → Number → VP referential closed → Command
+
 data Quotation : Set where
   quote-statement quote-polar : ∀ {k} → NP k → Inflection → VP k closed → Quotation
   quote-adverb : Inflection → AdverbBody → Quotation
   quote-query : Inflection → WhBody → Quotation
-  quote-command : Courtesy → VP referential closed → ExclamationMark → Quotation
+  quote-directive : Command → ExclamationMark → Quotation
+
+pattern quote-command p v mark = quote-directive (command p positive singular v) mark
 
 pattern quote-wh w i d = quote-query i (wh-site (simple-wh w) d)
 
@@ -610,6 +621,7 @@ allows-quote (report-tell _) (quote-query _ _) = false
 allows-quote _ _ = true
 
 data Sentence : Set where
+  imperative : Command → Sentence
   clause-relative : ∀ {k} → NP k → VP k closed → Inflection → VP referential closed → Sentence
   direct-speech : NP referential → (r : Reporter) → (q : Quotation) → allows-quote r q ≡ true → Sentence
   with-ever : ∀ {k} → NP k → VP k closed → Maybe Frequency → EverMarker → EverClause → Sentence

@@ -4,6 +4,7 @@ module English.Clause where
 open import English.Features public
 open import English.Syntax public using (Head; lexical; linking; passive-head; ExclamationMark; bang; period)
 open import English.Syntax
+open import English.Morphology using (agreement)
 
 data Mood : Set where
   declarative interrogative : Mood
@@ -58,9 +59,24 @@ data EverPosition : EverClause → Set where
   initial-ever final-ever : ∀ {e} → EverPosition e
   integrated-ever : ∀ {k c} {y : NP k} {j w} → EverPosition (adverbial-ever c y j w)
 
+-- In a quotation with one explicit addressee, silent you has
+-- that NP's number. Its grammatical person remains second.
+quote-agreement : Reporter → Quotation → Bool
+quote-agreement r (quote-directive (command _ _ n _) _) with listener r
+... | nothing = true
+... | just y = agrees (Agreement.number (agreement y)) n
+  where
+  agrees : Number → Number → Bool
+  agrees singular singular = true
+  agrees plural plural = true
+  agrees _ _ = false
+quote-agreement _ _ = true
+
 data ClauseForm : Sentence → Set where
+  issue : ∀ {c} → ExclamationMark → ClauseForm (imperative c)
   commenting : ∀ {k} {x : NP k} {v j w} → Inflection → ClauseForm (clause-relative x v j w)
-  quote-form : ∀ {x r q ok} → Tense → QuoteStyle → ClauseForm (direct-speech x r q ok)
+  quoted : ∀ {x r q ok} → quote-agreement r q ≡ true → Tense → QuoteStyle →
+           ClauseForm (direct-speech x r q ok)
   ever-order : ∀ {k} {x : NP k} {v a m e} → EverPosition e → (i : Inflection) →
                MainLicense a i → ClauseForm (with-ever x v a m e)
   exclaim : ∀ {p b} → ExclamationMark → ClauseForm (exclamation p b)
@@ -98,6 +114,7 @@ data ClauseForm : Sentence → Set where
 pattern statement c = utter declarative c
 pattern question c = utter interrogative c
 pattern affirmative t = statement (clause (infl t positive no-modal simple-aspect))
+pattern quote-form t style = quoted refl t style
 pattern present-affirmative = affirmative present
 pattern past-affirmative = affirmative past
 
@@ -113,17 +130,6 @@ licensed _ _ _ = true
 frequency-licensed : ∀ {t} → Polarity → Modality t → Bool
 frequency-licensed positive _ = true
 frequency-licensed negative _ = false
-
--- Each auxiliary selects the form of the next verb, even if it is another auxiliary.
-data VerbForm : Set where
-  finite bare ing participle : VerbForm
-
-data Auxiliary : VerbForm → VerbForm → Set where
-  support : Auxiliary finite bare
-  modal : Modal → Auxiliary finite bare
-  perfect-have : ∀ {f} → Auxiliary f participle
-  progressive-be : ∀ {f} → Auxiliary f ing
-  passive-be : ∀ {f} → Auxiliary f participle
 
 data Chain : VerbForm → Set where
   main : (f : VerbForm) → Chain f

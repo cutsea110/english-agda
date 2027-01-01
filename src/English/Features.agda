@@ -126,6 +126,17 @@ GerundAspect = IngAspect
 gerund-aspect : GerundAspect → Aspect
 gerund-aspect = ing-aspect
 
+-- Each auxiliary selects the form of the next verb, even if it is another auxiliary.
+data VerbForm : Set where
+  finite bare ing participle : VerbForm
+
+data Auxiliary : VerbForm → VerbForm → Set where
+  support : Auxiliary finite bare
+  modal : Modal → Auxiliary finite bare
+  perfect-have : ∀ {f} → Auxiliary f participle
+  progressive-be : ∀ {f} → Auxiliary f ing
+  passive-be : ∀ {f} → Auxiliary f participle
+
 data Countability : Set where
   count mass : Countability
 

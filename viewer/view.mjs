@@ -997,12 +997,14 @@ function predicate(v, b, t, f, fill, subject, subjectNP = null, frontedPP = fals
     case "control-o-to": {
       const raised = k === "raise-o-to",
         x = v.at(-3);
+      const complement = nonfinite(raised ? "目的格補語 C・ECM" : "目的語コントロール", v.at(-2),
+        end, conc(x), npText(x), { gapWord: fill });
+      if (!raised && ["tellV", "requestV"].includes(tag(v.at(-4))))
+        complement.reportedDirective = tag(v.at(-2)[1]);
       return [
         verb(word(raised ? "object-raiser" : "object-controller", v.at(-4))),
         np(raised ? "繰り上げ目的語 O" : "目的語 O", x),
-        nonfinite(raised ? "目的格補語 C・ECM" : "目的語コントロール", v.at(-2), end, conc(x), npText(x), {
-          gapWord: fill,
-        }),
+        complement,
       ];
     }
     case "ecm-passive-to": {
@@ -1130,6 +1132,24 @@ function everView(entry) {
   return node(clauseLabel("平叙文", v), "", front ? [adjunct, main] : [main, adjunct], "clause");
 }
 
+function commandView([, courtesy, polarity, number, v], reporter = null, audience = "you") {
+  const polite = tag(courtesy) === "please", negative = tag(polarity) === "negative";
+  const request = polite || tag(reporter) === "report-ask";
+  const title = reporter ? (request ? "引用・依頼" : "引用・命令") : (request ? "依頼文" : "命令文");
+  const binder = M["pronoun-concord"](Syntax.addressee(number));
+  const [subject, ...verbs] = nonfinite(title, ["simple-aspect"], v, binder, audience, { bare: true }).children;
+  if (negative) {
+    const [aux, not] = L["command-aux"](polarity);
+    verbs.unshift(node("命令文の助動詞", cap(aux, !polite), [], "verb"), node("命令文の否定", not));
+  } else if (!polite) verbs[0].word = L.capitalize(verbs[0].word);
+  const body = node(clauseLabel(title, v), negative ? "否定" : "肯定", [
+    polite && node("依頼の表現", L.capitalize(L["courtesy-words"](courtesy)[0])),
+    subject, node("動詞句 VP", "", verbs, "phrase"),
+  ], "clause");
+  body.command = { number: tag(number) === "singular" ? "単数" : "複数", negative };
+  return body;
+}
+
 function directSpeech([, [, speaker, reporter, q], form]) {
   const [t, style] = form.slice(-2), y = Syntax.listener(reporter)[1];
   const audience = y ? npText(y) : "聞き手（文脈で決まる）";
@@ -1144,13 +1164,8 @@ function directSpeech([, [, speaker, reporter, q], form]) {
     body = adverbQuestion("引用・直接疑問文", q[1], q[2], true);
   } else if (tag(q) === "quote-query") {
     body = whQuestion("引用・直接疑問文", q[1], q[2], true);
-  } else if (tag(q) === "quote-command") {
-    const [, courtesy, v] = q, polite = tag(courtesy) === "please";
-    const request = polite || tag(reporter) === "report-ask";
-    body = nonfinite(request ? "引用・依頼" : "引用・命令", ["simple-aspect"], v,
-      M["pronoun-concord"](["youSgP"]), audience, { bare: true });
-    if (polite) body.children.unshift(node("依頼の表現", "Please"));
-    else body.children[1].word = L.capitalize(body.children[1].word);
+  } else if (tag(q) === "quote-directive") {
+    body = commandView(q[1], reporter, audience);
   } else {
     const [x, i, v] = q.slice(-3), polar = tag(q) === "quote-polar";
     body = node(clauseLabel(polar ? "引用・直接疑問文" : "引用・平叙文", v), inflName(i),
@@ -1171,6 +1186,7 @@ function directSpeech([, [, speaker, reporter, q], form]) {
 function view(entry) {
   const [, tree, form] = entry;
   const k = tag(tree);
+  if (k === "imperative") return commandView(tree[1]);
   if (k === "direct-speech") return directSpeech(entry);
   if (k === "with-ever") return everView(entry);
   if (k === "short-exclamation") return degreePhrase(tree[1], "感嘆表現", true);
@@ -1323,18 +1339,22 @@ function explain([, consumed, remaining, expectation]) {
       return "この用法の cost は金額を要求します。The book costs ten dollars. のように書きます。";
     case "every-interval":
       return "頻度を表す every の後ろには hour、day、year のような単数形の時間の単位を置きます。";
+    case "imperative-base":
+      return "命令文では動詞の原形を使います。Please や do not（don't）の後ろも同じです。例えば Don't leave. や Don't be late! と書けます。";
+    case "command-number":
+      return "引用の聞き手の数を確認してください。再帰代名詞は聞き手が一人なら yourself、複数なら yourselves です。";
     case "quote-boundary":
       return 'この文法の直接話法では Mary said, "I am happy." のように伝達節の後にコンマと空白を置き、引用を二重引用符で囲みます。';
     case "quote-capital":
       return "この文法では、引用符の中の文も大文字で始めます。";
     case "quote-endmark":
-      return "引用の文末記号を確認してください。平叙文には .、倒置した疑問文には ? を閉じ引用符の前に置きます。";
+      return "引用の文末記号を確認してください。平叙文には .、疑問文には ?、命令文には . か ! を閉じ引用符の前に置きます。";
     case "quote-close":
       return '文末記号の直後に、開始に使った引用符と対になる " または ” を置いてください。';
     case "quote-kind":
       return "この文法では質問の引用には ask または say を使い、平叙文の引用には say または tell ＋ 人を使います。";
     case "final-punctuation":
-      return "平叙文にはピリオド、疑問文には疑問符を付けます。What / How で始まる感嘆文には感嘆符も使えます。";
+      return "平叙文にはピリオド、疑問文には疑問符を付けます。命令文と What / How で始まる感嘆文には感嘆符も使えます。";
     case "ever-site":
       return "whoever comes / whatever she recommends のように、節内の主語か目的語を複合関係詞が受け持ちます。疑問文のような倒置はしません。";
     case "ever-comma":
@@ -1344,7 +1364,7 @@ function explain([, consumed, remaining, expectation]) {
     case "no-matter-np":
       return "no matter は譲歩節を導きます。名詞句が必要な位置なら、例えば whatever she recommends 全体を目的語にできます。";
     case "exclamation-start":
-      return "この文法で感嘆符を使えるのは What または How で始まる感嘆表現です。";
+      return "この文法で感嘆符を使えるのは命令文と、What または How で始まる感嘆表現です。";
     case "what-degree":
       return "What a good book! のように単数の可算名詞には a / an が必要です。複数形や不可算名詞なら What beautiful flowers! や What good news! のように冠詞を付けません。";
     case "how-degree":

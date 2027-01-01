@@ -7,6 +7,7 @@
 |---|---|
 | *John, my brother, lives here.* | [同格と名詞の内容節](#同格と名詞の内容節)。*My friend John lives here.* とコンマの働きを比べる |
 | *Mary reads a book every day.* | [副詞的目的格と数量句](#副詞的目的格と数量句)。目的語と頻度を表す名詞句の違いを見る |
+| *Don't be late!* | [命令文と否定命令](#命令文と否定命令)。省略された *you* と、原形の *be* に付く *do not* を確かめる |
 | *Mary asked, "Did John leave?"* | [直接話法と間接話法](#直接話法と間接話法)。*Mary asked whether John had left.* と語順や時制を比べる |
 | *I called him to tell him that I couldn't go to the party.* | [電話の相手と伝える相手](#電話の相手と伝える相手)。最初の *him* を省くと主節が SVO から SV に変わる |
 | *Whoever Mary sees wins.* | [複合関係詞と譲歩節](#複合関係詞と譲歩節)。節全体は *wins* の主語、*whoever* は *sees* の目的語 |
@@ -46,7 +47,7 @@
 
 - **試す**　[実行方法](#実行方法) ／ [英文の解析](#英文から構文木を探す) ／ [例文の追加](#例文を追加する) ／ [形容詞の追加](#一般形容詞を追加する) ／ [動詞の登録](#動詞の語義と補語を登録する)
 - **文を組み立てる**　[名詞句と五文型](#名詞句と基本五文型) ／ [同格と内容節](#同格と名詞の内容節) ／ [助動詞と態](#定形節助動詞態) ／ [補文](#補文を選ぶ語彙) ／ [不定詞](#不定詞の各用法) ／ [主語要求と空所](#主語要求と空所)
-- **節を広げる**　[wh 疑問文と関係節](#wh-疑問文と関係節) ／ [複合関係詞と譲歩節](#複合関係詞と譲歩節) ／ [間接疑問文](#間接疑問文) ／ [話法](#直接話法と間接話法) ／ [感嘆文](#感嘆文と程度を尋ねる疑問文) ／ [修飾と比較](#修飾と比較) ／ [副詞的目的格](#副詞的目的格と数量句) ／ [程度と冠詞](#程度表現と冠詞の位置) ／ [接続と省略](#節の接続と省略) ／ [仮定法](#仮定法と条件文)
+- **節を広げる**　[wh 疑問文と関係節](#wh-疑問文と関係節) ／ [複合関係詞と譲歩節](#複合関係詞と譲歩節) ／ [間接疑問文](#間接疑問文) ／ [命令文](#命令文と否定命令) ／ [話法](#直接話法と間接話法) ／ [感嘆文](#感嘆文と程度を尋ねる疑問文) ／ [修飾と比較](#修飾と比較) ／ [副詞的目的格](#副詞的目的格と数量句) ／ [程度と冠詞](#程度表現と冠詞の位置) ／ [接続と省略](#節の接続と省略) ／ [仮定法](#仮定法と条件文)
 - **読みを調べる**　[量化と作用域](#量化と作用域) ／ [再帰代名詞](#再帰代名詞の束縛) ／ [証明とモジュール](#何を証明しているか)
 
 ## 実行方法
@@ -65,7 +66,7 @@ Agda が PATH にあれば、以下のコマンドを直接実行できます。
 | コマンド | 内容 |
 |---|---|
 | `make` または `make build` | `test/Positive.agda` と依存するモジュールを `--safe` で型検査 |
-| `make test` | ビルドと143件の失敗例の検査をまとめて実行 |
+| `make test` | ビルドと146件の失敗例の検査をまとめて実行 |
 | `make viewer` | ブラウザで開ける `_build/tree-demo.html` を生成 |
 | `make test-viewer` | ビューアを生成し、構文木の表示と名詞句の位置を検査 |
 | `make clean` | ビューアの生成物と各バージョンの Agda のキャッシュを含む `_build/` を削除 |
@@ -146,7 +147,7 @@ roles ρ = refl
 | *This book sleeps.* | 解析は1件。文字どおりの読みは `Literal` が排除 |
 | *She glorps him.* | 語彙にない最初の単語を `unknown-word "glorps"` として返す |
 
-文を解析する `parse` は文頭の大文字、単語間の空白1個、文末記号（平叙文は `.`、疑問文は `?`、[感嘆文](#感嘆文と程度を尋ねる疑問文)は `!` または `.`）を含めて生成時の表記を要求します。
+文を解析する `parse` は文頭の大文字、単語間の空白1個、文末記号（平叙文は `.`、疑問文は `?`、[命令文](#命令文と否定命令)と[感嘆文](#感嘆文と程度を尋ねる疑問文)は `!` または `.`）を含めて生成時の表記を要求します。
 [直接話法](#直接話法と間接話法)では `Mary said, "I am happy."` のように文末記号の後で引用符を閉じます。
 [短縮形](#短縮形を展開する)は直線のアポストロフィ `'` と曲線の `’` のどちらでも入力できます。
 候補がない場合だけ、大文字・小文字を区別せずに未知語を調べます。
@@ -1376,6 +1377,31 @@ no-double-inversion = refl
 [Positive.agda](test/Positive.agda) の `same-wh-content` は直接疑問文と埋め込み疑問文の問いの内容が一致することを示します。
 *know* の事実性や問いに対する答えの集合、節を越える量化の作用域は扱いません。
 
+## 命令文と否定命令
+
+ビューアの「命令文と否定命令」で *Leave.* を選ぶと、聞き手が一人の場合と複数の場合を切り替えられます。
+どちらも主語に当たる *you* を破線で示します。*Examine yourself.* と *Examine yourselves.* では再帰代名詞の形から数が決まり、候補はそれぞれ1件です。
+
+| 英文 | 木で確かめること |
+|---|---|
+| *Leave.* | 発音されない主語と原形の *leave* で SV |
+| *Don't leave.* | 展開すると *Do not leave.*。否定しているのは立ち去ること |
+| *Please be careful.* | 文頭の *Please* の後ろに原形の *be*。*careful* は聞き手について述べる補語 |
+| *Don't be late!* | *be* の前にも *do not* が入る。感嘆符を付けても命令文 |
+| *Tell Mary not to leave.* | *tell* の主語は聞き手。*leave* の意味上の主語は Mary。*not* は不定詞節の中にある |
+
+**引用するときと、内容を伝えるとき**　次の2文では、どちらも自分自身を診察しないように言われたのは John です。
+
+- *Mary told John, "Don't examine yourself."*　引用の中では John が聞き手なので、二人称の *yourself* を使います。
+- *Mary told John not to examine himself.*　*John* は *told* の目的語で、*examine* の意味上の主語でもあります。ここでは三人称の *himself* を使います。
+
+[命令文の語順](https://dictionary.cambridge.org/us/grammar/british-grammar/imperative-clauses-be-quiet)と[間接話法での命令の伝え方](https://dictionary.cambridge.org/uk/grammar/british-grammar/indirect-speech-reporting-questions)のうち、次の範囲をモデル化しています。
+
+- 単独の `imperative` と引用内の `quote-directive` で `Command` を共有します。`issue` が単独の命令文の終止符を選びます。発話の種類は `imperative-force` に残し、平叙文の時制を補いません。
+- 引用では、伝達節が明示した聞き手を命令の相手とする読みを採用します。`quote-agreement` が聞き手と省略された *you* の数の一致を検査します。[検査例](test/Positive.agda)の `quoted-prohibition-content` と `reported-prohibition-content` では、引用と間接話法の両方で John が立ち去ることだけが否定されます。
+- *Do not examine yourself.* は構文木を作れます。文脈で聞き手を本と仮定すると、否定の中でも *examine* の主語の選択制限が残るため `Literal` が成立しません。
+- *Please* は文頭で扱います。聞き手を主語として発音する命令、強調の *Do leave.*、*Let's ...*、文末の *please* は未対応です。命令と依頼の語調や、実際に聞き手が従ったかは判定しません。
+
 ## 直接話法と間接話法
 
 *Mary said, "I am happy."* の *I* は Mary です。*Mary said (that) she was happy.* の *she* が Mary を指すかは文脈で決まります。
@@ -1387,6 +1413,7 @@ no-double-inversion = refl
 | *Mary asked, "Did John leave?"* | *Mary asked whether John had left.* | 引用内では *Did* が主語の前。*whether / if* の後では主語が先 |
 | *Mary asked, "Which book did John read?"* | *Mary asked which book John had read.* | *which book* が指す空所はどちらも *read* の目的語 |
 | *Mary told John, "Leave."* | *Mary told John to leave.* | 命令を受けた John が *leave* の意味上の主語 |
+| *Mary told John, "Don't leave."* | *Mary told John not to leave.* | 引用内の *do not* と間接話法の *not to* |
 | *Mary asked John, "Please leave!"* | *Mary asked John to leave.* | *ask* は依頼を表すときも目的語を取れる |
 
 **引用の境界**　ビューアでは「発話者と聞き手」で *Mary said to John, "I see you."* を試せます。
@@ -1408,7 +1435,7 @@ no-double-inversion = refl
 
 ここでは伝達節を先に置き、コンマ、空白、直線または曲線の二重引用符で囲んだ一文を続けます。ピリオドや疑問符は閉じ引用符の内側です。
 *Mary asked, "Where does John live?"* と *Mary asked where John lived.* では、引用内の倒置と間接疑問文の語順を比べられます。
-引用するのは平叙文、Yes/No 疑問文、名詞句、[前置詞句](#所有格と前置詞を伴う疑問句)や[疑問副詞](#疑問副詞と数量の疑問文)を使う wh 疑問文、肯定の命令・依頼です。引用を先に置く形、引用の入れ子、単一引用符、否定命令は未対応です。
+引用するのは平叙文、Yes/No 疑問文、名詞句、[前置詞句](#所有格と前置詞を伴う疑問句)や[疑問副詞](#疑問副詞と数量の疑問文)を使う wh 疑問文、[肯定・否定の命令と依頼](#命令文と否定命令)です。引用を先に置く形、引用の入れ子、単一引用符は未対応です。
 間接疑問文は *asked whether …* や *asked which book …* を扱い、*asked John whether …* のように聞き手も明示する形は今後の課題です。
 英語での表記や時制の選択については Cambridge の [話法と句読法](https://dictionary.cambridge.org/grammar/british-grammar/reported-speech-reporting-verbs)と[間接話法](https://dictionary.cambridge.org/grammar/british-grammar/reported-speech-indirect-speech)を参照してください。
 

@@ -9,7 +9,7 @@ open import English.Features public using (Usage; permitted; excluded; undecided
 
 data Adjective : Set where
   redA oldA carefulA happyA tiredA famousA easyAdj difficultAdj : Adjective
-  hungryA youngA goodA valuableA tallA wideA fastA badA bigA smallA beautifulA : Adjective
+  hungryA youngA goodA valuableA tallA wideA fastA badA bigA smallA beautifulA lateA : Adjective
 
 -- All ordinary adjectives in this fragment are gradable. Obligatory
 -- fields distinguish a negative decision from an unexamined use.
@@ -75,6 +75,9 @@ adjective-entry smallA =
   lexeme "small" (inflected-pair "smaller" "smallest") (arg theme any) undecided units-undecided
 adjective-entry beautifulA =
   lexeme "beautiful" with-more (arg theme any) undecided no-units
+
+adjective-entry lateA =
+  lexeme "late" (inflected-pair "later" "latest") (arg theme any) undecided units-undecided
 
 adjectives : List Adjective
 adjectives = enumerate Adjective

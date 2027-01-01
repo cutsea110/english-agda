@@ -503,6 +503,20 @@ report-verb t a (report-say _) = complement-form t a finite sayV
 report-verb t a (report-ask _) = complement-form t a finite askV
 report-verb t a (report-tell _) = object-controller-form t a finite tellV
 
+courtesy-words : Courtesy → List String
+courtesy-words plain-command = []
+courtesy-words please = "please" ∷ []
+
+-- A negative imperative uses do even with be and with a passive.
+command-aux : Polarity → List String
+command-aux positive = []
+command-aux negative = "do" ∷ "not" ∷ []
+
+command-text : Command → ExclamationMark → String
+command-text (command p q n v) mark =
+  capitalize (prefix (courtesy-words p) (prefix (command-aux q)
+    (nonfinite-text (pronoun-concord (addressee n)) (infinitive simple-aspect) v))) ++ exclamation-mark mark
+
 private
   listener-text : Reporter → String
   listener-text (report-say (just y)) = " to " ++ np-text accusative y
@@ -518,21 +532,18 @@ private
   question-text : Inflection → WhBody → String
   question-text i b = capitalize (wh-text interrogative i b) ++ "?"
 
-  command-text : Courtesy → VP referential closed → String
-  command-text plain-command v = capitalize (nonfinite-text (pronoun-concord youSgP) (infinitive simple-aspect) v)
-  command-text please v = "Please " ++ nonfinite-text (pronoun-concord youSgP) (infinitive simple-aspect) v
-
 quote-text : Quotation → String
 quote-text (quote-statement x i v) = sentence-text declarative x i v
 quote-text (quote-polar x i v) = sentence-text interrogative x i v
 quote-text (quote-adverb i b) = capitalize (adverb-text interrogative i b) ++ "?"
 quote-text (quote-query i b) = question-text i b
-quote-text (quote-command p v mark) = command-text p v ++ exclamation-mark mark
+quote-text (quote-directive c mark) = command-text c mark
 
 raw-sentence : (s : Sentence) → ClauseForm s → String
+raw-sentence (imperative c) (issue mark) = command-text c mark
 raw-sentence (clause-relative x v j w) (commenting i) =
   capitalize (clause-text x i v) ++ ", which " ++ vp-text (pronoun-concord itP) j w ++ "."
-raw-sentence (direct-speech x r q _) (quote-form t style) =
+raw-sentence (direct-speech x r q _) (quoted _ t style) =
   capitalize (np-text nominative x) ++ " " ++ report-verb t (agreement x) r ++ listener-text r ++
   ", " ++ opening style ++ quote-text q ++ closing style
 raw-sentence (with-ever x v a m e) (ever-order initial-ever i _) =

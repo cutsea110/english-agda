@@ -347,7 +347,7 @@ Raising・Control の不定詞48件、動名詞6件の計246件で綴りと解�
 - **時制と指示**　[Speech](src/English/Speech.agda) で時制の一致と時制を保つ読みを区別した。*here / now* の基準は別々に変更できる。*Mary said that she was there then.* では *then* の修飾先を2通り検査した。
 - **質問・命令・依頼**　*Mary asked, "Did John leave?"* と *Mary asked whether John had left.* で倒置と間接疑問の語順を比べた。*Mary told John to leave.* と *Mary asked John to leave.* では、目的語 John が *leave* の意味上の主語になる。
 - **検査**　引用内の空所、伝達動詞と発話の種類、目的節の空所、受け手としての虚辞の排除についてコンパイル失敗例を5件追加し、合計102件になった。
-- **今後**　引用を先に置く形、入れ子、否定命令、*ask ＋ 人 ＋ 間接疑問文*、一般の代名詞の出現ごとの指示、文脈による時制の候補の絞り込みを残す。
+- **今後**　否定命令を第35段階で扱った。引用を先に置く形、入れ子、*ask ＋ 人 ＋ 間接疑問文*、一般の代名詞の出現ごとの指示、文脈による時制の候補の絞り込みを残す。
 
 ##### 電話の *call* と、目的を表す *to tell*（完了）
 
@@ -461,12 +461,12 @@ Raising・Control の不定詞48件、動名詞6件の計246件で綴りと解�
 
 ## 第四期の開発順序
 
-[対応表の未対応項目](coverage.md#未対応の境界)から、既存の構文と比べて語順や主語の違いを確かめられる例を選ぶ。第35段階以降は候補とする。
+[対応表の未対応項目](coverage.md#未対応の境界)から、既存の構文と比べて語順や主語の違いを確かめられる例を選ぶ。第36段階以降は候補とする。
 
 | 段階 | 取り組む項目 | まず比べる例 | 検査の要点 |
 |---|---|---|---|
 | 34（完了） | [目的の不定詞と副詞節](README.md#目的の不定詞と副詞節) | *John left in order to see Mary.* / *John left so that Mary could see him.* | 誰が見るのか、否定の位置、前置と後置 |
-| 35 | 命令文と否定命令 | *Leave.* / *Don't leave.* / *Mary told John, "Don't leave."* / *Mary told John not to leave.* | 聞き手と省略された主語、原形、否定の *do*、引用と間接話法の対応 |
+| 35（完了） | [命令文と否定命令](README.md#命令文と否定命令) | *Leave.* / *Don't leave.* / *Mary told John, "Don't leave."* / *Mary told John not to leave.* | 聞き手と省略された主語、原形、否定の *do*、引用と間接話法の対応 |
 | 36 | 個数と量の疑問句 | *How many books did Mary read?* / *How much water did Mary drink?* | 可算性と数、主語と目的語、直接疑問と間接疑問の語順 |
 | 37 | 名詞句の等位接続 | *John and Mary are here.* / *Mary saw John and Tom.* | 主語の数と人称、目的格、節の等位接続との区別 |
 | 38 | 補文を選ぶ動詞の登録 | *John tried to leave.* / *John tried leaving.* | 第31段階の語彙登録を補文に広げ、語形を共有する語義と補文の種類を結び付ける |
@@ -477,6 +477,14 @@ Raising・Control の不定詞48件、動名詞6件の計246件で綴りと解�
 - **定形の目的節**　*so that / in order that* を従属接続詞に追加した。節ごとに主語と時制・法助動詞・否定を指定できる。*John left so that Mary couldn't see him.* では Mary が見る側で、否定も目的節にある。代名詞の指示先は確定しない。
 - **検査**　前置・後置の往復、否定の範囲、主語と再帰形、字義どおりの解釈を検査した。ビューアでは不定詞8形を11か所で検査した。*in order to* と定形の目的節からの目的語の取り出し、目的の不定詞と天候の主語要求の不一致を失敗例に加え、合計143件。
 - **今後**　*so that* の結果の読み、*that* を省いた *so*、目的の不定詞でのほかの否定位置、目的句を付けられる動詞の拡充を残す。
+
+### 35. 命令文と否定命令（完了）
+
+- **原形と否定**　*Leave.* と *Don't leave.* を同じ命令文の肯定・否定として扱う。*Please be careful.* や *Don't be late!* の *be* は原形。*late* は既存の形容詞の登録に加えた。
+- **省略された主語**　*Leave.* は聞き手が単数でも複数でも成立する。*Examine yourself.* と *Examine yourselves.* では再帰代名詞が数を指定する。引用の中では、伝達節で指定した聞き手と数が合う形を採用した。
+- **話法**　*Mary told John, "Don't examine yourself."* と *Mary told John not to examine himself.* はどちらも John が自分を診察することを否定する。引用では二人称、間接話法では目的語コントロールに従って三人称になる。
+- **検査**　ビューアで五文型と受動態を、*please* の有無、肯定・否定と短縮、文末記号の組み合わせで96通り検査した。命令に残る目的語の空所、天候の主語要求、引用での聞き手の数の不一致を型検査の失敗例に加え、合計146件。
+- **今後**　主語を明示した命令、強調の *do*、*let's*、文末の *please*、呼びかけを残す。
 
 ## 規模が大きくなったときの判断
 

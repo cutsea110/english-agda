@@ -507,6 +507,7 @@
       return [t, ...t.children.flatMap(nodesOf)];
     }
     function choiceLabel(t) {
+      if (t.command) return "聞き手・" + t.command.number;
       if (t.timeSite) return t.timeSite;
       if (t.copularNegation) return t.copularNegation;
       if (t.host) return "目的の不定詞";
@@ -650,7 +651,7 @@
         tips.push("’d を would と展開した箇所では、後ろに動詞の原形が続きます。would have の have も原形です。");
       if (nodes.some((x) => x.word === "read" && x.form === "participle"))
         tips.push("過去分詞の read は /red/ と発音します。");
-      if (nodes.some((x) => x.word === "read" && x.form === "bare"))
+      if (nodes.some((x) => x.word.toLowerCase() === "read" && x.form === "bare"))
         tips.push("原形の read は /riːd/ と発音します。");
       if (has("否定の副詞句"))
         tips.push("否定の副詞句を文頭に置くと、助動詞や be が主語の前に出ます。この倒置で強調された文も平叙文です。");
@@ -890,8 +891,12 @@
         tips.push(
           "for の後ろの名詞句が不定詞の意味上の主語です。人称代名詞は her や him のように目的格になります。",
         );
-      if (has("目的語コントロール"))
-        tips.push("この不定詞の意味上の主語は直前の目的語です。例えば told John to leave で立ち去るのは John です。");
+      for (const n of nodes.filter((x) => x.name === "目的語コントロール")) {
+        if (n.reportedDirective === "not-to")
+          tips.push("tell / ask ＋ 人 ＋ not to で、その人に「〜しないように」と伝えます。not がかかるのは不定詞の動作です。");
+        else
+          tips.push("この不定詞の意味上の主語は直前の目的語です。例えば told John to leave で立ち去るのは John です。");
+      }
       for (const n of nodes.filter((x) => x.intervalObject))
         tips.push("この読みでは " + n.word + " を動作の対象とします。「何を」と尋ねたときの答えとして意味が通るか考えてみましょう。");
       if (has("限定同格"))
@@ -908,10 +913,20 @@
         tips.push("この用法の cost は「いくらかかるか」を表す金額を必要とします。ここでは数量を表す O として表示します。");
       if (has("程度を表す数量") || has("差を表す数量"))
         tips.push("数量句が直後の形容詞を修飾します。原級なら大きさや年齢、比較級なら比較の基準との差を表します。");
+      const directive = nodes.find((n) => n.command);
+      if (directive) {
+        const { number, negative } = directive.command;
+        tips.push("命令文では聞き手を指す you が省略されています。この候補では " + number + " の you です。");
+        tips.push(negative
+          ? "否定命令は do not（don't）＋ 原形です。be 動詞でも Don't be late! のように do を使います。"
+          : "動詞は原形です。文頭の Please は依頼を丁寧にします。");
+        if (t.name === "直接話法")
+          tips.push(negative
+            ? "間接話法では tell / ask ＋ 人 ＋ not to の形で伝えられます。聞き手が不定詞の意味上の主語になります。"
+            : "間接話法では tell / ask ＋ 人 ＋ to 不定詞の形で伝えられます。");
+      }
       if (t.name === "直接話法") {
-        tips.push("引用内の I は発話者、you はその聞き手を指します。伝達節と引用の時制は別々に読みます。");
-        if (has("引用・命令") || has("引用・依頼"))
-          tips.push("命令や依頼で動作をするのは聞き手です。間接話法では tell / ask ＋ 人 ＋ to 不定詞の形で伝えられます。");
+        if (!directive) tips.push("引用内の I は発話者、you はその聞き手を指します。伝達節と引用の時制は別々に読みます。");
         if (has("場所を表す副詞") || has("時を表す副詞"))
           tips.push("引用内の here と now の基準は元の発話の場所と時です。別の場所や時から伝えると there や then になることがあります。");
       }
