@@ -939,14 +939,22 @@
         if (part.timeSite)
           tips.push("この候補では、末尾の時を表す副詞が示すのは「" + part.timeSite + "」です。");
       }
+      if (has("個数を尋ねる表現"))
+        tips.push("how many は可算名詞の複数形と組み合わせて、人数や個数を尋ねます。");
+      if (has("量を尋ねる表現"))
+        tips.push("how much は不可算名詞と組み合わせて、水や時間などの量を尋ねます。");
+      if (has("主語 S・数量の疑問句"))
+        tips.push("疑問句全体が主語です。後ろの動詞は how many なら複数、how much なら単数に合わせます。");
+      if (has("目的語 O・数量の疑問句"))
+        tips.push("how から名詞までをまとめて、矢印の位置に戻してみましょう。動詞の数は別にある主語に合わせます。");
       if (has("所有格の疑問句"))
         tips.push("whose が尋ねるのは持ち主です。whose と後ろの名詞をまとめて、句全体がどの位置に入るかを見てみましょう。");
       if (has("主語 S・所有格の"))
         tips.push("動詞の単数・複数は whose の後ろの名詞に合わせます。");
       if (has("疑問句・前置した前置詞句"))
         tips.push("前置詞とその目的語が一緒に前に出ています。矢印の位置に句全体を戻すと、どの動詞につながるかが分かります。");
-      if (nodes.some((n) => n.children[0]?.name === "疑問句・前置詞の目的語" ||
-          n.children[0]?.name === "前置詞の目的語・所有格の疑問句" && n.kind === "clause"))
+      if (nodes.some((n) => n.kind === "clause" &&
+          (n.children[0]?.name === "疑問句・前置詞の目的語" || n.children[0]?.name.startsWith("前置詞の目的語・"))))
         tips.push("前置詞は動詞の後ろに残っています。疑問句をその前置詞の直後に戻してみましょう。");
       if (has("間接疑問文"))
         tips.push("間接疑問文では主語と動詞を倒置しません。主節と埋め込み節の時制を別々に見てみましょう。");

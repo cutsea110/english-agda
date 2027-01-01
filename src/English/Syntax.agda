@@ -342,6 +342,11 @@ data Dependency where
 data WhNominal : Set where
   simple-wh : WhPhrase → WhNominal
   whose : Number → Modifier → Noun count → WhNominal
+  amount-wh : ∀ {c} → Modifier → Noun c → WhNominal
+
+-- The head selects both the quantifier and its number.
+pattern how-many m n = amount-wh {count} m n
+pattern how-much m n = amount-wh {mass} m n
 
 -- Objective whom needs a non-subject site. A fronted PP takes its
 -- preposition from the same lexical entry as the stranded variant.

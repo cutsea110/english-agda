@@ -42,7 +42,7 @@
 | [分離できる句動詞](README.md#句動詞と前置詞を取る動詞) | `phrasal` / `particle-first` / `transitive` | `particle-before` / `particle-after` / `particle-personal` / `particle-possessive` | 往復。再帰形と受動態は `particle-reflexive` / `particle-passive` | `reject-after-up` / `reject-after-up-her` / `reject-missing-object` | `particle-order-roles` / `passive-roles` / `no-book-agent` |
 | 不変化詞と前置詞の空所 | `object-gap` / `prep-gap` / `pp-site` | `particle-question` / `stranded-at` / `fronted-at` | 往復。関係節は `particle-relative` / `stranded-relative` / `at-relative` | `reject-fronted-particle` / `reject-before-at` | `fill-particle` / `same-prep-question` |
 | 前置詞の目的語の受動化 | `passive-prep` | `at-passive` / `to-passive` | 往復。動作主の明示と省略 | [未判断の組み合わせ](test/negative/UnassessedPrepPassive.agda) | `prep-promotion` |
-| [動詞の語義と補語](README.md#動詞の語義と補語を登録する) | `verb-entry` / `VerbUse` / `index-uses` | `called-alone` / `called-someone` / `called-name` | 8語の13用法。活用の共有は `same-paradigm` | `no-arrival-object` / `no-read-name` | `call-senses` / `call-arguments` / `no-phone-water` |
+| [動詞の語義と補語](README.md#動詞の語義と補語を登録する) | `verb-entry` / `VerbUse` / `index-uses` | `called-alone` / `called-someone` / `called-name` | 9語の15用法。活用の共有は `same-paradigm` | `no-arrival-object` / `no-read-name` | `call-senses` / `call-arguments` / `no-phone-water` |
 | 自動詞 *read* | `readActivityV` | `enjoy-reading-activity` / `make-read` / `while-reading-activity` | 往復。外置は `tough-it` | `no-examining` / `no-make-examine-gap` | `activity-it-roles` |
 | 人称・数・格 | `pro` | `she-text` | `she-round-trip` / `ambiguous-you` | `subject-case-mismatch` / `plural-mismatch` | `pronoun-roles` |
 | [程度表現と冠詞](README.md#程度表現と冠詞の位置) | `suchD` / `article-noun` | `such-an` / `so-old-a` / `so-good-an` / `too-difficult-a` | `such-plural` / `such-news` / `as-good-a` | `no-bare-such` / `no-such-news-article` / `no-so-before-article` / `no-wrong-so-article` | `as-good-standard` |
@@ -115,6 +115,7 @@
 | 期間と移動距離の問い | `howLongQ` / `howFarQ` | `how-long-sleep` / `how-long-walk` / `how-far-walk` | 往復。天候の主語は `how-long-rain` | `no-sleep-distance` / `no-duration-twice` | `duration-question-roles` / `distance-question-roles` / `no-sleeping-book-question` |
 | 疑問副詞と埋め込み | `adverb-clause` / `quote-adverb` | `know-where` / `ask-know-where` / `know-distance` | 引用と間接話法は `quoted-where` / `reported-where` | `extra-where-inversion` / `no-double-adverb-inversion` | `same-adverb-content` |
 | 直接 wh 疑問文 | `wh` / `Dependency` | `book-question-text` / `direct-what` | 往復 | `no-missing-inversion` | `question-roles` |
+| [個数と量の疑問句](README.md#個数と量の疑問句) | `how-many` / `how-much` / `wh-site` | `ask-book-count` / `ask-water-amount` / `ask-many-subject` / `ask-much-subject` | `know-book-count` / `know-water-amount` / `quote-water-amount` | `no-count-singular` / [可算性](test/negative/HowManyMass.agda) / `no-amount-inverted` | `count-content` / `amount-content` / `no-literal-drink-books` |
 | [所有格の疑問句](README.md#所有格と前置詞を伴う疑問句) | `wh-query` / `wh-site` / `whose` | `whose-object` / `whose-modified` / `whose-plural-subject` | `embedded-owner` | `no-owner-mismatch` / `no-owner-resumptive` | `question-owner-roles` / `literal-question-owner` / `no-book-sleeper` |
 | 目的格と前置詞の位置 | `whom-site` / `pp-site` | `objective-question` / `ask-fronted` / `ask-stranded` / `ask-stranded-formal` | `ask-fronted-owner` / `ask-stranded-owner` / `negative-pp` | `no-whom-subject` / `formal-prep-object` / `no-prep-twice` / `no-wrong-preposition` | `same-prep-question` / `same-objective-question` / `talk-question-roles` |
 | 疑問文の前置詞句と埋め込み | `via-noun` / `wh-complement` / `quote-query` | `ask-fronted-of` / `ask-fronted-which` / `ask-fronted-what` | `embedded-pp` / `quoted-pp` | `no-embedded-pp-inversion` | `question-roof-roles` / `same-wh-content` |
@@ -170,11 +171,11 @@
 
 | 分野 | 今の範囲 | 次に検査する対比 |
 |---|---|---|
-| [動詞の登録](README.md#動詞の語義と補語を登録する) | *call / leave / read / arrive / come / go* の SV・SVO・名詞句補語の SVOC と *pick / turn* の句動詞を集約 | 同じ文型に複数の語義を登録すること、節・前置詞句を取る用法、ほかの動詞の移行 |
+| [動詞の登録](README.md#動詞の語義と補語を登録する) | *call / leave / read / drink / arrive / come / go* の SV・SVO・名詞句補語の SVOC と *pick / turn* の句動詞を集約 | 同じ文型に複数の語義を登録すること、節・前置詞句を取る用法、ほかの動詞の移行 |
 | [形容詞の登録](README.md#一般形容詞を追加する) | 一般形容詞20語で語形・選択制限・二次述語・数量表現を集約 | 補文や空所を要求する形容詞と一般形容詞が語形を共有する場合の整理 |
 | [句動詞と前置詞を取る動詞](README.md#句動詞と前置詞を取る動詞) | *pick up / turn on / turn off* の語順と空所。*look at / talk to* の前置詞を残す受動態 | *pick / turn* 単独の用法、*put up with* のように不変化詞と前置詞の両方を伴う用法、前置詞の目的語の受動化を許す範囲 |
 | [連結動詞](README.md#連結動詞と主格補語) | *be* に加え、*become* ＋名詞句・形容詞、*look* ＋形容詞、*look at* ＋名詞句 | *look like a teacher*、*look happier*、*feel / sound / get* などの補語選択 |
-| [疑問句](README.md#所有格と前置詞を伴う疑問句) | *who / whom / what / which*、*whose* ＋可算名詞、前置詞の前置・残置、[疑問副詞と期間・移動距離](README.md#疑問副詞と数量の疑問文)、程度 | *whose* 単独、不可算名詞との組み合わせ、補文を越える前置詞句や副詞の依存 |
+| [疑問句](README.md#所有格と前置詞を伴う疑問句) | *who / whom / what / which*、*whose* ＋可算名詞、前置詞の前置・残置、[疑問副詞と期間・移動距離](README.md#疑問副詞と数量の疑問文)、[個数と量](README.md#個数と量の疑問句)、程度 | *whose* 単独・*whose* と不可算名詞の組み合わせ、*how many* 単独、*how many of them*、補文を越える前置詞句や副詞の依存 |
 | 関係節 | 制限用法と非制限用法、目的語・主格補語の省略、出来事を受ける *which*、主語や目的語に含まれる *whose*、*where / when*、前置詞句の前置と残置、*of* 句の内外への修飾 | *why*、複数の関係節が重なる例、長距離の補語の空所、より深い前置詞句の前置 |
 | [複合関係詞と譲歩節](README.md#複合関係詞と譲歩節) | 自由関係節、時・場所・様態・程度、*no matter* との対応 | *whichever* 単独、*whomever*、*whatever* ＋名詞 |
 | 平叙補文 | *think / say / know / believe* と *tell ＋ 人* の後で接続詞 *that* を省略可能 | 名詞・動詞ごとの省略の可否と文体差の一般化 |
@@ -194,7 +195,7 @@
 | [程度表現と冠詞](README.md#程度表現と冠詞の位置) | *too / enough* と不定詞、*such a ... / so ... a ...*、*all / both / half the ...*、*no* の働き | 程度や数量の作用域 |
 | [比較](README.md#副詞と形容詞の比較) | 形容詞・副詞の原級、比較級、最上級、数量、比較節の省略、反復と相関比較 | 任意の差・倍率や比較範囲、動詞句を明示する比較節、法助動詞・完了形による省略 |
 | [感嘆文と程度を尋ねる疑問文](README.md#感嘆文と程度を尋ねる疑問文) | *what / how* の感嘆、句だけの感嘆、直接・間接疑問文 | 倒置を伴う感嘆、埋め込みの感嘆、補語を前置した完了形や法助動詞のある文 |
-| [副詞的目的格と数量句](README.md#副詞的目的格と数量句) | *every day* などの頻度、期間、距離、価格、程度と差 | 数字表記、*an hour* などを使う期間、時点を表す *last week*、長さの *how long*、金額の *how much*、個数の *how many* |
+| [副詞的目的格と数量句](README.md#副詞的目的格と数量句) | *every day* などの頻度、期間、距離、価格、程度と差 | 数字表記、*an hour* などを使う期間、時点を表す *last week*、長さの *how long*、金額の *how much* |
 | [同格と名詞の内容節](README.md#同格と名詞の内容節) | 人名と単数名詞句、文中・文末の補足。*news / fact / idea* の内容節、*fact* の後の接続詞省略 | 複数名詞句・代名詞の同格、補足の入れ子、内容を示す疑問節 |
 | 意味解釈 | 単文の一部で量化と否定・様相の作用域を列挙 | 埋め込み節や関係節における量化子の作用域。現在の `scope` は `outside-fragment` を返す |
 

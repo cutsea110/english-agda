@@ -6787,3 +6787,118 @@ no-third-person-command = refl
 
 no-plural-command-to-john : known-rejection (parse "Mary told John, \"Don't examine yourselves.\"") ≡ true
 no-plural-command-to-john = refl
+
+-- Quantity questions. Countability determines both the marker and the
+-- number of the head. Only a subject site controls finite agreement.
+book-count water-amount : WhBody
+book-count = wh-site (how-many plain bookN) mary-read
+water-amount = wh-site (how-much plain waterN) (object-site direct mary (object-gap drinkV))
+
+ask-book-count : RoundTrip (wh-query book-count) (ask past-simple) "How many books did Mary read?"
+ask-book-count = refl , refl
+
+ask-water-amount : RoundTrip (wh-query water-amount) (ask past-simple) "How much water did Mary drink?"
+ask-water-amount = refl , refl
+
+ask-count-present : RoundTrip (wh-query book-count) (ask present-simple) "How many books does Mary read?"
+ask-count-present = refl , refl
+
+know-book-count : RoundTrip (pro iP does wh-complement knowV past-simple book-count)
+  present-affirmative "I know how many books Mary read."
+know-book-count = refl , refl
+
+know-water-amount : RoundTrip (pro iP does wh-complement knowV past-simple water-amount)
+  present-affirmative "I know how much water Mary drank."
+know-water-amount = refl , refl
+
+quote-water-amount : RoundTrip (direct-speech john (report-ask nothing) (quote-query past-simple water-amount) refl)
+  (quote-form past straight-quotes) "John asked, \"How much water did Mary drink?\""
+quote-water-amount = refl , refl
+
+many-subject much-subject : WhBody
+many-subject = wh-site (how-many plain boyN) (subject-site self-exam)
+much-subject = wh-site (how-much plain waterN) (subject-site (located hereAdv))
+
+ask-many-subject : RoundTrip (wh-query many-subject) (ask present-simple) "How many boys examine themselves?"
+ask-many-subject = refl , refl
+
+ask-much-subject : RoundTrip (wh-query much-subject) (ask present-simple) "How much water is here?"
+ask-much-subject = refl , refl
+
+know-many-subject : RoundTrip (pro iP does wh-complement knowV present-simple many-subject)
+  present-affirmative "I know how many boys examine themselves."
+know-many-subject = refl , refl
+
+know-much-subject : RoundTrip (pro iP does wh-complement knowV present-simple much-subject)
+  present-affirmative "I know how much water is here."
+know-much-subject = refl , refl
+
+fronted-count : RoundTrip (wh-query (pp-site talkToV simple-path (how-many plain studentN) john))
+  (ask past-simple) "To how many students did John talk?"
+fronted-count = refl , refl
+
+stranded-count : RoundTrip (wh-query (wh-site (how-many plain studentN) (object-site prep john (prep-gap talkToV))))
+  (ask past-simple) "How many students did John talk to?"
+stranded-count = refl , refl
+
+old-book-count : Sentence
+old-book-count = wh-query (wh-site (how-many (modified oldA) bookN) mary-read)
+
+ask-old-book-count : RoundTrip old-book-count (ask (infl present positive no-modal perfect))
+  "How many old books has Mary read?"
+ask-old-book-count = refl , refl
+
+count-content : ∀ ρ → meaning ρ old-book-count ≡
+  quantity-inquiry bookN (nominal-restriction (property oldA bookE) (two readV maryE bookE))
+count-content ρ = refl
+
+amount-content : ∀ ρ → meaning ρ (wh-query water-amount) ≡ quantity-inquiry waterN (two drinkV maryE waterE)
+amount-content ρ = refl
+
+water-is-drinkable : ∀ ρ → Literal ρ (wh-query water-amount)
+water-is-drinkable ρ = refl , refl
+
+-- The same syntactic site also admits a poor literal theme.
+drink-books : Sentence
+drink-books = wh-query (wh-site (how-many plain bookN) (object-site direct mary (object-gap drinkV)))
+
+odd-drink-count : RoundTrip drink-books (ask past-simple) "How many books did Mary drink?"
+odd-drink-count = refl , refl
+
+no-literal-drink-books : ∀ ρ → Literal ρ drink-books → ⊥
+no-literal-drink-books ρ (_ , ())
+
+drink-activity : RoundTrip (mary does unary drinkActivityV) past-affirmative "Mary drank."
+drink-activity = refl , refl
+
+no-count-singular : known-rejection (parse "How many book did Mary read?") ≡ true
+no-count-singular = refl
+
+no-count-water : known-rejection (parse "How many water did Mary drink?") ≡ true
+no-count-water = refl
+
+no-amount-books : known-rejection (parse "How much books did Mary read?") ≡ true
+no-amount-books = refl
+
+no-count-verb-mismatch : known-rejection (parse "How many boys examines themselves?") ≡ true
+no-count-verb-mismatch = refl
+
+no-count-reflexive-mismatch : known-rejection (parse "How many boys examine himself?") ≡ true
+no-count-reflexive-mismatch = refl
+
+no-mass-verb-mismatch : parse "How much water are here?" ≡ rejected
+  (stopped ("How" ∷ "much" ∷ "water" ∷ []) ("are" ∷ "here" ∷ []) (finite-verb (agr third singular)))
+no-mass-verb-mismatch = refl
+
+no-count-aux-mismatch : parse "How many books do Mary read?" ≡ rejected
+  (stopped ("How" ∷ "many" ∷ "books" ∷ "do" ∷ "Mary" ∷ []) ("read" ∷ []) (inverted-agreement (agr third singular)))
+no-count-aux-mismatch = refl
+
+no-count-uninverted : known-rejection (parse "How many books Mary read?") ≡ true
+no-count-uninverted = refl
+
+no-amount-inverted : known-rejection (parse "I know how much water did Mary drink.") ≡ true
+no-amount-inverted = refl
+
+no-amount-resumptive : known-rejection (parse "How much water did Mary drink it?") ≡ true
+no-amount-resumptive = refl

@@ -26,6 +26,7 @@ data Proposition : Set where
   asked-about : QuestionAdverb → Proposition → Proposition
   asked-predicate : QuestionAdverb → Entity → Proposition
   queried : WhPhrase → Proposition → Proposition
+  quantity-inquiry : ∀ {c} → Noun c → Proposition → Proposition
   high-degree degree-inquiry : FrontDegree → Proposition → Proposition
   exclamative-phrase : FrontDegree → Proposition
   frequency-of : Frequency → Proposition → Proposition
@@ -155,6 +156,7 @@ Appropriate (first-in-order p) = Appropriate p
 Appropriate (asked-about _ p) = Appropriate p
 Appropriate (asked-predicate _ _) = ⊤
 Appropriate (queried w p) = Appropriate p
+Appropriate (quantity-inquiry _ p) = Appropriate p
 Appropriate (high-degree _ p) = Appropriate p
 Appropriate (degree-inquiry _ p) = Appropriate p
 Appropriate (exclamative-phrase _) = ⊤
@@ -431,17 +433,20 @@ module Evaluation (ρ : Context) where
     path-target simple-path x = x
     path-target (via-noun n) x = associated (noun-entity n) x
 
+    restrict-noun : ∀ {c} → Modifier → Noun c → Proposition → Proposition
+    restrict-noun plain n p = p
+    restrict-noun (modified a) n p = nominal-restriction (property a (noun-entity n)) p
+
     -- The question ranges over a possessor, while the head noun
     -- supplies the participant in the predicate. As in a whose relative,
     -- the link can express kinship or another association.
     whose-content : Entity → Modifier → Noun count → Proposition → Proposition
-    whose-content x plain n p = nominal-link (noun-entity n) x p
-    whose-content x (modified a) n p =
-      nominal-link (noun-entity n) x (nominal-restriction (property a (noun-entity n)) p)
+    whose-content x m n p = nominal-link (noun-entity n) x (restrict-noun m n p)
 
     ask-nominal : WhNominal → (NPMeaning referential → Proposition) → Proposition
     ask-nominal (simple-wh w) f = queried w (f (ordinary (representative w)))
     ask-nominal (whose _ m n) f = queried who (whose-content personE m n (f (ordinary (noun-entity n))))
+    ask-nominal (amount-wh m n) f = quantity-inquiry n (restrict-noun m n (f (ordinary (noun-entity n))))
 
     prepositional : PrepVerb → NPMeaning referential → NPMeaning referential → Proposition
     prepositional v x y = add-modifiers x (add-modifiers y (pp v (referent x) (referent y)))

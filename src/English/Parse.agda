@@ -38,6 +38,7 @@ data Expectation : Set where
   imperative-base command-number : Expectation
   final-punctuation single-space initial-capital : Expectation
   apposition-comma content-that relative-comma whom-subject : Expectation
+  amount-head amount-order : Countability → Expectation
   whose-head prep-question-np repeated-prep pp-order : Expectation
   prep-selection prep-position : PrepVerb → Expectation
   particle-order fronted-particle : ParticleVerb → Expectation
@@ -60,7 +61,7 @@ data Expectation : Set where
   state-position : Expectation
   excluded-state unassessed-state : Adjective → Expectation
   enough-position such-article degree-article standard-as standard-than : Expectation
-  finite-verb negative-agreement : Agreement → Expectation
+  finite-verb negative-agreement inverted-agreement check-wh-subject : Agreement → Expectation
   selected-verb : VerbForm → Expectation
   event-start passive-start : EventVerb → Expectation
   missing-as unexpected-as ecm-case finite-case : Expectation
@@ -624,18 +625,19 @@ module Search (Result : Set) (note : Note Result) where
   finite-vp read order a [] = finite-with (licensed declarative) read order a []
   finite-vp read order a front@(_ ∷ _) = finite-with (licensed interrogative) read order a front
 
-  -- A fronted negative auxiliary can fail to agree even when we
-  -- recognize the subject. Keep that checkpoint on its first word.
+  -- The overt subject controls an inverted auxiliary. For a contracted
+  -- negative keep the checkpoint on the first word of the subject.
   finite-subject : Grammar → List String → (String → String) → List String →
                    (∀ {k} → NP k → Next) → List Result
   finite-subject read front start input next =
-    subject read start input (λ x tail → next x tail ++ agreement-note (agreement x)) ++
+    subject read start input (λ x tail → next x tail ++ agreement-note (agreement x) tail) ++
     note subject-np input
     where
-    agreement-note : Agreement → List Result
-    agreement-note a with at-verb front []
-    ... | [] = []
-    ... | _ ∷ _ = note (negative-agreement a) input
+    agreement-note : Agreement → Next
+    agreement-note a tail with at-verb front [] | front-agrees front a
+    ... | _ ∷ _ | _ = note (negative-agreement a) input
+    ... | [] | false = note (inverted-agreement a) tail
+    ... | [] | true = []
 
   finite-clause : Grammar → Mood → List String → (String → String) →
                   List String → FinishClause → List Result
@@ -998,13 +1000,20 @@ module Search (Result : Set) (note : Note Result) where
     consume (start "which" ∷ []) input (λ rest → choose
       (nominal-bodies (which singular) rest ++ nominal-bodies (which plural) rest)
       (λ w → start (wh-form w)) input (λ w → next (simple-wh w))) ++
-    read-whose start input (λ n m x → next (whose n m x))
+    read-whose start input (λ n m x → next (whose n m x)) ++
+    read-amount count ++ read-amount mass
+    where
+    read-amount : Countability → List Result
+    read-amount c = consume (tokens (start (amount-question-form c))) input λ rest →
+      note (amount-head c) rest ++ choose adjectives adjective-form rest (λ _ → note (amount-head c)) ++
+      choose (nominal-bodies {c} _,_ rest) (λ { (m , x) → amount-body m x }) rest
+        (λ { (m , x) → next (amount-wh m x) })
 
   wh-body : Grammar → Mood → (String → String) → List String →
             (Inflection → WhBody → Next) → List Result
   wh-body read m start input done =
     read-wh-nominal start wh-nominal-form input (λ w rest →
-      order-note m rest ++ dependency read m (wh-nominal-concord w) rest (λ i d → done i (wh-site w d))) ++
+      nominal-note m w rest ++ dependency read m (wh-nominal-concord w) rest (λ i d → done i (wh-site w d))) ++
     consume (start "whom" ∷ []) input (λ ws → whom-note m ws ++
       object-dependency read m ws (λ i e x v → done i (whom-site e x v))) ++
     prep-path start input (λ v p rest → note prep-question-np rest ++
@@ -1016,6 +1025,19 @@ module Search (Result : Set) (note : Note Result) where
     order-note : Mood → Next
     order-note declarative = note embedded-order
     order-note interrogative _ = []
+
+    -- On the subject reading, an auxiliary must agree with the whole
+    -- phrase. An overt subject on the object reading can take us further.
+    subject-note : Agreement → Next
+    subject-note a [] = []
+    subject-note a (aux ∷ tail) with can-invert (aux ∷ []) | front-agrees (aux ∷ []) a
+    ... | true | false = note (check-wh-subject a) tail
+    ... | _ | _ = []
+
+    nominal-note : Mood → WhNominal → Next
+    nominal-note interrogative w@(amount-wh {c} _ _) = λ rest →
+      note (amount-order c) rest ++ subject-note (verb-agr (wh-nominal-concord w)) rest
+    nominal-note mood _ = order-note mood
 
     whom-note : Mood → Next
     whom-note declarative ws@(aux ∷ _) with can-invert (aux ∷ [])
@@ -2018,6 +2040,7 @@ private
 
   prefer : Expectation → Expectation → List String → List String → Bool
   prefer (negative-agreement _) _ = at-least-as-far
+  prefer (inverted-agreement _) _ = at-least-as-far
   -- A saturated Tough complement explains the missing gap even when
   -- its verb could also begin a longer perception construction.
   prefer imperative-base _ = at-least-as-far
@@ -2034,6 +2057,7 @@ private
   prefer (particle-order _) _ = at-least-as-far
   prefer particle-required noun-tail = at-least-as-far
   prefer (prep-position _) _ = at-least-as-far
+  prefer (amount-head _) clause-end = at-least-as-far
   prefer whose-head clause-end = at-least-as-far
   prefer whom-subject _ = at-least-as-far
   prefer (pp-marker _) clause-end = at-least-as-far
@@ -2093,6 +2117,7 @@ private
   highlight acc rest (check-consequent before-main n) = after-comma n [] (reverse acc rest) remote-consequent
   highlight acc rest (check-consequent after-main n) = focus-verb n [] (reverse acc rest) remote-consequent
   highlight acc@("'d" ∷ _) rest (selected-verb _) = stopped (reverse acc []) rest contracted-d
+  highlight (w ∷ acc) rest (check-wh-subject a) = stopped (reverse acc []) (w ∷ rest) (finite-verb a)
   -- Count the pronoun before comparing with a possessive + missing
   -- noun ("her"), then point back to the misplaced pronoun.
   highlight (w ∷ acc) rest e@(particle-order _) = stopped (reverse acc []) (w ∷ rest) e

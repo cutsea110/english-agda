@@ -18,6 +18,7 @@ data Unary : Set where
 pattern phoneV = lexical-sv (licensed-use callL refl)
 pattern leaveV = lexical-sv (licensed-use leaveL refl)
 pattern readActivityV = lexical-sv (licensed-use readL refl)
+pattern drinkActivityV = lexical-sv (licensed-use drinkL refl)
 pattern arriveV = lexical-sv (licensed-use arriveL refl)
 pattern comeV = lexical-sv (licensed-use comeL refl)
 pattern goV = lexical-sv (licensed-use goL refl)
@@ -80,6 +81,7 @@ data Binary : Set where
 pattern phoneObjectV = lexical-svo (licensed-use callL refl)
 pattern leavePlaceV = lexical-svo (licensed-use leaveL refl)
 pattern readV = lexical-svo (licensed-use readL refl)
+pattern drinkV = lexical-svo (licensed-use drinkL refl)
 
 purpose-binary : PurposeVerb direct-np → Binary
 purpose-binary m = lexical-svo (host-use m)

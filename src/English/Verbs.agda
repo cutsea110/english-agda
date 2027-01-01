@@ -9,10 +9,10 @@ open import English.Inventory using (enumerate)
 -- One paradigm per lemma. The same sense can occur with more than
 -- one valency, and two uses of the same lemma can have different senses.
 data VerbLemma : Set where
-  callL leaveL readL arriveL comeL goL pickL turnL : VerbLemma
+  callL leaveL readL drinkL arriveL comeL goL pickL turnL : VerbLemma
 
 data VerbSense : Set where
-  phoneSense nameSense leaveSense readSense arriveSense comeSense goSense : VerbSense
+  phoneSense nameSense leaveSense readSense drinkSense arriveSense comeSense goSense : VerbSense
   liftSense switchOnSense switchOffSense : VerbSense
 
 record VerbParadigm : Set where
@@ -77,6 +77,10 @@ verb-entry leaveL = entry (conjugation "leave" "leaves" "left" "leaving" "left")
 verb-entry readL = entry (conjugation "read" "reads" "read" "reading" "read")
   (listed (frame readSense (arg agent sentient) permitted undecided))
   (listed (frame readSense (arg agent sentient , arg theme physical-or-information) permitted undecided))
+  unassessed unassessed-particles
+verb-entry drinkL = entry (conjugation "drink" "drinks" "drank" "drinking" "drunk")
+  (listed (frame drinkSense (arg agent animate) undecided undecided))
+  (listed (frame drinkSense (arg agent animate , arg theme drinkable) undecided undecided))
   unassessed unassessed-particles
 verb-entry arriveL = entry (conjugation "arrive" "arrives" "arrived" "arriving" "arrived")
   (listed (frame arriveSense (arg theme physical) permitted permitted))

@@ -72,6 +72,7 @@ wh-concord (which n _ x) = noun-concord n x
 wh-nominal-concord : WhNominal → Concord
 wh-nominal-concord (simple-wh w) = wh-concord w
 wh-nominal-concord (whose n _ x) = noun-concord n x
+wh-nominal-concord (amount-wh {c} _ x) = noun-concord (quantity-number c) x
 
 fixed-concord : Fixed → Concord
 fixed-concord johnName = pronoun-concord heP
@@ -486,9 +487,14 @@ wh-words mark (which plural m n) = mark "which" ++ " " ++ modifier m ++ plural-f
 wh-form : WhPhrase → String
 wh-form = wh-words (λ s → s)
 
+amount-question-form : Countability → String
+amount-question-form count = "how many"
+amount-question-form mass = "how much"
+
 wh-nominal-form : WhNominal → String
 wh-nominal-form (simple-wh w) = wh-form w
 wh-nominal-form (whose n m x) = "whose " ++ modifier m ++ rank-noun n x
+wh-nominal-form (amount-wh {c} m x) = amount-question-form c ++ " " ++ amount-body m x
 
 -- With a pied-piped preposition use the formal objective form.
 prep-wh-form : WhNominal → String

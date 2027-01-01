@@ -159,7 +159,7 @@ data Role : Set where
   tool possessor : Role
 
 data Restriction : Set where
-  any human animate inanimate sentient physical edible physical-or-information : Restriction
+  any human animate inanimate sentient physical edible drinkable physical-or-information : Restriction
 
 record Argument : Set where
   constructor arg
@@ -171,19 +171,19 @@ record Argument : Set where
 record Profile : Set where
   constructor profile
   field
-    isHuman isAnimate isSentient isPhysical isEdible isInformation : Bool
+    isHuman isAnimate isSentient isPhysical isEdible isInformation isDrinkable : Bool
 
 human-profile : Profile
-human-profile = profile true true true true false false
+human-profile = profile true true true true false false false
 
 object-profile : Profile
-object-profile = profile false false false true false false
+object-profile = profile false false false true false false false
 
 abstract-profile : Profile
-abstract-profile = profile false false false false false false
+abstract-profile = profile false false false false false false false
 
 information-profile : Profile
-information-profile = profile false false false false false true
+information-profile = profile false false false false false true false
 
 properties : Entity → Profile
 properties (unitE _) = abstract-profile
@@ -207,8 +207,8 @@ properties penE = object-profile
 properties goalE = abstract-profile
 properties thingE = object-profile
 properties telescopeE = object-profile
-properties deerE = profile false true true true false false
-properties appleE = profile false false false true true false
+properties deerE = profile false true true true false false false
+properties appleE = profile false false false true true false false
 properties partyE = object-profile
 properties bookE = object-profile
 properties computerE = object-profile
@@ -217,7 +217,7 @@ properties chairE = object-profile
 properties riverE = object-profile
 properties throneE = object-profile
 properties castleE = object-profile
-properties waterE = object-profile
+properties waterE = record object-profile { isDrinkable = true }
 properties weatherE = abstract-profile
 properties timeE = abstract-profile
 properties houseE = object-profile
@@ -243,6 +243,7 @@ satisfies x inanimate with Profile.isAnimate (properties x)
 satisfies x sentient = Profile.isSentient (properties x)
 satisfies x physical = Profile.isPhysical (properties x)
 satisfies x edible = Profile.isEdible (properties x)
+satisfies x drinkable = Profile.isDrinkable (properties x)
 satisfies x physical-or-information with Profile.isInformation (properties x)
 ... | true = true
 ... | false = Profile.isPhysical (properties x)

@@ -103,7 +103,7 @@ function relativeClause(x, target) {
     }
     case "whose-relative": {
       const [number, modifier, noun, d] = r.slice(-4);
-      return whoseClause(title, ["whose", number, modifier, noun], i, d, false, target);
+      return nominalClause(title, ["whose", number, modifier, noun], i, d, false, target);
     }
     case "adverb-relative": {
       const [a, y, v] = r.slice(-3);
@@ -112,6 +112,13 @@ function relativeClause(x, target) {
     }
     default: throw Error("Unknown relative clause " + tag(r));
   }
+}
+
+function amountParts(c, modifier, noun) {
+  return [
+    tag(modifier) === "modified" && node("形容詞", M["adjective-form"](modifier[1])),
+    node(tag(c) === "mass" ? "不可算名詞" : "名詞・複数", M["amount-body"](c)(["plain"])(noun)),
+  ];
 }
 
 function np(label, x, c = obj, first = false, owner = "一般の人") {
@@ -160,8 +167,7 @@ function np(label, x, c = obj, first = false, owner = "一般の人") {
     const [, c, q, m, noun] = x;
     label += "・名詞句";
     parts.push(node("数量の比較", cap(M["quantity-form"](null)(q), first)));
-    if (tag(m) === "modified") parts.push(node("形容詞", M["adjective-form"](m[1])));
-    parts.push(node(tag(c) === "mass" ? "不可算名詞" : "名詞・複数", M["amount-body"](c)(["plain"])(noun)));
+    parts.push(...amountParts(c, m, noun));
   }
   if (tag(x) === "article-noun") {
     const degree = x[1], words = name.split(" ");
@@ -440,18 +446,26 @@ function siteClause(title, intro, i, d, direct, fill, binder) {
   return node(clauseLabel(title, d.at(-1)), inflName(i), [intro, ...body], "clause");
 }
 
-function whosePhrase(label, w, direct, target = "") {
+function nominalIntro(role, w, direct, target = "") {
+  const text = cap(M["wh-nominal-form"](w), direct);
+  if (tag(w) === "amount-wh") {
+    const [, c, modifier, noun] = w;
+    return node(role + "・数量の疑問句", text, [
+      node(tag(c) === "count" ? "個数を尋ねる表現" : "量を尋ねる表現", cap(M["amount-question-form"](c), direct)),
+      ...amountParts(c, modifier, noun),
+    ], "noun");
+  }
   const [, number, modifier, noun] = w;
-  return node(label, cap(M["wh-nominal-form"](w), direct), [
+  return node(role + (target ? "・所有格の関係詞" : "・所有格の疑問句"), text, [
     node("所有格", cap("whose", direct), target ? [node("所有者", "← " + target, [], "implicit")] : [], "gap"),
     tag(modifier) === "modified" && node("形容詞", M["adjective-form"](modifier[1])),
     node("名詞・" + (tag(number) === "plural" ? "複数" : "単数"), M["rank-noun"](number)(noun)),
   ], "noun");
 }
 
-function whoseClause(title, w, i, d, direct, target = "") {
+function nominalClause(title, w, i, d, direct, target = "") {
   const role = { 主語: "主語 S", 目的語: "目的語 O" }[siteLabel(d)] || siteLabel(d);
-  const intro = whosePhrase(role + (target ? "・所有格の関係詞" : "・所有格の疑問句"), w, direct, target);
+  const intro = nominalIntro(role, w, direct, target);
   return siteClause(title, intro, i, d, direct, M["wh-nominal-form"](w), M["wh-nominal-concord"](w));
 }
 
@@ -459,15 +473,15 @@ function whQuestion(title, i, body, direct) {
   const d = Syntax["wh-dependency"](body);
   if (tag(body) === "wh-site") {
     const w = body[1];
-    return tag(w) === "whose" ? whoseClause(title, w, i, d, direct) : dependency(title, w[1], i, d, direct);
+    return tag(w) === "simple-wh" ? dependency(title, w[1], i, d, direct) : nominalClause(title, w, i, d, direct);
   }
   if (tag(body) === "whom-site") {
     const intro = node("疑問句・" + siteLabel(d), cap("whom", direct), [], "gap");
     return siteClause(title, intro, i, d, direct, "whom");
   }
   const [, v, path, w, x] = body, pp = M["fronted-question-form"](v)(path)(w);
-  const object = tag(w) === "whose" ? whosePhrase("前置詞の目的語・所有格の疑問句", w, false)
-    : node("前置詞の目的語", M["prep-wh-form"](w), [], "gap");
+  const object = tag(w) === "simple-wh" ? node("前置詞の目的語", M["prep-wh-form"](w), [], "gap")
+    : nominalIntro("前置詞の目的語", w, false);
   const intro = frontedPhrase("疑問句・前置した前置詞句", pp, v, path, object, direct);
   const vp = d.at(-1);
   return node(clauseLabel(title, vp), inflName(i), [intro,
@@ -1295,6 +1309,13 @@ function explain([, consumed, remaining, expectation]) {
         " などを使います。非制限用法では that に替えたり関係詞を省いたりできません。";
     case "whom-subject":
       return "whom は目的格です。節の主語を尋ねるときや主格の関係詞には who を使います。";
+    case "amount-head":
+      return tag(detail) === "count"
+        ? "この文法では how many の後に books や old books のような可算名詞の複数形が必要です。水の量なら how much water です。"
+        : "この文法では how much の後に water のような不可算名詞が必要です。本の冊数なら how many books です。値段を尋ねる how much は未対応です。";
+    case "amount-order":
+      return (tag(detail) === "count" ? "疑問句全体が主語なら複数扱いです。" : "疑問句全体が主語なら単数扱いです。") +
+        "目的語を尋ねる直接疑問文では、疑問句の後に助動詞、主語の順で続けます。";
     case "whose-head":
       return "この文法では whose book や whose old books のように、whose の後ろに可算名詞を含む句が必要です。";
     case "prep-question-np":
@@ -1427,13 +1448,14 @@ function explain([, consumed, remaining, expectation]) {
       return "become の後には、変化した後の状態や身分を表す形容詞や名詞句が必要です。例は become happy や become a teacher です。";
     case "be-complement":
       return "be の後に続く補語を探しました。形容詞や名詞句などを続けられます。";
+    case "inverted-agreement":
     case "adverb-agreement":
     case "negative-agreement":
     case "finite-verb": {
       const person = { first: "一", second: "二", third: "三" }[tag(detail[1])];
       const number = tag(detail[2]) === "plural" ? "複数" : "単数";
-      if (kind === "adverb-agreement")
-        return "主語は" + person + "人称" + number + "です。疑問句の後で、主語の前に置いた助動詞や be の形を確認してください。";
+      if (kind === "adverb-agreement" || kind === "inverted-agreement")
+        return "主語は" + person + "人称" + number + "です。主語の前に置いた助動詞や be の形を確認してください。";
       if (kind === "negative-agreement")
         return "主語は" + person + "人称" + number + "です。主語の前の否定短縮形が人称と数に合うか確認してください。";
       const tense = ["was", "were"].includes(remaining[0]) ? "past" : "present";

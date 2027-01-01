@@ -35,6 +35,7 @@
 | *Never have I seen such a thing.* | [否定語の前置](#倒置強調分裂文)で *have* が主語の前に出る平叙文 |
 | *It was the book that Mary read.* | [分裂文](#倒置強調分裂文)の焦点と、関係節が修飾する名詞句を比べられる |
 | *Which book did Mary read?* | 直接疑問文では *did* が Mary の前に出る |
+| *How many books did Mary read?* | [個数と量の疑問句](#個数と量の疑問句)。*How much water did Mary drink?* と比べて、名詞の種類と疑問句全体の役割を見る |
 | *Whose book did Mary read?* | [所有格と前置詞を伴う疑問句](#所有格と前置詞を伴う疑問句)。尋ねているのは持ち主で、*read* の目的語は *whose book* 全体 |
 | *Where does John live?* | [疑問副詞と数量の疑問文](#疑問副詞と数量の疑問文)。*I know where John lives.* と比べて、主語と動詞の順を見る |
 | *Does John know which book Mary read?* | [間接疑問文](#間接疑問文)を含むときは主節だけが倒置する |
@@ -66,7 +67,7 @@ Agda が PATH にあれば、以下のコマンドを直接実行できます。
 | コマンド | 内容 |
 |---|---|
 | `make` または `make build` | `test/Positive.agda` と依存するモジュールを `--safe` で型検査 |
-| `make test` | ビルドと146件の失敗例の検査をまとめて実行 |
+| `make test` | ビルドと150件の失敗例の検査をまとめて実行 |
 | `make viewer` | ブラウザで開ける `_build/tree-demo.html` を生成 |
 | `make test-viewer` | ビューアを生成し、構文木の表示と名詞句の位置を検査 |
 | `make clean` | ビューアの生成物と各バージョンの Agda のキャッシュを含む `_build/` を削除 |
@@ -328,9 +329,9 @@ verb-entry callL = entry (conjugation "call" "calls" "called" "calling" "called"
 目的句の付く主節を直接組み立てるときは、従来の `Motion` と `motion-head` に代わって、`PurposeVerb subject-only` と `sv-head` を使います。
 目的語を伴う主節には `svo-head` を使います。`purpose coming` などの略記と `phone-head` を使う例はそのまま書けます。
 
-この方式で登録したのは *call / leave / read / arrive / come / go / pick / turn* の8語です。現在、各欄に登録できる語義は一つです。
+この方式で登録したのは *call / leave / read / drink / arrive / come / go / pick / turn* の9語です。現在、各欄に登録できる語義は一つです。
 同じ文型で語義を複数持つ語、節や前置詞句を取る用法、ほかの動詞クラスの移行は今後の課題です。
-`make test-viewer` では従来の10用法と句動詞3用法で活用を検査し、SV・SVO では目的の不定詞を付けても主節の動詞と目的語が同じ木に戻ることを確認します。
+`make test-viewer` では句動詞3用法を含む15用法で活用を検査し、目的の不定詞を許す用法ではそれを付けても主節の動詞と目的語が同じ木に戻ることを確認します。
 
 ## 一つの構文木から英文と意味を得る
 
@@ -1317,7 +1318,33 @@ to [[the sister [of the teacher]] [who lives here]]   姉妹の一人がここ�
 [テスト](test/Positive.agda) の `same-adverb-content` は、どの `AdverbBody` でも直接疑問と間接疑問が同じ問いの内容を持つことを示します。
 *How long did this book sleep?* は統語上の木を作れますが、睡眠の主語についての制約により `Literal` が成立しません。
 *When did Mary say that John left?* では、Mary が発言した時を尋ねる読みを返します。John が立ち去った時を尋ねる読みは、補文を越えて修飾先を探す必要があるため未対応です。
-物の長さを尋ねる *How long is the river?*、金額の *How much*、個数の *How many* も今後の課題です。
+物の長さを尋ねる *How long is the river?* は今後の課題です。
+
+## 個数と量の疑問句
+
+*How many books does Mary read?* の *books* は複数形ですが、*does* は単数の主語 *Mary* に合わせます。
+*How many boys examine themselves?* では *how many boys* 全体が主語です。複数形に合わせて *examine* と *themselves* を使います。
+
+| 疑問句の役割 | 直接疑問 | 間接疑問 |
+|---|---|---|
+| 目的語・個数 | *How many books did Mary read?* | *I know how many books Mary read.* |
+| 目的語・量 | *How much water did Mary drink?* | *I know how much water Mary drank.* |
+| 主語・人数 | *How many boys examine themselves?* | *I know how many boys examine themselves.* |
+| 主語・量 | *How much water is here?* | *I know how much water is here.* |
+
+[可算名詞の複数形には *many*、不可算名詞には *much*](https://dictionary.cambridge.org/grammar/british-grammar/much-many-a-lot-of-lots-of-quantifiers) を使います。
+この断片では *book* を可算、*water* を不可算として登録しています。*how many book*、*how much books*、*how many water* はこの条件で止まります。
+*how many old books* のように形容詞を挟めます。前置詞の目的語にすると、*To how many students did John talk?* と *How many students did John talk to?* の両方を組み立てられます。
+
+構文木では `how-many plain bookN` や `how-much plain waterN` が一つの `WhNominal` です。
+`wh-site` の `subject-site` は主語をこの句で満たし、`object-site` は別に主語を取り、動詞句の空所にこの句を対応させます。
+表の *water* を目的語にした例では、直接疑問の *did* が過去を表し、*drink* は原形です。間接疑問では *Mary drank* の語順で動詞が過去を表します。
+ビューアで *How much water are here?* を試すと、単数の主語に合わせて *is* を使うというヒントが出ます。*How many books do Mary read?* では、*Mary* と主語の前にある助動詞の一致を確認するよう案内します。
+
+[テスト](test/Positive.agda) の `amount-content` では、問いの内容が `quantity-inquiry waterN (two drinkV maryE waterE)` になります。
+これは何の量を尋ねているかを記録する表現です。量そのものは計算しません。
+*How many books did Mary drink?* にも構文木がありますが、この断片では *drink* の目的語に飲めるものを要求するので、文字どおりの読みは成立しません。
+名詞を省いた *How many?*、*how many of them*、値段を尋ねる *How much is this book?* は未対応です。
 
 ## 間接疑問文
 
@@ -1974,7 +2001,7 @@ HPSG の主語要求の共有や結合価を、依存型のインデックスと
 ## 実装の範囲
 
 - HPSG の素性構造の一部を型で近似しています。1つの VP が保持する非主語の空所は最大1個です。
-- 疑問詞には *who*、*what*、*which* ＋可算名詞、[*whose* ＋可算名詞・*whom*・前置詞を伴う疑問句](#所有格と前置詞を伴う疑問句)、程度の *how*、[疑問副詞と期間・距離の疑問句](#疑問副詞と数量の疑問文)を使えます。定形補文を越えて主語や前置詞句全体を取り出す形は未対応です。
+- 疑問詞には *who*、*what*、*which* ＋可算名詞、[*whose* ＋可算名詞・*whom*・前置詞を伴う疑問句](#所有格と前置詞を伴う疑問句)、程度の *how*、[個数と量の疑問句](#個数と量の疑問句)、[疑問副詞と期間・距離の疑問句](#疑問副詞と数量の疑問文)を使えます。定形補文を越えて主語や前置詞句全体を取り出す形は未対応です。
 - 関係節は制限用法・非制限用法と *-ever* の自由関係節を扱います。*whose* は主語や目的語になる名詞句に使えます。補語の空所は同じ節の be に続く位置、前置詞句の前置は登録した動詞と前置詞の組み合わせに限ります。出来事を受ける *which* は平叙文の末尾で主語になる形を扱います。
 - `meaning` は暗黙の一般人と省略された動作主を暫定的に `personE` で代表させています。`scope` は節をまたぐ量化や程度の閾値を扱いません。
 - 有生性などは小さな固定の語彙表で与えています。擬人化、比喩、語義や文脈による違いは今後の課題です。

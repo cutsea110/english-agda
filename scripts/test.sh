@@ -58,14 +58,14 @@ for source in test/negative/*.agda; do
     DifficultThat)
       reject "$name" UnequalTypes 'ClauseAdjective !=< FiniteAdjective' \
         'The type ClauseAdjective is not a subtype of FiniteAdjective' ;;
-    ImperativeGap|PurposeThatGap|InitialPurposeGap|NegativeGerundGap|UnfilledGap|RelativeEscape|UnfilledAdjunct|UnfilledPolar|NominalInfinitiveGap|PurposeGap|\
+    QuantitySubjectGap|ImperativeGap|PurposeThatGap|InitialPurposeGap|NegativeGerundGap|UnfilledGap|RelativeEscape|UnfilledAdjunct|UnfilledPolar|NominalInfinitiveGap|PurposeGap|\
     ParticipleGap|GerundSubjectGap|DepictiveGap|AbsolutePartGap|PassiveEcmGap|ExtrapositionGap|ModalGap|CleftSubjectGap|CorrelativeGap|ExclamationGap|\
     FreeRelativeGap|EverMatrixGap|EverCircumstanceGap|QuoteGap|PhonePurposeGap|MeasureGap|ContentGap|EventRelativeGap|AdverbQuestionGap)
       reject_unequal "$name" direct-object closed Gap ;;
     GerundComplementSubject) reject_unequal "$name" eventive referential SubjectKind ;;
     TryOvertGerund) reject_unequal "$name" enjoyV try-ingV '(ComplementPredicate gerund)' ;;
     PastParticipleActive) reject_unequal "$name" lexical passive-head Head ;;
-    MarkedPurposeGap|RaisedToughSaturated|WhResumptive|WhoseResumptive|WhomSubject|QuestionEscape|ContactClosed|InfinitiveObjectFilled|EnoughFilled|CleftFilled|CorrelativeFilled|ExclamationFilled|FreeRelativeFilled)
+    QuantityObjectFilled|MarkedPurposeGap|RaisedToughSaturated|WhResumptive|WhoseResumptive|WhomSubject|QuestionEscape|ContactClosed|InfinitiveObjectFilled|EnoughFilled|CleftFilled|CorrelativeFilled|ExclamationFilled|FreeRelativeFilled)
       reject_unequal "$name" closed direct-object Gap ;;
     DurationDistance|WidthDuration) reject_unequal "$name" spatial temporal Dimension ;;
     AgeDistance) reject_unequal "$name" temporal spatial Dimension ;;
@@ -87,8 +87,8 @@ for source in test/negative/*.agda; do
     WonderThat) reject_unequal "$name" finite-question finite-that ComplementForm ;;
     ExplainDoubleObject) reject_unequal "$name" to-only alternating DativeFrame ;;
     BothSingular|EnoughSingular|OneOfSingular) reject_unequal "$name" plural singular Number ;;
-    IndefiniteMass|ArticleMass|FewerMass|ExclamationMass|EverWhichMass|AppositionMass|WhoseMass) reject_unequal "$name" mass count Countability ;;
-    LessCount) reject_unequal "$name" count mass Countability ;;
+    IndefiniteMass|ArticleMass|FewerMass|ExclamationMass|EverWhichMass|AppositionMass|WhoseMass|HowManyMass) reject_unequal "$name" mass count Countability ;;
+    LessCount|HowMuchCount) reject_unequal "$name" count mass Countability ;;
     EveryPlural|OneOfPlural) reject_unequal "$name" singular plural Number ;;
     ReflexiveExpletive|ForMismatch|SharedPartWeather|AbleWeather|LinkWeather) reject_unequal "$name" referential weather SubjectKind ;;
     FreeVariable) reject_unequal "$name" 1 0 Agda.Builtin.Nat.Nat ;;

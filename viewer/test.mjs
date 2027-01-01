@@ -4,6 +4,7 @@ import viewer from "./view.mjs";
 import chapters from "./examples.mjs";
 import Adjectives from "../_build/tree-demo/jAgda.English.Adjectives.mjs";
 import M from "../_build/tree-demo/jAgda.English.Morphology.mjs";
+import Lexicon from "../_build/tree-demo/jAgda.English.Lexicon.mjs";
 
 const { P, L, mainPattern, view } = viewer;
 
@@ -322,6 +323,55 @@ checkTree("The man whose book Mary read is a teacher.", "SVC", [
 checkTree("John, whose book Mary read, lives here.", "SV", [
   ["所有者", "← John"], ["目的語 O の空所", "← whose book"],
 ]);
+checkTree("How many old books has Mary read?", "SVO", [
+  ["目的語 O・数量の疑問句", "How many old books"], ["個数を尋ねる表現", "How many"],
+  ["形容詞", "old"], ["名詞・複数", "books"], ["前置した定形動詞", "has"],
+  ["主語 S", "Mary"], ["目的語 O の空所", "← how many old books"],
+]);
+checkTree("I know how much water Mary drank.", "SVO", [
+  ["目的語 O・間接疑問文・SVO", "過去"], ["目的語 O・数量の疑問句", "how much water"],
+  ["量を尋ねる表現", "how much"], ["不可算名詞", "water"], ["動詞 V", "drank"],
+  ["目的語 O の空所", "← how much water"],
+]);
+checkTree("How many boys examine themselves?", "SVO", [
+  ["主語 S・数量の疑問句", "How many boys"], ["再帰目的語 O", "themselves ← how many boys"],
+]);
+assert.deepEqual(labelsOf(view(unique("How much water is here?", "other"))), [
+  ["直接疑問文", "現在"], ["主語 S・数量の疑問句", "How much water"], ["量を尋ねる表現", "How much"],
+  ["不可算名詞", "water"], ["動詞句 VP", ""], ["動詞 V・be", "is"], ["場所を表す副詞", "here"],
+]);
+checkTree("To how many students did John talk?", "SV", [
+  ["前置詞の目的語・数量の疑問句", "how many students"], ["前置詞句 の空所", "← to how many students"],
+]);
+checkTree("How many students did John talk to?", "SV", [
+  ["残置した前置詞", "to"], ["前置詞の目的語 の空所", "← how many students"],
+]);
+for (const noun of ["people", "deer", "books"])
+  unique("How many " + noun + " does Mary know John saw?", "SVO");
+
+// Vary the noun across the lexicon while keeping the overt subject
+// singular. Only the subject question should vary the agreement of be.
+let quantityHeads = 0;
+for (const [c, marker, be, wrongMarker, wrongBe] of [
+  ["count", "many", "are", "much", "is"],
+  ["mass", "much", "is", "many", "are"],
+]) {
+  for (const noun of Lexicon.nouns([c])) {
+    const head = M["amount-body"]([c])(["plain"])(noun);
+    const phrase = marker + " " + head;
+    unique(`How ${phrase} ${be} here?`, "other");
+    unique(`I know how ${phrase} ${be} here.`, "SVO");
+    unique(`How ${phrase} does Mary have?`, "SVO");
+    unique(`I know how ${phrase} Mary has.`, "SVO");
+    for (const sentence of [
+      `How ${phrase} ${wrongBe} here?`, `How ${wrongMarker} ${head} does Mary have?`,
+      `How ${phrase} Mary has?`, `I know how ${phrase} does Mary have.`,
+    ]) assert.equal(P.parse(sentence)[0], "rejected", sentence);
+    quantityHeads++;
+  }
+}
+console.log(`Checked ${quantityHeads} nominal heads in 8 quantity questions each.`);
+
 checkTree("Whose old books did Mary read?", "SVO", [
   ["目的語 O・所有格の疑問句", "Whose old books"], ["所有格", "Whose"],
   ["形容詞", "old"], ["名詞・複数", "books"], ["目的語 O の空所", "← whose old books"],
@@ -582,16 +632,18 @@ checkReading("They call this water.", 1, "SVOC", [
 // must leave the main verb, its arguments and its pattern intact.
 const verbEntries = [
   [["call", "calls", "called", "calling", "called"],
-    [["SV", "", "phoneSense"], ["SVO", " John", "phoneSense"], ["SVOC", " John Ben", "nameSense"]]],
+    [["SV", "", "phoneSense"], ["SVO", " John", "phoneSense"], ["SVOC", " John Ben", "nameSense", false]]],
   [["leave", "leaves", "left", "leaving", "left"], [["SV", "", "leaveSense"], ["SVO", " it", "leaveSense"]]],
   [["read", "reads", "read", "reading", "read"], [["SV", "", "readSense"], ["SVO", " it", "readSense"]]],
+  [["drink", "drinks", "drank", "drinking", "drunk"],
+    [["SV", "", "drinkSense", false], ["SVO", " water", "drinkSense", false]]],
   [["arrive", "arrives", "arrived", "arriving", "arrived"], [["SV", "", "arriveSense"]]],
   [["come", "comes", "came", "coming", "come"], [["SV", "", "comeSense"]]],
   [["go", "goes", "went", "going", "gone"], [["SV", "", "goSense"]]],
 ];
 let useChecks = 0;
 for (const [forms, uses] of verbEntries) {
-  for (const [pattern, objects, sense] of uses) {
+  for (const [pattern, objects, sense, allowsPurpose = true] of uses) {
     for (const [i, prefix] of ["can ", "", "", "is ", "has "].entries()) {
       const text = "Mary " + prefix + forms[i] + objects;
       const vp = (ending) => view(unique(text + ending, pattern)).children.at(-1).children;
@@ -599,7 +651,7 @@ for (const [forms, uses] of verbEntries) {
       const verb = plain.find((n) => n.name === "動詞 V");
       assert.deepEqual([verb.word, verb.sense], [forms[i], sense], text);
       useChecks++;
-      if (pattern === "SVOC") continue;
+      if (!allowsPurpose) continue;
       const modified = vp(" to learn.");
       assert.deepEqual(modified.slice(0, -1), plain, text);
       const purpose = modified.at(-1);
@@ -1692,6 +1744,18 @@ for (const [subject, object, be] of forms) {
 console.log(`Checked ${forms.length} NP forms in 8 positions.`);
 
 for (const [sentence, prefix, kind, tip] of [
+  ["How many water did Mary drink?", "How many", "amount-head", "可算名詞の複数形"],
+  ["How many old book did Mary read?", "How many old", "amount-head", "複数形"],
+  ["How much books did Mary read?", "How much", "amount-head", "不可算名詞"],
+  ["How many books Mary read?", "How many books", "amount-order", "助動詞"],
+  ["How many boys is here?", "How many boys", "finite-verb", "なら are"],
+  ["How much water are here?", "How much water", "finite-verb", "なら is"],
+  ["How many books do Mary read?", "How many books do Mary", "inverted-agreement", "三人称単数"],
+  ["How much water does they drink?", "How much water does they", "inverted-agreement", "三人称複数"],
+  ["How many boys examines themselves?", "How many boys", "amount-order", "複数扱い"],
+  ["I know how much water did Mary drink.", "I know how much water", "embedded-order", "間接疑問文"],
+  ["How much water did Mary drank?", "How much water did Mary", "selected-verb", "原形"],
+  ["How much water did Mary drink it?", "How much water did Mary drink it", "required-gap", "空所"],
   ["Whose did Mary read?", "Whose", "whose-head", "可算名詞"],
   ["Whom lives here?", "Whom", "whom-subject", "目的格"],
   ["I know whom did Mary see.", "I know whom", "embedded-order", "間接疑問文"],
