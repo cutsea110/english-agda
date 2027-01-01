@@ -67,7 +67,8 @@ data Expectation : Set where
   check-consequent : Placement → Nat → Expectation
   remote-consequent contracted-d conditional-comma negative-inversion : Expectation
   cleft-subject-marker cleft-person emphatic-verb : Expectation
-  purpose-main negative-to : Expectation
+  purpose-main finite-purpose-subject negative-to : Expectation
+  purpose-link : PurposeIntro → Expectation
   required-object required-gap infinitive-to to-or-for gerund-start participle-start embedded-order clause-end : Expectation
   relative-marker : HeadClass → Expectation
 
@@ -501,6 +502,25 @@ module Search (Result : Set) (note : Note Result) where
   nonfinite-start start (w ∷ ws) next with primStringEquality (start (lower w)) w
   ... | false = []
   ... | true = next (lower w ∷ ws)
+
+  -- The same markers occur on either side of the matrix clause.
+  -- Only plain to passes an open dependency back to the caller.
+  FinishPurpose : Set
+  FinishPurpose = ∀ {g} → PurposeMarker g → Aspect → VP referential g → Next
+
+  read-purpose : Grammar → Concord → (String → String) → List String → FinishPurpose → List Result
+  read-purpose read b start input next =
+    consume (start "to" ∷ []) input (λ ws →
+      after-to read b referential ws (λ a → next short-purpose a)) ++
+    choose purpose-intros (λ p → start (purpose-intro p)) input extended
+    where
+    consume-marked : PurposeMarker closed → Next
+    consume-marked m ws = consume (to-words (purpose-to m)) ws λ rest →
+      after-to read b referential rest (λ a → closed-only (next m a))
+
+    extended : PurposeIntro → Next
+    extended p ws = note (purpose-link p) ws ++ consume ("not" ∷ []) ws (note negative-to) ++
+      consume-marked (extended-purpose p positive) ws ++ consume-marked (extended-purpose p negative) ws
 
   marked-to : Grammar → Concord → (String → String) → (k : SubjectKind) →
               List String → (ToForm → FinishVP k) → List Result
@@ -1317,10 +1337,9 @@ module Search (Result : Set) (note : Note Result) where
         (plain ∷ map modified adjectives)
 
     purpose-tail : VP referential closed → Next
-    purpose-tail w ("to" ∷ rest) with purpose-host w
-    ... | just h = after-to read binder referential rest (λ b v → next (purpose-of h b v))
+    purpose-tail w rest with purpose-host w
+    ... | just h = read-purpose read binder medial rest (λ m b v → next (purpose-vp h m b v))
     ... | nothing = []
-    purpose-tail _ _ = []
 
     unary-tail : Unary → Next
     unary-tail v@(lexical-sv u) rest = next (unary v) rest ++
@@ -1500,6 +1519,14 @@ module Sentences (Result : Set) (note : Note Result) (accept : Analysis → List
   finish s form [] = accept (analysis s form)
   finish _ _ rest@(_ ∷ _) = note clause-end rest
 
+  connected-clause : Grammar → Connector → List String → FinishClause → List Result
+  connected-clause read c input next = subject-note (purpose-connector c) ++
+    finite-clause read declarative [] medial input next
+    where
+    subject-note : Bool → List Result
+    subject-note true = note finite-purpose-subject input
+    subject-note false = []
+
   -- Try the marked inflection only where the indicative would use was.
   -- For you/we/they, the ordinary past already supplies the same string.
   marked-if : Grammar → List String →
@@ -1558,7 +1585,7 @@ module Sentences (Result : Set) (note : Note Result) (accept : Analysis → List
 
     following : Inflection → Connector → Next
     following i c rest =
-      finite-clause read declarative [] medial rest
+      connected-clause read c rest
         (λ y j → closed-only (λ w → finish (linked x v c y j w) (connect i))) ++
       final-were i c rest ++ shared i c rest ++ elided i c rest
 
@@ -1590,19 +1617,22 @@ module Sentences (Result : Set) (note : Note Result) (accept : Analysis → List
   initial-adjunct : Grammar → Next
   initial-adjunct read input = find-comma input
     where
-    finish-purpose : NP referential → Inflection → Aspect → VP referential closed → VP referential closed → Next
-    finish-purpose x i a v w rest with purpose-host w
-    ... | just h = finish (simple x (purpose-of h a v)) (initial-purpose i) rest
+    finish-purpose : NP referential → PurposeMarker closed → Aspect → VP referential closed →
+                     Inflection → VP referential closed → Next
+    finish-purpose x m a v i w rest with purpose-host w
+    ... | just h = finish (simple x (purpose-vp h m a v)) (initial-purpose i) rest
     ... | nothing = note purpose-main rest
 
     -- Require the entire initial clause to end at the very comma
     -- used to find the controller. No open gap crosses this boundary.
     initial-to : ∀ {k} → NP k → List String → Next
-    initial-to {referential} x right tail = consume ("To" ∷ []) input λ ws →
-      after-to read (subject-concord x) referential ws λ a → closed-only λ v rest →
-        consume ("," ∷ right) rest λ _ →
-          finite-vp read (verb-layout declarative) (subject-concord x) [] tail λ i →
-            closed-only (finish-purpose x i a v)
+    initial-to {referential} x right tail = read-purpose read (subject-concord x) capitalize input complete-purpose
+      where
+      complete-purpose : FinishPurpose
+      complete-purpose {closed} m a v rest = consume ("," ∷ right) rest λ _ →
+        finite-vp read (verb-layout declarative) (subject-concord x) [] tail λ i →
+          closed-only (finish-purpose x m a v i)
+      complete-purpose _ _ _ = note required-object
     initial-to _ _ _ = []
 
     find-comma : Next
@@ -1630,7 +1660,7 @@ module Sentences (Result : Set) (note : Note Result) (accept : Analysis → List
   preposed : Grammar → Next
   preposed read input =
     choose subordinators (λ c → capitalize (connector-form (subordinate c))) input λ c rest →
-      initial-were read c rest ++ finite-clause read declarative [] medial rest λ y j →
+      initial-were read c rest ++ connected-clause read (subordinate c) rest λ y j →
         closed-only λ w tail → after-adjunct tail λ main-words →
           finite-clause read declarative [] medial main-words λ x i →
             closed-only λ v → finish (linked x v (subordinate c) y j w) (fronted i)
@@ -1928,7 +1958,7 @@ private
      "more" ∷ "most" ∷ "fewer" ∷ "much" ∷ "twice" ∷ "of the three" ∷ "than" ∷ "as" ∷ "many" ∷ []) ∷
     map numeral-form numerals ∷ map place-word place-words ∷ map time-word time-words ∷
     map short-form reductions ∷ map possessive-form personal-refs ∷ map activity-form activity-nouns ∷
-    map marker-form polar-markers ∷ map connector-form connectors ∷
+    map marker-form polar-markers ∷ map connector-form connectors ∷ map purpose-intro purpose-intros ∷
     map adverb-form adverbs ∷ map adverb-higher adverbs ∷ map adverb-highest adverbs ∷
     map adjective-form adjectives ∷ map comparative-form adjectives ∷ map superlative-form adjectives ∷
     map tough-form tough-adjectives ∷ map clause-adjective-form clause-adjectives ∷
@@ -1967,6 +1997,8 @@ private
   -- its verb could also begin a longer perception construction.
   prefer negative-to _ = at-least-as-far
   prefer purpose-main _ = at-least-as-far
+  prefer finite-purpose-subject _ = at-least-as-far
+  prefer (purpose-link _) _ = at-least-as-far
   prefer required-gap _ = at-least-as-far
   prefer apposition-comma _ = at-least-as-far
   prefer relative-comma _ = at-least-as-far

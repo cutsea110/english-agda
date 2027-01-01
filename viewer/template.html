@@ -800,7 +800,14 @@
       if (nodes.some((n) => n.host === "readSense"))
         tips.push("to 以下は読む目的を表します。読む人が不定詞の意味上の主語です。to 以下を外しても同じ文型が残ります。");
       if (t.children[0]?.name === "副詞的用法・目的")
-        tips.push("文頭の To 以下は主節の動作の目的です。コンマの後ろにある主節の主語が、不定詞の意味上の主語でもあります。");
+        tips.push("文頭の " + t.children[0].word + " 以下は主節の動作の目的です。コンマの後ろにある主節の主語が、不定詞の意味上の主語でもあります。");
+      const purposeClause = t.children.find((n) => n.name.startsWith("目的の副詞節・"));
+      if (purposeClause) {
+        const link = t.children.find((n) => n.name === "接続詞");
+        const subject = purposeClause.children[0];
+        tips.push(link.word + " はここでは「〜するように」という目的を表します。後ろの節には独自の主語があります。" +
+          (subject.word ? "この節の主語は " + subject.word + " です。" : "主節の主語と比べてみましょう。"));
+      }
       for (const { tryNegation: neg } of nodes.filter((n) => n.tryNegation)) {
         if (neg.finite && neg.lower)
           tips.push("否定が二つあります。主節の not は試みることを、不定詞節の not は試みの対象となる動作を否定します。");
@@ -813,7 +820,9 @@
         tips.push("補語は not to 以下の全体です。「〜しないこと」が主語の内容です。");
       if (nodes.some((n) => n.copularNegation === "主節の否定"))
         tips.push("主節の be に not が付いています。主語と「〜すること」が等しいという判断を否定します。");
-      if (has("不定詞節の否定"))
+      if (nodes.some((n) => n.name === "副詞的用法・目的" && n.children.some((part) => part.name === "不定詞節の否定")))
+        tips.push("in order not to や so as not to は「〜しないように」という目的を表します。not が否定するのは to の後ろに続く動作です。");
+      else if (has("不定詞節の否定"))
         tips.push("不定詞節の not は、その節の動作や状態を否定します。ここでは not to と to not の両方を扱います。");
       if (has("動名詞節の否定"))
         tips.push("動名詞の前の not は「〜しないこと」を表します。意味上の主語が明示される場合は、その後ろに not が来ます。");

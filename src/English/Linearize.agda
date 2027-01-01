@@ -92,6 +92,10 @@ to-words plain-to = "to" ∷ []
 to-words not-to = "not" ∷ "to" ∷ []
 to-words to-not = "to" ∷ "not" ∷ []
 
+purpose-words : ∀ {g} → PurposeMarker g → List String
+purpose-words short-purpose = to-words plain-to
+purpose-words m@(extended-purpose p _) = purpose-intro p ∷ to-words (purpose-to m)
+
 event-complement : ∀ {r} → EventForm r → Nonfinite
 event-complement whole = infinitive simple-aspect
 event-complement (ongoing _) = ing-form simple-ing
@@ -275,12 +279,13 @@ private
   predicate t a (unary v) f = unary-form t (verb-agr a) f v
   predicate t a (homeward m) f = unary-form t (verb-agr a) f (home-verb m) ++ " home"
   predicate t a (depictive v d) f = predicate t a v f ++ " " ++ secondary-form d
-  predicate t a (purpose-of (home-head m) b v) f =
-    unary-form t (verb-agr a) f (home-verb m) ++ " home to " ++ nonfinite-text a (infinitive b) v
-  predicate t a (purpose m b v) f =
-    unary-form t (verb-agr a) f (purpose-unary m) ++ " to " ++ nonfinite-text a (infinitive b) v
-  predicate t a (purpose-of (svo-head m y) b v) f =
-    binary-form t (verb-agr a) f (purpose-binary m) ++ " " ++ np-text accusative y ++ " to " ++ nonfinite-text a (infinitive b) v
+  predicate t a (purpose-vp h m b v) f =
+    host-text h ++ " " ++ prefix (purpose-words m) (nonfinite-text a (infinitive b) v)
+    where
+    host-text : PurposeHead → String
+    host-text (home-head u) = unary-form t (verb-agr a) f (home-verb u) ++ " home"
+    host-text (sv-head u) = unary-form t (verb-agr a) f (purpose-unary u)
+    host-text (svo-head u y) = binary-form t (verb-agr a) f (purpose-binary u) ++ " " ++ np-text accusative y
   predicate t a (located p) f = place-word p
   predicate t a (situated v p) f = predicate t a v f ++ " " ++ place-word p
   predicate t a (timed v w) f = predicate t a v f ++ " " ++ time-word w
@@ -543,8 +548,9 @@ raw-sentence (adverbial-question b) (ask-adverb i) = capitalize (adverb-text int
 raw-sentence (how-question p _ b) ask-how =
   capitalize (front-degree-form p) ++ " " ++ degree-body-text interrogative b ++ "?"
 raw-sentence (correlative p q) paired = "The " ++ scale-text p ++ ", the " ++ scale-text q ++ "."
-raw-sentence (simple x (purpose-of h a v)) (initial-purpose i) =
-  "To " ++ nonfinite-text (subject-concord x) (infinitive a) v ++ ", " ++ clause-text x i (host-vp h) ++ "."
+raw-sentence (simple x (purpose-vp h m a v)) (initial-purpose i) =
+  capitalize (prefix (purpose-words m) (nonfinite-text (subject-concord x) (infinitive a) v)) ++
+  ", " ++ clause-text x i (host-vp h) ++ "."
 raw-sentence (simple x v) (emphatic t _) =
   finite-text (capitalize (np-text nominative x)) (emphatic-layout t (agreement x))
     (predicate t (subject-concord x) v) ++ "."

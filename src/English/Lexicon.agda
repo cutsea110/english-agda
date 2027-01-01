@@ -314,12 +314,25 @@ data Trend : Set where
 data Coordinator : Set where
   andC orC butC : Coordinator
 
+data PurposeIntro : Set where
+  inOrder soAs : PurposeIntro
+
+purpose-intros : List PurposeIntro
+purpose-intros = inOrder ∷ soAs ∷ []
+
 data Subordinator : Set where
-  becauseC whenC ifC : Subordinator
+  becauseC whenC ifC soThatC inOrderThatC : Subordinator
 
 data Connector : Set where
   coordinate : Coordinator → Connector
   subordinate : Subordinator → Connector
+
+-- We model the purpose reading of so that here. A result reading
+-- would need a separate interpretation even with the same spelling.
+purpose-connector : Connector → Bool
+purpose-connector (subordinate soThatC) = true
+purpose-connector (subordinate inOrderThatC) = true
+purpose-connector _ = false
 
 -- A noun may select a complete clause. In this written fragment
 -- only fact also licenses the unmarked content clause.
@@ -379,7 +392,7 @@ coordinators : List Coordinator
 coordinators = andC ∷ orC ∷ butC ∷ []
 
 subordinators : List Subordinator
-subordinators = becauseC ∷ whenC ∷ ifC ∷ []
+subordinators = becauseC ∷ whenC ∷ ifC ∷ soThatC ∷ inOrderThatC ∷ []
 
 intransitives fixed-complements : List Unary
 intransitives = index-uses subject-only lexical-sv

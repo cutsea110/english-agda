@@ -16,6 +16,7 @@
 | *The book is easy enough for Mary to read.* | [程度表現](#程度表現と冠詞の位置)の *enough* は形容詞の後ろ。Mary が読む人で、主語の本が読む対象 |
 | *I have a book to read.* | [不定詞の形容詞的用法](#不定詞の各用法)。読む人は I、読む対象は a book |
 | *The boy reading a book is John.* | [分詞による名詞修飾](#分詞による名詞修飾)。*reading a book* が *boy* を説明し、主節の動詞は *is* |
+| *John left so that Mary could see him.* | [目的の不定詞と副詞節](#目的の不定詞と副詞節)。*John left in order to see Mary.* と比べて、誰が見るのかを確かめる |
 | *John tried not to leave.* | [不定詞の否定](#準動詞の否定と目的句の位置)。*John did not try to leave.* と比べて、何を否定しているかを読む |
 | *Reading books is fun.* | [動名詞節](#動名詞と分詞の見分け方)全体が主語。*books* が複数でも *is* を使う |
 | *Weather permitting, we will go.* | [独立分詞構文](#分詞構文と独立分詞構文)。*permitting* の主語は *weather*、*will go* の主語は *we* |
@@ -64,7 +65,7 @@ Agda が PATH にあれば、以下のコマンドを直接実行できます。
 | コマンド | 内容 |
 |---|---|
 | `make` または `make build` | `test/Positive.agda` と依存するモジュールを `--safe` で型検査 |
-| `make test` | ビルドと140件の失敗例の検査をまとめて実行 |
+| `make test` | ビルドと143件の失敗例の検査をまとめて実行 |
 | `make viewer` | ブラウザで開ける `_build/tree-demo.html` を生成 |
 | `make test-viewer` | ビューアを生成し、構文木の表示と名詞句の位置を検査 |
 | `make clean` | ビューアの生成物と各バージョンの Agda のキャッシュを含む `_build/` を削除 |
@@ -814,6 +815,7 @@ Raising と Control の不定詞は単純形・進行形・完了形・完了進
 
 構文だけを調べると両方の木ができます。この断片で *learn* の主語には知覚や思考ができることを要求します。
 [検査例](test/Positive.agda)の `literal-reader-learns` と `no-literal-book-learns` は、上の木では `Literal` が成立し、下の木では成立しないことを示します。ビューアは構文上の候補を両方残します。
+隣の「目的を明示」で *Mary reads a book in order to learn.* に変えてみてください。この断片では *in order to learn* を名詞修飾に使わないので、Mary が学ぶという木だけが残ります。
 
 *Mary reads to learn.* は SV、*Mary reads it to learn.* は SVO です。どちらも *to learn* を外して元の文型が残ります。
 *Tom left his office to see Mary.* では *his office* が離れる場所、Mary に会うのは Tom です。
@@ -852,19 +854,44 @@ Raising と Control の不定詞は単純形・進行形・完了形・完了進
 同じ `purpose-of` の木に通常の平叙文と `initial-purpose` の二つの語順を指定でき、`purpose-placement` が両方の意味表示の一致を証明します。
 *To learn, Mary reads a book.* の *To learn* は Mary が読む目的を表し、[文末に置いたとき](#読む目的と本を修飾する不定詞)にある名詞修飾の候補は出ません。
 
+### 目的の不定詞と副詞節
+
+ビューアの「目的の不定詞と副詞節」で、最初の2例の *see* の主語を比べてみてください。
+
+| 英文 | *see* の主語 | 木で見るところ |
+|---|---|---|
+| *John left in order to see Mary.* | John | 「副詞的用法・目的」の破線の主語。主節の John を引き継ぐ |
+| *John left so that Mary could see him.* | Mary | 「目的の副詞節」の主語 S。*could* はこの節の法助動詞 |
+| *John left in order not to see Mary.* | John | *not* は *to see Mary* にかかる。立ち去ったことは肯定 |
+| *John left so that Mary couldn't see him.* | Mary | 短縮形を展開すると目的節の *could not* が見える |
+
+[目的の *in order to*](https://dictionary.cambridge.org/us/grammar/british-grammar/in-order-to) と [*so as to*](https://dictionary.cambridge.org/grammar/british-grammar/conjunctions-causes-reasons-results-and-purpose) は、ここでは同じ目的を表す形として扱います。
+*In order not to see Mary, John left.* のように前に移しても主語の対応は変わりません。
+*In order to examine herself, Mary called John.* の *herself* が指すのは、電話をかけた Mary です。
+
+[*so that / in order that*](https://dictionary.cambridge.org/us/grammar/british-grammar/so-that) の後ろには主語と定形の述語が続きます。法助動詞はよく現れますが、必須にはしていません。
+*I called him so that he could go to the party.* の *go* の主語は *he* です。*he* と *him* が同じ人かどうかは文脈に委ねます。
+*so that* は結果も表せますが、今の木では目的の読みを示します。*that* の省略も今後の課題です。
+
+[検査例](test/Positive.agda)では、次の区別を確認できます。
+
+- `purpose-vp` は主節の動詞と目的句を結びます。`purpose-of` は短い *to* の略記です。`purpose-variants` は *in order* と *so as*、前置と後置を同時に変えても、この分析で意味表示が一致することを示します。
+- 定形の目的節は `linked` で結びます。`so-that-roles` は *Mary could see him* の主語、法助動詞、目的語の対応を示します。目的節の主語を主節から補う規則はありません。
+- *This book left in order not to sleep.* は構文木を作れますが、本が眠るという字義どおりの読みは否定の中でも `Literal` を満たせません。`odd-purpose-text` と `odd-purpose-fails` で別々に検査します。
+
 ### 組み合わせと限界
 
 - `to-subject` は節全体を主語とし、`clause-property` が *fun / important / possible / easy / difficult / hard / dangerous* を、`equate-clauses` が不定詞節を補語に取ります。
   *To read this book is easy.* は[形式主語](#形式主語と形式目的語)を使って *It is easy to read this book.* とも表せます。
 - *want / try* の不定詞を学習用の五文型では O と表示します。木には主語コントロールの関係を残します。
   *The goal is to ...* の補語には目標の内容を表す読みを与えます。*be to* の予定・義務などの読みは区別していません。
-- 目的を表す `purpose-of` は *come / go / arrive*、自動詞・他動詞の *leave / read* と[電話の *call*](#電話の相手と伝える相手)、方向を表す *come / go / run home* に付けられます。自動詞には `purpose` という略記もあります。*Who did John come to see?* では、会う人が John、会う相手が *who* です。
-  文頭の目的句はコンマで区切り、目的語の空所が残らない場合を扱います。目的句の中から目的語を取り出せるのは文末に置いた場合です。
-  目的句は肯定の *to* に限っています。*in order not to* など否定の目的句、理由・結果用法は未対応です。
+- 目的の不定詞を結ぶ `purpose-vp` は *come / go / arrive*、自動詞・他動詞の *leave / read* と[電話の *call*](#電話の相手と伝える相手)、方向を表す *come / go / run home* に付けられます。自動詞には `purpose` という略記もあります。*Who did John come to see?* では、会う人が John、会う相手が *who* です。
+  この断片で目的句の中に目的語の空所を許すのは、文末に置いた短い *to* の形に限ります。文頭の目的句にはコンマが必要です。
+  目的の不定詞を否定するときは *in order not to* か *so as not to* を使います。ほかの語順や、不定詞の理由・結果用法は未対応です。
 - 不定詞の形は `to-form not-to simple-aspect`、動名詞の形は `ing-infl negative simple-ing` のように指定します。
   従来の `control-s-with` や `gerund-clause` などは肯定形の略記として使えます。原形不定詞の否定は対象外です。
 - 新しい位置でも `aspect-chain` を使います。例えば *to have read* は完了、*to be reading* は進行、*to have been examined* は完了受動です。
-  `make test-viewer` は単純・進行・完了・完了進行と能動・受動を9か所で組み合わせ、72件の語形と解析を検査します。
+  `make test-viewer` は単純・進行・完了・完了進行と能動・受動を11か所で組み合わせ、88件の語形と解析を検査します。
   *to have been being examined* のように使用頻度の低い形を含み、文脈ごとの自然さまでは検査しません。
 
 ## 主語要求と空所
@@ -1709,7 +1736,7 @@ initial-text : linearize condition (fronted main-form) ≡ "If it rains, Mary wi
 initial-text = refl
 ```
 
-前置した従属節の後にはコンマと空白1個を置きます。従属接続詞は *if*, *because*, *when*、
+前置した従属節の後にはコンマと空白1個を置きます。従属接続詞は *if*, *because*, *when* と[目的の *so that*, *in order that*](#目的の不定詞と副詞節)、
 等位接続詞は *and*, *or*, *but* を扱います。二つの定形節はそれぞれ主語と時制・極性・法助動詞・相を持ちます。
 [等位節を前置する項](test/negative/FrontedCoordinate.agda)や
 [従属節に未充足の目的語を残す項](test/negative/UnfilledAdjunct.agda)は型検査で失敗します。

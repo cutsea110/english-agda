@@ -69,6 +69,17 @@ data ToMarker : Set where
 data ToForm : Set where
   to-form : ToMarker → Aspect → ToForm
 
+-- Only short to allows the object dependency in "Who did John
+-- come to see?". Explicit purpose adjuncts are closed in this fragment.
+data PurposeMarker : Gap → Set where
+  short-purpose : ∀ {g} → PurposeMarker g
+  extended-purpose : PurposeIntro → Polarity → PurposeMarker closed
+
+purpose-to : ∀ {g} → PurposeMarker g → ToMarker
+purpose-to short-purpose = plain-to
+purpose-to (extended-purpose _ positive) = plain-to
+purpose-to (extended-purpose _ negative) = not-to
+
 data IngForm : Set where
   ing-infl : Polarity → IngAspect → IngForm
 
@@ -128,7 +139,7 @@ data VP : SubjectKind → Gap → Set where
   possess-gap : VP referential direct-object
   -- An object of the infinitive can be questioned across a motion
   -- verb ("Who did John come to see?"). The gap still needs a binder.
-  purpose-of : ∀ {g} → PurposeHead → Aspect → VP referential g → VP referential g
+  purpose-vp : ∀ {g} → PurposeHead → PurposeMarker g → Aspect → VP referential g → VP referential g
   compare-to  : Comparison → Adjective → NP referential → VP referential closed
   compare-clause : Comparison → Adjective → NP referential → Tense → VP referential closed
   extent : ∀ {d} → Measure d → (s : Scale d) → absolute-scale s ≡ true → VP referential closed
@@ -403,6 +414,7 @@ pattern whose-subject n x v = whose-relative n plain x (subject-site v)
 pattern wh-clause c w i d = wh-complement c i (wh-site (simple-wh w) d)
 pattern relative d m x i dep = relativized d m x i (marked thatR dep)
 pattern age-difference a y = difference (measure twoNum yearU) (age-scale a) y
+pattern purpose-of h a v = purpose-vp h short-purpose a v
 pattern purpose m a v = purpose-of (sv-head m) a v
 pattern that-clause c y i v = declarative-clause c thatC y i v
 

@@ -151,6 +151,60 @@ for (const sentence of [
   "To examine, John came home.", "To see Mary, it rained.", "To see Mary, John came home to see Mary.",
 ]) assert.equal(P.parse(sentence)[0], "rejected", sentence);
 
+// Switching position preserves the tree and the controller. The
+// infinitive has its own negation even when the host has an object.
+for (const intro of ["in order", "so as"]) {
+  for (const neg of ["", "not "]) {
+    for (const [matrix, body, pattern, actor] of [
+      ["John left", "see Mary", "SV", "John"],
+      ["John came home", "be seen", "SV", "John"],
+      ["Mary called John", "examine herself", "SVO", "Mary"],
+      ["Mary reads it", "learn", "SVO", "Mary"],
+    ]) {
+      const phrase = intro + " " + neg + "to " + body;
+      const initial = unique(L.capitalize(phrase) + ", " + matrix + ".", pattern);
+      const final = unique(matrix + " " + phrase + ".", pattern);
+      assert.deepEqual(initial[1], final[1], phrase);
+      for (const [branch, marker] of [[view(initial).children[0], L.capitalize(intro)],
+        [view(final).children.at(-1).children.at(-1), intro]]) {
+        assert.equal(branch.name, "副詞的用法・目的");
+        assert.equal(branch.word, marker);
+        assert.deepEqual(branch.children.slice(0, neg ? 3 : 2).map(n => [n.name, n.word]), [
+          ["意味上の主語", actor], ...(neg ? [["不定詞節の否定", "not"]] : []), ["不定詞の標識", "to"],
+        ]);
+      }
+    }
+  }
+}
+for (const link of ["so that", "in order that"]) {
+  for (const [body, infl] of [["can see him", "can"], ["could not see him", "could・否定"],
+    ["couldn't see him", "could・否定"], ["sees him", "現在"]]) {
+    const initial = unique(L.capitalize(link) + " Mary " + body + ", John left.", "SV");
+    const final = unique("John left " + link + " Mary " + body + ".", "SV");
+    assert.deepEqual(initial[1], final[1], body);
+    const [marker, purpose, main] = view(initial).children;
+    assert.equal(marker.word, L.capitalize(link));
+    assert.deepEqual([purpose.name, purpose.word, purpose.children[0].word, main.children[0].word],
+      ["目的の副詞節・SVO", infl, "Mary", "John"]);
+    assert.deepEqual(view(final).children.at(-1), purpose);
+  }
+}
+checkTree("I called him in order to tell him that I couldn't go to the party.", "SVO", [
+  ["意味上の主語", "I"], ["動詞 V", "tell"], ["否定", "not"],
+]);
+checkTree("They left in order to examine themselves.", "SV", [
+  ["意味上の主語", "they"], ["再帰目的語 O", "themselves ← they"],
+]);
+const callPurpose = view(unique("I called him so that he could go to the party.", "SVO")).children.at(-1);
+assert.deepEqual(labelsOf(callPurpose).slice(0, 2), [["目的の副詞節・SV", "could"], ["主語 S・人称代名詞", "he"]]);
+for (const sentence of [
+  "John left in order to examine.", "John left in order to rain.", "John left in order to saw Mary.",
+  "In order to examine himself, Mary called John.", "Who did John come so as to see?",
+  "John left so that Mary could examine.", "John left so that Mary could examines herself.",
+  "John left so that Mary could examine himself.", "So that Mary could sleep John left.",
+  "They left in order to examine himself.", "Mary left so that John could examine herself.",
+]) assert.equal(P.parse(sentence)[0], "rejected", sentence);
+
 // Only the stem inflects. Check the order of siblings as well as the
 // round trip, so the tree cannot silently normalize away either order.
 for (const [stem, particle, noun] of [
@@ -501,6 +555,9 @@ checkReading("Mary reads a book to learn.", 0, "SVO", [
 ]);
 checkReading("Mary reads a book to learn.", 1, "SVO", [
   ["形容詞的用法・名詞が主語", "to"], ["意味上の主語", "a book"],
+]);
+checkTree("Mary reads a book in order to learn.", "SVO", [
+  ["副詞的用法・目的", "in order"], ["意味上の主語", "Mary"], ["不定詞の標識", "to"],
 ]);
 
 // The outer NP role and the dependency inside it vary independently.
@@ -1477,6 +1534,8 @@ const sites = [
   ["SVC", (v) => "The goal is to " + v + "."],
   ["SVO", (v) => "John wants to " + v + "."],
   ["SV", (v) => "John came to " + v + "."],
+  ["SV", (v) => "John left so as to " + v + "."],
+  ["SV", (v) => "In order not to " + v + ", John left."],
   ["SVO", (v) => "I have a teacher to " + v + "."],
 ];
 const infinitives = [
@@ -1587,6 +1646,11 @@ for (const [sentence, prefix, kind, tip] of [
   ["Mary became.", "Mary became", "link-complement", "名詞句"],
   ["John tried not leave.", "John tried not", "negative-to", "not to"],
   ["To see Mary, John slept.", "To see Mary , John slept", "purpose-main", "目的句"],
+  ["John left in order see Mary.", "John left in order", "purpose-link", "in order that"],
+  ["John left so as Mary could see him.", "John left so as", "purpose-link", "so that"],
+  ["John left in order not see Mary.", "John left in order not", "negative-to", "not to"],
+  ["John left so that could sleep.", "John left so that", "finite-purpose-subject", "主語と動詞"],
+  ["In order that could sleep, John left.", "In order that", "finite-purpose-subject", "主語と動詞"],
   ["Mary picked up it.", "Mary picked up", "particle-order", "up の間"],
   ["Mary turned off it.", "Mary turned off", "particle-order", "off の間"],
   ["They picked up her.", "They picked up", "particle-order", "人称代名詞"],

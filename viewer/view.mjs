@@ -530,20 +530,21 @@ function nonfinite(
   vp,
   who,
   ref,
-  { ing = false, bare = false, gapWord = "", first = false, explicit = null, actor = null, subjectNP = null } = {},
+  { ing = false, bare = false, gapWord = "", first = false, explicit = null, actor = null, subjectNP = null, purposeIntro = null } = {},
 ) {
-  // Selected clauses carry their own marker or polarity. Bare forms,
-  // participles and purpose adjuncts supply just the underlying aspect.
+  // Infinitives and gerunds carry their own marker or polarity.
+  // Bare forms and participles supply just the underlying aspect.
   const marked = tag(aspect) === "to-form", gerund = tag(aspect) === "ing-infl";
   const nf = [ing ? "ing-form" : "infinitive", marked || gerund ? aspect[2] : aspect],
     [, aux, form] = L["nonfinite-group"](nf)(head(vp));
   const parts = [explicit ? np("意味上の主語", explicit) : node("意味上の主語", ref, [], "implicit")];
   let intro = ing || bare ? "" : explicit ? "for" : "to";
-  if (marked && (explicit || tag(aspect[1]) !== "plain-to")) {
-    if (!explicit) intro = "";
+  if (marked && (purposeIntro || explicit || tag(aspect[1]) !== "plain-to")) {
+    if (purposeIntro) intro = M["purpose-intro"](purposeIntro);
+    else if (!explicit) intro = "";
     L["to-words"](aspect[1]).forEach((word, index) =>
       parts.push(node(word === "not" ? "不定詞節の否定" : "不定詞の標識",
-        cap(word, first && !explicit && index === 0))));
+        cap(word, first && !intro && index === 0))));
   }
   if (gerund && tag(aspect[1]) === "negative") parts.push(node("動名詞節の否定", "not"));
   if (actor) {
@@ -561,8 +562,10 @@ function nonfinite(
 }
 
 function purposeNode(v, binder, subject, fill, first = false) {
-  const [host, aspect, body] = v.slice(-3);
-  const purpose = nonfinite("副詞的用法・目的", aspect, body, binder, subject, { gapWord: fill, first });
+  const [host, marker, aspect, body] = v.slice(-4);
+  const form = ["to-form", Syntax["purpose-to"](null)(marker), aspect];
+  const purposeIntro = tag(marker) === "extended-purpose" ? marker[1] : null;
+  const purpose = nonfinite("副詞的用法・目的", form, body, binder, subject, { gapWord: fill, first, purposeIntro });
   if (tag(host) === "home-head") purpose.homeward = true;
   else {
     const valency = [tag(host) === "sv-head" ? "subject-only" : "direct-np"];
@@ -746,8 +749,8 @@ function predicate(v, b, t, f, fill, subject, subjectNP = null, frontedPP = fals
       state.children.unshift(node("意味上の主語", subject, [], "implicit"));
       return [...child(v[2]), state];
     }
-    case "purpose-of":
-      return [...child(Syntax["host-vp"](v.at(-3))), purposeNode(v, b, subject, fill)];
+    case "purpose-vp":
+      return [...child(Syntax["host-vp"](v.at(-4))), purposeNode(v, b, subject, fill)];
     case "located":
       return [node("場所を表す副詞", M["place-word"](end))];
     case "situated":
@@ -1204,7 +1207,7 @@ function view(entry) {
   }
   if (k === "simple") {
     if (tag(form) === "initial-purpose") {
-      const [, , x, v] = tree, i = form.at(-1), host = Syntax["host-vp"](v.at(-3));
+      const [, , x, v] = tree, i = form.at(-1), host = Syntax["host-vp"](v.at(-4));
       const purpose = purposeNode(v, conc(x), npText(x, sub), "", true);
       const main = node(clauseLabel("主節", host), inflName(i), finite(x, host, i, false, false), "clause");
       return node(clauseLabel("平叙文", host), "", [purpose, main], "clause");
@@ -1250,7 +1253,8 @@ function view(entry) {
       ]),
     );
   const conditionForm = conditional ? conditionName(j, marked) : inflName(j);
-  const z = node(clauseLabel(coord ? "第2節" : conditional ? "条件節" : "従属節", w), conditionForm, other, "clause");
+  const role = coord ? "第2節" : conditional ? "条件節" : Lexicon["purpose-connector"](c) ? "目的の副詞節" : "従属節";
+  const z = node(clauseLabel(role, w), conditionForm, other, "clause");
   const result = node(coord ? "等位接続" : conditional ? "条件文" : "複文", "", front ? [link, z, a] : [a, link, z], "clause");
   if (conditional) result.conditions = readings.map(([kind, from, to]) =>
     kind === "imagined" ? { kind, condition: tag(from), consequence: tag(to) } : { kind });
@@ -1437,6 +1441,12 @@ function explain([, consumed, remaining, expectation]) {
       return "’d が had なら過去分詞、would なら動詞の原形を続けます。would have の後ろは過去分詞です。";
     case "negative-to":
       return "不定詞を否定するなら not to ＋ 原形です。try の後ろには not ＋ 動名詞を置くこともできます。";
+    case "purpose-link":
+      return tag(detail) === "inOrder"
+        ? "目的の不定詞なら in order to または in order not to、主語を置く節なら in order that を使います。"
+        : "目的の不定詞なら so as to または so as not to を使います。主語を置く節なら so that で始めます。";
+    case "finite-purpose-subject":
+      return "so that や in order that の後ろには主語と動詞を置きます。主節と主語を共有する不定詞なら in order to などを使います。";
     case "purpose-main":
       return "文頭の目的句と結び付く主節を確認してください。この断片では移動・電話・読書を表す一部の動詞に対応しています。";
     case "infinitive-to":

@@ -1,7 +1,7 @@
 # 英語文法の対応表
 
 五文型の表は現在表現できる構造と未対応の範囲を示します。続く分野ごとの表には [test/Positive.agda](test/Positive.agda) のテスト名または確認した結果を記します。
-[開発計画](plan.md#第三期の開発順序) には、ここから広げる範囲と例文があります。
+[開発計画](plan.md#第四期の開発順序) には、ここから広げる範囲と例文があります。
 
 - **生成・解析**　「往復」は `RoundTrip` による綴りの照合と、解析候補が元の木と形式の1件になることの検査です。曖昧な例は候補を列挙します。
 - **不適格例**　入力の候補が0件になる例を載せます。[型検査で失敗する項](test/negative/)は別に検査します。未登録の語は `unknown-word`、既知語の失敗は `rejected` です。[失敗位置と期待した形](README.md#解析が止まった位置を読む)は `agreement-detail`、`relative-detail`、`embedded-order-detail` などで検査します。
@@ -97,6 +97,8 @@
 | 否定不定詞の主語 | `control-o-to` / `delayed-infinitive` | `negative-object-control` / `negative-for-text` | 往復。繰り上げは `negative-weather` | `no-wrong-controller` / [天候の主語要求](test/negative/NegatedControlWeather.agda) | `negative-object-roles` / `negative-for-roles` |
 | 動名詞の否定 | `ing-infl` / `controlled-ing` / `independent-ing` | `negative-ing-text` / `negative-genitive-text` | 往復。主語は `negative-ing-subject` | [名詞的用法の空所](test/negative/NegativeGerundGap.agda) | `negative-genitive-roles` |
 | [目的句の前置](README.md#準動詞の否定と目的句の位置) | `initial-purpose` / `purpose-host` / `home-head` | `home-purpose-final` / `home-purpose-first` | 往復。主節が SVO なら `front-phone-text` | `front-no-object-binder` / `front-no-unfilled-gap` / `front-no-unlicensed-host` | `purpose-placement` / `home-purpose-roles` / `front-phone-roles` |
+| [目的の不定詞と否定](README.md#目的の不定詞と副詞節) | `purpose-vp` / `extended-purpose` | `order-text` / `order-negative` / `so-as-negative` | 前置は `order-first` / `so-as-first`、受動は `purpose-passive` | `missing-order-to` / `no-order-object-controller` / [空所](test/negative/MarkedPurposeGap.agda) / [天候](test/negative/PurposeWeather.agda) | `order-roles` / `purpose-variants` / `order-phone-roles` / `odd-purpose-fails` |
+| [定形の目的節](README.md#目的の不定詞と副詞節) | `linked` / `soThatC` / `inOrderThatC` | `so-that-final` / `so-that-initial` | `order-that-first` / `order-that-negative` | `missing-that-subject` / [目的節の空所](test/negative/PurposeThatGap.agda) | `so-that-roles` |
 | 不定詞・動名詞補文 | `control-s-with` / `gerund-clause` | `perfect-infinitive` / `perfect-gerund` | 往復 | `no-enjoy-infinitive` / `no-bare-gerund` | `perfect-infinitive-meaning` / `enjoy-roles` |
 | [動名詞の主語・補語](README.md#動名詞と分詞の見分け方) | `ing-subject` / `equate-ing` | `gerund-subject-text` / `gerund-complement-text` | 往復。進行形は `reading-progressive`、名詞修飾は `reading-postmodifier` | `gerund-agreement` | `same-ing-roles` / `hobby-roles` / `no-literal-gerund` |
 | 動名詞の意味上の主語 | `explicit-ing` / `overt-gerund` | `named-reader` / `mind-genitive` / `mind-objective` | 往復。曖昧な格は `two-forms-of-her` | `no-nominative-ing` / `no-overt-try` / `no-wrong-ing-reflexive` | `overt-ing-roles` / `mind-roles` |
@@ -175,7 +177,8 @@
 | [複合関係詞と譲歩節](README.md#複合関係詞と譲歩節) | 自由関係節、時・場所・様態・程度、*no matter* との対応 | *whichever* 単独、*whomever*、*whatever* ＋名詞 |
 | 平叙補文 | *think / say / know / believe* と *tell ＋ 人* の後で接続詞 *that* を省略可能 | 名詞・動詞ごとの省略の可否と文体差の一般化 |
 | [話法](README.md#直接話法と間接話法) | 伝達節を先に置く引用、間接話法の時制・疑問・命令・依頼 | 引用を先に置く形、引用の入れ子、否定命令、文脈全体の照応 |
-| [不定詞](README.md#不定詞の各用法) | 主語・補語・選択された補文、名詞修飾、*not to / to not*、移動・電話・読書の目的句の前置と後置 | 主節の目的語の空所と目的句の組み合わせ、*in order not to*、理由・結果、文脈から決まる主語 |
+| [不定詞](README.md#不定詞の各用法) | 主語・補語・選択された補文、名詞修飾、*not to / to not*、移動・電話・読書の目的句の前置と後置 | 主節の目的語の空所と目的句の組み合わせ、理由・結果、文脈から決まる主語 |
+| [目的の不定詞と副詞節](README.md#目的の不定詞と副詞節) | *in order (not) to / so as (not) to*、*so that / in order that* ＋定形節。文頭と文末 | *so that* の結果用法、*that* の省略、目的の不定詞のほかの否定位置 |
 | [分詞の形容詞用法](README.md#分詞による名詞修飾) | 語彙で指定した前置修飾、普通名詞に続く能動・受動・完了の分詞句 | 分詞と他の修飾語の重なり、形容詞化した分詞、非制限用法 |
 | [分詞構文](README.md#分詞構文と独立分詞構文) | 主語の共有と独立、完了・受動・否定、文頭と文末 | *with* を伴う形、文中への挿入、接続詞を残す形 |
 | 準動詞 | 動名詞の主語・目的語・補語と否定、知覚・使役の原形と分詞、ECM の能動と受動 | 原形不定詞の否定、進行形の動名詞、*make oneself understood*、知覚・使役動詞の語義の拡充 |

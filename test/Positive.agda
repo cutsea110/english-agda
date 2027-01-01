@@ -6558,3 +6558,112 @@ front-no-unfilled-gap = refl
 
 front-no-unlicensed-host : known-rejection (parse "To see Mary, John slept.") ≡ true
 front-no-unlicensed-host = refl
+
+-- Purpose clauses. Only the infinitive shares its subject obligatorily.
+leave-to-see : PurposeIntro → Polarity → Sentence
+leave-to-see p q = john does purpose-vp (sv-head departure) (extended-purpose p q)
+  simple-aspect (transitive seeV mary)
+
+order-text : RoundTrip (leave-to-see inOrder positive) past-affirmative
+  "John left in order to see Mary."
+order-text = refl , refl
+
+order-negative : RoundTrip (leave-to-see inOrder negative) past-affirmative
+  "John left in order not to see Mary."
+order-negative = refl , refl
+
+order-first : RoundTrip (leave-to-see inOrder negative) (initial-purpose past-simple)
+  "In order not to see Mary, John left."
+order-first = refl , refl
+
+so-as-negative : RoundTrip (leave-to-see soAs negative) past-affirmative
+  "John left so as not to see Mary."
+so-as-negative = refl , refl
+
+so-as-first : RoundTrip (leave-to-see soAs positive) (initial-purpose past-simple)
+  "So as to see Mary, John left."
+so-as-first = refl , refl
+
+purpose-passive : RoundTrip
+  (john does purpose-vp (home-head comeHome) (extended-purpose soAs negative) simple-aspect (passive seeV))
+  past-affirmative "John came home so as not to be seen."
+purpose-passive = refl , refl
+
+order-roles : ∀ ρ → meaning ρ (leave-to-see inOrder negative) ≡
+  with-purpose (one leaveV johnE) (negated-event (two seeV johnE maryE))
+order-roles ρ = refl
+
+order-literal : ∀ ρ → Literal ρ (leave-to-see inOrder negative)
+order-literal ρ = refl , (refl , refl)
+
+purpose-variants : ∀ ρ x h q a v i →
+  interpret ρ (x does purpose-vp h (extended-purpose inOrder q) a v) (initial-purpose i) ≡
+  interpret ρ (x does purpose-vp h (extended-purpose soAs q) a v) (statement (clause i))
+purpose-variants ρ x h positive a v i = refl
+purpose-variants ρ x h negative a v i = refl
+
+order-phone : Sentence
+order-phone = mary does purpose-vp (phone-head (just john)) (extended-purpose inOrder positive)
+  simple-aspect self-exam
+
+order-phone-text : RoundTrip order-phone (initial-purpose past-simple)
+  "In order to examine herself, Mary called John."
+order-phone-text = refl , refl
+
+order-phone-roles : ∀ ρ → meaning ρ order-phone ≡
+  with-purpose (two phoneObjectV maryE johnE) (two examineV maryE maryE)
+order-phone-roles ρ = refl
+
+-- The other finite VP has its own subject, modal and polarity.
+purpose-could : Polarity → Inflection
+purpose-could p = infl past p (with-modal canM) simple-aspect
+
+leave-so-mary-sees : Sentence
+leave-so-mary-sees = linked john leave (subordinate soThatC) mary (purpose-could positive)
+  (transitive seeV (pro heP))
+
+so-that-final : RoundTrip leave-so-mary-sees (connect past-simple)
+  "John left so that Mary could see him."
+so-that-final = refl , refl
+
+so-that-initial : RoundTrip leave-so-mary-sees (fronted past-simple)
+  "So that Mary could see him, John left."
+so-that-initial = refl , refl
+
+so-that-roles : ∀ ρ → meaning ρ leave-so-mary-sees ≡
+  connection (subordinate soThatC) (one leaveV johnE) (purpose-could positive) (two seeV maryE (ρ heP))
+so-that-roles ρ = refl
+
+order-that-first : RoundTrip
+  (linked john leave (subordinate inOrderThatC) mary (purpose-could positive) sleep)
+  (fronted past-simple) "In order that Mary could sleep, John left."
+order-that-first = refl , refl
+
+order-that-negative : RoundTrip
+  (linked john leave (subordinate inOrderThatC) mary (purpose-could negative) (transitive seeV (pro heP)))
+  (connect past-simple) "John left in order that Mary could not see him."
+order-that-negative = refl , refl
+
+odd-purpose : Sentence
+odd-purpose = this-book does purpose-vp (sv-head departure) (extended-purpose inOrder negative)
+  simple-aspect sleep
+
+odd-purpose-text : RoundTrip odd-purpose past-affirmative "This book left in order not to sleep."
+odd-purpose-text = refl , refl
+
+odd-purpose-fails : ∀ ρ → Literal ρ odd-purpose → ⊥
+odd-purpose-fails ρ (_ , ())
+
+no-order-object-controller : known-rejection (parse "In order to examine himself, Mary called John.") ≡ true
+no-order-object-controller = refl
+
+no-order-extraction : known-rejection (parse "Who did John come in order to see?") ≡ true
+no-order-extraction = refl
+
+missing-order-to : parse "John left in order not see Mary." ≡ rejected
+  (stopped ("John" ∷ "left" ∷ "in" ∷ "order" ∷ "not" ∷ []) ("see" ∷ "Mary" ∷ []) negative-to)
+missing-order-to = refl
+
+missing-that-subject : parse "John left so that could sleep." ≡ rejected
+  (stopped ("John" ∷ "left" ∷ "so" ∷ "that" ∷ []) ("could" ∷ "sleep" ∷ []) finite-purpose-subject)
+missing-that-subject = refl

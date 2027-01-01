@@ -247,6 +247,10 @@ quantity-marker asManyQ = "as"
 quantity-marker asMuchQ = "as"
 quantity-marker _ = "than"
 
+purpose-intro : PurposeIntro → String
+purpose-intro inOrder = "in order"
+purpose-intro soAs = "so as"
+
 connector-form : Connector → String
 connector-form (coordinate andC) = "and"
 connector-form (coordinate orC) = "or"
@@ -254,6 +258,8 @@ connector-form (coordinate butC) = "but"
 connector-form (subordinate becauseC) = "because"
 connector-form (subordinate whenC) = "when"
 connector-form (subordinate ifC) = "if"
+connector-form (subordinate soThatC) = "so that"
+connector-form (subordinate inOrderThatC) = purpose-intro inOrder ++ " that"
 
 marker-form : PolarMarker → String
 marker-form whether = "whether"

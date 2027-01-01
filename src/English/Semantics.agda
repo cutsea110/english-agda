@@ -647,9 +647,9 @@ module Evaluation (ρ : Context) where
   read-vp x (lasting v _ m) z = duration-of m (read-vp x v z)
   read-vp x (over-distance u _ _ m) _ = distance-of m (add-modifiers x (one u (referent x)))
   read-vp x (measure-complement r m) _ = add-modifiers x (amount-required r (referent x) m)
-  read-vp x (purpose-of m a v) z = add-modifiers x
+  read-vp x (purpose-vp m p a v) z = add-modifiers x
     (with-purpose (host-event m (referent x))
-      (infinitive-meaning a (read-vp (ordinary (referent x)) v z)))
+      (marked-meaning (to-form (purpose-to p) a) (read-vp (ordinary (referent x)) v z)))
   read-vp x (link-adjective v _ a) _ =
     add-modifiers x (ascription (LinkEntry.sense (linkFrame v)) (property a (referent x)))
   read-vp x (link-nominal v _ y) _ =
@@ -841,13 +841,14 @@ module _ (ρ : Context) where
 
   -- Pronouns in the host and the purpose clause may be resolved
   -- independently. The host's subject is still the actor of the purpose.
-  purpose-in : Context → NP referential → PurposeHead → Aspect → VP referential closed → Proposition
-  purpose-in σ x h a v = add-modifiers (denote x)
+  purpose-in : Context → NP referential → PurposeHead → PurposeMarker closed →
+               Aspect → VP referential closed → Proposition
+  purpose-in σ x h m a v = add-modifiers (denote x)
     (with-purpose (host-event h (entity x))
-      (infinitive-meaning a (Evaluation.read-vp σ (ordinary (entity x)) v tt)))
+      (marked-meaning (to-form (purpose-to m) a) (Evaluation.read-vp σ (ordinary (entity x)) v tt)))
 
-  same-context : ∀ x h a v → purpose-in ρ x h a v ≡ vp-meaning x (purpose-of h a v)
-  same-context x h a v = refl
+  same-context : ∀ x h m a v → purpose-in ρ x h m a v ≡ vp-meaning x (purpose-vp h m a v)
+  same-context x h m a v = refl
 
   report-content : Reporter → Entity → Maybe Entity → Quotation → Proposition
   report-content r s y (quote-statement x i v) =
@@ -884,7 +885,7 @@ module _ (ρ : Context) where
 
   -- Evaluate an already parsed purpose construction with two contexts.
   meaning-with-purpose : Context → Sentence → Proposition
-  meaning-with-purpose σ (simple x (purpose-of h a v)) = purpose-in σ x h a v
+  meaning-with-purpose σ (simple x (purpose-vp h m a v)) = purpose-in σ x h m a v
   meaning-with-purpose σ s = meaning s
 
   interpret : (s : Sentence) → ClauseForm s → ClauseMeaning

@@ -27,7 +27,7 @@ pattern-of (unary favoriteColorV) = SVC noun-C
 pattern-of (unary _) = SV
 pattern-of (homeward _) = SV
 pattern-of (depictive v _) = pattern-of v
-pattern-of (purpose-of h _ _) = host-pattern h
+pattern-of (purpose-vp h _ _ _) = host-pattern h
   where
   host-pattern : PurposeHead → Pattern
   host-pattern (svo-head _ _) = SVO noun-O
