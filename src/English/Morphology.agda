@@ -539,23 +539,22 @@ module _ (t : Tense) (a : Agreement) (f : VerbForm) where
   measure-verb-form : ∀ {d} → MeasureVerb d → String
   measure-verb-form costV = word "cost" "costs" "cost" "costing" "cost"
 
+  lexical-form : ∀ {v} → VerbUse v → String
+  lexical-form u with use-forms u
+  ... | conjugation b s p ingWord pp = word b s p ingWord pp
+
   unary-form : Unary → String
+  unary-form (lexical-sv u) = lexical-form u
   unary-form passV = word "pass" "passes" "passed" "passing" "passed"
   unary-form walkV = word "walk" "walks" "walked" "walking" "walked"
   unary-form winV = word "win" "wins" "won" "winning" "won"
   unary-form happenV = word "happen" "happens" "happened" "happening" "happened"
   unary-form stayV = word "stay" "stays" "stayed" "staying" "stayed"
   unary-form giveUpV = word "give" "gives" "gave" "giving" "given" ++ " up"
-  unary-form leaveV = word "leave" "leaves" "left" "leaving" "left"
-  unary-form arriveV = word "arrive" "arrives" "arrived" "arriving" "arrived"
-  unary-form comeV = word "come" "comes" "came" "coming" "come"
-  unary-form phoneV = word "call" "calls" "called" "calling" "called"
-  unary-form goV = word "go" "goes" "went" "going" "gone"
   unary-form liveV = word "live" "lives" "lived" "living" "lived"
   unary-form permitV = word "permit" "permits" "permitted" "permitting" "permitted"
   unary-form singV = word "sing" "sings" "sang" "singing" "sung"
   unary-form understandV = word "see" "sees" "saw" "seeing" "seen"
-  unary-form readActivityV = word "read" "reads" "read" "reading" "read"
   unary-form learnV = word "learn" "learns" "learned" "learning" "learned"
   unary-form runV = word "run" "runs" "ran" "running" "run"
   unary-form fallV = word "fall" "falls" "fell" "falling" "fallen"
@@ -573,10 +572,8 @@ module _ (t : Tense) (a : Agreement) (f : VerbForm) where
   binary-form recommendV = word "recommend" "recommends" "recommended" "recommending" "recommended"
   binary-form chooseV = word "choose" "chooses" "chose" "choosing" "chosen"
   binary-form faceV = word "face" "faces" "faced" "facing" "faced"
-  binary-form leavePlaceV = unary-form leaveV
-  binary-form phoneObjectV = unary-form phoneV
+  binary-form (lexical-svo u) = lexical-form u
   binary-form mentionV = word "mention" "mentions" "mentioned" "mentioning" "mentioned"
-  binary-form readV = unary-form readActivityV
   binary-form examineV = word "examine" "examines" "examined" "examining" "examined"
   binary-form writeV = word "write" "writes" "wrote" "writing" "written"
   binary-form breakV = word "break" "breaks" "broke" "breaking" "broken"
@@ -594,7 +591,7 @@ module _ (t : Tense) (a : Agreement) (f : VerbForm) where
   predicator-form seeAsV = binary-form seeV
   predicator-form makeV = word "make" "makes" "made" "making" "made"
   predicator-form keepV = word "keep" "keeps" "kept" "keeping" "kept"
-  predicator-form callV = unary-form phoneV
+  predicator-form (lexical-svoc u) = lexical-form u
 
   event-form : EventVerb → String
   event-form seeEvent = binary-form seeV

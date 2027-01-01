@@ -4,6 +4,10 @@ module English.Features where
 open import Agda.Builtin.Bool public
 open import Agda.Builtin.Equality public
 
+-- A judgement about a use within this fragment.
+data Usage : Set where
+  permitted excluded undecided : Usage
+
 data ⊥ : Set where
 
 record ⊤ : Set where

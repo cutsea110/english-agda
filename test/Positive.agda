@@ -2308,7 +2308,7 @@ purpose-roles ρ = refl
 
 purpose-subject : ∀ ρ x m a v →
   meaning ρ (x does (purpose m a v)) ≡
-  add-modifiers (denote ρ x) (with-purpose (one (motion-verb m) (entity ρ x))
+  add-modifiers (denote ρ x) (with-purpose (one (purpose-unary m) (entity ρ x))
     (infinitive-meaning a (read-vp ρ (ordinary (entity ρ x)) v tt)))
 purpose-subject ρ x m a v = refl
 
@@ -6180,3 +6180,105 @@ no-wrong-preposition = refl
 
 no-embedded-pp-inversion : known-rejection (parse "I know to whom did Mary talk.") ≡ true
 no-embedded-pp-inversion = refl
+
+-- Verb entries supply the same forms to distinct frames. The
+-- arguments and the eligibility of a slot depend on the use.
+same-paradigm : ∀ {v w} l p q →
+  use-forms (licensed-use {v} l p) ≡ use-forms (licensed-use {w} l q)
+same-paradigm l p q = refl
+
+call-senses :
+  (VerbFrame.sense (use-frame (licensed-use {subject-only} callL refl)) ≡ phoneSense) ×
+  (VerbFrame.sense (use-frame (licensed-use {direct-np} callL refl)) ≡ phoneSense) ×
+  (VerbFrame.sense (use-frame (licensed-use {object-and-nominal} callL refl)) ≡ nameSense)
+call-senses = refl , (refl , refl)
+
+call-arguments :
+  (binaryFrame phoneObjectV ≡ (arg agent sentient , arg recipient animate)) ×
+  (objectPredicateFrame callV ≡ (arg agent sentient , arg theme any))
+call-arguments = refl , refl
+
+only-registered-names : object-predicators noun-C ≡ makeV ∷ callV ∷ []
+only-registered-names = refl
+
+no-arrival-object : slot-status (slot direct-np arriveL) ≡ permitted → ⊥
+no-arrival-object ()
+
+no-read-name : slot-status (slot object-and-nominal readL) ≡ permitted → ⊥
+no-read-name ()
+
+read-without-object : RoundTrip (mary does reading-activity) present-affirmative "Mary reads."
+read-without-object = refl , refl
+
+read-with-object : RoundTrip (mary does read-book (pro itP)) present-affirmative "Mary reads it."
+read-with-object = refl , refl
+
+read-to-learn : Sentence
+read-to-learn = mary does purpose (for-purpose (licensed-use readL refl) refl) simple-aspect (unary learnV)
+
+read-np-to-learn : NP referential → Sentence
+read-np-to-learn y = mary does purpose-of (svo-head (for-purpose (licensed-use readL refl) refl) y)
+  simple-aspect (unary learnV)
+
+purpose-sv-text : RoundTrip read-to-learn present-affirmative "Mary reads to learn."
+purpose-sv-text = refl , refl
+
+purpose-svo-text : RoundTrip (read-np-to-learn (pro itP)) present-affirmative "Mary reads it to learn."
+purpose-svo-text = refl , refl
+
+read-purpose-roles : ∀ ρ → meaning ρ read-to-learn ≡
+  with-purpose (one readActivityV maryE) (one learnV maryE)
+read-purpose-roles ρ = refl
+
+-- The same subject supplies the actor even with an overt object.
+purpose-object-subject : ∀ ρ x m y a v →
+  meaning ρ (x does purpose-of (svo-head m y) a v) ≡
+  add-modifiers (denote ρ x) (with-purpose
+    (add-modifiers (denote ρ y) (two (purpose-binary m) (entity ρ x) (entity ρ y)))
+    (infinitive-meaning a (read-vp ρ (ordinary (entity ρ x)) v tt)))
+purpose-object-subject ρ x m y a v = refl
+
+learn-as-modifier : Sentence
+learn-as-modifier = mary does read-book (to-modified aD plain bookN (head-subject simple-aspect (unary learnV)))
+
+learn-attachments : TwoReadings "Mary reads a book to learn."
+  (analysis (read-np-to-learn a-book) present-affirmative)
+  (analysis learn-as-modifier present-affirmative)
+learn-attachments = refl , (refl , refl)
+
+reader-learns : ∀ ρ → meaning ρ (read-np-to-learn a-book) ≡
+  with-purpose (two readV maryE bookE) (one learnV maryE)
+reader-learns ρ = refl
+
+book-learns : ∀ ρ → meaning ρ learn-as-modifier ≡
+  infinitive-restriction bookE (one learnV bookE) (two readV maryE bookE)
+book-learns ρ = refl
+
+literal-reader-learns : ∀ ρ → Literal ρ (read-np-to-learn a-book)
+literal-reader-learns ρ = (refl , refl) , refl
+
+no-literal-book-learns : ∀ ρ → Literal ρ learn-as-modifier → ⊥
+no-literal-book-learns ρ (() , _)
+
+leave-without-object : RoundTrip (tom does leave) past-affirmative "Tom left."
+leave-without-object = refl , refl
+
+office-purpose : Sentence
+office-purpose = tom does purpose-of (svo-head (for-purpose (licensed-use leaveL refl) refl) his-office)
+  simple-aspect (transitive seeV mary)
+
+office-purpose-text : RoundTrip office-purpose past-affirmative "Tom left his office to see Mary."
+office-purpose-text = refl , refl
+
+office-purpose-roles : ∀ ρ → meaning ρ office-purpose ≡
+  with-purpose (possession (ρ heP) officeE (two leavePlaceV tomE officeE)) (two seeV tomE maryE)
+office-purpose-roles ρ = refl
+
+reject-arrival-object : known-rejection (parse "Tom arrived it.") ≡ true
+reject-arrival-object = refl
+
+reject-read-name : known-rejection (parse "They read him Ben.") ≡ true
+reject-read-name = refl
+
+reject-purpose-actor : known-rejection (parse "Mary read it to examine himself.") ≡ true
+reject-purpose-actor = refl

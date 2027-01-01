@@ -265,11 +265,9 @@ private
   predicate t a (homeward m) f = unary-form t (verb-agr a) f (home-verb m) ++ " home"
   predicate t a (depictive v d) f = predicate t a v f ++ " " ++ secondary-form d
   predicate t a (purpose m b v) f =
-    unary-form t (verb-agr a) f (motion-verb m) ++ " to " ++ nonfinite-text a (infinitive b) v
-  predicate t a (purpose-of (phone-head nothing) b v) f =
-    unary-form t (verb-agr a) f phoneV ++ " to " ++ nonfinite-text a (infinitive b) v
-  predicate t a (purpose-of (phone-head (just y)) b v) f =
-    binary-form t (verb-agr a) f phoneObjectV ++ " " ++ np-text accusative y ++ " to " ++ nonfinite-text a (infinitive b) v
+    unary-form t (verb-agr a) f (purpose-unary m) ++ " to " ++ nonfinite-text a (infinitive b) v
+  predicate t a (purpose-of (svo-head m y) b v) f =
+    binary-form t (verb-agr a) f (purpose-binary m) ++ " " ++ np-text accusative y ++ " to " ++ nonfinite-text a (infinitive b) v
   predicate t a (located p) f = place-word p
   predicate t a (situated v p) f = predicate t a v f ++ " " ++ place-word p
   predicate t a (timed v w) f = predicate t a v f ++ " " ++ time-word w

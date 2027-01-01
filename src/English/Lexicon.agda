@@ -5,26 +5,30 @@ open import Agda.Builtin.List using (List; []; _∷_)
 open import Agda.Builtin.String using (String)
 open import English.Inventory using (enumerate)
 open import English.Nominal public
+open import English.Verbs public
 
 -- Lexical classes encode syntactic subcategorization; semantic frames are
 -- separate from those classes. Adding a word typically extends a class.
 data Unary : Set where
   passV walkV winV happenV stayV giveUpV : Unary
-  phoneV leaveV arriveV comeV goV sleepV runV fallV liveV learnV permitV understandV readActivityV singV favoriteColorV : Unary
+  sleepV runV fallV liveV learnV permitV understandV singV favoriteColorV : Unary
+  lexical-sv : VerbUse subject-only → Unary
 
--- Motion predicates and both phone frames allow a purpose adjunct.
--- A controller selecting an infinitive has a different lexical frame.
-data Motion : Set where
-  departure arrival coming going : Motion
+-- Preserve the short names used in trees and meaning equations.
+pattern phoneV = lexical-sv (licensed-use callL refl)
+pattern leaveV = lexical-sv (licensed-use leaveL refl)
+pattern readActivityV = lexical-sv (licensed-use readL refl)
+pattern arriveV = lexical-sv (licensed-use arriveL refl)
+pattern comeV = lexical-sv (licensed-use comeL refl)
+pattern goV = lexical-sv (licensed-use goL refl)
 
-motion-verb : Motion → Unary
-motion-verb departure = leaveV
-motion-verb arrival = arriveV
-motion-verb coming = comeV
-motion-verb going = goV
+pattern departure = for-purpose (licensed-use leaveL refl) refl
+pattern arrival = for-purpose (licensed-use arriveL refl) refl
+pattern coming = for-purpose (licensed-use comeL refl) refl
+pattern going = for-purpose (licensed-use goL refl) refl
 
-motions : List Motion
-motions = departure ∷ arrival ∷ coming ∷ going ∷ []
+purpose-unary : PurposeVerb subject-only → Unary
+purpose-unary m = lexical-sv (host-use m)
 
 -- Directional home needs no preposition and is not a direct object.
 data HomeMotion : Set where
@@ -68,8 +72,16 @@ data Transfer : DativeFrame → Set where
 
 data Binary : Set where
   recommendV chooseV faceV : Binary
-  knowObjectV surpriseV phoneObjectV mentionV readV examineV fixV writeV breakV thankV eatV seeV hearV crossV persuadeNPV leavePlaceV : Binary
+  knowObjectV surpriseV mentionV examineV fixV writeV breakV thankV eatV seeV hearV crossV persuadeNPV : Binary
   transfer : ∀ {f} → Transfer f → Binary
+  lexical-svo : VerbUse direct-np → Binary
+
+pattern phoneObjectV = lexical-svo (licensed-use callL refl)
+pattern leavePlaceV = lexical-svo (licensed-use leaveL refl)
+pattern readV = lexical-svo (licensed-use readL refl)
+
+purpose-binary : PurposeVerb direct-np → Binary
+purpose-binary m = lexical-svo (host-use m)
 
 -- The -en form in "a fallen tree" is intransitive. It does not
 -- introduce the implicit agent of a passive such as "a broken chair".
@@ -95,7 +107,9 @@ data ComplementCategory : Set where
 data ObjectPredicator : ComplementCategory → Set where
   makeV : ∀ {c} → ObjectPredicator c
   keepV findV seeAsV : ObjectPredicator adjective-C
-  callV : ObjectPredicator noun-C
+  lexical-svoc : VerbUse object-and-nominal → ObjectPredicator noun-C
+
+pattern callV = lexical-svoc (licensed-use callL refl)
 
 -- Only selected predicators admit an anticipatory object.
 data ObjectExtraposer : Set where
@@ -367,13 +381,15 @@ subordinators : List Subordinator
 subordinators = becauseC ∷ whenC ∷ ifC ∷ []
 
 intransitives fixed-complements : List Unary
-intransitives = passV ∷ walkV ∷ phoneV ∷ leaveV ∷ arriveV ∷ comeV ∷ goV ∷ sleepV ∷ runV ∷ fallV ∷ liveV ∷ learnV ∷ permitV ∷ understandV ∷ readActivityV ∷ singV ∷
-                winV ∷ happenV ∷ stayV ∷ giveUpV ∷ []
+intransitives = index-uses subject-only lexical-sv
+  (passV ∷ walkV ∷ sleepV ∷ runV ∷ fallV ∷ liveV ∷ learnV ∷ permitV ∷ understandV ∷ singV ∷
+   winV ∷ happenV ∷ stayV ∷ giveUpV ∷ [])
 fixed-complements = favoriteColorV ∷ []
 
 binary-lexicon : List Binary
-binary-lexicon = knowObjectV ∷ surpriseV ∷ phoneObjectV ∷ mentionV ∷ readV ∷ examineV ∷ fixV ∷ writeV ∷ breakV ∷ thankV ∷ eatV ∷ seeV ∷ hearV ∷ crossV ∷ persuadeNPV ∷ leavePlaceV ∷
-                 recommendV ∷ chooseV ∷ faceV ∷ []
+binary-lexicon = index-uses direct-np lexical-svo
+  (knowObjectV ∷ surpriseV ∷ mentionV ∷ examineV ∷ fixV ∷ writeV ∷ breakV ∷ thankV ∷ eatV ∷
+   seeV ∷ hearV ∷ crossV ∷ persuadeNPV ∷ recommendV ∷ chooseV ∷ faceV ∷ [])
 
 transfers : (f : DativeFrame) → List (Transfer f)
 transfers alternating = showV ∷ giveV ∷ []
@@ -381,7 +397,7 @@ transfers to-only = explainV ∷ []
 
 object-predicators : (c : ComplementCategory) → List (ObjectPredicator c)
 object-predicators adjective-C = makeV ∷ keepV ∷ findV ∷ seeAsV ∷ []
-object-predicators noun-C = makeV ∷ callV ∷ []
+object-predicators noun-C = makeV ∷ index-uses object-and-nominal lexical-svoc []
 object-predicators infinitive-C = []
 object-predicators gerund-C = []
 object-predicators bare-C = []
@@ -518,14 +534,9 @@ unaryFrame winV = arg agent sentient
 unaryFrame happenV = arg theme any
 unaryFrame stayV = arg theme physical
 unaryFrame giveUpV = arg agent sentient
-unaryFrame leaveV = arg agent physical
-unaryFrame arriveV = arg theme physical
-unaryFrame comeV = arg theme physical
-unaryFrame phoneV = arg agent sentient
-unaryFrame goV = arg agent physical
+unaryFrame (lexical-sv u) = VerbFrame.roles (use-frame u)
 unaryFrame liveV = arg experiencer animate
 unaryFrame learnV = arg experiencer sentient
-unaryFrame readActivityV = arg agent sentient
 unaryFrame singV = arg agent animate
 unaryFrame understandV = arg experiencer sentient
 -- Intransitive permit as in "if time permits".
@@ -560,12 +571,10 @@ binaryFrame : Binary → Argument × Argument
 binaryFrame recommendV = arg agent sentient , arg theme any
 binaryFrame chooseV = arg agent sentient , arg theme any
 binaryFrame faceV = arg experiencer sentient , arg theme any
-binaryFrame phoneObjectV = arg agent sentient , arg recipient animate
+binaryFrame (lexical-svo u) = VerbFrame.roles (use-frame u)
 binaryFrame knowObjectV = arg experiencer sentient , arg theme any
 binaryFrame surpriseV = arg stimulus any , arg experiencer sentient
 binaryFrame mentionV = arg agent sentient , arg theme any
-binaryFrame leavePlaceV = arg agent physical , arg location physical
-binaryFrame readV = arg agent sentient , arg theme physical-or-information
 binaryFrame examineV = arg agent sentient , arg patient any
 binaryFrame writeV = arg agent sentient , arg theme physical
 binaryFrame breakV = arg agent physical , arg patient physical
@@ -588,7 +597,7 @@ objectPredicateFrame makeV = arg stimulus any , arg patient any
 objectPredicateFrame findV = arg experiencer sentient , arg theme any
 objectPredicateFrame seeAsV = objectPredicateFrame findV
 objectPredicateFrame keepV = arg agent sentient , arg patient any
-objectPredicateFrame callV = arg agent sentient , arg theme any
+objectPredicateFrame (lexical-svoc u) = VerbFrame.roles (use-frame u)
 
 prepFrame : PrepVerb → Argument × Argument
 prepFrame lookAtV = arg experiencer sentient , arg stimulus physical

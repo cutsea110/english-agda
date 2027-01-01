@@ -508,6 +508,9 @@
     }
     function choiceLabel(t) {
       if (t.timeSite) return t.timeSite;
+      if (t.host) return "目的の不定詞";
+      if (t.sense === "nameSense") return "命名";
+      if (t.sense === "phoneSense") return "電話";
       if (t.name.startsWith("名詞の内容節")) return "内容節・空所なし";
       if (t.relativeTarget) return "関係節 → " + t.relativeTarget + "・" + t.word;
       if (t.name === "副詞的目的格・頻度") return t.word + " は頻度";
@@ -778,15 +781,23 @@
         tips.push("不定詞が直前の名詞を説明します。動詞や前置詞の後ろの空所にその名詞を戻してみましょう。");
       if (has("形容詞的用法・名詞が主語"))
         tips.push("不定詞の主語は直前の名詞です。受動態なら、その名詞は動作を受ける側です。");
-      for (const purpose of nodes.filter((n) => n.host === "phone-head")) {
+      if (nodes.some((n) => n.sense === "nameSense"))
+        tips.push("この call は「O を C と呼ぶ」という意味です。O と C は同じ人や物を指します。");
+      if (nodes.some((n) => n.sense === "readSense" && n.valency === "subject-only"))
+        tips.push("この read は「読書する」という自動詞です。読む対象を文の中に置かなくても成立します。");
+      if (nodes.some((n) => n.sense === "leaveSense" && n.valency === "direct-np"))
+        tips.push("この leave は「場所を離れる」という他動詞です。離れる場所が目的語になります。");
+      for (const purpose of nodes.filter((n) => n.host === "phoneSense")) {
         tips.push("to 以下は電話をかけた目的です。不定詞の意味上の主語は、電話をかけた人です。");
         if (purpose.children.some((n) => n.name.includes("伝える相手")))
           tips.push(purpose.hasTarget
             ? "call と tell の相手は別々の目的語です。どちらも him のとき、同じ人かどうかは文脈で決まります。"
             : "tell の目的語は、内容を伝える相手です。電話をかけた相手は明示されていません。");
       }
-      if (nodes.some((n) => n.host === "motion-head"))
+      if (nodes.some((n) => ["leaveSense", "arriveSense", "comeSense", "goSense"].includes(n.host)))
         tips.push("何のために移動したのかを表す不定詞です。移動した人が不定詞の意味上の主語になります。");
+      if (nodes.some((n) => n.host === "readSense"))
+        tips.push("to 以下は読む目的を表します。読む人が不定詞の意味上の主語です。to 以下を外しても同じ文型が残ります。");
       if (has("主語 S・動名詞節"))
         tips.push("動名詞節全体が主語です。節の中に複数形の目的語があっても、節全体は単数として扱います。");
       if (has("主格補語 C・動名詞節"))

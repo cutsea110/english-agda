@@ -39,6 +39,7 @@
 | SV・SVO | `unary` / `transitive` | `sleeping-book-text` / `reading-text` | `sleeping-book-round-trip` / `book-round-trip` | `missing-object` | `reading-roles` / `no-literal-sleeping-book` |
 | [連結動詞](README.md#連結動詞と主格補語) | `link-nominal` / `link-adjective` | `became-teacher` / `became-happy` / `looks-happy` | 往復。疑問・否定は `did-become` / `does-look` / `does-not-look` | `missing-become-complement` / `no-direct-look-nominal` / `no-finite-look-after-do` | `teacher-change` / `happy-change` / `happy-appearance` / `no-book-teacher` |
 | *look at* | `with-prep` / `prep-gap` | `looks-at-john` / `who-look-at` | 往復。進行形は `who-looking-at` | `look-without-at` / `look-without-target` | `look-target` |
+| [動詞の語義と補語](README.md#動詞の語義と補語を登録する) | `verb-entry` / `VerbUse` / `index-uses` | `called-alone` / `called-someone` / `called-name` | 6語の10用法。活用の共有は `same-paradigm` | `no-arrival-object` / `no-read-name` | `call-senses` / `call-arguments` / `no-phone-water` |
 | 自動詞 *read* | `readActivityV` | `enjoy-reading-activity` / `make-read` / `while-reading-activity` | 往復。外置は `tough-it` | `no-examining` / `no-make-examine-gap` | `activity-it-roles` |
 | 人称・数・格 | `pro` | `she-text` | `she-round-trip` / `ambiguous-you` | `subject-case-mismatch` / `plural-mismatch` | `pronoun-roles` |
 | [程度表現と冠詞](README.md#程度表現と冠詞の位置) | `suchD` / `article-noun` | `such-an` / `so-old-a` / `so-good-an` / `too-difficult-a` | `such-plural` / `such-news` / `as-good-a` | `no-bare-such` / `no-such-news-article` / `no-so-before-article` / `no-wrong-so-article` | `as-good-standard` |
@@ -96,6 +97,8 @@
 | *for* と意味上の主語 | `for-subject` / `to-clause` | `for-subject-text` / `for-weather` | 往復。再帰形は `for-reflexive` | `no-for-nominative` / `no-for-misbinding` | `for-subject-roles` |
 | [Tough・Degree の *for*](README.md#tough-構文で見る人を明示する) | `tough-with` / `degree-with` | `tough-for-text` / `degree-for-text` | 往復。前置詞の空所は `tough-for-prep` | `tough-for-filled` / `tough-for-nominative` / `tough-no-for` | `tough-for-roles` / `tough-for-reading` / `tough-for-inanimate` |
 | 不定詞の名詞修飾 | `to-modified` / `head-subject` / `head-object` | `have-book-text` / `have-for-text` / `infinitive-preposition` | 往復。能動と受動も検査 | `no-doubled-infinitive-object` / `no-finite-to-modifier` | `have-book-roles` / `no-reading-book` / `modifier-voice` / `no-literal-reader` |
+| [読む目的](README.md#読む目的と本を修飾する不定詞) | `purpose-of` / `sv-head` / `svo-head` | `read-without-object` / `read-with-object` | `purpose-sv-text` / `purpose-svo-text` / `learn-attachments` | `reject-purpose-actor` | `reader-learns` / `book-learns` / `literal-reader-learns` / `no-literal-book-learns` |
+| *leave* の自他と付加詞 | `leaveV` / `leavePlaceV` | `leave-without-object` / `left-office-text` | `left-tired-text` / `office-purpose-text` | 目的句の主語は主節と共有 | `left-tired-roles` / `office-purpose-roles` / `purpose-object-subject` |
 | 移動の目的 | `purpose` | `purpose-text` / `purpose-question-text` | 往復。再帰形は `purpose-self` | `no-purpose-gap` / `no-purpose-resumptive` | `purpose-roles` / `purpose-question-roles` |
 | [疑問副詞](README.md#疑問副詞と数量の疑問文) | `adverbial-question` / `adverb-site` / `be-site` | `where-live` / `where-be` / `when-arrive` / `why-leave` / `how-read` | 往復。短縮は `short-where` / `negative-why` | `missing-where-inversion` / `no-adverb-object-gap` | `place-question-roles` / `place-predicate-roles` |
 | 期間と移動距離の問い | `howLongQ` / `howFarQ` | `how-long-sleep` / `how-long-walk` / `how-far-walk` | 往復。天候の主語は `how-long-rain` | `no-sleep-distance` / `no-duration-twice` | `duration-question-roles` / `distance-question-roles` / `no-sleeping-book-question` |
@@ -156,6 +159,7 @@
 
 | 分野 | 今の範囲 | 次に検査する対比 |
 |---|---|---|
+| [動詞の登録](README.md#動詞の語義と補語を登録する) | *call / leave / read / arrive / come / go* の SV・SVO・名詞句補語の SVOC を集約 | 同じ文型に複数の語義を登録すること、節・前置詞句を取る用法、ほかの動詞の移行 |
 | [形容詞の登録](README.md#一般形容詞を追加する) | 一般形容詞19語で語形・選択制限・二次述語・数量表現を集約 | 補文や空所を要求する形容詞と一般形容詞が語形を共有する場合の整理 |
 | [連結動詞](README.md#連結動詞と主格補語) | *be* に加え、*become* ＋名詞句・形容詞、*look* ＋形容詞、*look at* ＋名詞句 | *look like a teacher*、*look happier*、*feel / sound / get* などの補語選択 |
 | [疑問句](README.md#所有格と前置詞を伴う疑問句) | *who / whom / what / which*、*whose* ＋可算名詞、前置詞の前置・残置、[疑問副詞と期間・移動距離](README.md#疑問副詞と数量の疑問文)、程度 | *whose* 単独、不可算名詞との組み合わせ、補文を越える前置詞句や副詞の依存 |
@@ -163,7 +167,7 @@
 | [複合関係詞と譲歩節](README.md#複合関係詞と譲歩節) | 自由関係節、時・場所・様態・程度、*no matter* との対応 | *whichever* 単独、*whomever*、*whatever* ＋名詞 |
 | 平叙補文 | *think / say / know / believe* と *tell ＋ 人* の後で接続詞 *that* を省略可能 | 名詞・動詞ごとの省略の可否と文体差の一般化 |
 | [話法](README.md#直接話法と間接話法) | 伝達節を先に置く引用、間接話法の時制・疑問・命令・依頼 | 引用を先に置く形、引用の入れ子、否定命令、文脈全体の照応 |
-| [不定詞](README.md#不定詞の各用法) | 主語・補語・選択された補文、名詞修飾、移動や電話の目的 | 文頭の目的句、理由・結果、否定不定詞、文脈から決まる主語 |
+| [不定詞](README.md#不定詞の各用法) | 主語・補語・選択された補文、名詞修飾、移動・電話・読書の目的 | 主節の目的語の空所と目的句の組み合わせ、文頭の目的句、理由・結果、否定不定詞、文脈から決まる主語 |
 | [分詞の形容詞用法](README.md#分詞による名詞修飾) | 語彙で指定した前置修飾、普通名詞に続く能動・受動・完了の分詞句 | 分詞と他の修飾語の重なり、形容詞化した分詞、非制限用法 |
 | [分詞構文](README.md#分詞構文と独立分詞構文) | 主語の共有と独立、完了・受動・否定、文頭と文末 | *with* を伴う形、文中への挿入、接続詞を残す形 |
 | 準動詞 | 動名詞の主語・目的語・補語、知覚・使役の原形と分詞、ECM の能動と受動 | 進行形の動名詞、*make oneself understood*、知覚・使役動詞の語義の拡充 |

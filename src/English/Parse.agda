@@ -1280,22 +1280,43 @@ module Search (Result : Set) (note : Note Result) where
         (λ c rest → object read rest λ y tail →
           to-vp read (subject-concord y) referential tail (λ b v → next (control-o-with c y b v)))
 
-    -- An adjunct takes a projection, not the last NP in its yield.
-    -- Start with motion predicates. In the transitive departure
-    -- frame, keep the same state reading across an object dependency.
+    -- Adjuncts are licensed per use. A purpose clause attaches after
+    -- saturation. A depictive can also preserve an open object.
     state : FinishVP referential
     state v rest = note state-position rest ++
       choose state-predicates secondary-form rest (λ d → next (depictive v d))
-
-    departure-state : Binary → FinishVP referential
-    departure-state leavePlaceV v rest = next v rest ++ state v rest
-    departure-state _ v rest = next v rest
 
     description : VP referential closed → Next
     description v rest = state v rest ++ choose descriptions secondary-form rest (λ d → next (depictive v d))
       where
       descriptions = concatMap (λ m → map (secondary-noun (Agreement.number a) m) (nouns count))
         (plain ∷ map modified adjectives)
+
+    purpose-tail : ∀ {c} → (u : VerbUse c) → (PurposeVerb c → PurposeHead) → Next
+    purpose-tail u host ("to" ∷ rest) with VerbFrame.purpose-use (use-frame u) in ok
+    ... | permitted = after-to read binder referential rest
+        (λ b v → next (purpose-of (host (for-purpose u ok)) b v))
+    ... | _ = []
+    purpose-tail _ _ _ = []
+
+    unary-tail : Unary → Next
+    unary-tail v@(lexical-sv u) rest = next (unary v) rest ++
+      purpose-tail u sv-head rest ++ describe (VerbFrame.depictive-use (use-frame u))
+      where
+      describe : Usage → List Result
+      describe permitted = description (unary v) rest
+      describe _ = []
+    unary-tail v rest = next (unary v) rest
+
+    binary-tail : Binary → FinishVP referential
+    binary-tail (lexical-svo u) v rest with VerbFrame.depictive-use (use-frame u)
+    ... | permitted = next v rest ++ state v rest
+    ... | _ = next v rest
+    binary-tail _ v rest = next v rest
+
+    object-purpose : Binary → NP referential → Next
+    object-purpose (lexical-svo u) y = purpose-tail u (λ m → svo-head m y)
+    object-purpose _ _ = λ _ → []
 
     directional : HomeMotion → Next
     directional m input = consume ("home" ∷ []) input λ rest →
@@ -1307,26 +1328,20 @@ module Search (Result : Set) (note : Note Result) where
       choose object-extraposers (λ r → predicator-form t a f (extraposer-verb r)) input delayed-object ++
       choose event-verbs (event-form t a f) input event-complement-of ++
       choose (object-predicators adjective-C) (predicator-form t a f) input object-adjective ++
-      choose intransitives (unary-form t a f) input (λ v → next (unary v)) ++
+      choose intransitives (unary-form t a f) input unary-tail ++
       consume (measure-verb-form t a f costV ∷ []) input (λ rest → note price-required rest ++
         choose numerals numeral-form rest (λ n ws → read-unit monetary n ws
           (λ m → next (measure-complement costV m)))) ++
-      consume (unary-form t a f phoneV ∷ []) input (λ rest →
-        to-vp read binder referential rest (λ b v → next (purpose-of (phone-head nothing) b v)) ++
-        object read rest (λ y tail →
-          to-vp read binder referential tail (λ b v → next (purpose-of (phone-head (just y)) b v)))) ++
       choose home-motions (λ m → unary-form t a f (home-verb m)) input directional ++
-      choose motions (λ m → unary-form t a f (motion-verb m)) input
-        (λ m rest → description (unary (motion-verb m)) rest ++
-          to-vp read binder referential rest (λ b v → next (purpose m b v))) ++
       consume (have-form t a f ∷ []) input
         (λ rest → next possess-gap rest ++ object read rest (λ y tail →
           next (possess y) tail ++ amount-tail possessed-amount y tail)) ++
       choose binaries (binary-form t a f) input
-        (λ v rest → departure-state v (object-gap v) rest ++
+        (λ v rest → binary-tail v (object-gap v) rest ++
           consume (self-form binder ∷ []) rest (next (reflexive v)) ++
           object read rest (λ y tail →
-            departure-state v (transitive v y) tail ++ recipient-phrase v y tail ++ amount-tail (object-amount v) y tail)) ++
+            binary-tail v (transitive v y) tail ++ object-purpose v y tail ++
+            recipient-phrase v y tail ++ amount-tail (object-amount v) y tail)) ++
       choose prep-verbs (prep-form t a f) input (λ v rest →
         next (prep-gap v) rest ++ object read rest (λ y → next (with-prep v y))) ++
       choose (object-predicators noun-C) (predicator-form t a f) input

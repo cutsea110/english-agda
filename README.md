@@ -42,7 +42,7 @@
 対象は登録済みの語彙と構文です。自然な英語でも、未実装の用法には解析候補が出ません。
 [対応表](coverage.md)で検査済みの範囲を、[開発計画](plan.md)で今後の順序を確認できます。
 
-- **試す**　[実行方法](#実行方法) ／ [英文の解析](#英文から構文木を探す) ／ [例文の追加](#例文を追加する) ／ [形容詞の追加](#一般形容詞を追加する)
+- **試す**　[実行方法](#実行方法) ／ [英文の解析](#英文から構文木を探す) ／ [例文の追加](#例文を追加する) ／ [形容詞の追加](#一般形容詞を追加する) ／ [動詞の登録](#動詞の語義と補語を登録する)
 - **文を組み立てる**　[名詞句と五文型](#名詞句と基本五文型) ／ [同格と内容節](#同格と名詞の内容節) ／ [助動詞と態](#定形節助動詞態) ／ [補文](#補文を選ぶ語彙) ／ [不定詞](#不定詞の各用法) ／ [主語要求と空所](#主語要求と空所)
 - **節を広げる**　[wh 疑問文と関係節](#wh-疑問文と関係節) ／ [複合関係詞と譲歩節](#複合関係詞と譲歩節) ／ [間接疑問文](#間接疑問文) ／ [話法](#直接話法と間接話法) ／ [感嘆文](#感嘆文と程度を尋ねる疑問文) ／ [修飾と比較](#修飾と比較) ／ [副詞的目的格](#副詞的目的格と数量句) ／ [程度と冠詞](#程度表現と冠詞の位置) ／ [接続と省略](#節の接続と省略) ／ [仮定法](#仮定法と条件文)
 - **読みを調べる**　[量化と作用域](#量化と作用域) ／ [再帰代名詞](#再帰代名詞の束縛) ／ [証明とモジュール](#何を証明しているか)
@@ -63,7 +63,7 @@ Agda が PATH にあれば、以下のコマンドを直接実行できます。
 | コマンド | 内容 |
 |---|---|
 | `make` または `make build` | `test/Positive.agda` と依存するモジュールを `--safe` で型検査 |
-| `make test` | ビルドと131件の失敗例の検査をまとめて実行 |
+| `make test` | ビルドと133件の失敗例の検査をまとめて実行 |
 | `make viewer` | ブラウザで開ける `_build/tree-demo.html` を生成 |
 | `make test-viewer` | ビューアを生成し、構文木の表示と名詞句の位置を検査 |
 | `make clean` | ビューアの生成物と各バージョンの Agda のキャッシュを含む `_build/` を削除 |
@@ -291,6 +291,40 @@ adjective-entry hungryA =
 
 対象は一般形容詞です。*easy to read* のように特定の補文や空所を要求する用法には [Tough 構文などの型](#主語要求と空所)が別にあります。
 追加後は [Positive.agda](test/Positive.agda) に綴り・構文・意味の対比例を書き、`make test` と `make test-viewer` で確認します。
+
+### 動詞の語義と補語を登録する
+
+*call* の綴りと活用は一組です。同じ *called* を使っても、次の文では必要な語句が変わります。
+
+| 例 | 文型 | 動詞が取る語句 |
+|---|---|---|
+| *I called.* | SV | 電話の相手を言わずに文が完結する |
+| *I called him.* | SVO | *him* が電話の相手 |
+| *I called him Ben.* | SVOC | *him* が呼ばれる人、*Ben* がその人を指す呼び名 |
+
+[Verbs.agda](src/English/Verbs.agda) の `VerbLemma` に見出し語の識別子を加え、`verb-entry` にその語の活用と用法をまとめて書きます。
+例えば *call* には電話と命名の二つの語義を登録しています。
+
+```text
+verb-entry callL = entry (conjugation "call" "calls" "called" "calling" "called")
+  (listed (frame phoneSense (arg agent sentient) permitted undecided))
+  (listed (frame phoneSense (arg agent sentient , arg recipient animate) permitted undecided))
+  (listed (frame nameSense (arg agent sentient , arg theme any) undecided undecided))
+```
+
+- `conjugation` には原形・三単現・過去形・現在分詞・過去分詞を順に書きます。*read* のように同じ綴りが複数の位置に現れても、それぞれの形を検査します。
+- 次の三つは順に SV、SVO、名詞句を補語に取る SVOC の欄です。各欄で登録済みの `listed`、この断片で対象外と判断した `ruled-out`、未判断の `unassessed` を明示します。後の二つからは木を構築できません。
+- `frame` には語義、項の意味役割と選択制限、目的の不定詞の可否、主語の状態を表す二次述語の可否を書きます。最後の二つは `permitted`、`excluded`、`undecided` のいずれかです。電話の相手が有生かどうかは [`Literal` で検査](#電話の相手と伝える相手)します。
+
+`enumerate` が全見出し語を列挙し、`index-uses` が許可された用法を [Lexicon.agda](src/English/Lexicon.agda) の `intransitives`、`binary-lexicon`、`object-predicators noun-C` に集めます。
+用法ごとの候補リストに同じ語を手で追記する必要はありません。既存の `phoneV`、`phoneObjectV`、`callV` はそれぞれの用法を指す Agda のパターンです。
+
+目的句の付く主節を直接組み立てるときは、従来の `Motion` と `motion-head` に代わって、`PurposeVerb subject-only` と `sv-head` を使います。
+目的語を伴う主節には `svo-head` を使います。`purpose coming` などの略記と `phone-head` を使う例はそのまま書けます。
+
+この方式で登録したのは *call / leave / read / arrive / come / go* の6語です。現在、各欄に登録できる語義は一つです。
+同じ文型で語義を複数持つ語、節や前置詞句を取る用法、ほかの動詞クラスの移行は今後の課題です。
+`make test-viewer` では10通りの用法で活用を検査し、SV・SVO では目的の不定詞を付けても主節の動詞と目的語が同じ木に戻ることを確認します。
 
 ## 一つの構文木から英文と意味を得る
 
@@ -730,14 +764,30 @@ Raising と Control の不定詞は単純形・進行形・完了形・完了進
 同じ構造で *I have a book to read it.* を解析すると「本がそれを読む」という木だけが残ります。
 この読みでは *read* の動作主の選択制限を満たせず、[no-literal-reader](test/Positive.agda) が `Literal` の不成立を示します。
 
+### 読む目的と本を修飾する不定詞
+
+ビューアの「目的と名詞修飾」で *Mary reads a book to learn.* を選び、*learn* の意味上の主語を比べてください。
+
+| 候補 | どこに *to learn* が付くか | 学ぶ主体 |
+|---|---|---|
+| 目的の不定詞 | *reads a book* 全体。Mary が学ぶために本を読む | Mary |
+| 不定詞の主語 | 目的語の名詞句の中で *a book* を修飾する | *a book* |
+
+構文だけを調べると両方の木ができます。この断片で *learn* の主語には知覚や思考ができることを要求します。
+[検査例](test/Positive.agda)の `literal-reader-learns` と `no-literal-book-learns` は、上の木では `Literal` が成立し、下の木では成立しないことを示します。ビューアは構文上の候補を両方残します。
+
+*Mary reads to learn.* は SV、*Mary reads it to learn.* は SVO です。どちらも *to learn* を外して元の文型が残ります。
+*Tom left his office to see Mary.* では *his office* が離れる場所、Mary に会うのは Tom です。
+目的の不定詞を付ける前に主節の目的語を満たす分析なので、主節の目的語を空所にしたまま目的句を付ける形は未対応です。
+
 ### 組み合わせと限界
 
 - `to-subject` は節全体を主語とし、`clause-property` が *fun / important / possible / easy / difficult / hard / dangerous* を、`equate-clauses` が不定詞節を補語に取ります。
   *To read this book is easy.* は[形式主語](#形式主語と形式目的語)を使って *It is easy to read this book.* とも表せます。
 - *want / try* の不定詞を学習用の五文型では O と表示します。木には主語コントロールの関係を残します。
   *The goal is to ...* の補語には目標の内容を表す読みを与えます。*be to* の予定・義務などの読みは区別していません。
-- 目的を表す `purpose-of` は *come / go / leave / arrive* と[電話の *call*](#電話の相手と伝える相手)の後ろに置きます。移動動詞には `purpose` という略記もあります。*Who did John come to see?* では、会う人が John、会う相手が *who* です。
-  この分析では移動動詞の後の不定詞から目的語を取り出せます。副詞節一般の取り出しを認める規則にはしていません。目的以外の理由・結果用法や文頭の目的句は未対応です。
+- 目的を表す `purpose-of` は *come / go / arrive*、自動詞・他動詞の *leave / read* と[電話の *call*](#電話の相手と伝える相手)の後ろに置きます。自動詞には `purpose` という略記もあります。*Who did John come to see?* では、会う人が John、会う相手が *who* です。
+  この分析では目的の不定詞の中から目的語を取り出せます。副詞節一般の取り出しを認める規則にはしていません。目的以外の理由・結果用法や文頭の目的句は未対応です。
 - 新しい位置でも `aspect-chain` を使います。例えば *to have read* は完了、*to be reading* は進行、*to have been examined* は完了受動です。
   `make test-viewer` は単純・進行・完了・完了進行と能動・受動を9か所で組み合わせ、72件の語形と解析を検査します。
   *to have been being examined* のように使用頻度の低い形を含み、文脈ごとの自然さまでは検査しません。
@@ -1777,7 +1827,8 @@ HPSG の主語要求の共有や結合価を、依存型のインデックスと
 | [Nominal](src/English/Nominal.agda) | 名詞句の構造、限定詞と名詞の組み合わせ、形容詞・前置詞句・関係節・不定詞・分詞による修飾 |
 | [Inventory](src/English/Inventory.agda) | 引数のないコンストラクタを型検査時に一覧化するマクロ |
 | [Adjectives](src/English/Adjectives.agda) | 一般形容詞の語形・用法・意味役割と選択制限 |
-| [Lexicon](src/English/Lexicon.agda) | 語彙クラス、形容詞の用途別の集約、項ごとの役割と選択制限 |
+| [Verbs](src/English/Verbs.agda) | 見出し語ごとの活用、語義、結合価、目的の不定詞や二次述語の可否 |
+| [Lexicon](src/English/Lexicon.agda) | 語彙クラス、形容詞・動詞の用途別の集約、項ごとの役割と選択制限 |
 | [Syntax](src/English/Syntax.agda) | VP の結合、空所の伝播、wh 疑問文・関係節に共通する依存、文の形成 |
 | [Semantics](src/English/Semantics.agda) | 代名詞の解釈、引数の対応、態の正規化、選択制限の検査 |
 | [Scope](src/English/Scope.agda) | 束縛変数、量化と作用域の候補、有限モデルでの真偽の評価 |

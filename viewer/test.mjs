@@ -301,7 +301,7 @@ for (const [input, expected] of [
     assert.ok(labels.some(([l, w]) => l === name && w === word), input + " / " + name);
 }
 const motionPurpose = view(unique("John came to call Mary.", "SV")).children.at(-1).children.at(-1);
-assert.equal(motionPurpose.host, "motion-head");
+assert.equal(motionPurpose.host, "comeSense");
 const addressed = P.parse('Mary said to John, "I see you."')[1];
 assert.equal(addressed.length, 2);
 for (const a of addressed) {
@@ -335,7 +335,7 @@ for (const [target, label, word] of [
   const [, callee, purpose] = tree.children.at(-1).children;
   assert.deepEqual([callee.name, callee.word], [label, word]);
   assert.equal(purpose.name, "副詞的用法・目的");
-  assert.equal(purpose.host, "phone-head");
+  assert.equal(purpose.host, "phoneSense");
   assert.equal(purpose.hasTarget, Boolean(target));
   const labels = labelsOf(purpose);
   for (const [name, text] of [
@@ -350,6 +350,49 @@ assert.ok(labelsOf(view(unique("I told him to go.", "other"))).some(([l, w]) => 
 checkReading("They call this water.", 0, "SVO", [["目的語 O・電話の相手・名詞句", "this water"]]);
 checkReading("They call this water.", 1, "SVOC", [
   ["目的語 O・指示代名詞・単数", "this"], ["目的格補語 C・名詞句", "water"],
+]);
+
+// Each use shares its lemma's five spellings. Adding a purpose phrase
+// must leave the main verb, its arguments and its pattern intact.
+const verbEntries = [
+  [["call", "calls", "called", "calling", "called"],
+    [["SV", "", "phoneSense"], ["SVO", " John", "phoneSense"], ["SVOC", " John Ben", "nameSense"]]],
+  [["leave", "leaves", "left", "leaving", "left"], [["SV", "", "leaveSense"], ["SVO", " it", "leaveSense"]]],
+  [["read", "reads", "read", "reading", "read"], [["SV", "", "readSense"], ["SVO", " it", "readSense"]]],
+  [["arrive", "arrives", "arrived", "arriving", "arrived"], [["SV", "", "arriveSense"]]],
+  [["come", "comes", "came", "coming", "come"], [["SV", "", "comeSense"]]],
+  [["go", "goes", "went", "going", "gone"], [["SV", "", "goSense"]]],
+];
+let useChecks = 0;
+for (const [forms, uses] of verbEntries) {
+  for (const [pattern, objects, sense] of uses) {
+    for (const [i, prefix] of ["can ", "", "", "is ", "has "].entries()) {
+      const text = "Mary " + prefix + forms[i] + objects;
+      const vp = (ending) => view(unique(text + ending, pattern)).children.at(-1).children;
+      const plain = vp(".");
+      const verb = plain.find((n) => n.name === "動詞 V");
+      assert.deepEqual([verb.word, verb.sense], [forms[i], sense], text);
+      useChecks++;
+      if (pattern === "SVOC") continue;
+      const modified = vp(" to learn.");
+      assert.deepEqual(modified.slice(0, -1), plain, text);
+      const purpose = modified.at(-1);
+      assert.deepEqual([purpose.name, purpose.host, purpose.children[0].word],
+        ["副詞的用法・目的", sense, "Mary"], text);
+      useChecks++;
+    }
+  }
+}
+console.log(`Checked ${useChecks} verb uses with and without purpose adjuncts.`);
+
+checkTree("Tom left his office to see Mary.", "SVO", [
+  ["目的語 O・名詞句", "his office"], ["意味上の主語", "Tom"], ["目的語 O", "Mary"],
+]);
+checkReading("Mary reads a book to learn.", 0, "SVO", [
+  ["副詞的用法・目的", "to"], ["意味上の主語", "Mary"],
+]);
+checkReading("Mary reads a book to learn.", 1, "SVO", [
+  ["形容詞的用法・名詞が主語", "to"], ["意味上の主語", "a book"],
 ]);
 
 // The outer NP role and the dependency inside it vary independently.

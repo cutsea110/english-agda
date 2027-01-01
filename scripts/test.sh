@@ -47,8 +47,8 @@ for source in test/negative/*.agda; do
     SubjectControlExpletive|RaisingMismatch|InstrumentExpletive|NominalExpletive|ParticipleWeather|DepictiveWeather|AbsolutePartMismatch|PerceptionMismatch|TellExpletive|FrontedWeather)
       reject_unequal "$name" weather referential SubjectKind ;;
     PastMust) reject "$name" InstanceNoCandidate 'No instance of type HasForm past mustM was found in scope.' ;;
-    ExcludedState|LookNominal) reject_unequal "$name" excluded permitted Usage ;;
-    UndecidedState) reject_unequal "$name" undecided permitted Usage ;;
+    ExcludedState|LookNominal|ArrivalObject) reject_unequal "$name" excluded permitted Usage ;;
+    UndecidedState|UnassessedNaming) reject_unequal "$name" undecided permitted Usage ;;
     DepictiveManner) reject_unequal "$name" happyA carefulA Adjective ;;
     KeepNominal|FindNominal) reject_unequal "$name" adjective-C noun-C ComplementCategory ;;
     ObjectControlExpletive) reject_unequal "$name" existential referential SubjectKind ;;
@@ -79,7 +79,7 @@ for source in test/negative/*.agda; do
     WhoBook|WhomBook) reject_unequal "$name" personal nonpersonal HeadClass ;;
     WhWrongGap) reject_unequal "$name" prep-object direct-object Gap ;;
     FrontedCoordinate) reject_unequal "$name" 'subordinate ifC' 'coordinate andC' Connector ;;
-    EllipsisMismatch) reject_unequal "$name" sleepV leaveV Unary ;;
+    EllipsisMismatch) reject_unequal "$name" sleepV 'lexical-sv (licensed-use leaveL refl)' Unary ;;
     EnjoyInfinitive) reject_unequal "$name" gerund to-infinitive ComplementForm ;;
     EnjoyThat) reject_unequal "$name" gerund finite-that ComplementForm ;;
     ThinkQuestion) reject_unequal "$name" finite-that finite-question ComplementForm ;;

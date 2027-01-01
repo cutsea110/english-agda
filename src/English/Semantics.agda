@@ -552,10 +552,9 @@ module Evaluation (ρ : Context) where
   wh-content (pp-site v p w y) = ask-nominal w (λ x → prepositional v (denote y) (path-target p x))
 
   host-event : PurposeHead → Entity → Proposition
-  host-event (motion-head m) s = one (motion-verb m) s
-  host-event (phone-head nothing) s = one phoneV s
-  host-event (phone-head (just y)) s =
-    add-modifiers (denote y) (two phoneObjectV s (referent (denote y)))
+  host-event (sv-head m) s = one (purpose-unary m) s
+  host-event (svo-head m y) s =
+    add-modifiers (denote y) (two (purpose-binary m) s (referent (denote y)))
 
   private
     -- A predicate nominal describes its bearer. A modifying clause or

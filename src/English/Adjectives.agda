@@ -5,6 +5,7 @@ open import Agda.Builtin.List using (List; []; _∷_)
 open import Agda.Builtin.String using (String)
 open import English.Inventory using (enumerate)
 open import English.Features
+open import English.Features public using (Usage; permitted; excluded; undecided)
 
 data Adjective : Set where
   redA oldA carefulA happyA tiredA famousA easyAdj difficultAdj : Adjective
@@ -15,9 +16,6 @@ data Adjective : Set where
 data ComparisonForms : Set where
   inflected-pair : String → String → ComparisonForms
   with-more : ComparisonForms
-
-data Usage : Set where
-  permitted excluded undecided : Usage
 
 data ExtentUse : Set where
   absolute-and-difference difference-only : ExtentUse

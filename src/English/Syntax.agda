@@ -43,8 +43,12 @@ secondary-np n = common (indefinite n)
 -- The host is complete before the purpose adjunct is attached.
 -- An unexpressed phone target is not a dependency.
 data PurposeHead : Set where
-  motion-head : Motion → PurposeHead
-  phone-head : Maybe (NP referential) → PurposeHead
+  sv-head : PurposeVerb subject-only → PurposeHead
+  svo-head : PurposeVerb direct-np → NP referential → PurposeHead
+
+phone-head : Maybe (NP referential) → PurposeHead
+phone-head nothing = sv-head (for-purpose (licensed-use callL refl) refl)
+phone-head (just y) = svo-head (for-purpose (licensed-use callL refl) refl) y
 
 data IngActor : Set where
   genitive : PersonalRef → IngActor
@@ -355,7 +359,7 @@ pattern whose-subject n x v = whose-relative n plain x (subject-site v)
 pattern wh-clause c w i d = wh-complement c i (wh-site (simple-wh w) d)
 pattern relative d m x i dep = relativized d m x i (marked thatR dep)
 pattern age-difference a y = difference (measure twoNum yearU) (age-scale a) y
-pattern purpose m a v = purpose-of (motion-head m) a v
+pattern purpose m a v = purpose-of (sv-head m) a v
 pattern that-clause c y i v = declarative-clause c thatC y i v
 
 pattern be-tough a e v = tough-with a e implicit-subject simple-aspect v

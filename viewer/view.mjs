@@ -10,6 +10,7 @@ import Patterns from "../_build/tree-demo/jAgda.English.Patterns.mjs";
 import Syntax from "../_build/tree-demo/jAgda.English.Syntax.mjs";
 import Nominal from "../_build/tree-demo/jAgda.English.Nominal.mjs";
 import Lexicon from "../_build/tree-demo/jAgda.English.Lexicon.mjs";
+import Verbs from "../_build/tree-demo/jAgda.English.Verbs.mjs";
 
 const mainPattern = (analysis) => Patterns["main-pattern"](analysis)[0];
 const F = Object.values(M).find((x) => x["binary-form"]);
@@ -657,10 +658,17 @@ function predicate(v, b, t, f, fill, subject, subjectNP = null, frontedPP = fals
     return (implicit ? g(null) : g)(x);
   };
   const verb = (s) => ({ ...node("動詞 V", s, [], "verb"), form: tag(f) });
-  const phoneNodes = (y) => [
-    verb(y ? word("binary", ["phoneObjectV"]) : word("unary", ["phoneV"])),
-    y ? np("目的語 O・電話の相手", y) : node("電話の相手", "未指定", [], "implicit"),
-  ];
+  const lexicalVerb = (fn, token) => {
+    const result = verb(word(fn, token, fn === "predicator"));
+    const valency = { "lexical-sv": "subject-only", "lexical-svo": "direct-np",
+      "lexical-svoc": "object-and-nominal" }[tag(token)];
+    if (valency) {
+      const frame = Verbs["use-frame"]([valency])(token[1]);
+      result.sense = tag(Verbs.VerbFrame.sense(frame));
+      result.valency = valency;
+    }
+    return result;
+  };
   const comp = (x) => verb(word("complement", x, true));
   const gap = (label) => node(label + " の空所", "← " + (fill || "省略"), [], "gap");
   const child = (vp) => predicate(vp, b, t, f, fill, subject, subjectNP);
@@ -694,12 +702,12 @@ function predicate(v, b, t, f, fill, subject, subjectNP = null, frontedPP = fals
     }
     case "purpose-of": {
       const host = v.at(-3);
-      const main = tag(host) === "motion-head"
-        ? [verb(word("unary", Lexicon["motion-verb"](host[1])))]
-        : phoneNodes(host[1][1]);
+      const main = tag(host) === "sv-head"
+        ? child(["unary", Lexicon["purpose-unary"](host[1])])
+        : child(["transitive", Lexicon["purpose-binary"](host[1]), host[2]]);
       const purpose = nonfinite("副詞的用法・目的", v.at(-2), end, b, subject, { gapWord: fill });
-      purpose.host = tag(host);
-      if (purpose.host === "phone-head") purpose.hasTarget = tag(host[1]) === "just";
+      purpose.host = main[0].sense;
+      if (purpose.host === "phoneSense") purpose.hasTarget = tag(host) === "svo-head";
       return [...main, purpose];
     }
     case "located":
@@ -727,18 +735,19 @@ function predicate(v, b, t, f, fill, subject, subjectNP = null, frontedPP = fals
         ...delayedNodes(end, fill, implicitActor(r, b, subject)),
       ];
     }
-    case "unary":
-      if (tag(v[1]) === "phoneV") return phoneNodes();
-      return tag(v[1]) === "favoriteColorV"
-        ? [node("主格補語 C", word("unary", v[1]))]
-        : [verb(word("unary", v[1]))];
-    case "transitive":
-      if (tag(v[1]) === "phoneObjectV") return phoneNodes(v[2]);
-      return [verb(word("binary", v[1])), np("目的語 O", v[2])];
+    case "unary": {
+      if (tag(v[1]) === "favoriteColorV") return [node("主格補語 C", word("unary", v[1]))];
+      const head = lexicalVerb("unary", v[1]);
+      return head.sense === "phoneSense" ? [head, node("電話の相手", "未指定", [], "implicit")] : [head];
+    }
+    case "transitive": {
+      const head = lexicalVerb("binary", v[1]);
+      return [head, np(head.sense === "phoneSense" ? "目的語 O・電話の相手" : "目的語 O", v[2])];
+    }
     case "reflexive":
-      return [verb(word("binary", v[1])), node("再帰目的語 O", b[2] + " ← " + subject, [], "gap")];
+      return [lexicalVerb("binary", v[1]), node("再帰目的語 O", b[2] + " ← " + subject, [], "gap")];
     case "object-gap":
-      return [verb(word("binary", v[1])), gap("目的語 O")];
+      return [lexicalVerb("binary", v[1]), gap("目的語 O")];
     case "link-adjective":
     case "link-nominal": {
       const head = verb(word("link", v[1]));
@@ -817,7 +826,7 @@ function predicate(v, b, t, f, fill, subject, subjectNP = null, frontedPP = fals
     }
     case "object-nominal":
       return [
-        verb(word("predicator", v[1], true)),
+        lexicalVerb("predicator", v[1]),
         np("目的語 O", v[2]),
         np("目的格補語 C", v[3]),
       ];
