@@ -178,13 +178,18 @@ private
   adverb-subject (adverb-site _ x _ _) = words-of (np-form nominative x)
   adverb-subject (be-site _ _ x) = words-of (np-form nominative x)
 
+  wh-subject : WhBody → List String
+  wh-subject b with wh-dependency b
+  ... | subject-site _ = []
+  ... | object-site _ x _ = words-of (np-form nominative x)
+
   inverted-subject : (s : Sentence) → ClauseForm s → List String
   inverted-subject (direct-speech _ _ (quote-polar x _ _) _) _ = words-of (np-form nominative x)
-  inverted-subject (direct-speech _ _ (quote-wh _ _ (object-site _ x _)) _) _ = words-of (np-form nominative x)
+  inverted-subject (direct-speech _ _ (quote-query _ b) _) _ = wh-subject b
   inverted-subject (simple x _) (question _) = words-of (np-form nominative x)
   inverted-subject (adverbial-question b) _ = adverb-subject b
   inverted-subject (direct-speech _ _ (quote-adverb _ b) _) _ = adverb-subject b
-  inverted-subject (wh _ (object-site _ x _)) _ = words-of (np-form nominative x)
+  inverted-subject (wh-query b) _ = wh-subject b
   inverted-subject (how-question _ _ (fronted-manner x _ _)) _ = words-of (np-form nominative x)
   inverted-subject (how-question _ _ (fronted-object _ x _ _)) _ = words-of (np-form nominative x)
   inverted-subject _ _ = []

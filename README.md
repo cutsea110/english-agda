@@ -32,6 +32,7 @@
 | *Never have I seen such a thing.* | [否定語の前置](#倒置強調分裂文)で *have* が主語の前に出る平叙文 |
 | *It was the book that Mary read.* | [分裂文](#倒置強調分裂文)の焦点と、関係節が修飾する名詞句を比べられる |
 | *Which book did Mary read?* | 直接疑問文では *did* が Mary の前に出る |
+| *Whose book did Mary read?* | [所有格と前置詞を伴う疑問句](#所有格と前置詞を伴う疑問句)。尋ねているのは持ち主で、*read* の目的語は *whose book* 全体 |
 | *Where does John live?* | [疑問副詞と数量の疑問文](#疑問副詞と数量の疑問文)。*I know where John lives.* と比べて、主語と動詞の順を見る |
 | *Does John know which book Mary read?* | [間接疑問文](#間接疑問文)を含むときは主節だけが倒置する |
 | *Does John know which book did Mary read?* | 埋め込み節も倒置すると、この文法では解析候補がなくなる |
@@ -62,7 +63,7 @@ Agda が PATH にあれば、以下のコマンドを直接実行できます。
 | コマンド | 内容 |
 |---|---|
 | `make` または `make build` | `test/Positive.agda` と依存するモジュールを `--safe` で型検査 |
-| `make test` | ビルドと127件の失敗例の検査をまとめて実行 |
+| `make test` | ビルドと131件の失敗例の検査をまとめて実行 |
 | `make viewer` | ブラウザで開ける `_build/tree-demo.html` を生成 |
 | `make test-viewer` | ビューアを生成し、構文木の表示と名詞句の位置を検査 |
 | `make clean` | ビューアの生成物と各バージョンの Agda のキャッシュを含む `_build/` を削除 |
@@ -928,6 +929,45 @@ recovered = refl
 代表個体は *who* で `personE`、*what* で物理的な物を表す `thingE`、*which* で主要部の名詞から決めます。疑問文や関係節では答えの集合や限定詞の作用域は計算しません。
 *Which book sleeps?* と *The book that sleeps is old.* は構文を復元できますが、どちらも `Literal` が成立しません。
 
+### 所有格と前置詞を伴う疑問句
+
+*Which book did Mary read?* を *Whose book did Mary read?* に変えてみます。
+どちらの文でも *read* の目的語は本を表します。*which* ではどの本かを、*whose* では誰の本かを尋ねています。
+ビューアの「疑問文・間接疑問文」で「所有格・目的語」を選ぶと、*read* の後ろに `← whose book` が現れます。
+
+| 例 | 節の中での役割 |
+|---|---|
+| *Whose brothers live here?* | *whose brothers* が主語。複数の *brothers* に合わせて *live* |
+| *Whose old books did Mary read?* | *whose old books* 全体が *read* の目的語。*old* は *books* を修飾する |
+| *I know whose book Mary read.* | 間接疑問文でも *whose book* は目的語。*Mary read* の語順になる |
+| *The man whose book Mary read is a teacher.* | [関係詞の *whose*](https://dictionary.cambridge.org/grammar/british-grammar/pronouns-relative) が *the man* を受け、*whose book* が *read* の目的語になる |
+| *John, whose book Mary read, lives here.* | *whose* の指す人は John。コンマで補足の範囲を示す |
+
+この断片では [*whose* の用法](https://dictionary.cambridge.org/grammar/british-grammar/interrogative-pronouns)のうち、可算名詞を伴う形を扱います。形容詞を一つ挟めます。
+*Whose is this?* のように単独で使う形と、不可算名詞を伴う形は未対応です。
+意味表示では `nominal-link` で本と持ち主、兄弟とその家族などの関係を記録します。所有や親族関係の種類までは決めません。
+*Whose book sleeps?* の主語の中心は本なので、木を作れても `Literal` は成立しません。
+
+次に *Mary talked to John.* の話し相手を尋ねます。この文法では次の3文をいずれも SV ＋ 前置詞句と分析します。
+
+| 疑問文 | 動詞の後ろに戻す部分 |
+|---|---|
+| *To whom did Mary talk?* | *talk* の後ろに *to whom* 全体 |
+| *Who did Mary talk to?* | 残った *to* の後ろに *who* |
+| *Whom did Mary talk to?* | 残った *to* の後ろに *whom* |
+
+前置詞を疑問代名詞と一緒に前に出すときは、[*who* と *whom* の使い分け](https://dictionary.cambridge.org/grammar/british-grammar/who-whom)のうち改まった語法を採用し、*to whom* の形だけを受け付けます。
+`*To whom did Mary talk to?` は *to* が重複するため、末尾の *to* で解析が止まります。
+*Whom did John see?* のように動詞の目的語にも使えます。主語には *who* を使います。
+*To whose brother did Mary talk?* では *to* の目的語が *whose brother* です。
+*On the roof of which house did John stand?* では *which house* が *of* の目的語で、先頭の *on* から *house* までが一緒に前に出ています。
+
+`WhBody` は直接疑問文の `wh-query`、間接疑問文の `wh-complement`、引用の `quote-query` で共有します。
+従来の `wh`、`wh-clause`、`quote-wh` も Agda のパターンとして使えます。
+`whom-site` は主語以外の空所を要求します。`pp-site` の前置詞は動詞の語彙情報から決まり、同じ節内で前置する形を扱います。
+[検査例](test/Positive.agda)の `same-prep-question` は動詞に直接結び付く前置詞を前に出しても残しても意味表示が一致することを、
+`same-objective-question` は同じ空所に対応する *who* と *whom* の意味表示が一致することを示します。
+
 ### 制限用法の関係詞と省略
 
 関係節内で先行詞がどの役割を持つかを調べます。次の ∅ は発音しない箇所で、入力には何も書きません。
@@ -1216,7 +1256,7 @@ no-double-inversion = refl
 
 ここでは伝達節を先に置き、コンマ、空白、直線または曲線の二重引用符で囲んだ一文を続けます。ピリオドや疑問符は閉じ引用符の内側です。
 *Mary asked, "Where does John live?"* と *Mary asked where John lived.* では、引用内の倒置と間接疑問文の語順を比べられます。
-引用するのは平叙文、Yes/No 疑問文、名詞句や[疑問副詞](#疑問副詞と数量の疑問文)を使う wh 疑問文、肯定の命令・依頼です。引用を先に置く形、引用の入れ子、単一引用符、否定命令は未対応です。
+引用するのは平叙文、Yes/No 疑問文、名詞句、[前置詞句](#所有格と前置詞を伴う疑問句)や[疑問副詞](#疑問副詞と数量の疑問文)を使う wh 疑問文、肯定の命令・依頼です。引用を先に置く形、引用の入れ子、単一引用符、否定命令は未対応です。
 間接疑問文は *asked whether …* や *asked which book …* を扱い、*asked John whether …* のように聞き手も明示する形は今後の課題です。
 英語での表記や時制の選択については Cambridge の [話法と句読法](https://dictionary.cambridge.org/grammar/british-grammar/reported-speech-reporting-verbs)と[間接話法](https://dictionary.cambridge.org/grammar/british-grammar/reported-speech-indirect-speech)を参照してください。
 
@@ -1754,8 +1794,8 @@ HPSG の主語要求の共有や結合価を、依存型のインデックスと
 ## 実装の範囲
 
 - HPSG の素性構造の一部を型で近似しています。1つの VP が保持する非主語の空所は最大1個です。
-- 疑問詞には *who*、*what*、*which* ＋可算名詞、程度の *how*、[疑問副詞と期間・距離の疑問句](#疑問副詞と数量の疑問文)を使えます。疑問文の *whose / whom*、前置詞句の前置、定形補文を越える主語の取り出しは未対応です。
-- 関係節は制限用法・非制限用法と *-ever* の自由関係節を扱います。*whose* は主語になる名詞句、補語の空所は同じ節の be に続く位置、前置詞句の前置は登録した動詞と前置詞の組み合わせに限ります。出来事を受ける *which* は平叙文の末尾で主語になる形を扱います。
+- 疑問詞には *who*、*what*、*which* ＋可算名詞、[*whose* ＋可算名詞・*whom*・前置詞を伴う疑問句](#所有格と前置詞を伴う疑問句)、程度の *how*、[疑問副詞と期間・距離の疑問句](#疑問副詞と数量の疑問文)を使えます。定形補文を越えて主語や前置詞句全体を取り出す形は未対応です。
+- 関係節は制限用法・非制限用法と *-ever* の自由関係節を扱います。*whose* は主語や目的語になる名詞句に使えます。補語の空所は同じ節の be に続く位置、前置詞句の前置は登録した動詞と前置詞の組み合わせに限ります。出来事を受ける *which* は平叙文の末尾で主語になる形を扱います。
 - `meaning` は暗黙の一般人と省略された動作主を暫定的に `personE` で代表させています。`scope` は節をまたぐ量化や程度の閾値を扱いません。
 - 有生性などは小さな固定の語彙表で与えています。擬人化、比喩、語義や文脈による違いは今後の課題です。
 - 証明の対象はこの断片に明記した仮定から導かれる性質です。自然言語としての容認度は例文と照らし合わせて改善していきます。

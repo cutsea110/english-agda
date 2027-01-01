@@ -142,15 +142,77 @@ checkTree("The house in which John lives is old.", "SVC", [
   ["前置した前置詞句", "in which"], ["動詞 V", "lives"], ["前置詞句 の空所", "← in which"],
 ]);
 checkTree("The house John lives in is old.", "SVC", [
-  ["動詞 V", "lives in"], ["前置詞の目的語 の空所", "← The house"],
+  ["動詞 V", "lives"], ["残置した前置詞", "in"], ["前置詞の目的語 の空所", "← The house"],
 ]);
 checkTree("The house on the roof of which John stood is old.", "SVC", [
-  ["前置した前置詞句", "on the roof of which"], ["動詞 V", "stood"], ["前置詞句 の空所", "← on the roof of which"],
+  ["前置した前置詞句", "on the roof of which"], ["前置詞の目的語・名詞句", "the roof of which"],
+  ["名詞に続く前置詞句", "of"], ["関係詞・前置詞の目的語", "which"],
+  ["動詞 V", "stood"], ["前置詞句 の空所", "← on the roof of which"],
 ]);
 checkTree("The man to whom Mary talked is a teacher.", "SVC", [["関係詞・前置詞の目的語", "whom"]]);
 checkTree("The man whose brother lives here is a teacher.", "SVC", [["主語 S・所有格の関係詞", "whose brother"]]);
 checkTree("The house where John lives is old.", "SVC", [["関係副詞・場所", "where"]]);
 checkTree("The day when Mary arrived was good.", "SVC", [["関係副詞・時", "when"]]);
+
+checkTree("The man whose book Mary read is a teacher.", "SVC", [
+  ["目的語 O・所有格の関係詞", "whose book"], ["所有者", "← The man"], ["目的語 O の空所", "← whose book"],
+]);
+checkTree("John, whose book Mary read, lives here.", "SV", [
+  ["所有者", "← John"], ["目的語 O の空所", "← whose book"],
+]);
+checkTree("Whose old books did Mary read?", "SVO", [
+  ["目的語 O・所有格の疑問句", "Whose old books"], ["所有格", "Whose"],
+  ["形容詞", "old"], ["名詞・複数", "books"], ["目的語 O の空所", "← whose old books"],
+]);
+checkTree("Whose brothers live here?", "SV", [
+  ["主語 S・所有格の疑問句", "Whose brothers"], ["動詞 V", "live"],
+]);
+checkTree("I know whose book Mary read.", "SVO", [
+  ["目的語 O・間接疑問文・SVO", "過去"], ["目的語 O の空所", "← whose book"],
+]);
+checkTree("Whom did John see?", "SVO", [["疑問句・目的語", "Whom"], ["目的語 O の空所", "← whom"]]);
+checkTree("To whom did Mary talk?", "SV", [
+  ["疑問句・前置した前置詞句", "To whom"], ["前置詞の目的語", "whom"],
+  ["前置した定形動詞", "did"], ["動詞 V", "talk"], ["前置詞句 の空所", "← to whom"],
+]);
+checkTree("Who did Mary talk to?", "SV", [
+  ["疑問句・前置詞の目的語", "Who"], ["残置した前置詞", "to"], ["前置詞の目的語 の空所", "← who"],
+]);
+checkTree("To whose brother did Mary talk?", "SV", [
+  ["前置詞の目的語・所有格の疑問句", "whose brother"], ["前置詞句 の空所", "← to whose brother"],
+]);
+checkTree("On the roof of which house did John stand?", "SV", [
+  ["前置詞の目的語・名詞句", "the roof of which house"], ["名詞に続く前置詞句", "of"], ["前置詞の目的語", "which house"],
+  ["前置詞句 の空所", "← on the roof of which house"],
+]);
+checkTree("I know to whom Mary talked.", "SVO", [
+  ["目的語 O・間接疑問文・SV", "過去"], ["動詞 V", "talked"], ["前置詞句 の空所", "← to whom"],
+]);
+
+// Keep the verb fixed while moving its selected preposition.
+// Only the direct questions invert. No form gets a second preposition.
+for (const [prep, object, verb, past] of [
+  ["to", "which house", "go", "went"],
+  ["to", "whom", "talk", "talked"],
+  ["on", "which chair", "sit", "sat"],
+  ["in", "what", "swim", "swam"],
+  ["in", "which house", "live", "lived"],
+  ["on", "whose chair", "stand", "stood"],
+  ["at", "whose books", "look", "looked"],
+]) {
+  const pp = prep + " " + object;
+  const stranded = object === "whom" ? "who" : object;
+  const direct = L.capitalize(pp) + " did Mary " + verb;
+  checkTree(direct + "?", "SV", [["前置詞句 の空所", "← " + pp], ["動詞 V", verb]]);
+  checkTree(L.capitalize(stranded) + " did Mary " + verb + " " + prep + "?", "SV",
+    [["前置詞の目的語 の空所", "← " + stranded], ["動詞 V", verb]]);
+  checkTree("I know " + pp + " Mary " + past + ".", "SVO", [["動詞 V", past], ["前置詞句 の空所", "← " + pp]]);
+  checkTree("I know " + stranded + " Mary " + past + " " + prep + ".", "SVO",
+    [["前置詞の目的語 の空所", "← " + stranded]]);
+  assert.equal(P.parse(direct + " " + prep + "?")[0], "rejected", direct);
+  assert.equal(P.parse(L.capitalize(pp) + " Mary " + past + "?")[0], "rejected", pp);
+  assert.equal(P.parse("I know " + pp + " did Mary " + verb + ".")[0], "rejected", pp);
+}
 
 function attachments(sentence) {
   const nodes = (tree) => [tree, ...tree.children.flatMap(nodes)];
@@ -224,6 +286,7 @@ for (const [input, expected] of [
   ['Mary said, "I am happy."', [["発話者を指す", "Mary"], ["引用・平叙文・SVC", "現在"]]],
   ['Mary asked, "Did John leave?"', [["前置した定形動詞", "Did"], ["引用の終わり", '?"']]],
   ['Mary asked, "Which book did John read?"', [["疑問句・目的語", "Which book"], ["目的語 O の空所", "← which book"]]],
+  ['John asked, "To whom did Mary talk?"', [["前置詞句 の空所", "← to whom"]]],
   ['Mary asked, "Where does John live?"', [
     ["引用・直接疑問文・SV", "現在"], ["疑問副詞・場所", "Where"], ["前置した定形動詞", "does"],
   ]],
@@ -515,6 +578,7 @@ const shortForms = [
   ["Daren't they leave?", "Dare they not leave?"],
   ["She won't have to leave.", "She will not have to leave."],
   ["He's not happy.", "He is not happy."],
+  ["To whom didn't Mary talk?", "To whom did Mary not talk?"],
   ["Who doesn't read this book?", "Who does not read this book?"],
   ["Which book doesn't John read?", "Which book does John not read?"],
   ["Aren't the boys who don't read books tired?", "Are the boys who do not read books not tired?"],
@@ -1354,6 +1418,14 @@ for (const [subject, object, be] of forms) {
 console.log(`Checked ${forms.length} NP forms in 8 positions.`);
 
 for (const [sentence, prefix, kind, tip] of [
+  ["Whose did Mary read?", "Whose", "whose-head", "可算名詞"],
+  ["Whom lives here?", "Whom", "whom-subject", "目的格"],
+  ["I know whom did Mary see.", "I know whom", "embedded-order", "間接疑問文"],
+  ["To who did Mary talk?", "To", "prep-question-np", "to whom"],
+  ["To whom Mary talked?", "To whom", "pp-order", "直接疑問文"],
+  ["To whom did Mary talk to?", "To whom did Mary talk", "repeated-prep", "前置詞"],
+  ["On whom did Mary talk?", "On whom did Mary", "prep-selection", "on"],
+  ["I know to whom did Mary talk.", "I know to whom", "embedded-order", "間接疑問文"],
   ["Where John lives?", "Where", "adverb-order", "直接疑問文"],
   ["Where do John live?", "Where do John", "adverb-agreement", "三人称単数"],
   ["Where does John lives?", "Where does John", "selected-verb", "原形"],

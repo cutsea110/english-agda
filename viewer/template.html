@@ -876,6 +876,15 @@
         if (part.timeSite)
           tips.push("この候補では、末尾の時を表す副詞が示すのは「" + part.timeSite + "」です。");
       }
+      if (has("所有格の疑問句"))
+        tips.push("whose が尋ねるのは持ち主です。whose と後ろの名詞をまとめて、句全体がどの位置に入るかを見てみましょう。");
+      if (has("主語 S・所有格の"))
+        tips.push("動詞の単数・複数は whose の後ろの名詞に合わせます。");
+      if (has("疑問句・前置した前置詞句"))
+        tips.push("前置詞とその目的語が一緒に前に出ています。矢印の位置に句全体を戻すと、どの動詞につながるかが分かります。");
+      if (nodes.some((n) => n.children[0]?.name === "疑問句・前置詞の目的語" ||
+          n.children[0]?.name === "前置詞の目的語・所有格の疑問句" && n.kind === "clause"))
+        tips.push("前置詞は動詞の後ろに残っています。疑問句をその前置詞の直後に戻してみましょう。");
       if (has("間接疑問文"))
         tips.push("間接疑問文では主語と動詞を倒置しません。主節と埋め込み節の時制を別々に見てみましょう。");
       if (t.name.startsWith("直接疑問文") && has("平叙の補文") && has("の空所"))
@@ -899,6 +908,8 @@
           tips.push("この関係節が説明する名詞句の中心は " + rel.relativeTarget + " です。");
         if (intro.name.includes("主格補語 C"))
           tips.push("先行詞は関係節内の be 動詞に続く補語 C に対応します。ここでは that を省けます。");
+        else if (intro.name.includes("所有格の関係詞"))
+          tips.push("whose が " + rel.relativeTarget + " を受けます。関係節の中での役割は whose を含む名詞句全体で考えます。");
         else if (intro.name === "前置した前置詞句")
           tips.push(intro.word + " がひとまとまりで前に出ています。前置詞の直後の関係詞は省けません。");
         else if (intro.name.startsWith("関係詞省略"))

@@ -413,6 +413,22 @@ module Evaluation (ρ : Context) where
   ing-actor (objective p) = personal-entity p
 
   private
+    path-target : PrepPath → NPMeaning referential → NPMeaning referential
+    path-target simple-path x = x
+    path-target (via-noun n) x = associated (noun-entity n) x
+
+    -- The question ranges over a possessor, while the head noun
+    -- supplies the participant in the predicate. As in a whose relative,
+    -- the link can express kinship or another association.
+    whose-content : Entity → Modifier → Noun count → Proposition → Proposition
+    whose-content x plain n p = nominal-link (noun-entity n) x p
+    whose-content x (modified a) n p =
+      nominal-link (noun-entity n) x (nominal-restriction (property a (noun-entity n)) p)
+
+    ask-nominal : WhNominal → (NPMeaning referential → Proposition) → Proposition
+    ask-nominal (simple-wh w) f = queried w (f (ordinary (representative w)))
+    ask-nominal (whose _ m n) f = queried who (whose-content personE m n (f (ordinary (noun-entity n))))
+
     prepositional : PrepVerb → NPMeaning referential → NPMeaning referential → Proposition
     prepositional v x y = add-modifiers x (add-modifiers y (pp v (referent x) (referent y)))
 
@@ -421,6 +437,7 @@ module Evaluation (ρ : Context) where
   scale-value : ArticleDegree (NP referential) → ArticleDegree Entity
   denote : ∀ {k} → NP k → NPMeaning k
   body : NPMeaning referential → Dependency → Proposition
+  wh-content : WhBody → Proposition
   adverb-content : AdverbBody → Proposition
   degree-content : (p : FrontDegree) → DegreeBody p → Proposition
   antecedent-value : ∀ {u h} → Antecedent (NP referential) u h → NPMeaning referential
@@ -519,20 +536,20 @@ module Evaluation (ρ : Context) where
   relative-body x (objective-whom e y v) = body x (object-site e y v)
   relative-body x (predicative _ y) =
     add-modifiers (denote y) (identified-as (referent (denote y)) (referent x))
-  relative-body x (fronted-pp _ v p y) = prepositional v (denote y) (target p)
-    where
-    target : PrepPath → NPMeaning referential
-    target simple-path = x
-    target (via-noun n) = associated (noun-entity n) x
-  relative-body x (whose-subject _ n v) =
-    nominal-link (noun-entity n) (referent x) (read-vp (ordinary (noun-entity n)) v tt)
+  relative-body x (fronted-pp _ v p y) = prepositional v (denote y) (path-target p x)
+  relative-body x (whose-relative _ m n d) =
+    whose-content (referent x) m n (body (ordinary (noun-entity n)) d)
   relative-body x (adverb-relative a y v) = circumstance-of a (referent x) (read-vp (denote y) v tt)
 
   adverb-content (adverb-site q x v _) = asked-about q (read-vp (denote x) v tt)
   adverb-content (be-site q _ x) = add-modifiers (denote x) (asked-predicate q (referent (denote x)))
 
   wh-meaning : WhPhrase → Dependency → Proposition
-  wh-meaning w d = queried w (body (ordinary (representative w)) d)
+  wh-meaning w d = ask-nominal (simple-wh w) (λ x → body x d)
+
+  wh-content (wh-site w d) = ask-nominal w (λ x → body x d)
+  wh-content (whom-site e y v) = queried who (body (ordinary personE) (object-site e y v))
+  wh-content (pp-site v p w y) = ask-nominal w (λ x → prepositional v (denote y) (path-target p x))
 
   host-event : PurposeHead → Entity → Proposition
   host-event (motion-head m) s = one (motion-verb m) s
@@ -680,8 +697,8 @@ module Evaluation (ρ : Context) where
     add-modifiers x (reported c (referent x) i (read-vp (denote y) v z))
   read-vp x (polar-clause c _ y i v) _ =
     add-modifiers x (inquiry c (referent x) i (read-vp (denote y) v tt))
-  read-vp x (wh-clause c w i d) _ =
-    add-modifiers x (inquiry c (referent x) i (wh-meaning w d))
+  read-vp x (wh-complement c i b) _ =
+    add-modifiers x (inquiry c (referent x) i (wh-content b))
   read-vp x (adverb-clause c i b) _ =
     add-modifiers x (inquiry c (referent x) i (adverb-content b))
   read-vp x (how-clause c p _ b) _ =
@@ -824,8 +841,8 @@ module _ (ρ : Context) where
     quotation-of r s y (polar-question i) (Evaluation.vp-meaning (quote-context ρ s y) x v)
   report-content r s y (quote-adverb i b) =
     quotation-of r s y (wh-question i) (Evaluation.adverb-content (quote-context ρ s y) b)
-  report-content r s y (quote-wh w i d) =
-    quotation-of r s y (wh-question i) (Evaluation.wh-meaning (quote-context ρ s y) w d)
+  report-content r s y (quote-query i b) =
+    quotation-of r s y (wh-question i) (Evaluation.wh-content (quote-context ρ s y) b)
   report-content r s y (quote-command p v _) =
     quotation-of r s y (directive p) (Evaluation.vp-meaning (quote-context ρ s y) (pro youSgP) v)
 
@@ -845,7 +862,7 @@ module _ (ρ : Context) where
     circumstance p (participle-meaning (entity x) part) (vp-meaning x v)
   meaning (supplemented x v (absolute-part y p part)) =
     circumstance p (participle-value (denote y) part) (vp-meaning x v)
-  meaning (wh w d) = wh-meaning w d
+  meaning (wh-query b) = wh-content b
   meaning (frequent a x v) = frequency-of a (vp-meaning x v)
   meaning (cleft x i d) = focused (entity x) i (body (denote x) d)
   meaning (linked x v c y i w) = connection c (vp-meaning x v) i (vp-meaning y w)
@@ -868,7 +885,7 @@ module _ (ρ : Context) where
   interpret s (emphatic t _) = clause-meaning declarative (simple-positive t) (meaning s)
   interpret s (frequency-form _ i _) = clause-meaning declarative i (meaning s)
   interpret s (it-cleft t p _ _) = clause-meaning declarative (cleft-inflection t p) (meaning s)
-  interpret (wh w d) (ask i) = clause-meaning interrogative i (meaning (wh w d))
+  interpret (wh-query b) (ask i) = clause-meaning interrogative i (wh-content b)
   interpret s (with-participle _ i) = clause-meaning declarative i (meaning s)
   interpret s (connect i) = clause-meaning declarative i (meaning s)
   interpret s (fronted i) = clause-meaning declarative i (meaning s)

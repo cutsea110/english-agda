@@ -44,7 +44,7 @@ for source in test/negative/*.agda; do
   case "$name" in
     ToughPassive|ToughIntransitive|ToughSaturated)
       reject "$name" InstanceNoCandidate 'No instance of type NonSubject closed was found in scope.' ;;
-    SubjectControlExpletive|RaisingMismatch|InstrumentExpletive|NominalExpletive|ParticipleWeather|DepictiveWeather|AbsolutePartMismatch|PerceptionMismatch|TellExpletive)
+    SubjectControlExpletive|RaisingMismatch|InstrumentExpletive|NominalExpletive|ParticipleWeather|DepictiveWeather|AbsolutePartMismatch|PerceptionMismatch|TellExpletive|FrontedWeather)
       reject_unequal "$name" weather referential SubjectKind ;;
     PastMust) reject "$name" InstanceNoCandidate 'No instance of type HasForm past mustM was found in scope.' ;;
     ExcludedState|LookNominal) reject_unequal "$name" excluded permitted Usage ;;
@@ -65,7 +65,7 @@ for source in test/negative/*.agda; do
     GerundComplementSubject) reject_unequal "$name" eventive referential SubjectKind ;;
     TryOvertGerund) reject_unequal "$name" enjoyV try-ingV '(ComplementPredicate gerund)' ;;
     PastParticipleActive) reject_unequal "$name" lexical passive-head Head ;;
-    RaisedToughSaturated|WhResumptive|QuestionEscape|ContactClosed|InfinitiveObjectFilled|EnoughFilled|CleftFilled|CorrelativeFilled|ExclamationFilled|FreeRelativeFilled)
+    RaisedToughSaturated|WhResumptive|WhoseResumptive|WhomSubject|QuestionEscape|ContactClosed|InfinitiveObjectFilled|EnoughFilled|CleftFilled|CorrelativeFilled|ExclamationFilled|FreeRelativeFilled)
       reject_unequal "$name" closed direct-object Gap ;;
     DurationDistance|WidthDuration) reject_unequal "$name" spatial temporal Dimension ;;
     AgeDistance) reject_unequal "$name" temporal spatial Dimension ;;
@@ -86,7 +86,7 @@ for source in test/negative/*.agda; do
     WonderThat) reject_unequal "$name" finite-question finite-that ComplementForm ;;
     ExplainDoubleObject) reject_unequal "$name" to-only alternating DativeFrame ;;
     BothSingular|EnoughSingular|OneOfSingular) reject_unequal "$name" plural singular Number ;;
-    IndefiniteMass|ArticleMass|FewerMass|ExclamationMass|EverWhichMass|AppositionMass) reject_unequal "$name" mass count Countability ;;
+    IndefiniteMass|ArticleMass|FewerMass|ExclamationMass|EverWhichMass|AppositionMass|WhoseMass) reject_unequal "$name" mass count Countability ;;
     LessCount) reject_unequal "$name" count mass Countability ;;
     EveryPlural|OneOfPlural) reject_unequal "$name" singular plural Number ;;
     ReflexiveExpletive|ForMismatch|SharedPartWeather|AbleWeather|LinkWeather) reject_unequal "$name" referential weather SubjectKind ;;

@@ -140,6 +140,7 @@ private
 np-text : ∀ {k} → Case → NP k → String
 
 private
+  wh-text : Mood → Inflection → WhBody → String
   adverb-text : Mood → Inflection → AdverbBody → String
   dependency-text : Mood → Concord → Inflection → Dependency → String
   degree-body-text : ∀ {p} → Mood → DegreeBody p → String
@@ -182,6 +183,17 @@ private
   dependency-text m a i (subject-site v) = vp-text a i v
   dependency-text m _ i (object-site e x v) = ordered-clause m x i v
 
+  fronted-body : Mood → Inflection → PrepVerb → NP referential → String
+  fronted-body m i v y = finite-text (np-text nominative y) (body-layout m i lexical (agreement y))
+    (λ f → prep-stem (Inflection.tense i) (agreement y) f v)
+
+  nominal-site-text : Mood → Inflection → WhNominal → Dependency → String
+  nominal-site-text m i w d = wh-nominal-form w ++ " " ++ dependency-text m (wh-nominal-concord w) i d
+
+  wh-text m i (wh-site w d) = nominal-site-text m i w d
+  wh-text m i (whom-site e x v) = "whom " ++ ordered-clause m x i v
+  wh-text m i (pp-site v p w x) = fronted-question-form v p w ++ " " ++ fronted-body m i v x
+
   adverb-text m i (adverb-site q x v _) = question-adverb q ++ " " ++ ordered-clause m x i v
   adverb-text m i (be-site q _ x) with body-layout m i linking (agreement x)
   ... | layout front after _ = question-adverb q ++ " " ++
@@ -201,10 +213,8 @@ private
   relative-text a i (objective-whom e y v) =
     "whom " ++ dependency-text declarative a i (object-site e y v)
   relative-text a i (fronted-pp h v p y) =
-    fronted-form h v p ++ " " ++ finite-text (np-text nominative y) (body-layout declarative i lexical (agreement y))
-      (λ f → prep-stem (Inflection.tense i) (agreement y) f v)
-  relative-text a i (whose-subject n x v) =
-    "whose " ++ rank-noun n x ++ " " ++ vp-text (wh-concord (which n plain x)) i v
+    fronted-form h v p ++ " " ++ fronted-body declarative i v y
+  relative-text a i (whose-relative n m x d) = nominal-site-text declarative i (whose n m x) d
   relative-text a i (adverb-relative r y v) = relative-adverb r ++ " " ++ clause-text y i v
 
   nonfinite-text : ∀ {k g} → Concord → Nonfinite → VP k g → String
@@ -329,9 +339,8 @@ private
     complement-form t (verb-agr a) f c ++ " " ++ prefix (declarative-prefix m) (clause-text y i v)
   predicate t a (polar-clause c m y i v) f =
     complement-form t (verb-agr a) f c ++ " " ++ marker-form m ++ " " ++ clause-text y i v
-  predicate t a (wh-clause c w i d) f =
-    complement-form t (verb-agr a) f c ++ " " ++ wh-form w ++ " " ++
-    dependency-text declarative (wh-concord w) i d
+  predicate t a (wh-complement c i b) f =
+    complement-form t (verb-agr a) f c ++ " " ++ wh-text declarative i b
   predicate t a (adverb-clause c i b) f =
     complement-form t (verb-agr a) f c ++ " " ++ adverb-text declarative i b
   predicate t a (how-clause c p _ b) f =
@@ -488,9 +497,8 @@ private
     finite-text (subject-form m x) (verb-layout m i (head v) (agreement x))
       (predicate (Inflection.tense i) (subject-concord x) v) ++ punctuation m
 
-  question-text : WhPhrase → Inflection → Dependency → String
-  question-text w i d =
-    capitalize (wh-form w) ++ " " ++ dependency-text interrogative (wh-concord w) i d ++ "?"
+  question-text : Inflection → WhBody → String
+  question-text i b = capitalize (wh-text interrogative i b) ++ "?"
 
   command-text : Courtesy → VP referential closed → String
   command-text plain-command v = capitalize (nonfinite-text (pronoun-concord youSgP) (infinitive simple-aspect) v)
@@ -500,7 +508,7 @@ quote-text : Quotation → String
 quote-text (quote-statement x i v) = sentence-text declarative x i v
 quote-text (quote-polar x i v) = sentence-text interrogative x i v
 quote-text (quote-adverb i b) = capitalize (adverb-text interrogative i b) ++ "?"
-quote-text (quote-wh w i d) = question-text w i d
+quote-text (quote-query i b) = question-text i b
 quote-text (quote-command p v mark) = command-text p v ++ exclamation-mark mark
 
 raw-sentence : (s : Sentence) → ClauseForm s → String
@@ -535,7 +543,7 @@ raw-sentence (supplemented x v p) (with-participle before-main i) =
   capitalize (supplement-text x p) ++ ", " ++ clause-text x i v ++ "."
 raw-sentence (supplemented x v p) (with-participle after-main i) =
   capitalize (clause-text x i v) ++ ", " ++ supplement-text x p ++ "."
-raw-sentence (wh w d) (ask i) = question-text w i d
+raw-sentence (wh-query b) (ask i) = question-text i b
 raw-sentence (linked x v c y j w) (connect i) =
   capitalize (clause-text x i v) ++ " " ++ connector-form c ++ " " ++ clause-text y j w ++ "."
 raw-sentence (linked x v c y j w) (fronted i) =

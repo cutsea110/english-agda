@@ -76,7 +76,7 @@ data ClauseForm : Sentence → Set where
   with-participle : ∀ {k} {x : NP k} {v p} → Placement → Inflection →
                     ClauseForm (supplemented x v p)
   utter : ∀ {s} → Mood → Clause s → ClauseForm s
-  ask : ∀ {w d} → Inflection → ClauseForm (wh w d)
+  ask : ∀ {b} → Inflection → ClauseForm (wh-query b)
   connect : ∀ {k l} {x : NP k} {y : NP l} {v c j w} →
             Inflection → ClauseForm (linked x v c y j w)
   fronted : ∀ {k l} {x : NP k} {y : NP l} {v c j w} →

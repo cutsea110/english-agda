@@ -8,6 +8,7 @@ open import English.Lexicon public
 -- Questions and argument relatives bind exactly one dependency.
 -- Subject extraction uses the ordinary subject slot, never a VP gap.
 data Dependency : Set
+data WhBody : Set
 data AdverbBody : Set
 data DegreeBody : FrontDegree → Set
 data RelativeClause : RelativeUse → HeadClass → Set
@@ -147,8 +148,7 @@ data VP : SubjectKind → Gap → Set where
   -- its own dependency. Neither passes a gap to the matrix predicate.
   polar-clause : ∀ {k} → ComplementPredicate finite-question → PolarMarker →
                  NP k → Inflection → VP k closed → VP referential closed
-  wh-clause : ComplementPredicate finite-question → WhPhrase → Inflection →
-              Dependency → VP referential closed
+  wh-complement : ComplementPredicate finite-question → Inflection → WhBody → VP referential closed
   adverb-clause : ComplementPredicate finite-question → Inflection → AdverbBody → VP referential closed
   how-clause : ComplementPredicate finite-question → (p : FrontDegree) → how-front p ≡ true →
                DegreeBody p → VP referential closed
@@ -295,6 +295,24 @@ data Dependency where
   subject-site : VP referential closed → Dependency
   object-site : ∀ {k g} → NonSubject g → NP k → VP k g → Dependency
 
+-- The genitive belongs inside the NP. Its head determines agreement
+-- even when the question asks for the identity of the possessor.
+data WhNominal : Set where
+  simple-wh : WhPhrase → WhNominal
+  whose : Number → Modifier → Noun count → WhNominal
+
+-- Objective whom needs a non-subject site. A fronted PP takes its
+-- preposition from the same lexical entry as the stranded variant.
+data WhBody where
+  wh-site : WhNominal → Dependency → WhBody
+  whom-site : ∀ {k g} → NonSubject g → NP k → VP k g → WhBody
+  pp-site : PrepVerb → PrepPath → WhNominal → NP referential → WhBody
+
+wh-dependency : WhBody → Dependency
+wh-dependency (wh-site _ d) = d
+wh-dependency (whom-site e x v) = object-site e x v
+wh-dependency (pp-site v _ _ x) = object-site prep x (prep-gap v)
+
 -- A duration or path question leaves the verb's arguments intact.
 -- Follow local modifiers without looking through an embedded clause.
 adverb-allowed : ∀ {k} → QuestionAdverb → VP k closed → Bool
@@ -329,10 +347,12 @@ data RelativeClause where
   nonrestrictive : (h : HeadClass) → Dependency → RelativeClause supplementary h
   objective-whom : ∀ {u k g} → NonSubject g → NP k → VP k g → RelativeClause u personal
   fronted-pp : ∀ {u} → (h : HeadClass) → PrepVerb → PrepPath → NP referential → RelativeClause u h
-  whose-subject : ∀ {u h} → Number → Noun count → VP referential closed → RelativeClause u h
+  whose-relative : ∀ {u h} → Number → Modifier → Noun count → Dependency → RelativeClause u h
   adverb-relative : ∀ {u k} → RelativeAdverb → NP k → VP k closed → RelativeClause u nonpersonal
 
--- Retain the original notation for the overt that forms.
+-- Short forms for simple questions, whose subjects and overt that relatives.
+pattern whose-subject n x v = whose-relative n plain x (subject-site v)
+pattern wh-clause c w i d = wh-complement c i (wh-site (simple-wh w) d)
 pattern relative d m x i dep = relativized d m x i (marked thatR dep)
 pattern age-difference a y = difference (measure twoNum yearU) (age-scale a) y
 pattern purpose m a v = purpose-of (motion-head m) a v
@@ -498,15 +518,17 @@ data Courtesy : Set where
 data Quotation : Set where
   quote-statement quote-polar : ∀ {k} → NP k → Inflection → VP k closed → Quotation
   quote-adverb : Inflection → AdverbBody → Quotation
-  quote-wh : WhPhrase → Inflection → Dependency → Quotation
+  quote-query : Inflection → WhBody → Quotation
   quote-command : Courtesy → VP referential closed → ExclamationMark → Quotation
+
+pattern quote-wh w i d = quote-query i (wh-site (simple-wh w) d)
 
 allows-quote : Reporter → Quotation → Bool
 allows-quote (report-say _) _ = true
 allows-quote (report-ask _) (quote-statement _ _ _) = false
 allows-quote (report-tell _) (quote-polar _ _ _) = false
 allows-quote (report-tell _) (quote-adverb _ _) = false
-allows-quote (report-tell _) (quote-wh _ _ _) = false
+allows-quote (report-tell _) (quote-query _ _) = false
 allows-quote _ _ = true
 
 data Sentence : Set where
@@ -519,7 +541,7 @@ data Sentence : Set where
   how-question : (p : FrontDegree) → how-front p ≡ true → DegreeBody p → Sentence
   correlative : ScaleClause → ScaleClause → Sentence
   simple : ∀ {k} → NP k → VP k closed → Sentence
-  wh : WhPhrase → Dependency → Sentence
+  wh-query : WhBody → Sentence
   frequent : ∀ {k} → Frequency → NP k → VP k closed → Sentence
   cleft : NP referential → Inflection → Dependency → Sentence
   supplemented : ∀ {k} → NP k → VP k closed → ParticipialClause k → Sentence
@@ -527,6 +549,8 @@ data Sentence : Set where
   -- A second finite clause has its own subject, inflection and closed VP.
   linked : ∀ {k l} → NP k → VP k closed → Connector →
            NP l → Inflection → VP l closed → Sentence
+
+pattern wh w d = wh-query (wh-site (simple-wh w) d)
 
 tough : ∀ {g} → ToughAdjective → NonSubject g → NP referential → VP referential g → Sentence
 tough a e x v = simple x (be-tough a e v)

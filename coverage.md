@@ -29,7 +29,7 @@
 - **位置を変えた検査**　`make test-viewer` は分詞の前置・後置修飾、程度表現、自由関係節を含む[名詞句30種類](viewer/test.mjs)を SV・SVC の S、SVO の O、SVOO の O₁・O₂、SVOC の O、SVC・SVOC の C に入れます。
   計240件で文型、元の名詞句の復元、再生成した綴りを照合します。意味的に奇妙な組み合わせも含む統語の検査です。
 - **分類の限界**　[文型の表示](src/English/Patterns.agda)では平叙・疑問・動名詞の補文と *want / try* の不定詞補文を O として表示し、*give a book to Mary* は SVO に受け手の句が続くと分析します。
-  目的語繰り上げの ECM は SVOC とします。主語繰り上げ、目的語 Control、受動、前置詞を選ぶ動詞などは個別の構造を表示します。*it* と *there* の非指示用法は主語要求が合う位置に限られます。
+  目的語繰り上げの ECM は SVOC とします。*talk to* などの `PrepVerb` は前置詞句を前に出した場合も SV とします。主語繰り上げ、目的語 Control、受動などは個別の構造を表示します。*it* と *there* の非指示用法は主語要求が合う位置に限られます。
   名詞を修飾する不定詞、目的を示す不定詞は下の[補文と依存関係](#補文と依存関係)を参照してください。
 
 ## 基本文と動詞句
@@ -101,11 +101,15 @@
 | 期間と移動距離の問い | `howLongQ` / `howFarQ` | `how-long-sleep` / `how-long-walk` / `how-far-walk` | 往復。天候の主語は `how-long-rain` | `no-sleep-distance` / `no-duration-twice` | `duration-question-roles` / `distance-question-roles` / `no-sleeping-book-question` |
 | 疑問副詞と埋め込み | `adverb-clause` / `quote-adverb` | `know-where` / `ask-know-where` / `know-distance` | 引用と間接話法は `quoted-where` / `reported-where` | `extra-where-inversion` / `no-double-adverb-inversion` | `same-adverb-content` |
 | 直接 wh 疑問文 | `wh` / `Dependency` | `book-question-text` / `direct-what` | 往復 | `no-missing-inversion` | `question-roles` |
+| [所有格の疑問句](README.md#所有格と前置詞を伴う疑問句) | `wh-query` / `wh-site` / `whose` | `whose-object` / `whose-modified` / `whose-plural-subject` | `embedded-owner` | `no-owner-mismatch` / `no-owner-resumptive` | `question-owner-roles` / `literal-question-owner` / `no-book-sleeper` |
+| 目的格と前置詞の位置 | `whom-site` / `pp-site` | `objective-question` / `ask-fronted` / `ask-stranded` / `ask-stranded-formal` | `ask-fronted-owner` / `ask-stranded-owner` / `negative-pp` | `no-whom-subject` / `formal-prep-object` / `no-prep-twice` / `no-wrong-preposition` | `same-prep-question` / `same-objective-question` / `talk-question-roles` |
+| 疑問文の前置詞句と埋め込み | `via-noun` / `wh-complement` / `quote-query` | `ask-fronted-of` / `ask-fronted-which` / `ask-fronted-what` | `embedded-pp` / `quoted-pp` | `no-embedded-pp-inversion` | `question-roof-roles` / `same-wh-content` |
 | 制限用法の *that* 関係節 | `relative` | `relative-text` | `relative-parse` / `relative-ambiguity` | `no-relative-escape` | `relative-roles` |
 | *who / which* 関係節 | `relativized` / `marked` | `who-relative-text` / `which-relative-text` | 往復。主格・目的格、複数も検査 | `no-personal-which` / `no-book-who` / `no-wrong-relative-agreement` | `who-relative-roles` |
 | [非制限用法](README.md#非制限用法と先行詞) | `relative-np` / `nonrestrictive` / `objective-whom` | `restrict-readers` / `supplement-readers` / `supplement-whom` | 文末の補足も `final-supplement` で往復 | `reject-supplement-zero` / `reject-supplement-that` / `reject-missing-relative-comma` / `reject-subject-whom` | `which-students` / `all-the-students` |
 | 出来事を受ける *which* | `clause-relative` / `commenting` | `event-which` | 名詞との曖昧さは `book-or-event` | `reject-event-plural` | `departure-roles` / `departure-literal` |
-| 所有格と関係副詞 | `whose-subject` / `adverb-relative` | `possessive-relative` / `local-relative` / `temporal-relative` | 往復 | 時の条件は統語から独立に検査 | `odd-time-syntax` / `no-literal-house-time` |
+| 所有格の関係詞 | `whose-relative` / `whose-subject` | `possessive-relative` / `relative-possessor` | `relative-possessor-after-prep` / `supplement-owner` | `no-relative-owner-resumptive` | `relative-owner-roles` |
+| 関係副詞 | `adverb-relative` | `local-relative` / `temporal-relative` | 往復 | 時の条件は統語から独立に検査 | `odd-time-syntax` / `no-literal-house-time` |
 | [主格補語の空所](README.md#補語になる-that-と省略) | `predicative` | `marked-predicate` / `unmarked-predicate` | `object-not-predicate` / `subject-not-predicate` と対比 | `reject-filled-predicate` / `reject-relative-subject-zero` | `former-roles` / `same-former-man` |
 | [関係節の修飾先](README.md#前置詞句と関係節のまとまり) | `of-noun` / `of-head` | `single-attachment` | `both-attachments` で4件 | 一致で `sisters-live` / `teacher-lives` の各2件に絞る | `sister-roles` / `resident-teacher-roles` |
 | 関係節の前置詞句 | `fronted-pp` / `via-noun` | `moved-in` / `left-in` / `moved-roof` | 往復。元の節は `unmoved-roof` | `reject-pp-zero` / `reject-pp-that` / `reject-doubled-in` / `reject-roof-that` / `reject-wrong-pp` | `same-house` / `same-roof` |
@@ -154,8 +158,8 @@
 |---|---|---|
 | [形容詞の登録](README.md#一般形容詞を追加する) | 一般形容詞19語で語形・選択制限・二次述語・数量表現を集約 | 補文や空所を要求する形容詞と一般形容詞が語形を共有する場合の整理 |
 | [連結動詞](README.md#連結動詞と主格補語) | *be* に加え、*become* ＋名詞句・形容詞、*look* ＋形容詞、*look at* ＋名詞句 | *look like a teacher*、*look happier*、*feel / sound / get* などの補語選択 |
-| [疑問句](README.md#疑問副詞と数量の疑問文) | *who / what / which*、*where / when / why / how*、程度・期間・移動距離 | 所有格、前置詞句の前置（30）、補文を越える副詞の依存 |
-| 関係節 | 制限用法と非制限用法、目的語・主格補語の省略、出来事を受ける *which*、*whose* ＋主語、*where / when*、前置詞句の前置と残置、*of* 句の内外への修飾 | *whose* を含む目的語、*why*、複数の関係節が重なる例、長距離の補語の空所、より深い前置詞句の前置 |
+| [疑問句](README.md#所有格と前置詞を伴う疑問句) | *who / whom / what / which*、*whose* ＋可算名詞、前置詞の前置・残置、[疑問副詞と期間・移動距離](README.md#疑問副詞と数量の疑問文)、程度 | *whose* 単独、不可算名詞との組み合わせ、補文を越える前置詞句や副詞の依存 |
+| 関係節 | 制限用法と非制限用法、目的語・主格補語の省略、出来事を受ける *which*、主語や目的語に含まれる *whose*、*where / when*、前置詞句の前置と残置、*of* 句の内外への修飾 | *why*、複数の関係節が重なる例、長距離の補語の空所、より深い前置詞句の前置 |
 | [複合関係詞と譲歩節](README.md#複合関係詞と譲歩節) | 自由関係節、時・場所・様態・程度、*no matter* との対応 | *whichever* 単独、*whomever*、*whatever* ＋名詞 |
 | 平叙補文 | *think / say / know / believe* と *tell ＋ 人* の後で接続詞 *that* を省略可能 | 名詞・動詞ごとの省略の可否と文体差の一般化 |
 | [話法](README.md#直接話法と間接話法) | 伝達節を先に置く引用、間接話法の時制・疑問・命令・依頼 | 引用を先に置く形、引用の入れ子、否定命令、文脈全体の照応 |

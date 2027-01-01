@@ -70,6 +70,10 @@ wh-concord who = generic
 wh-concord what = pronoun-concord itP
 wh-concord (which n _ x) = noun-concord n x
 
+wh-nominal-concord : WhNominal → Concord
+wh-nominal-concord (simple-wh w) = wh-concord w
+wh-nominal-concord (whose n _ x) = noun-concord n x
+
 fixed-concord : Fixed → Concord
 fixed-concord johnName = pronoun-concord heP
 fixed-concord benName = pronoun-concord heP
@@ -471,6 +475,18 @@ wh-words mark (which plural m n) = mark "which" ++ " " ++ modifier m ++ plural-f
 
 wh-form : WhPhrase → String
 wh-form = wh-words (λ s → s)
+
+wh-nominal-form : WhNominal → String
+wh-nominal-form (simple-wh w) = wh-form w
+wh-nominal-form (whose n m x) = "whose " ++ modifier m ++ rank-noun n x
+
+-- With a pied-piped preposition use the formal objective form.
+prep-wh-form : WhNominal → String
+prep-wh-form (simple-wh who) = "whom"
+prep-wh-form w = wh-nominal-form w
+
+fronted-question-form : PrepVerb → PrepPath → WhNominal → String
+fronted-question-form v path w = prep-word v ++ " " ++ path-form path ++ prep-wh-form w
 
 ever-word : EverMarker → String → String
 ever-word suffix-ever s = s ++ "ever"

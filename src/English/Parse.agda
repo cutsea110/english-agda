@@ -37,6 +37,8 @@ data Expectation : Set where
   quote-boundary quote-capital quote-endmark quote-kind quote-close : Expectation
   final-punctuation single-space initial-capital : Expectation
   apposition-comma content-that relative-comma whom-subject : Expectation
+  whose-head prep-question-np repeated-prep pp-order : Expectation
+  prep-selection : PrepVerb → Expectation
   aside-marker pp-marker : HeadClass → Expectation
   ever-site ever-comma ever-noun no-matter-np : Expectation
   exclamation-start what-degree how-degree : Expectation
@@ -247,10 +249,6 @@ private
     stem suffix-ever = ever-word suffix-ever
     stem no-matter = λ s → s
     mark = stem m
-
-  wh-phrases : List WhPhrase
-  wh-phrases = who ∷ what ∷ concatMap (λ n → concatMap (λ m → map (which n m) (nouns count))
-    (plain ∷ map modified adjectives)) (singular ∷ plural ∷ [])
 
   -- Only try modal chains whose finite word could match. The ordinary
   -- verb branch must remain open, e.g. for lexical need and dare.
@@ -660,23 +658,30 @@ module Search (Result : Set) (note : Note Result) where
     ... | true = λ ws → degree-body read m p ws (next p ok)
     ... | false = λ _ → []
 
-  -- A subject dependency has no overt NP in the clause and no VP gap.
   -- A non-subject dependency needs both an overt subject and a gap.
+  object-dependency : Grammar → Mood → List String →
+    (∀ {k g} → Inflection → NonSubject g → NP k → VP k g → Next) → List Result
+  object-dependency read m input next = ordered m input
+    where
+    overt : List String → Next
+    overt front rest = finite-subject read front medial rest λ x tail →
+      finite-vp read (body-layout m) (subject-concord x) front tail
+        (λ i → open-only (λ e v → next i e x v))
+
+    ordered : Mood → Next
+    ordered declarative rest = overt [] rest
+    ordered interrogative [] = []
+    ordered interrogative (aux ∷ rest) with can-invert (aux ∷ [])
+    ... | true = overt (aux ∷ []) rest
+    ... | false = []
+
+  -- A subject dependency has no overt NP in the clause and no VP gap.
   dependency : Grammar → Mood → Concord → List String →
                (Inflection → Dependency → Next) → List Result
   dependency read m a input next =
     finite-vp read (body-layout declarative) a [] input
-      (λ i → closed-only (λ v → next i (subject-site v))) ++ with-subject m input
-    where
-    overt : List String → List String → List Result
-    overt front rest = finite-subject read front medial rest λ x tail →
-      finite-vp read (body-layout m) (subject-concord x) front tail
-        (λ i → open-only (λ e v → next i (object-site e x v)))
-
-    with-subject : Mood → List String → List Result
-    with-subject declarative rest = overt [] rest
-    with-subject interrogative [] = []
-    with-subject interrogative (aux ∷ rest) = overt (aux ∷ []) rest
+      (λ i → closed-only (λ v → next i (subject-site v))) ++
+    object-dependency read m input (λ i e x v → next i (object-site e x v))
 
   -- One local dependency, as in a restrictive relative. No inversion
   -- and no second overt object to fill the same argument position.
@@ -896,42 +901,99 @@ module Search (Result : Set) (note : Note Result) where
     site-chain declarative [] linking (agreement y) ws (λ i _ → done i (predicative m y))
   missing-predicate _ _ _ _ = []
 
-  -- A fronted PP must contain whom/which. Its preposition and the
-  -- remaining verb are two parts of the very same lexical entry.
-  fronted-relative : ∀ {u} → Grammar → (h : HeadClass) → FinishRelative u h → Next
-  fronted-relative read h done ws = choose prep-verbs prep-word ws path
+  -- Share the preposition, optional "the roof of" path and lexical
+  -- stem between interrogatives and relatives. Only the NP differs.
+  prep-path : (String → String) → List String → (PrepVerb → PrepPath → Next) → List Result
+  prep-path start ws site = choose prep-verbs (λ v → start (prep-word v)) ws path
     where
-    site : PrepVerb → PrepPath → Next
-    site v p rest = note (pp-marker h) rest ++ consume (prep-relative h ∷ []) rest λ tail →
-      np read (np-form nominative) tail λ y body →
-        site-chain declarative [] lexical (agreement y) body (λ i f rest′ →
-          consume (prep-stem (Inflection.tense i) (agreement y) f v ∷ [])
-            rest′ (done i (fronted-pp h v p y)))
     path : PrepVerb → Next
     path v rest = site v simple-path rest ++ consume ("the" ∷ []) rest (λ tail →
       choose (nouns count) (rank-noun singular) tail λ n body →
         consume ("of" ∷ []) body (site v (via-noun n)))
 
+  fronted-verb : Grammar → Mood → PrepVerb → List String →
+                 (NP referential → Inflection → Next) → List Result
+  fronted-verb read m v input done = ordered m input
+    where
+    stem : NP referential → Inflection → VerbForm → Next
+    stem x i f ws = note (prep-selection v) ws ++
+      consume (prep-stem (Inflection.tense i) (agreement x) f v ∷ []) ws λ rest →
+        consume (prep-word v ∷ []) rest (λ _ → note repeated-prep rest) ++ done x i rest
+
+    overt : List String → Next
+    overt front ws = np read (np-form nominative) ws λ x tail →
+      site-chain m front lexical (agreement x) tail (stem x)
+
+    ordered : Mood → Next
+    ordered declarative ws = overt [] ws
+    ordered interrogative [] = note pp-order []
+    ordered interrogative (aux ∷ ws) with can-invert (aux ∷ [])
+    ... | false = note pp-order (aux ∷ ws)
+    ... | true = note subject-np ws ++ overt (aux ∷ []) ws
+
+  fronted-relative : ∀ {u} → Grammar → (h : HeadClass) → FinishRelative u h → Next
+  fronted-relative read h done ws = prep-path medial ws λ v p rest →
+    note (pp-marker h) rest ++ consume (prep-relative h ∷ []) rest λ tail →
+      fronted-verb read declarative v tail (λ y i → done i (fronted-pp h v p y))
+
+  read-whose : (String → String) → List String →
+               (Number → Modifier → Noun count → Next) → List Result
+  read-whose start input next = consume (start "whose" ∷ []) input λ rest →
+    note whose-head rest ++ nouns-at singular rest ++ nouns-at plural rest
+    where
+    nouns-at : Number → Next
+    nouns-at n rest = choose (nominal-bodies {count} _,_ rest)
+      (λ { (m , x) → start (wh-nominal-form (whose n m x)) }) input
+      (λ { (m , x) → next n m x })
+
+  -- Look ahead at the determiner before generating nominal heads.
+  -- In an initial PP the pronoun is spelled whom, never who.
+  read-wh-nominal : (String → String) → (WhNominal → String) → List String →
+                    (WhNominal → Next) → List Result
+  read-wh-nominal start spell input next =
+    choose (simple-wh who ∷ simple-wh what ∷ []) (λ w → start (spell w)) input next ++
+    consume (start "which" ∷ []) input (λ rest → choose
+      (nominal-bodies (which singular) rest ++ nominal-bodies (which plural) rest)
+      (λ w → start (wh-form w)) input (λ w → next (simple-wh w))) ++
+    read-whose start input (λ n m x → next (whose n m x))
+
+  wh-body : Grammar → Mood → (String → String) → List String →
+            (Inflection → WhBody → Next) → List Result
+  wh-body read m start input done =
+    read-wh-nominal start wh-nominal-form input (λ w rest →
+      order-note m rest ++ dependency read m (wh-nominal-concord w) rest (λ i d → done i (wh-site w d))) ++
+    consume (start "whom" ∷ []) input (λ ws → whom-note m ws ++
+      object-dependency read m ws (λ i e x v → done i (whom-site e x v))) ++
+    prep-path start input (λ v p rest → note prep-question-np rest ++
+      read-wh-nominal medial prep-wh-form rest λ w tail →
+        order-note m tail ++ fronted-verb read m v tail (λ x i → done i (pp-site v p w x)))
+    where
+    order-note : Mood → Next
+    order-note declarative = note embedded-order
+    order-note interrogative _ = []
+
+    whom-note : Mood → Next
+    whom-note declarative ws@(aux ∷ _) with can-invert (aux ∷ [])
+    ... | true = note embedded-order ws
+    ... | false = note whom-subject ws
+    whom-note _ ws = note whom-subject ws
+
   -- Both uses admit objective whom, possessive whose and fronted PPs.
   shared-relative : ∀ {u} → Grammar → (h : HeadClass) → FinishRelative u h → Next
   shared-relative read h done input =
     special h done input ++ fronted-relative read h done input ++
-    consume ("whose" ∷ []) input (λ rest → whose-noun singular rest ++ whose-noun plural rest)
+    read-whose medial input (λ n m x rest →
+      dependency read declarative (wh-nominal-concord (whose n m x)) rest
+        (λ i d → done i (whose-relative n m x d)))
     where
     special : ∀ {u} → (h : HeadClass) → FinishRelative u h → Next
     special personal done ("whom" ∷ ws) =
-      note whom-subject ws ++ argument read (np-form nominative) ws λ y tail →
-        finite-vp read (body-layout declarative) (subject-concord y) [] tail
-          (λ i → open-only (λ e v → done i (objective-whom e y v)))
+      note whom-subject ws ++ object-dependency read declarative ws
+        (λ i e y v → done i (objective-whom e y v))
     special personal done _ = []
     special nonpersonal done ws = choose (whereR ∷ whenR ∷ []) relative-adverb ws λ r tail →
       finite-clause read declarative [] medial tail
         (λ y i → closed-only (λ v → done i (adverb-relative r y v)))
-
-    whose-noun : Number → Next
-    whose-noun n ws = choose (nouns count) (rank-noun n) ws λ x tail →
-      finite-vp read (body-layout declarative) (wh-concord (which n plain x)) [] tail
-        (λ i → closed-only (λ v → done i (whose-subject n x v)))
 
   read-aside : ∀ {h} → Grammar → Antecedent (NP referential) supplementary h → FinishNP → Next
   read-aside {h} read a next ("," ∷ ws) =
@@ -1141,9 +1203,7 @@ module Search (Result : Set) (note : Note Result) where
       choose polar-markers marker-form input (λ m rest → note embedded-order rest ++
         finite-clause read declarative [] medial rest
           (λ y i → closed-only (λ v → next (polar-clause c m y i v)))) ++
-      choose wh-phrases wh-form input (λ w rest → note embedded-order rest ++
-        dependency read declarative (wh-concord w) rest
-          (λ i d → next (wh-clause c w i d)))
+      wh-body read declarative medial input (λ i b → next (wh-complement c i b))
 
     with-actor : (c : ComplementPredicate gerund) → AllowsOvert c → Next
     with-actor c e rest = note gerund-start rest ++
@@ -1656,11 +1716,6 @@ module Sentences (Result : Set) (note : Note Result) (accept : Analysis → List
       finish (frequent a x v) (frequency-form mid-position i ok) tail ++
       after-ever-main read x v (just a) i (positive-main ok) tail) rest
 
-  wh-candidates : Grammar → List String → List Result
-  wh-candidates read input = choose wh-phrases (λ w → capitalize (wh-form w)) input λ w rest →
-    dependency read interrogative (wh-concord w) rest λ where
-      i d tail → finish (wh w d) (ask i) tail
-
   exclamations : Grammar → ExclamationMark → Next
   exclamations read mark [] = []
   exclamations read mark input@(lead ∷ ws) = intro lead ++
@@ -1692,9 +1747,7 @@ module Sentences (Result : Set) (note : Note Result) (accept : Analysis → List
       (λ x i → closed-only (λ v → end-quote "." (quote-statement x i v))) ++
     finite-clause read interrogative (aux ∷ []) medial rest
       (λ x i → closed-only (λ v → end-quote "?" (quote-polar x i v))) ++
-    choose wh-phrases (λ w → capitalize (wh-form w)) input
-      (λ w tail → dependency read interrogative (wh-concord w) tail
-        (λ i d → end-quote "?" (quote-wh w i d))) ++
+    wh-body read interrogative capitalize input (λ i b → end-quote "?" (quote-query i b)) ++
     adverb-body read interrogative capitalize input (λ i b → end-quote "?" (quote-adverb i b)) ++
     nonfinite-start capitalize input (command plain-command) ++
     consume ("Please" ∷ []) input (command please)
@@ -1745,7 +1798,7 @@ module Sentences (Result : Set) (note : Note Result) (accept : Analysis → List
   candidates question-end [] = []
   candidates question-end input@(aux ∷ rest) =
     finite-clause read interrogative (aux ∷ []) medial rest (complete read interrogative) ++
-    wh-candidates read input ++
+    wh-body read interrogative capitalize input (λ i b → finish (wh-query b) (ask i)) ++
     adverb-body read interrogative capitalize input (λ i b → finish (adverbial-question b) (ask-adverb i)) ++
     how-body read interrogative capitalize input (λ p ok b → finish (how-question p ok b) ask-how)
     where read = readers (length input)
@@ -1836,6 +1889,8 @@ private
   prefer apposition-comma _ = at-least-as-far
   prefer relative-comma _ = at-least-as-far
   prefer (aside-marker _) _ = at-least-as-far
+  prefer repeated-prep _ = at-least-as-far
+  prefer whose-head clause-end = at-least-as-far
   prefer whom-subject _ = at-least-as-far
   prefer (pp-marker _) clause-end = at-least-as-far
   prefer content-that _ = at-least-as-far

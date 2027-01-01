@@ -37,10 +37,9 @@ pattern-of (recurring v _) = pattern-of v
 pattern-of (lasting v _ _) = pattern-of v
 pattern-of (over-distance _ _ _ _) = SV
 pattern-of (measure-complement _ _) = SVO measure-O
-pattern-of (with-prep goToV _) = SV
+pattern-of (with-prep _ _) = SV
+pattern-of (prep-gap _) = SV
 pattern-of rain = SV
-pattern-of (with-prep lookAtV _) = SV
-pattern-of (prep-gap lookAtV) = SV
 pattern-of (link-adjective _ _ _) = SVC adjective-C
 pattern-of (link-nominal _ _ _) = SVC noun-C
 pattern-of (copular _) = SVC adjective-C
@@ -67,7 +66,7 @@ pattern-of (object-gap _) = SVO noun-O
 pattern-of (reflexive _) = SVO noun-O
 pattern-of (declarative-clause _ _ _ _ _) = SVO that-O
 pattern-of (polar-clause _ _ _ _ _) = SVO question-O
-pattern-of (wh-clause _ _ _ _) = SVO question-O
+pattern-of (wh-complement _ _ _) = SVO question-O
 pattern-of (adverb-clause _ _ _) = SVO question-O
 pattern-of (how-clause _ _ _ _) = SVO question-O
 pattern-of (gerund-clause _ _ _) = SVO gerund-O
@@ -117,8 +116,9 @@ main-pattern (written (simple _ v) _ _) = pattern-of v
 main-pattern (written (supplemented _ v _) _ _) = pattern-of v
 main-pattern (written (frequent _ _ v) _ _) = pattern-of v
 main-pattern (written (cleft _ _ _) _ _) = SVC noun-C
-main-pattern (written (wh _ (subject-site v)) _ _) = pattern-of v
-main-pattern (written (wh _ (object-site _ _ v)) _ _) = pattern-of v
+main-pattern (written (wh-query b) _ _) with wh-dependency b
+... | subject-site v = pattern-of v
+... | object-site _ _ v = pattern-of v
 main-pattern (written (linked _ v _ _ _ _) _ _) = pattern-of v
 
 degree-readings : ∀ {p} → Mood → DegreeBody p → List ModalReading
@@ -143,8 +143,9 @@ clause-readings (simple _ v) (emphatic t _) = modal-readings declarative (simple
 clause-readings (frequent _ _ v) (frequency-form _ i _) = modal-readings declarative i v
 clause-readings (cleft _ _ _) (it-cleft _ _ _ _) = []
 clause-readings (supplemented _ v _) (with-participle _ i) = modal-readings declarative i v
-clause-readings (wh _ (subject-site v)) (ask i) = modal-readings interrogative i v
-clause-readings (wh _ (object-site _ _ v)) (ask i) = modal-readings interrogative i v
+clause-readings (wh-query b) (ask i) with wh-dependency b
+... | subject-site v = modal-readings interrogative i v
+... | object-site _ _ v = modal-readings interrogative i v
 clause-readings s@(linked _ v _ _ _ _) f@(connect i) = consequent-readings (condition-uses s f) i v
 clause-readings s@(linked _ v _ _ _ _) f@(fronted i) = consequent-readings (condition-uses s f) i v
 clause-readings s@(linked _ v _ _ _ _) f@(were-if _ i _ _) = consequent-readings (condition-uses s f) i v

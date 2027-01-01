@@ -388,7 +388,7 @@ Raising・Control の不定詞48件、動名詞6件の計246件で綴りと解�
 
 - **前置される範囲**　*the house in which John lives* と *the house John lives in* の意味表示が一致する。*the house on the roof of which John stood* で前置した句をひとまとまりで表示し、元の *John stood on the roof of the house.* と場所の対応を検査した。
 - **検査と表示**　*whose* ＋主語の中心名詞、場所の *where* と時の *when* も追加した。型検査の失敗例は6件追加して合計120件。ビューアでは「関係詞」の章から例文を選び、修飾先と空所を比較できる。
-- **今後**　*whose* を含む目的語、*why*、複数の関係節の重なり、補文を越える補語の空所、前置詞句のさらに深い入れ子、談話や量化を含む解釈を残す。
+- **今後**　*whose* を含む目的語は第30段階で扱った。*why*、複数の関係節の重なり、補文を越える補語の空所、前置詞句のさらに深い入れ子、談話や量化を含む解釈を残す。
 
 ## 第三期の開発順序
 
@@ -400,7 +400,7 @@ Raising・Control の不定詞48件、動名詞6件の計246件で綴りと解�
 | 27（完了） | [一般形容詞の登録](README.md#一般形容詞を追加する) | *Tom came home hungry.* / *Tom is hungrier than Mary.* | 1語の登録から語形、二次述語、数量との結び付き、意味上の条件を取り出す |
 | 28（完了） | [be 以外の連結動詞](README.md#連結動詞と主格補語) | *Mary became a teacher.* / *Mary looks happy.* / *Mary looks at John.* | SVC の名詞句と形容詞句、前置詞を選ぶ別の用法、主語の共有、疑問・否定の do |
 | 29（完了） | [疑問副詞と数量の疑問文](README.md#疑問副詞と数量の疑問文) | *Where does John live?* / *I know where John lives.* / *How long did John sleep?* | 主節と埋め込み節の語順、場所・時・理由・様態、期間と距離の区別。関係副詞との対比を残す |
-| 30 | 所有格と前置詞を伴う疑問句 | *Whose book did Mary read?* / *To whom did Mary talk?* / *Who did Mary talk to?* | wh 句全体の役割と内部の格、前置・残置、*the man whose book Mary read* への応用 |
+| 30（完了） | [所有格と前置詞を伴う疑問句](README.md#所有格と前置詞を伴う疑問句) | *Whose book did Mary read?* / *To whom did Mary talk?* / *Who did Mary talk to?* | wh 句全体の役割と内部の格、前置・残置、*the man whose book Mary read* への応用 |
 | 31 | 動詞の語義と補語の登録 | *I called.* / *I called him.* / *I called him to tell him …* | 語形を共有する複数の結合価と、目的を表す付加詞を分ける。まず既存の *call / leave / read* で移行を検査する |
 | 32 | 句動詞と前置詞を取る動詞 | *Mary picked up the book.* / *Mary picked it up.* / *Mary looked at it.* | 名詞句と代名詞での語順、目的語の空所、受動化、前置詞を伴う疑問文と関係節 |
 | 33 | 準動詞の否定と修飾位置 | *John tried not to leave.* / *John did not try to leave.* / *To see Mary, John came home.* | 否定の作用域、目的句の前置、主語を制御する項と明示された主語の区別 |
@@ -426,7 +426,14 @@ Raising・Control の不定詞48件、動名詞6件の計246件で綴りと解�
 - **問いの内容**　場所・時・理由・様態・期間・移動距離を区別する。*How long did John walk?* と *How far did John walk?* はともに SV。後者には距離の数量句と同じ動詞の条件がある。*Where is John?* では *where* が補語になる。
 - **検査と表示**　目的語が欠けた動詞句、距離を取れない *sleep*、*why* を *be* の補語にする木を型検査の失敗例に加え、合計127件。ビューアでは語順と問いの対応先を表示し、*Where's John?* と *Where's John been?* の短縮形を展開する。
 - **組み合わせ**　6種類の疑問句それぞれに時制・主語・否定・相・法助動詞を変えた10通りを用意し、直接疑問、間接疑問、主節も疑問文の形、引用、倒置が不足する例と余分な例の計360件を JavaScript 版で確認した。
-- **今後**　物の長さ、金額、個数を尋ねる表現や補文を越える副詞の依存を残す。次は第30段階で所有格と前置詞を伴う疑問句を扱う。
+- **今後**　物の長さ、金額、個数を尋ねる表現や補文を越える副詞の依存を残す。所有格と前置詞を伴う疑問句は第30段階で扱った。
+
+### 30. 所有格と前置詞を伴う疑問句（完了）
+
+- **所有者と名詞句の役割**　*Whose book did Mary read?* で尋ねるのは持ち主で、読む対象は本。*Whose brothers live here?* では *brothers* に数を合わせる。*the man whose book Mary read* と *John, whose book Mary read, …* でも同じ名詞句と空所の対応を使った。
+- **前置詞の位置**　*To whom did Mary talk?*、*Who did Mary talk to?* と *Whom did Mary talk to?* の意味表示が一致する。前置・残置は `PrepVerb` の選ぶ前置詞を共有し、疑問文・間接疑問文・引用は `WhBody` を共有する。
+- **検査と表示**　名詞の可算性、目的語の重複、*whom* の空所、前置詞を前に出した文の主語について型検査の失敗例を4件追加し、合計131件。動詞と前置詞の7組で前置・残置と語順を計49件検査した。ビューアでは *on the roof of which house* の内側で *of* の目的語も示す。
+- **今後**　*whose* 単独、不可算名詞を伴う形、定形補文を越える前置詞句全体の前置を残す。次は第31段階で *call / leave / read* の語形と複数の語義・補語の取り方を語彙側にまとめる。
 
 ## 規模が大きくなったときの判断
 

@@ -1591,11 +1591,11 @@ embedded-wh-roles : ∀ ρ → interpret ρ knows-which (question (clause presen
 embedded-wh-roles ρ = refl
 
 -- The lower question retains its content under any selecting predicate.
-same-wh-content : ∀ ρ x c w i d →
-  meaning ρ (x does (wh-clause c w i d)) ≡
+same-wh-content : ∀ ρ x c i b →
+  meaning ρ (x does wh-complement c i b) ≡
   add-modifiers (denote ρ x) (inquiry c (entity ρ x) i
-    (ClauseMeaning.proposition (interpret ρ (wh w d) (ask i))))
-same-wh-content ρ x c w i d = refl
+    (ClauseMeaning.proposition (interpret ρ (wh-query b) (ask i))))
+same-wh-content ρ x c i b = refl
 
 embedded-wh-literal : ∀ ρ → Literal ρ knows-which
 embedded-wh-literal ρ = refl , (refl , refl)
@@ -6022,3 +6022,161 @@ no-adverb-object-gap = refl
 
 no-double-adverb-inversion : known-rejection (parse "Does Mary know where does John live?") ≡ true
 no-double-adverb-inversion = refl
+
+-- Questions with whose, objective whom and fronted prepositional phrases.
+
+book-owner : WhBody
+book-owner = wh-site (whose singular plain bookN) mary-read
+
+whose-object : RoundTrip (wh-query book-owner) (ask past-simple) "Whose book did Mary read?"
+whose-object = refl , refl
+
+whose-modified : RoundTrip (wh-query (wh-site (whose plural (modified oldA) bookN) mary-read))
+  (ask past-simple) "Whose old books did Mary read?"
+whose-modified = refl , refl
+
+whose-plural-subject : RoundTrip (wh-query (wh-site (whose plural plain brotherN) (subject-site live-here)))
+  (ask present-simple) "Whose brothers live here?"
+whose-plural-subject = refl , refl
+
+embedded-owner : RoundTrip (pro iP does wh-complement knowV past-simple book-owner)
+  present-affirmative "I know whose book Mary read."
+embedded-owner = refl , refl
+
+question-owner-roles : ∀ ρ → meaning ρ (wh-query book-owner) ≡
+  queried who (nominal-link bookE personE (two readV maryE bookE))
+question-owner-roles ρ = refl
+
+literal-question-owner : ∀ ρ → Literal ρ (wh-query book-owner)
+literal-question-owner ρ = refl , refl
+
+owner-relative : Sentence
+owner-relative = relativized theD plain manN past-simple (whose-relative singular plain bookN mary-read)
+  does copular-np (common aD plain teacherN)
+
+relative-possessor : RoundTrip owner-relative present-affirmative "The man whose book Mary read is a teacher."
+relative-possessor = refl , refl
+
+relative-owner-roles : ∀ ρ → meaning ρ owner-relative ≡
+  restricted manE past-simple (nominal-link bookE manE (two readV maryE bookE))
+    (nominal-property manE aD plain teacherN)
+relative-owner-roles ρ = refl
+
+supplement-owner : RoundTrip
+  (relative-np supplementary (name-head johnName) past-simple (whose-relative singular plain bookN mary-read)
+   does live-here) present-affirmative "John, whose book Mary read, lives here."
+supplement-owner = refl , refl
+
+relative-possessor-after-prep : RoundTrip
+  (relativized theD plain manN past-simple (whose-relative singular plain brotherN
+    (object-site prep mary talk-to-gap)) does copular-np (common aD plain teacherN))
+  present-affirmative "The man whose brother Mary talked to is a teacher."
+relative-possessor-after-prep = refl , refl
+
+to-whom : WhBody
+to-whom = pp-site talkToV simple-path (simple-wh who) mary
+
+stranded-who stranded-whom : Sentence
+stranded-who = wh who (object-site prep mary talk-to-gap)
+stranded-whom = wh-query (whom-site prep mary talk-to-gap)
+
+ask-fronted : RoundTrip (wh-query to-whom) (ask past-simple) "To whom did Mary talk?"
+ask-fronted = refl , refl
+
+ask-stranded : RoundTrip stranded-who (ask past-simple) "Who did Mary talk to?"
+ask-stranded = refl , refl
+
+ask-stranded-formal : RoundTrip stranded-whom (ask past-simple) "Whom did Mary talk to?"
+ask-stranded-formal = refl , refl
+
+objective-question : RoundTrip (wh-query (whom-site direct john (object-gap seeV)))
+  (ask past-simple) "Whom did John see?"
+objective-question = refl , refl
+
+ask-fronted-owner : RoundTrip (wh-query (pp-site talkToV simple-path (whose singular plain brotherN) mary))
+  (ask past-simple) "To whose brother did Mary talk?"
+ask-fronted-owner = refl , refl
+
+ask-stranded-owner : RoundTrip (wh-query (wh-site (whose singular plain brotherN)
+  (object-site prep mary talk-to-gap))) (ask past-simple) "Whose brother did Mary talk to?"
+ask-stranded-owner = refl , refl
+
+ask-fronted-which : RoundTrip (wh-query (pp-site liveInV simple-path (simple-wh (which singular plain houseN)) john))
+  (ask present-simple) "In which house does John live?"
+ask-fronted-which = refl , refl
+
+ask-fronted-of : RoundTrip (wh-query (pp-site standOnV (via-noun roofN) (simple-wh (which singular plain houseN)) john))
+  (ask past-simple) "On the roof of which house did John stand?"
+ask-fronted-of = refl , refl
+
+question-roof-roles : ∀ ρ →
+  meaning ρ (wh-query (pp-site standOnV (via-noun roofN) (simple-wh (which singular plain houseN)) john)) ≡
+    queried (which singular plain houseN) (meaning ρ stood-on-roof)
+question-roof-roles ρ = refl
+
+ask-fronted-what : RoundTrip (wh-query (pp-site lookAtV simple-path (simple-wh what) mary))
+  (ask past-simple) "At what did Mary look?"
+ask-fronted-what = refl , refl
+
+embedded-pp : RoundTrip (pro iP does wh-complement knowV past-simple to-whom)
+  present-affirmative "I know to whom Mary talked."
+embedded-pp = refl , refl
+
+quoted-pp : RoundTrip (direct-speech john (report-ask nothing) (quote-query past-simple to-whom) refl)
+  (quote-form past straight-quotes) "John asked, \"To whom did Mary talk?\""
+quoted-pp = refl , refl
+
+negative-pp : ShortPair (written (wh-query to-whom) (ask (infl past negative no-modal simple-aspect))
+  (unchanged ∷ unchanged ∷ inverted-negative ascii ∷ [])) "To whom didn't Mary talk?" "To whom did Mary not talk?"
+negative-pp = refl , (refl , (refl , refl))
+
+same-prep-question : ∀ ρ v w x →
+  meaning ρ (wh-query (pp-site v simple-path w x)) ≡
+  meaning ρ (wh-query (wh-site w (object-site prep x (prep-gap v))))
+same-prep-question ρ v w x = refl
+
+same-objective-question : ∀ ρ {k g} (e : NonSubject g) (x : NP k) (v : VP k g) →
+  meaning ρ (wh-query (whom-site e x v)) ≡ meaning ρ (wh who (object-site e x v))
+same-objective-question ρ e x v = refl
+
+talk-question-roles : ∀ ρ → meaning ρ (wh-query to-whom) ≡ queried who (pp talkToV maryE personE)
+talk-question-roles ρ = refl
+
+talk-question-pattern : main-pattern (analysis (wh-query to-whom) (ask past-simple)) ≡ SV
+talk-question-pattern = refl
+
+sleeping-owner-book : Sentence
+sleeping-owner-book = wh-query (wh-site (whose singular plain bookN) (subject-site sleep))
+
+odd-owner-question : RoundTrip sleeping-owner-book (ask present-simple) "Whose book sleeps?"
+odd-owner-question = refl , refl
+
+no-book-sleeper : ∀ ρ → Literal ρ sleeping-owner-book → ⊥
+no-book-sleeper ρ ()
+
+no-owner-mismatch : known-rejection (parse "Whose brothers lives here?") ≡ true
+no-owner-mismatch = refl
+
+no-owner-resumptive : known-rejection (parse "Whose book did Mary read it?") ≡ true
+no-owner-resumptive = refl
+
+no-relative-owner-resumptive : known-rejection (parse "The man whose book Mary read it is a teacher.") ≡ true
+no-relative-owner-resumptive = refl
+
+no-whom-subject : parse "Whom lives here?" ≡
+  rejected (stopped ("Whom" ∷ []) ("lives" ∷ "here" ∷ []) whom-subject)
+no-whom-subject = refl
+
+formal-prep-object : parse "To who did Mary talk?" ≡
+  rejected (stopped ("To" ∷ []) ("who" ∷ "did" ∷ "Mary" ∷ "talk" ∷ []) prep-question-np)
+formal-prep-object = refl
+
+no-prep-twice : parse "To whom did Mary talk to?" ≡
+  rejected (stopped ("To" ∷ "whom" ∷ "did" ∷ "Mary" ∷ "talk" ∷ []) ("to" ∷ []) repeated-prep)
+no-prep-twice = refl
+
+no-wrong-preposition : known-rejection (parse "On whom did Mary talk?") ≡ true
+no-wrong-preposition = refl
+
+no-embedded-pp-inversion : known-rejection (parse "I know to whom did Mary talk.") ≡ true
+no-embedded-pp-inversion = refl

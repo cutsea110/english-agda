@@ -63,6 +63,15 @@ function conditionName(i, marked) {
     (aspect === "progressive" || aspect === "perfect-progressive") && "進行"].filter(Boolean).join("・");
 }
 
+function frontedPhrase(label, pp, v, path, object, direct) {
+  const complement = tag(path) === "simple-path" ? object :
+    node("前置詞の目的語・名詞句", M["path-form"](path) + object.word, [
+      node("冠詞", "the"), node("名詞・単数", M["rank-noun"](["singular"])(path[1])),
+      node("名詞に続く前置詞句", "of", [object], "phrase"),
+    ], "noun");
+  return node(label, cap(pp, direct), [node("前置詞", cap(M["prep-word"](v), direct)), complement], "phrase");
+}
+
 function relativeClause(x, target) {
   const [, h, use, , i, r] = x;
   const title = tag(use) === "supplementary" ? "関係節・非制限用法" : "関係節";
@@ -86,21 +95,14 @@ function relativeClause(x, target) {
     }
     case "fronted-pp": {
       const [v, path, y] = r.slice(-3), pp = M["fronted-form"](h)(v)(path);
-      const intro = node("前置した前置詞句", pp, [
-        node("前置詞", M["prep-word"](v)),
-        tag(path) === "via-noun" && node("名詞句と前置詞", M["path-form"](path).trim()),
-        node("関係詞・前置詞の目的語", M["prep-relative"](h), [], "gap"),
-      ], "phrase");
+      const intro = frontedPhrase("前置した前置詞句", pp, v, path,
+        node("関係詞・前置詞の目的語", M["prep-relative"](h), [], "gap"), false);
       return node(title, inflName(i), [intro,
         ...finite(y, ["prep-gap", v], i, false, false, pp, true, null, { frontedPP: true })], "clause");
     }
-    case "whose-subject": {
-      const [number, noun, v] = r.slice(-3), word = M["rank-noun"](number)(noun);
-      const binder = M["wh-concord"](["which", number, ["plain"], noun]);
-      const intro = node("主語 S・所有格の関係詞", "whose " + word, [
-        node("所有格", "whose", [], "gap"), node("主語の中心", word),
-      ], "noun");
-      return clause(intro, finite(null, v, i, false, false, intro.word, false, binder), v);
+    case "whose-relative": {
+      const [number, modifier, noun, d] = r.slice(-4);
+      return whoseClause(title, ["whose", number, modifier, noun], i, d, false, target);
     }
     case "adverb-relative": {
       const [a, y, v] = r.slice(-3);
@@ -425,6 +427,40 @@ function siteClause(title, intro, i, d, direct, fill, binder) {
     ? finite(null, d[1], i, false, false, fill, false, binder)
     : finite(d[4], d[5], i, direct, false, fill);
   return node(clauseLabel(title, d.at(-1)), inflName(i), [intro, ...body], "clause");
+}
+
+function whosePhrase(label, w, direct, target = "") {
+  const [, number, modifier, noun] = w;
+  return node(label, cap(M["wh-nominal-form"](w), direct), [
+    node("所有格", cap("whose", direct), target ? [node("所有者", "← " + target, [], "implicit")] : [], "gap"),
+    tag(modifier) === "modified" && node("形容詞", M["adjective-form"](modifier[1])),
+    node("名詞・" + (tag(number) === "plural" ? "複数" : "単数"), M["rank-noun"](number)(noun)),
+  ], "noun");
+}
+
+function whoseClause(title, w, i, d, direct, target = "") {
+  const role = { 主語: "主語 S", 目的語: "目的語 O" }[siteLabel(d)] || siteLabel(d);
+  const intro = whosePhrase(role + (target ? "・所有格の関係詞" : "・所有格の疑問句"), w, direct, target);
+  return siteClause(title, intro, i, d, direct, M["wh-nominal-form"](w), M["wh-nominal-concord"](w));
+}
+
+function whQuestion(title, i, body, direct) {
+  const d = Syntax["wh-dependency"](body);
+  if (tag(body) === "wh-site") {
+    const w = body[1];
+    return tag(w) === "whose" ? whoseClause(title, w, i, d, direct) : dependency(title, w[1], i, d, direct);
+  }
+  if (tag(body) === "whom-site") {
+    const intro = node("疑問句・" + siteLabel(d), cap("whom", direct), [], "gap");
+    return siteClause(title, intro, i, d, direct, "whom");
+  }
+  const [, v, path, w, x] = body, pp = M["fronted-question-form"](v)(path)(w);
+  const object = tag(w) === "whose" ? whosePhrase("前置詞の目的語・所有格の疑問句", w, false)
+    : node("前置詞の目的語", M["prep-wh-form"](w), [], "gap");
+  const intro = frontedPhrase("疑問句・前置した前置詞句", pp, v, path, object, direct);
+  const vp = d.at(-1);
+  return node(clauseLabel(title, vp), inflName(i), [intro,
+    ...finite(x, vp, i, direct, false, pp, true, null, { frontedPP: true })], "clause");
 }
 
 function dependency(title, w, i, d, direct = false, relative = "", binder = null) {
@@ -825,8 +861,8 @@ function predicate(v, b, t, f, fill, subject, subjectNP = null, frontedPP = fals
     case "with-prep":
     case "prep-gap":
       if (frontedPP) return [verb(F["prep-stem"](t)(b[1])(f)(v[1])), gap("前置詞句")];
-      if (tag(v[1]) === "goToV" || tag(v[1]) === "lookAtV") {
-        const label = tag(v[1]) === "lookAtV" ? "視線の対象・前置詞句" : "行き先";
+      if (!v[2] || tag(v[1]) === "goToV" || tag(v[1]) === "lookAtV") {
+        const label = { lookAtV: "視線の対象・前置詞句", goToV: "行き先" }[tag(v[1])] || "残置した前置詞";
         return [
           verb(F["prep-stem"](t)(b[1])(f)(v[1])),
           node(label, M["prep-word"](v[1]), [v[2] ? np("前置詞の目的語", v[2]) : gap("前置詞の目的語")], "phrase"),
@@ -840,8 +876,8 @@ function predicate(v, b, t, f, fill, subject, subjectNP = null, frontedPP = fals
       return [comp(v[1]), adverbQuestion("目的語 O・間接疑問文", v[2], v[3], false)];
     case "how-clause":
       return [comp(v[1]), degreeClause("目的語 O・間接疑問文", v[2], v[4], false, false)];
-    case "wh-clause":
-      return [comp(v[1]), dependency("目的語 O・間接疑問文", v[2], v[3], v[4])];
+    case "wh-complement":
+      return [comp(v[1]), whQuestion("目的語 O・間接疑問文", v[2], v[3], false)];
     case "tell-that": {
       const [y, marker, x, i, vp] = v.slice(-5);
       return [
@@ -1044,8 +1080,8 @@ function directSpeech([, [, speaker, reporter, q], form]) {
   let body;
   if (tag(q) === "quote-adverb") {
     body = adverbQuestion("引用・直接疑問文", q[1], q[2], true);
-  } else if (tag(q) === "quote-wh") {
-    body = dependency("引用・直接疑問文", q[1], q[2], q[3], true);
+  } else if (tag(q) === "quote-query") {
+    body = whQuestion("引用・直接疑問文", q[1], q[2], true);
   } else if (tag(q) === "quote-command") {
     const [, courtesy, v] = q, polite = tag(courtesy) === "please";
     const request = polite || tag(reporter) === "report-ask";
@@ -1079,7 +1115,7 @@ function view(entry) {
   if (k === "exclamation") return degreeClause("感嘆文", tree[1], tree[2]);
   if (k === "adverbial-question") return adverbQuestion("直接疑問文", form.at(-1), tree[1], true);
   if (k === "how-question") return degreeClause("直接疑問文", tree[1], tree[3], true);
-  if (k === "wh") return dependency("直接疑問文", tree[1], form.at(-1), tree[2], true);
+  if (k === "wh-query") return whQuestion("直接疑問文", form.at(-1), tree[1], true);
   if (k === "clause-relative") {
     const [, , x, v, j, w] = tree, i = form.at(-1);
     const main = node(clauseLabel("主節", v), inflName(i), finite(x, v, i, false, true), "clause");
@@ -1173,7 +1209,17 @@ function explain([, consumed, remaining, expectation]) {
       return "補足の関係節なら " + M["supplement-marker"](detail) +
         " などを使います。非制限用法では that に替えたり関係詞を省いたりできません。";
     case "whom-subject":
-      return "whom は目的格です。関係詞が主語になるときは who を使います。";
+      return "whom は目的格です。節の主語を尋ねるときや主格の関係詞には who を使います。";
+    case "whose-head":
+      return "この文法では whose book や whose old books のように、whose の後ろに可算名詞を含む句が必要です。";
+    case "prep-question-np":
+      return "前置詞の後ろに疑問句が必要です。この文法では人を直接尋ねるときは to whom のように目的格を使います。";
+    case "repeated-prep":
+      return "前置詞はすでに疑問句と一緒に前に出ています。動詞の後ろで同じ前置詞を繰り返さないでください。";
+    case "pp-order":
+      return "前置詞句で始まる直接疑問文では、助動詞を主語の前に置きます。例は To whom did Mary talk? です。";
+    case "prep-selection":
+      return "前に出した " + M["prep-word"](detail) + " と組み合わさる動詞を確認してください。助動詞が要求する動詞の形にも注意しましょう。";
     case "pp-marker":
       return "前置した前置詞の後ろには " + M["prep-relative"](detail) +
         " を置きます。この位置では that も省略も使えません。";
