@@ -75,6 +75,7 @@ data Binary : Set where
   knowObjectV surpriseV mentionV examineV fixV writeV breakV thankV eatV seeV hearV crossV persuadeNPV : Binary
   transfer : ∀ {f} → Transfer f → Binary
   lexical-svo : VerbUse direct-np → Binary
+  phrasal : ParticleVerb → Binary
 
 pattern phoneObjectV = lexical-svo (licensed-use callL refl)
 pattern leavePlaceV = lexical-svo (licensed-use leaveL refl)
@@ -428,6 +429,12 @@ link-verbs = enumerate LinkVerb
 data PrepVerb : Set where
   goToV talkToV sitOnV swimInV liveInV standOnV lookAtV : PrepVerb
 
+-- Selection of a PP alone does not license promotion of its object.
+prep-passive-use : PrepVerb → Usage
+prep-passive-use lookAtV = permitted
+prep-passive-use talkToV = permitted
+prep-passive-use _ = undecided
+
 -- The preposition is selected by the verb. Its object can itself
 -- contain an of phrase, as in on [the roof of which].
 data PrepPath : Set where
@@ -572,6 +579,7 @@ binaryFrame recommendV = arg agent sentient , arg theme any
 binaryFrame chooseV = arg agent sentient , arg theme any
 binaryFrame faceV = arg experiencer sentient , arg theme any
 binaryFrame (lexical-svo u) = VerbFrame.roles (use-frame u)
+binaryFrame (phrasal (paired _ u)) = VerbFrame.roles (use-frame u)
 binaryFrame knowObjectV = arg experiencer sentient , arg theme any
 binaryFrame surpriseV = arg stimulus any , arg experiencer sentient
 binaryFrame mentionV = arg agent sentient , arg theme any

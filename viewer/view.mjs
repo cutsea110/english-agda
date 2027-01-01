@@ -669,6 +669,19 @@ function predicate(v, b, t, f, fill, subject, subjectNP = null, frontedPP = fals
     }
     return result;
   };
+  const particle = (pair) => ({
+    ...node("句動詞の不変化詞", M["particle-word"](pair), [], "phrase"),
+    particleStem: F["particle-stem"](t)(b[1])(["bare"])(pair),
+    sense: tag(Verbs.VerbFrame.sense(Verbs["use-frame"](["particle-np", pair[1]])(pair[2]))),
+  });
+  const particleHead = (pair) => verb(F["particle-stem"](t)(b[1])(f)(pair));
+  const passiveHead = (action) => {
+    const part = (word) => node("受動・過去分詞", word, [], "verb");
+    const form = (fn, x) => F[fn](t)(b[1])(["participle"])(x);
+    return tag(action) === "phrasal"
+      ? [part(form("particle-stem", action[1])), particle(action[1])]
+      : [part(form("binary-form", action))];
+  };
   const comp = (x) => verb(word("complement", x, true));
   const gap = (label) => node(label + " の空所", "← " + (fill || "省略"), [], "gap");
   const child = (vp) => predicate(vp, b, t, f, fill, subject, subjectNP);
@@ -740,14 +753,18 @@ function predicate(v, b, t, f, fill, subject, subjectNP = null, frontedPP = fals
       const head = lexicalVerb("unary", v[1]);
       return head.sense === "phoneSense" ? [head, node("電話の相手", "未指定", [], "implicit")] : [head];
     }
-    case "transitive": {
-      const head = lexicalVerb("binary", v[1]);
-      return [head, np(head.sense === "phoneSense" ? "目的語 O・電話の相手" : "目的語 O", v[2])];
-    }
+    case "particle-first":
+      return [particleHead(v[1]), particle(v[1]), np("目的語 O", v[2])];
+    case "transitive":
     case "reflexive":
-      return [lexicalVerb("binary", v[1]), node("再帰目的語 O", b[2] + " ← " + subject, [], "gap")];
-    case "object-gap":
-      return [lexicalVerb("binary", v[1]), gap("目的語 O")];
+    case "object-gap": {
+      const pair = tag(v[1]) === "phrasal" && v[1][1];
+      const head = pair ? particleHead(pair) : lexicalVerb("binary", v[1]);
+      const object = k === "object-gap" ? gap("目的語 O")
+        : k === "reflexive" ? node("再帰目的語 O", b[2] + " ← " + subject, [], "gap")
+        : np(head.sense === "phoneSense" ? "目的語 O・電話の相手" : "目的語 O", v[2]);
+      return pair ? [head, object, particle(pair)] : [head, object];
+    }
     case "link-adjective":
     case "link-nominal": {
       const head = verb(word("link", v[1]));
@@ -804,10 +821,18 @@ function predicate(v, b, t, f, fill, subject, subjectNP = null, frontedPP = fals
         ]),
       ];
     }
+    case "passive-prep":
+      return [
+        node("受動・過去分詞", F["prep-stem"](t)(b[1])(f)(v[1]), [], "verb"),
+        node("受動で残る前置詞", M["prep-word"](v[1]), [
+          node("前置詞の目的語 の空所", "← " + subject, [], "gap"),
+        ], "phrase"),
+        ...agentNodes(end),
+      ];
     case "passive":
     case "passive-by":
       return [
-        node("受動・過去分詞", word("binary", v[1]), [], "verb"),
+        ...passiveHead(v[1]),
         v[2] && node("動作主", "by", [np("前置詞の目的語", v[2])]),
       ].filter(Boolean);
     case "object-predicate":
@@ -854,7 +879,7 @@ function predicate(v, b, t, f, fill, subject, subjectNP = null, frontedPP = fals
         np("目的語 O", x),
         node("目的格補語 C・過去分詞", "", [
           node("意味上の主語", npText(x), [], "implicit"),
-          node("受動・過去分詞", F["binary-form"](t)(b[1])(["participle"])(action), [], "verb"),
+          ...passiveHead(action),
           ...agentNodes(agent),
         ], "clause"),
       ];
@@ -1227,6 +1252,15 @@ function explain([, consumed, remaining, expectation]) {
       return "前置詞はすでに疑問句と一緒に前に出ています。動詞の後ろで同じ前置詞を繰り返さないでください。";
     case "pp-order":
       return "前置詞句で始まる直接疑問文では、助動詞を主語の前に置きます。例は To whom did Mary talk? です。";
+    case "particle-order":
+      return "この句動詞では、人称代名詞や再帰代名詞を動詞と " + M["particle-word"](detail) + " の間に置きます。";
+    case "fronted-particle":
+      return "この動詞と組になる " + M["particle-word"](detail) +
+        " は不変化詞です。疑問詞や関係詞と一緒に前に出さず、動詞の後ろに残します。";
+    case "particle-required":
+      return "この語義では目的語の後に不変化詞が必要です。pick it up や turn it off の語順を確認してください。";
+    case "prep-position":
+      return "前置詞 " + M["prep-word"](detail) + " を目的語の前に置きます。look at it と pick it up の語順を比べてみましょう。";
     case "prep-selection":
       return "前に出した " + M["prep-word"](detail) + " と組み合わさる動詞を確認してください。助動詞が要求する動詞の形にも注意しましょう。";
     case "pp-marker":

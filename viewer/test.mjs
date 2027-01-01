@@ -89,6 +89,52 @@ checkTree("The teacher Mary looks at is happy.", "SVC", [
   ["関係節・SV", "現在"], ["前置詞の目的語 の空所", "← The teacher"],
 ]);
 
+// Only the stem inflects. Check the order of siblings as well as the
+// round trip, so the tree cannot silently normalize away either order.
+for (const [stem, particle, noun] of [
+  ["pick", "up", "the book"], ["turn", "on", "the computer"], ["turn", "off", "the computer"],
+]) {
+  for (const [aux, suffix] of [["can ", ""], ["", "s"], ["", "ed"], ["is ", "ing"], ["has ", "ed"]]) {
+    const form = stem + suffix;
+    const prefix = "Mary " + aux + form + " ";
+    for (const tail of [[particle, noun], [noun, particle], ["it", particle]]) {
+      const sentence = prefix + tail.join(" ") + ".";
+      const tree = view(unique(sentence, "SVO"));
+      const vp = tree.children.find((n) => n.name === "動詞句 VP");
+      assert.deepEqual(vp.children.slice(-3).map((n) => n.word), [form, ...tail], sentence);
+      const part = vp.children.find((n) => n.name === "句動詞の不変化詞");
+      assert.equal(part.particleStem, stem, sentence);
+      assert.equal(part.sense, { up: "liftSense", on: "switchOnSense", off: "switchOffSense" }[particle], sentence);
+    }
+    const invalid = prefix + particle + " it.";
+    assert.equal(P.parse(invalid)[1][3][0], "particle-order", invalid);
+  }
+}
+checkTree("Mary picked herself up.", "SVO", [["再帰目的語 O", "herself ← Mary"], ["句動詞の不変化詞", "up"]]);
+checkTree("Which book did Mary pick up?", "SVO", [
+  ["動詞 V", "pick"], ["目的語 O の空所", "← which book"], ["句動詞の不変化詞", "up"],
+]);
+checkTree("The book Mary picked up is old.", "SVC", [
+  ["関係節・SVO", "過去"], ["目的語 O の空所", "← The book"], ["句動詞の不変化詞", "up"],
+]);
+checkTree("The book looked at by Mary is old.", "SVC", [
+  ["受動で残る前置詞", "at"], ["前置詞の目的語 の空所", "← The book"],
+]);
+for (const [sentence, expected] of [
+  ["The book was picked up by Mary.", [["受動・過去分詞", "picked"], ["句動詞の不変化詞", "up"], ["動作主", "by"]]],
+  ["The book was looked at by Mary.", [["受動で残る前置詞", "at"], ["前置詞の目的語 の空所", "← the book"], ["動作主", "by"]]],
+  ["John was talked to.", [["受動で残る前置詞", "to"], ["前置詞の目的語 の空所", "← John"]]],
+]) {
+  const labels = labelsOf(view(unique(sentence, "other")));
+  for (const [label, word] of expected)
+    assert.ok(labels.some(([l, w]) => l === label && w === word), sentence + " / " + label);
+}
+for (const sentence of [
+  "Mary picked up him.", "Mary turned on them.", "Mary picked up the book up.",
+  "Which book did Mary pick it up?", "The book was looked by Mary at.",
+  "The book was picked by Mary up.", "Mary looked the book at.",
+]) assert.equal(P.parse(sentence)[0], "rejected", sentence);
+
 // Apposition shares one referent. Content and relative clauses can
 // have the very same introductory word and a different argument count.
 checkTree("My friend John lives here.", "SV", [
@@ -1477,6 +1523,15 @@ for (const [sentence, prefix, kind, tip] of [
   ["How long did John sleep three hours?", "How long did John sleep three hours", "adverb-conflict", "期間"],
   ["How long did Mary examine?", "How long did Mary examine", "required-object", "目的語"],
   ["Mary became.", "Mary became", "link-complement", "名詞句"],
+  ["Mary picked up it.", "Mary picked up", "particle-order", "up の間"],
+  ["Mary turned off it.", "Mary turned off", "particle-order", "off の間"],
+  ["They picked up her.", "They picked up", "particle-order", "人称代名詞"],
+  ["Mary picked up herself.", "Mary picked up", "particle-order", "再帰代名詞"],
+  ["Up which book did Mary pick?", "Up which book did Mary", "fronted-particle", "不変化詞"],
+  ["On which computer did Mary turn?", "On which computer did Mary", "fronted-particle", "on"],
+  ["The book up which Mary picked is old.", "The book up which Mary", "fronted-particle", "関係詞"],
+  ["Mary turned it.", "Mary turned it", "particle-required", "不変化詞"],
+  ["Mary looked it at.", "Mary looked", "prep-position", "at を目的語の前"],
   ["Mary looks John.", "Mary looks", "link-complement", "look at John"],
   ["Mary looks at he.", "Mary looks at", "required-object", "目的格"],
   ["Does Mary looks happy?", "Does Mary", "selected-verb", "原形"],

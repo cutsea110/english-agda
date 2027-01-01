@@ -39,7 +39,10 @@
 | SV・SVO | `unary` / `transitive` | `sleeping-book-text` / `reading-text` | `sleeping-book-round-trip` / `book-round-trip` | `missing-object` | `reading-roles` / `no-literal-sleeping-book` |
 | [連結動詞](README.md#連結動詞と主格補語) | `link-nominal` / `link-adjective` | `became-teacher` / `became-happy` / `looks-happy` | 往復。疑問・否定は `did-become` / `does-look` / `does-not-look` | `missing-become-complement` / `no-direct-look-nominal` / `no-finite-look-after-do` | `teacher-change` / `happy-change` / `happy-appearance` / `no-book-teacher` |
 | *look at* | `with-prep` / `prep-gap` | `looks-at-john` / `who-look-at` | 往復。進行形は `who-looking-at` | `look-without-at` / `look-without-target` | `look-target` |
-| [動詞の語義と補語](README.md#動詞の語義と補語を登録する) | `verb-entry` / `VerbUse` / `index-uses` | `called-alone` / `called-someone` / `called-name` | 6語の10用法。活用の共有は `same-paradigm` | `no-arrival-object` / `no-read-name` | `call-senses` / `call-arguments` / `no-phone-water` |
+| [分離できる句動詞](README.md#句動詞と前置詞を取る動詞) | `phrasal` / `particle-first` / `transitive` | `particle-before` / `particle-after` / `particle-personal` / `particle-possessive` | 往復。再帰形と受動態は `particle-reflexive` / `particle-passive` | `reject-after-up` / `reject-after-up-her` / `reject-missing-object` | `particle-order-roles` / `passive-roles` / `no-book-agent` |
+| 不変化詞と前置詞の空所 | `object-gap` / `prep-gap` / `pp-site` | `particle-question` / `stranded-at` / `fronted-at` | 往復。関係節は `particle-relative` / `stranded-relative` / `at-relative` | `reject-fronted-particle` / `reject-before-at` | `fill-particle` / `same-prep-question` |
+| 前置詞の目的語の受動化 | `passive-prep` | `at-passive` / `to-passive` | 往復。動作主の明示と省略 | [未判断の組み合わせ](test/negative/UnassessedPrepPassive.agda) | `prep-promotion` |
+| [動詞の語義と補語](README.md#動詞の語義と補語を登録する) | `verb-entry` / `VerbUse` / `index-uses` | `called-alone` / `called-someone` / `called-name` | 8語の13用法。活用の共有は `same-paradigm` | `no-arrival-object` / `no-read-name` | `call-senses` / `call-arguments` / `no-phone-water` |
 | 自動詞 *read* | `readActivityV` | `enjoy-reading-activity` / `make-read` / `while-reading-activity` | 往復。外置は `tough-it` | `no-examining` / `no-make-examine-gap` | `activity-it-roles` |
 | 人称・数・格 | `pro` | `she-text` | `she-round-trip` / `ambiguous-you` | `subject-case-mismatch` / `plural-mismatch` | `pronoun-roles` |
 | [程度表現と冠詞](README.md#程度表現と冠詞の位置) | `suchD` / `article-noun` | `such-an` / `so-old-a` / `so-good-an` / `too-difficult-a` | `such-plural` / `such-news` / `as-good-a` | `no-bare-such` / `no-such-news-article` / `no-so-before-article` / `no-wrong-so-article` | `as-good-standard` |
@@ -159,8 +162,9 @@
 
 | 分野 | 今の範囲 | 次に検査する対比 |
 |---|---|---|
-| [動詞の登録](README.md#動詞の語義と補語を登録する) | *call / leave / read / arrive / come / go* の SV・SVO・名詞句補語の SVOC を集約 | 同じ文型に複数の語義を登録すること、節・前置詞句を取る用法、ほかの動詞の移行 |
+| [動詞の登録](README.md#動詞の語義と補語を登録する) | *call / leave / read / arrive / come / go* の SV・SVO・名詞句補語の SVOC と *pick / turn* の句動詞を集約 | 同じ文型に複数の語義を登録すること、節・前置詞句を取る用法、ほかの動詞の移行 |
 | [形容詞の登録](README.md#一般形容詞を追加する) | 一般形容詞19語で語形・選択制限・二次述語・数量表現を集約 | 補文や空所を要求する形容詞と一般形容詞が語形を共有する場合の整理 |
+| [句動詞と前置詞を取る動詞](README.md#句動詞と前置詞を取る動詞) | *pick up / turn on / turn off* の語順と空所。*look at / talk to* の前置詞を残す受動態 | *pick / turn* 単独の用法、*put up with* のように不変化詞と前置詞の両方を伴う用法、前置詞の目的語の受動化を許す範囲 |
 | [連結動詞](README.md#連結動詞と主格補語) | *be* に加え、*become* ＋名詞句・形容詞、*look* ＋形容詞、*look at* ＋名詞句 | *look like a teacher*、*look happier*、*feel / sound / get* などの補語選択 |
 | [疑問句](README.md#所有格と前置詞を伴う疑問句) | *who / whom / what / which*、*whose* ＋可算名詞、前置詞の前置・残置、[疑問副詞と期間・移動距離](README.md#疑問副詞と数量の疑問文)、程度 | *whose* 単独、不可算名詞との組み合わせ、補文を越える前置詞句や副詞の依存 |
 | 関係節 | 制限用法と非制限用法、目的語・主格補語の省略、出来事を受ける *which*、主語や目的語に含まれる *whose*、*where / when*、前置詞句の前置と残置、*of* 句の内外への修飾 | *why*、複数の関係節が重なる例、長距離の補語の空所、より深い前置詞句の前置 |

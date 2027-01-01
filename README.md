@@ -63,7 +63,7 @@ Agda が PATH にあれば、以下のコマンドを直接実行できます。
 | コマンド | 内容 |
 |---|---|
 | `make` または `make build` | `test/Positive.agda` と依存するモジュールを `--safe` で型検査 |
-| `make test` | ビルドと133件の失敗例の検査をまとめて実行 |
+| `make test` | ビルドと137件の失敗例の検査をまとめて実行 |
 | `make viewer` | ブラウザで開ける `_build/tree-demo.html` を生成 |
 | `make test-viewer` | ビューアを生成し、構文木の表示と名詞句の位置を検査 |
 | `make clean` | ビューアの生成物と各バージョンの Agda のキャッシュを含む `_build/` を削除 |
@@ -310,21 +310,24 @@ verb-entry callL = entry (conjugation "call" "calls" "called" "calling" "called"
   (listed (frame phoneSense (arg agent sentient) permitted undecided))
   (listed (frame phoneSense (arg agent sentient , arg recipient animate) permitted undecided))
   (listed (frame nameSense (arg agent sentient , arg theme any) undecided undecided))
+  unassessed-particles
 ```
 
 - `conjugation` には原形・三単現・過去形・現在分詞・過去分詞を順に書きます。*read* のように同じ綴りが複数の位置に現れても、それぞれの形を検査します。
 - 次の三つは順に SV、SVO、名詞句を補語に取る SVOC の欄です。各欄で登録済みの `listed`、この断片で対象外と判断した `ruled-out`、未判断の `unassessed` を明示します。後の二つからは木を構築できません。
+- 最後の `separable` 欄では不変化詞ごとに用法を指定します。`unassessed-particles` は全組み合わせが未判断という指定です。*turn* では *on* と *off* にそれぞれ異なる語義を登録しています。
 - `frame` には語義、項の意味役割と選択制限、目的の不定詞の可否、主語の状態を表す二次述語の可否を書きます。最後の二つは `permitted`、`excluded`、`undecided` のいずれかです。電話の相手が有生かどうかは [`Literal` で検査](#電話の相手と伝える相手)します。
 
 `enumerate` が全見出し語を列挙し、`index-uses` が許可された用法を [Lexicon.agda](src/English/Lexicon.agda) の `intransitives`、`binary-lexicon`、`object-predicators noun-C` に集めます。
+[分離できる句動詞](#句動詞と前置詞を取る動詞)も、見出し語と不変化詞から同じ関数で `particle-verbs` に集めます。
 用法ごとの候補リストに同じ語を手で追記する必要はありません。既存の `phoneV`、`phoneObjectV`、`callV` はそれぞれの用法を指す Agda のパターンです。
 
 目的句の付く主節を直接組み立てるときは、従来の `Motion` と `motion-head` に代わって、`PurposeVerb subject-only` と `sv-head` を使います。
 目的語を伴う主節には `svo-head` を使います。`purpose coming` などの略記と `phone-head` を使う例はそのまま書けます。
 
-この方式で登録したのは *call / leave / read / arrive / come / go* の6語です。現在、各欄に登録できる語義は一つです。
+この方式で登録したのは *call / leave / read / arrive / come / go / pick / turn* の8語です。現在、各欄に登録できる語義は一つです。
 同じ文型で語義を複数持つ語、節や前置詞句を取る用法、ほかの動詞クラスの移行は今後の課題です。
-`make test-viewer` では10通りの用法で活用を検査し、SV・SVO では目的の不定詞を付けても主節の動詞と目的語が同じ木に戻ることを確認します。
+`make test-viewer` では従来の10用法と句動詞3用法で活用を検査し、SV・SVO では目的の不定詞を付けても主節の動詞と目的語が同じ木に戻ることを確認します。
 
 ## 一つの構文木から英文と意味を得る
 
@@ -439,6 +442,41 @@ SVC と SVOC の補語には形容詞と名詞句を、SVC では[不定詞節](
 [*look* に名詞句を直接続ける木](test/negative/LookNominal.agda)と[天候の虚辞を主語にする木](test/negative/LinkWeather.agda)は型検査に失敗します。
 *It looks happy.* のように何かを指す代名詞の *it* は主語にできます。
 *look like a teacher* や *look a fool* のようなほかの用法、*look happier* のような比較級は未対応です。
+
+### 句動詞と前置詞を取る動詞
+
+ビューアの同名の章で、まず *it* の位置を比べてみてください。
+[*pick up* のような句動詞と *look at* のように前置詞を取る動詞](https://dictionary.cambridge.org/grammar/british-grammar/phrasal-verbs)では、目的語が結び付く先が違います。
+
+| 英文 | 構文木で見るところ |
+|---|---|
+| *Mary picked up the book.* | SVO。*up* は句動詞の不変化詞で、その後の *the book* が直接目的語 |
+| *Mary picked the book up.* | 同じ SVO。*the book* が *pick* と *up* の間に入る |
+| *Mary picked it up.* | 人称代名詞 *it* は間に置く |
+| *Mary looked at it.* | SV ＋ 前置詞句。*it* は前置詞 *at* の目的語なので *at* の後ろに置く |
+
+この断片では *pick up*（拾い上げる）、*turn on / off*（電源を入れる・切る）を扱います。
+`particle-first` と `transitive (phrasal …)` は語順を区別しつつ、同じ動詞と同じ二つの項から意味表示を作ります。
+[語順を変えても意味が一致すること](test/Positive.agda)は、登録されたすべての組み合わせについて証明しています。
+人称代名詞には対比の強勢がないと仮定し、*Mary picked up it.* を退けます。
+再帰代名詞も *Mary picked herself up.* の順です。指示代名詞の *this* などは単独で強勢を持てると考え、両方の位置を許しています。
+
+*Mary picked her up.* と *Mary picked up her book.* の違いは、目的語の範囲です。
+前者の *her* は単独で目的語になります。後者では *her book* が一つの名詞句なので、*up* の後ろにも置けます。
+
+| 空所 | 疑問文 | 関係節を含む名詞句 |
+|---|---|---|
+| 句動詞の直接目的語 | *Which book did Mary pick up?* | *the book Mary picked up* |
+| 前置詞の目的語 | *Which book did Mary look at?* | *the book Mary looked at* |
+| 前置詞句全体を前へ | *At which book did Mary look?* | *the book at which Mary looked* |
+
+*up* は *which book* と前置詞句を作れないので、*Up which book did Mary pick?* は解析できません。
+直接目的語が空所になるときは二つの語順が同じ形になるため、`object-gap` の木を一つだけ返します。
+*The book is easy to pick up.* でも、この空所に *the book* が対応します。
+
+*The book was picked up by Mary.* では直接目的語が、*The book was looked at by Mary.* では *at* の目的語が主語になります。
+[前置詞の目的語が主語になる受動態](https://opentextbooks.library.arizona.edu/english406/chapter/verbs-ii-modality-mood-voice/)は、今のところ *look at* と *talk to* に許可しています。
+ほかの組み合わせは未判断です。*pick* や *turn* 単独の用法は未登録で、既存の *give up* は自動詞用法だけを扱います。
 
 ### 同格と名詞の内容節
 

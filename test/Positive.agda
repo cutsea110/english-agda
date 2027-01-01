@@ -6282,3 +6282,132 @@ reject-read-name = refl
 
 reject-purpose-actor : known-rejection (parse "Mary read it to examine himself.") ≡ true
 reject-purpose-actor = refl
+
+-- Separable particles and selected prepositions.
+pickup : Binary
+pickup = phrasal pickUpV
+
+particle-before : RoundTrip (mary does particle-first pickUpV the-book refl)
+  past-affirmative "Mary picked up the book."
+particle-before = refl , refl
+
+particle-after : RoundTrip (mary does transitive pickup the-book)
+  past-affirmative "Mary picked the book up."
+particle-after = refl , refl
+
+particle-order-roles : ∀ ρ v x y ok →
+  meaning ρ (x does particle-first v y ok) ≡ meaning ρ (x does transitive (phrasal v) y)
+particle-order-roles ρ v x y ok = refl
+
+particle-personal : RoundTrip (mary does transitive pickup (pro itP))
+  past-affirmative "Mary picked it up."
+particle-personal = refl , refl
+
+particle-demonstrative : RoundTrip (mary does particle-first pickUpV (pro thisP) refl)
+  past-affirmative "Mary picked up this."
+particle-demonstrative = refl , refl
+
+particle-reflexive : RoundTrip (mary does reflexive pickup) past-affirmative "Mary picked herself up."
+particle-reflexive = refl , refl
+
+particle-on : RoundTrip (mary does particle-first turnOnV (common theD plain computerN) refl)
+  past-affirmative "Mary turned on the computer."
+particle-on = refl , refl
+
+particle-off : RoundTrip (mary does transitive (phrasal turnOffV) (pro itP))
+  (statement (clause now-perfect)) "Mary has turned it off."
+particle-off = refl , refl
+
+selected-at : RoundTrip (mary does with-prep lookAtV (pro itP)) past-affirmative "Mary looked at it."
+selected-at = refl , refl
+
+particle-patterns :
+  (main-pattern (analysis (mary does particle-first pickUpV the-book refl) past-affirmative) ≡ SVO noun-O) ×
+  (main-pattern (analysis (mary does transitive pickup the-book) past-affirmative) ≡ SVO noun-O) ×
+  (main-pattern (analysis (mary does with-prep lookAtV the-book) past-affirmative) ≡ SV)
+particle-patterns = refl , (refl , refl)
+
+particle-passive : RoundTrip (the-book does passive-by pickup mary)
+  past-affirmative "The book was picked up by Mary."
+particle-passive = refl , refl
+
+at-passive : RoundTrip (the-book does passive-prep lookAtV refl (by-agent mary))
+  past-affirmative "The book was looked at by Mary."
+at-passive = refl , refl
+
+to-passive : RoundTrip (john does passive-prep talkToV refl implicit-agent)
+  past-affirmative "John was talked to."
+to-passive = refl , refl
+
+prep-promotion : ∀ ρ v ok x y →
+  meaning ρ (x does with-prep v y) ≡ meaning ρ (y does passive-prep v ok (by-agent x))
+prep-promotion ρ v ok x y = refl
+
+particle-question : RoundTrip (wh which-book (object-site direct mary (object-gap pickup)))
+  (ask past-simple) "Which book did Mary pick up?"
+particle-question = refl , refl
+
+fill-particle : ∀ v → fill-gap direct (pro itP) (object-gap (phrasal v)) ≡ transitive (phrasal v) (pro itP)
+fill-particle v = refl
+
+stranded-at : RoundTrip (wh which-book (object-site prep mary (prep-gap lookAtV)))
+  (ask past-simple) "Which book did Mary look at?"
+stranded-at = refl , refl
+
+fronted-at : RoundTrip (wh-query (pp-site lookAtV simple-path (simple-wh which-book) mary))
+  (ask past-simple) "At which book did Mary look?"
+fronted-at = refl , refl
+
+particle-relative : RoundTrip
+  (relativized theD plain bookN past-simple (contact direct mary (object-gap pickup)) does copular oldA)
+  present-affirmative "The book Mary picked up is old."
+particle-relative = refl , refl
+
+stranded-relative : RoundTrip
+  (relativized theD plain bookN past-simple (contact prep mary (prep-gap lookAtV)) does copular oldA)
+  present-affirmative "The book Mary looked at is old."
+stranded-relative = refl , refl
+
+at-relative : RoundTrip
+  (relativized theD plain bookN past-simple (fronted-pp nonpersonal lookAtV simple-path mary) does copular oldA)
+  present-affirmative "The book at which Mary looked is old."
+at-relative = refl , refl
+
+particle-tough : RoundTrip
+  (the-book does tough-with easyA direct implicit-subject simple-aspect (object-gap pickup))
+  present-affirmative "The book is easy to pick up."
+particle-tough = refl , refl
+
+literal-pickup : ∀ ρ → Literal ρ (mary does particle-first pickUpV the-book refl)
+literal-pickup ρ = refl , refl
+
+odd-pickup : RoundTrip (this-book does transitive pickup the-book)
+  past-affirmative "This book picked the book up."
+odd-pickup = refl , refl
+
+no-book-agent : ∀ ρ → Literal ρ (this-book does transitive pickup the-book) → ⊥
+no-book-agent ρ (() , _)
+
+reject-after-up : parse "Mary picked up it." ≡
+  rejected (stopped ("Mary" ∷ "picked" ∷ "up" ∷ []) ("it" ∷ []) (particle-order pickUpV))
+reject-after-up = refl
+
+-- Possessive her can still introduce a full noun phrase after up.
+particle-possessive : RoundTrip (mary does particle-first pickUpV (possessed sheRef bookN) refl)
+  past-affirmative "Mary picked up her book."
+particle-possessive = refl , refl
+
+reject-after-up-her : parse "Mary picked up her." ≡
+  rejected (stopped ("Mary" ∷ "picked" ∷ "up" ∷ []) ("her" ∷ []) (particle-order pickUpV))
+reject-after-up-her = refl
+
+reject-before-at : parse "Mary looked it at." ≡
+  rejected (stopped ("Mary" ∷ "looked" ∷ []) ("it" ∷ "at" ∷ []) (prep-position lookAtV))
+reject-before-at = refl
+
+reject-fronted-particle : parse "Up which book did Mary pick?" ≡
+  rejected (stopped ("Up" ∷ "which" ∷ "book" ∷ "did" ∷ "Mary" ∷ []) ("pick" ∷ []) (fronted-particle pickUpV))
+reject-fronted-particle = refl
+
+reject-missing-object : known-rejection (parse "Mary picked up.") ≡ true
+reject-missing-object = refl

@@ -48,7 +48,7 @@ for source in test/negative/*.agda; do
       reject_unequal "$name" weather referential SubjectKind ;;
     PastMust) reject "$name" InstanceNoCandidate 'No instance of type HasForm past mustM was found in scope.' ;;
     ExcludedState|LookNominal|ArrivalObject) reject_unequal "$name" excluded permitted Usage ;;
-    UndecidedState|UnassessedNaming) reject_unequal "$name" undecided permitted Usage ;;
+    UndecidedState|UnassessedNaming|ParticleMismatch|UnassessedPrepPassive) reject_unequal "$name" undecided permitted Usage ;;
     DepictiveManner) reject_unequal "$name" happyA carefulA Adjective ;;
     KeepNominal|FindNominal) reject_unequal "$name" adjective-C noun-C ComplementCategory ;;
     ObjectControlExpletive) reject_unequal "$name" existential referential SubjectKind ;;
@@ -70,13 +70,14 @@ for source in test/negative/*.agda; do
     DurationDistance|WidthDuration) reject_unequal "$name" spatial temporal Dimension ;;
     AgeDistance) reject_unequal "$name" temporal spatial Dimension ;;
     PriceDuration) reject_unequal "$name" temporal monetary Dimension ;;
-    DistanceSleep|DistanceQuestionSleep|WhyPredicate|AbsoluteYounger|ContentBook|ContentZero) reject_unequal "$name" false true Bool ;;
+    DistanceSleep|DistanceQuestionSleep|WhyPredicate|AbsoluteYounger|ContentBook|ContentZero|ParticlePronoun) reject_unequal "$name" false true Bool ;;
     EmphaticCopula) reject_unequal "$name" linking lexical Head ;;
     EmphaticPassive) reject_unequal "$name" passive-head lexical Head ;;
     InvertedNot|EverNegative) reject_unequal "$name" negative positive Polarity ;;
     SupplementThat|SupplementZero|SupplementPredicate) reject_unequal "$name" restrictive supplementary RelativeUse ;;
     CleftWhoBook|AppositionName|FrontedWho) reject_unequal "$name" nonpersonal personal HeadClass ;;
     WhoBook|WhomBook) reject_unequal "$name" personal nonpersonal HeadClass ;;
+    ParticleAsPrep) reject_unequal "$name" direct-object prep-object Gap ;;
     WhWrongGap) reject_unequal "$name" prep-object direct-object Gap ;;
     FrontedCoordinate) reject_unequal "$name" 'subordinate ifC' 'coordinate andC' Connector ;;
     EllipsisMismatch) reject_unequal "$name" sleepV 'lexical-sv (licensed-use leaveL refl)' Unary ;;

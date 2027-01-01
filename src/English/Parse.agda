@@ -38,7 +38,9 @@ data Expectation : Set where
   final-punctuation single-space initial-capital : Expectation
   apposition-comma content-that relative-comma whom-subject : Expectation
   whose-head prep-question-np repeated-prep pp-order : Expectation
-  prep-selection : PrepVerb → Expectation
+  prep-selection prep-position : PrepVerb → Expectation
+  particle-order fronted-particle : ParticleVerb → Expectation
+  particle-required : Expectation
   aside-marker pp-marker : HeadClass → Expectation
   ever-site ever-comma ever-noun no-matter-np : Expectation
   exclamation-start what-degree how-degree : Expectation
@@ -218,9 +220,9 @@ private
     ... | true = with-determiners (build p)
     ... | false = consume (pre-form p ∷ []) ws (λ _ → with-determiners (build p))
 
-  binaries : List Binary
-  binaries = binary-lexicon ++ map transfer (transfers alternating) ++
-             map transfer (transfers to-only)
+  plain-binaries binaries : List Binary
+  plain-binaries = binary-lexicon ++ map transfer (transfers alternating) ++ map transfer (transfers to-only)
+  binaries = plain-binaries ++ map phrasal particle-verbs
 
   modals : (t : Tense) → List (Modality t)
   modals present = with-modal canM ∷ with-modal willM ∷ with-modal mayM ∷
@@ -911,15 +913,10 @@ module Search (Result : Set) (note : Note Result) where
       choose (nouns count) (rank-noun singular) tail λ n body →
         consume ("of" ∷ []) body (site v (via-noun n)))
 
-  fronted-verb : Grammar → Mood → PrepVerb → List String →
-                 (NP referential → Inflection → Next) → List Result
-  fronted-verb read m v input done = ordered m input
+  fronted-head : Grammar → Mood → List String →
+                 (NP referential → Inflection → VerbForm → Next) → List Result
+  fronted-head read m input stem = ordered m input
     where
-    stem : NP referential → Inflection → VerbForm → Next
-    stem x i f ws = note (prep-selection v) ws ++
-      consume (prep-stem (Inflection.tense i) (agreement x) f v ∷ []) ws λ rest →
-        consume (prep-word v ∷ []) rest (λ _ → note repeated-prep rest) ++ done x i rest
-
     overt : List String → Next
     overt front ws = np read (np-form nominative) ws λ x tail →
       site-chain m front lexical (agreement x) tail (stem x)
@@ -931,10 +928,27 @@ module Search (Result : Set) (note : Note Result) where
     ... | false = note pp-order (aux ∷ ws)
     ... | true = note subject-np ws ++ overt (aux ∷ []) ws
 
+  fronted-verb : Grammar → Mood → PrepVerb → List String →
+                 (NP referential → Inflection → Next) → List Result
+  fronted-verb read m v input done = fronted-head read m input λ x i f ws →
+    note (prep-selection v) ws ++
+    consume (prep-stem (Inflection.tense i) (agreement x) f v ∷ []) ws λ rest →
+      consume (prep-word v ∷ []) rest (λ _ → note repeated-prep rest) ++ done x i rest
+
+  -- "On" can also be a preposition. Diagnose particle fronting only
+  -- after recognizing the corresponding inflected verb in the clause.
+  check-particle : Grammar → Mood → ParticleVerb → Next
+  check-particle read m v input = fronted-head read m input λ x i f ws →
+    consume (particle-stem (Inflection.tense i) (agreement x) f v ∷ []) ws
+      (λ _ → note (fronted-particle v) ws)
+
   fronted-relative : ∀ {u} → Grammar → (h : HeadClass) → FinishRelative u h → Next
-  fronted-relative read h done ws = prep-path medial ws λ v p rest →
-    note (pp-marker h) rest ++ consume (prep-relative h ∷ []) rest λ tail →
-      fronted-verb read declarative v tail (λ y i → done i (fronted-pp h v p y))
+  fronted-relative read h done ws =
+    prep-path medial ws (λ v p rest →
+      note (pp-marker h) rest ++ consume (prep-relative h ∷ []) rest λ tail →
+        fronted-verb read declarative v tail (λ y i → done i (fronted-pp h v p y))) ++
+    choose particle-verbs particle-word ws (λ v rest →
+      consume (prep-relative h ∷ []) rest (check-particle read declarative v))
 
   read-whose : (String → String) → List String →
                (Number → Modifier → Noun count → Next) → List Result
@@ -966,7 +980,9 @@ module Search (Result : Set) (note : Note Result) where
       object-dependency read m ws (λ i e x v → done i (whom-site e x v))) ++
     prep-path start input (λ v p rest → note prep-question-np rest ++
       read-wh-nominal medial prep-wh-form rest λ w tail →
-        order-note m tail ++ fronted-verb read m v tail (λ x i → done i (pp-site v p w x)))
+        order-note m tail ++ fronted-verb read m v tail (λ x i → done i (pp-site v p w x))) ++
+    choose particle-verbs (λ v → start (particle-word v)) input (λ v rest →
+      read-wh-nominal medial prep-wh-form rest (λ _ → check-particle read m v))
     where
     order-note : Mood → Next
     order-note declarative = note embedded-order
@@ -1322,6 +1338,35 @@ module Search (Result : Set) (note : Note Result) where
     directional m input = consume ("home" ∷ []) input λ rest →
       next (homeward m) rest ++ description (homeward m) rest
 
+    -- The two orders converge on a single gap. With no overt object
+    -- there is no evidence for two different particle positions.
+    particle-tail : ParticleVerb → Next
+    particle-tail v rest =
+      consume mark rest (λ tail → next (object-gap verb) tail ++
+        consume (self-form binder ∷ []) tail (note (particle-order v)) ++ object read tail following) ++
+      consume (self-form binder ∷ []) rest (final (reflexive verb)) ++
+      object read rest (λ y → final (transitive verb y))
+      where
+      verb = phrasal v
+      mark = particle-word v ∷ []
+
+      following : NP referential → Next
+      following y tail with after-particle y in ok
+      ... | true = next (particle-first v y ok) tail ++ amount-tail (object-amount verb) y tail
+      ... | false = note (particle-order v) tail
+
+      final : VP referential closed → Next
+      final vp tail = note particle-required tail ++ consume mark tail (next vp)
+
+    prep-tail : PrepVerb → Next
+    prep-tail v rest = note (prep-position v) rest ++ consume (prep-word v ∷ []) rest
+      (λ tail → next (prep-gap v) tail ++ object read tail (λ y → next (with-prep v y)))
+
+    passive-pp : PrepVerb → Next
+    passive-pp v rest with prep-passive-use v in ok
+    ... | permitted = read-agent read rest (λ z → next (passive-prep v ok z))
+    ... | _ = []
+
     predicate : Head → Next
     predicate lexical input =
       choose link-verbs (link-form t a f) input subject-complement ++
@@ -1336,14 +1381,14 @@ module Search (Result : Set) (note : Note Result) where
       consume (have-form t a f ∷ []) input
         (λ rest → next possess-gap rest ++ object read rest (λ y tail →
           next (possess y) tail ++ amount-tail possessed-amount y tail)) ++
-      choose binaries (binary-form t a f) input
+      choose particle-verbs (particle-stem t a f) input particle-tail ++
+      choose plain-binaries (binary-form t a f) input
         (λ v rest → binary-tail v (object-gap v) rest ++
           consume (self-form binder ∷ []) rest (next (reflexive v)) ++
           object read rest (λ y tail →
             binary-tail v (transitive v y) tail ++ object-purpose v y tail ++
             recipient-phrase v y tail ++ amount-tail (object-amount v) y tail)) ++
-      choose prep-verbs (prep-form t a f) input (λ v rest →
-        next (prep-gap v) rest ++ object read rest (λ y → next (with-prep v y))) ++
+      choose prep-verbs (prep-stem t a f) input prep-tail ++
       choose (object-predicators noun-C) (predicator-form t a f) input
         (λ v rest → object read rest (λ y tail → object read tail
           (λ z → next (object-nominal v y z)))) ++
@@ -1364,6 +1409,7 @@ module Search (Result : Set) (note : Note Result) where
         next (degree-adjective d c) tail ++ note to-or-for tail ++
         modifier-to read binder tail (λ m → next (degree-to d c m)))) (tooDeg ∷ enoughDeg ∷ [])
     predicate passive-head input =
+      choose prep-verbs (prep-form t a f) input passive-pp ++
       choose binaries (binary-form t a f) input (λ v rest →
         next (passive v) rest ++
         consume ("by" ∷ []) rest (λ tail → object read tail (λ y → next (passive-by v y)))) ++
@@ -1905,6 +1951,10 @@ private
   prefer relative-comma _ = at-least-as-far
   prefer (aside-marker _) _ = at-least-as-far
   prefer repeated-prep _ = at-least-as-far
+  prefer (fronted-particle _) _ = at-least-as-far
+  prefer (particle-order _) _ = at-least-as-far
+  prefer particle-required noun-tail = at-least-as-far
+  prefer (prep-position _) _ = at-least-as-far
   prefer whose-head clause-end = at-least-as-far
   prefer whom-subject _ = at-least-as-far
   prefer (pp-marker _) clause-end = at-least-as-far
@@ -1964,6 +2014,9 @@ private
   highlight acc rest (check-consequent before-main n) = after-comma n [] (reverse acc rest) remote-consequent
   highlight acc rest (check-consequent after-main n) = focus-verb n [] (reverse acc rest) remote-consequent
   highlight acc@("'d" ∷ _) rest (selected-verb _) = stopped (reverse acc []) rest contracted-d
+  -- Count the pronoun before comparing with a possessive + missing
+  -- noun ("her"), then point back to the misplaced pronoun.
+  highlight (w ∷ acc) rest e@(particle-order _) = stopped (reverse acc []) (w ∷ rest) e
   highlight (w ∷ acc) rest comparison-case = stopped (reverse acc []) (w ∷ rest) comparison-case
   highlight (w ∷ acc) rest missing-as = stopped (reverse acc []) (w ∷ rest) missing-as
   highlight (w ∷ acc) rest unexpected-as = stopped (reverse acc []) (w ∷ rest) unexpected-as
@@ -1988,6 +2041,10 @@ private
     ... | permitted = []
     ... | excluded = at (excluded-state a) rest ∷ []
     ... | undecided = at (unassessed-state a) rest ∷ []
+  -- Only diagnose V NP P if the NP really is followed by the selected P.
+  trace (prep-position v) rest =
+    Search.Grammar.np (Search.readers Checkpoint ignore (length rest)) (np-form accusative) rest
+      (λ _ tail → consume (prep-word v ∷ []) tail (λ _ → at (prep-position v) rest ∷ []))
   trace e rest = at e rest ∷ []
 
   explain : End → List String → Diagnostic

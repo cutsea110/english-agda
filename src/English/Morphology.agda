@@ -443,6 +443,11 @@ relative-adverb : RelativeAdverb → String
 relative-adverb whereR = question-adverb whereQ
 relative-adverb whenR = question-adverb whenQ
 
+particle-word : ParticleVerb → String
+particle-word (paired upPart _) = "up"
+particle-word (paired onPart _) = "on"
+particle-word (paired offPart _) = "off"
+
 prep-word : PrepVerb → String
 prep-word goToV = "to"
 prep-word talkToV = "to"
@@ -566,7 +571,11 @@ module _ (t : Tense) (a : Agreement) (f : VerbForm) where
   transfer-form giveV = word "give" "gives" "gave" "giving" "given"
   transfer-form explainV = word "explain" "explains" "explained" "explaining" "explained"
 
+  particle-stem : ParticleVerb → String
+  particle-stem (paired _ u) = lexical-form u
+
   binary-form : Binary → String
+  binary-form (phrasal v) = particle-stem v ++ " " ++ particle-word v
   binary-form knowObjectV = word "know" "knows" "knew" "knowing" "known"
   binary-form surpriseV = word "surprise" "surprises" "surprised" "surprising" "surprised"
   binary-form recommendV = word "recommend" "recommends" "recommended" "recommending" "recommended"
@@ -585,6 +594,11 @@ module _ (t : Tense) (a : Agreement) (f : VerbForm) where
   binary-form crossV = word "cross" "crosses" "crossed" "crossing" "crossed"
   binary-form persuadeNPV = word "persuade" "persuades" "persuaded" "persuading" "persuaded"
   binary-form (transfer v) = transfer-form v
+
+  -- The direct object (including a reflexive) precedes a final particle.
+  with-object : Binary → String → String
+  with-object (phrasal v) y = particle-stem v ++ " " ++ y ++ " " ++ particle-word v
+  with-object v y = binary-form v ++ " " ++ y
 
   predicator-form : ∀ {c} → ObjectPredicator c → String
   predicator-form findV = word "find" "finds" "found" "finding" "found"

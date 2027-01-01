@@ -61,6 +61,7 @@ pattern-of (tough-with _ _ _ _ _) = SVC adjective-C
 pattern-of (degree-adjective _ _) = SVC adjective-C
 pattern-of (degree-to _ _ _) = SVC adjective-C
 pattern-of (transitive _ _) = SVO noun-O
+pattern-of (particle-first _ _ _) = SVO noun-O
 pattern-of (object-gap _) = SVO noun-O
 pattern-of (reflexive _) = SVO noun-O
 pattern-of (declarative-clause _ _ _ _ _) = SVO that-O

@@ -402,7 +402,7 @@ Raising・Control の不定詞48件、動名詞6件の計246件で綴りと解�
 | 29（完了） | [疑問副詞と数量の疑問文](README.md#疑問副詞と数量の疑問文) | *Where does John live?* / *I know where John lives.* / *How long did John sleep?* | 主節と埋め込み節の語順、場所・時・理由・様態、期間と距離の区別。関係副詞との対比を残す |
 | 30（完了） | [所有格と前置詞を伴う疑問句](README.md#所有格と前置詞を伴う疑問句) | *Whose book did Mary read?* / *To whom did Mary talk?* / *Who did Mary talk to?* | wh 句全体の役割と内部の格、前置・残置、*the man whose book Mary read* への応用 |
 | 31（完了） | [動詞の語義と補語の登録](README.md#動詞の語義と補語を登録する) | *I called.* / *I called him.* / *I called him to tell him …* | 語形を共有する複数の結合価と、目的を表す付加詞を分ける。まず既存の *call / leave / read* で移行を検査する |
-| 32 | 句動詞と前置詞を取る動詞 | *Mary picked up the book.* / *Mary picked it up.* / *Mary looked at it.* | 名詞句と代名詞での語順、目的語の空所、受動化、前置詞を伴う疑問文と関係節 |
+| 32（完了） | [句動詞と前置詞を取る動詞](README.md#句動詞と前置詞を取る動詞) | *Mary picked up the book.* / *Mary picked it up.* / *Mary looked at it.* | 名詞句と代名詞での語順、目的語の空所、受動化、前置詞を伴う疑問文と関係節 |
 | 33 | 準動詞の否定と修飾位置 | *John tried not to leave.* / *John did not try to leave.* / *To see Mary, John came home.* | 否定の作用域、目的句の前置、主語を制御する項と明示された主語の区別 |
 
 ### 27. 一般形容詞の登録（完了）
@@ -441,7 +441,14 @@ Raising・Control の不定詞48件、動名詞6件の計246件で綴りと解�
 - **目的の不定詞**　*arrive / come / go* も同じ登録表に移し、主節が SV か SVO かに応じて目的句を付ける。*I called (him) to tell him …* の区別を保ち、*Tom left his office to see Mary.* や *Mary reads it to learn.* でも目的句の動作主が主節の主語と一致する。
 - **構文と意味**　*Mary reads a book to learn.* で不定詞が読む目的を表す木と、本を修飾する木を残した。後者では本が学ぶため `Literal` を満たさない。ビューアで両者の不定詞の主語を比較できる。
 - **検査**　6語の10用法に5語形を適用し、目的句を付けた45件と合わせて95件を検査した。対象外の用法と未判断の用法をそれぞれ組み立てる型検査の失敗例を追加し、合計133件。
-- **今後**　同じ文型に複数の語義を登録する場合、主節の目的語が空所になる場合の目的句、補文を選ぶ語の移行を残す。次は第32段階で *pick up* と *look at* の目的語の位置を比較する。
+- **今後**　同じ文型に複数の語義を登録する場合、主節の目的語が空所になる場合の目的句、補文を選ぶ語の移行を残す。第32段階で不変化詞との組み合わせも見出し語ごとに登録した。
+
+### 32. 句動詞と前置詞を取る動詞（完了）
+
+- **語順**　[動詞の登録](src/English/Verbs.agda)から *pick up / turn on / turn off* を集約した。*pick up the book* と *pick the book up* は語順だけが違い、意味表示は一致する。人称代名詞は *pick it up*、前置詞の目的語は *look at it* の順で、逆にした場合は異なる診断を返す。
+- **空所と受動態**　*Which book did Mary pick up?* は直接目的語の空所を一つ持つ。*Which book did Mary look at?* は前置詞の目的語を問うので *At which book …?* も許す。同じ対比を関係節で検査し、*look at / talk to* では前置詞の目的語が主語になる受動態も扱った。
+- **検査**　ビューアでは3用法と5語形の組み合わせごとに、名詞句の2語順と人称代名詞の正誤を検査した。誤った代名詞の位置、空所の種類、未登録の組み合わせ、未判断の受動化について型検査の失敗例を4件追加し、合計137件。
+- **今後**　単独の *pick / turn*、不変化詞と前置詞の両方を取る用法、ほかの前置詞の目的語の受動化を残す。第33段階では準動詞の否定と修飾位置を扱う。
 
 ## 規模が大きくなったときの判断
 

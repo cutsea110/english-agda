@@ -664,6 +664,7 @@ module Evaluation (ρ : Context) where
   read-vp weather-it rain _ = raining
   read-vp existential-there be-a-problem _ = existing-problem
   read-vp x (transitive v y) _ = binary v x (denote y)
+  read-vp x (particle-first v y _) _ = binary (phrasal v) x (denote y)
   read-vp x (reflexive v) _ = add-modifiers x (two v (referent x) (referent x))
   read-vp x (double-object v y z) _ = dative v x (denote y) (denote z)
   read-vp x (to-dative v z y) _ = dative v x (denote y) (denote z)
@@ -684,6 +685,7 @@ module Evaluation (ρ : Context) where
       (describe (referent target) z)))
   read-vp x (passive v) _ = binary v (ordinary personE) x
   read-vp x (passive-by v y) _ = binary v (denote y) x
+  read-vp x (passive-prep v _ a) _ = prepositional v (agent-of a) x
   read-vp x (with-prep v y) _ = prepositional v x (denote y)
   read-vp x (admitted-to y) _ = admitted x (denote y)
   read-vp x (object-gap v) y = binary v x y

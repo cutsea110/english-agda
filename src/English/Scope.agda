@@ -127,6 +127,7 @@ private
     clause-scope ρ x (copular-np (common aD m n)) = single x (has-noun m n)
     clause-scope ρ x (reflexive v) = single x (λ a → pred₂ v a a)
     clause-scope ρ x (transitive v y) = pair x (operand ρ y) (pred₂ v)
+    clause-scope ρ x (particle-first v y _) = pair x (operand ρ y) (pred₂ (phrasal v))
     clause-scope ρ x (passive-by v y) = pair x (operand ρ y) (λ a b → pred₂ v b a)
     clause-scope _ _ _ = outside-fragment
 

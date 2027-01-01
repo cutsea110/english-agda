@@ -40,6 +40,16 @@ personal-np = resolve-personal pro fixed
 secondary-np : Number → Modifier → Noun count → NP referential
 secondary-np n = common (indefinite n)
 
+-- In the neutral order a personal pronoun precedes a separable
+-- particle. Demonstratives can be stressed independently.
+after-particle : NP referential → Bool
+after-particle (pro thisP) = true
+after-particle (pro thatP) = true
+after-particle (pro theseP) = true
+after-particle (pro thoseP) = true
+after-particle (pro _) = false
+after-particle _ = true
+
 -- The host is complete before the purpose adjunct is attached.
 -- An unexpressed phone target is not a dependency.
 data PurposeHead : Set where
@@ -116,7 +126,10 @@ data VP : SubjectKind → Gap → Set where
                   Standard (NP referential) → VP referential closed
   rain        : VP weather closed
   be-a-problem : VP existential closed
+  -- For a separable verb the ordinary order is V NP particle.
+  -- Only the alternative V particle NP requires a check on the NP.
   transitive  : Binary → NP referential → VP referential closed
+  particle-first : ParticleVerb → (y : NP referential) → after-particle y ≡ true → VP referential closed
   -- The local subject supplies both arguments. No free reflexive NP exists.
   reflexive   : Binary → VP referential closed
   double-object : Transfer alternating → NP referential → NP referential → VP referential closed
@@ -139,6 +152,7 @@ data VP : SubjectKind → Gap → Set where
   passive-by  : Binary → NP referential → VP referential closed
   with-prep   : PrepVerb → NP referential → VP referential closed
   prep-gap    : PrepVerb → VP referential prep-object
+  passive-prep : (v : PrepVerb) → prep-passive-use v ≡ permitted → PassiveAgent → VP referential closed
   -- A passive may still have an outstanding prepositional complement.
   admitted-to : NP referential → VP referential closed
   admitted-to-gap : VP referential prep-object
@@ -235,6 +249,7 @@ head (degree-adjective _ _) = linking
 head (degree-to _ _ _) = linking
 head (passive _) = passive-head
 head (passive-by _ _) = passive-head
+head (passive-prep _ _ _) = passive-head
 head (passive-event _ _ _ _ _) = passive-head
 head (passive-ecm _ _ _ _) = passive-head
 head (admitted-to _) = passive-head

@@ -301,8 +301,9 @@ private
     " " ++ quantity-marker q ++ " " ++ standard-text lexical y
   predicate t a rain f = rain-form t (verb-agr a) f
   predicate t a be-a-problem f = "a problem"
-  predicate t a (transitive v y) f = binary-form t (verb-agr a) f v ++ " " ++ np-text accusative y
-  predicate t a (reflexive v) f = binary-form t (verb-agr a) f v ++ " " ++ self-form a
+  predicate t a (transitive v y) f = with-object t (verb-agr a) f v (np-text accusative y)
+  predicate t a (particle-first v y _) f = binary-form t (verb-agr a) f (phrasal v) ++ " " ++ np-text accusative y
+  predicate t a (reflexive v) f = with-object t (verb-agr a) f v (self-form a)
   predicate t a (double-object v y z) f =
     transfer-form t (verb-agr a) f v ++ " " ++ np-text accusative y ++ " " ++ np-text accusative z
   predicate t a (to-dative v z y) f =
@@ -328,6 +329,7 @@ private
   predicate t a (passive-by v y) f = binary-form t (verb-agr a) f v ++ " by " ++ np-text accusative y
   predicate t a (with-prep v y) f = prep-form t (verb-agr a) f v ++ " " ++ np-text accusative y
   predicate t a (prep-gap v) f = prep-form t (verb-agr a) f v
+  predicate t a (passive-prep v _ z) f = prep-form t (verb-agr a) f v ++ agent-text z
   predicate t a (admitted-to y) f = "admitted to " ++ np-text accusative y
   predicate t a admitted-to-gap f = "admitted to"
   predicate t a (tell-that r m y i v) f =
