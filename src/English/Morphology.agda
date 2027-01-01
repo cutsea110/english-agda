@@ -725,8 +725,9 @@ np-head _ (to-modified d m x _) = nominal d m x
 np-head _ (activity-name p n) = possessive-form p ++ " " ++ activity-form n
 -- A gerund has no separate introductory marker.
 np-head _ (ing-subject _) = ""
-np-head _ (to-subject (to-clause implicit-subject _ _)) = "to"
-np-head _ (to-subject (to-clause (for-subject _) _ _)) = "for"
+np-head _ (to-subject (nominal-infinitive implicit-subject (to-form not-to _) _)) = "not"
+np-head _ (to-subject (nominal-infinitive implicit-subject _ _)) = "to"
+np-head _ (to-subject (nominal-infinitive (for-subject _) _ _)) = "for"
 
 secondary-form : Secondary → String
 secondary-form (secondary-adj a _) = adjective-form a

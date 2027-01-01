@@ -87,6 +87,11 @@ data Nonfinite : Set where
 
 pattern gerundive a = ing-form a
 
+to-words : ToMarker → List String
+to-words plain-to = "to" ∷ []
+to-words not-to = "not" ∷ "to" ∷ []
+to-words to-not = "to" ∷ "not" ∷ []
+
 event-complement : ∀ {r} → EventForm r → Nonfinite
 event-complement whole = infinitive simple-aspect
 event-complement (ongoing _) = ing-form simple-ing
@@ -221,23 +226,26 @@ private
   nonfinite-text a form v with nonfinite-group form (head v)
   ... | group words f = prefix words (predicate present a v f)
 
-  bound-to-text : ∀ {k g} → Concord → InfinitiveSubject k → Aspect → VP k g → String
-  bound-to-text b implicit-subject a v = "to " ++ nonfinite-text b (infinitive a) v
-  bound-to-text _ (for-subject x) a v = "for " ++ np-text accusative x ++ " to " ++
-    nonfinite-text (subject-concord x) (infinitive a) v
+  marked-text : ∀ {k g} → Concord → ToForm → VP k g → String
+  marked-text b (to-form m a) v = prefix (to-words m) (nonfinite-text b (infinitive a) v)
 
-  to-text : ∀ {k g} → InfinitiveSubject k → Aspect → VP k g → String
+  bound-to-text : ∀ {k g} → Concord → InfinitiveSubject k → ToForm → VP k g → String
+  bound-to-text b implicit-subject a v = marked-text b a v
+  bound-to-text _ (for-subject x) a v =
+    "for " ++ np-text accusative x ++ " " ++ marked-text (subject-concord x) a v
+
+  to-text : ∀ {k g} → InfinitiveSubject k → ToForm → VP k g → String
   to-text = bound-to-text generic
 
   delayed-text : ∀ {g} → Concord → Extraposition g → String
-  delayed-text b (delayed-to c s a v) =
+  delayed-text b (delayed-infinitive c s a v) =
     clause-adjective-form c ++ " " ++ bound-to-text b s a v
   delayed-text _ (delayed-that c m y i v) =
     finite-adjective-form c ++ " " ++ prefix (declarative-prefix m) (clause-text y i v)
 
   modifier-text : Concord → ToModifier → String
-  modifier-text b (head-subject a v) = "to " ++ nonfinite-text b (infinitive a) v
-  modifier-text _ (head-object _ s a v) = to-text s a v
+  modifier-text b (subject-modifier a v) = marked-text b a v
+  modifier-text _ (object-modifier _ s a v) = to-text s a v
 
   participle-text : ∀ {k} → Concord → Participle k → String
   participle-text b (ing-part a v) = nonfinite-text b (ing-form a) v
@@ -247,10 +255,13 @@ private
   ing-actor-text (genitive p) = possessive-form p
   ing-actor-text (objective p) = np-head accusative (personal-np p)
 
+  ing-text : ∀ {g} → Concord → IngForm → VP referential g → String
+  ing-text b (ing-infl p a) v = prefix (negate p []) (nonfinite-text b (ing-form a) v)
+
   gerund-text : Concord → Gerund → String
-  gerund-text b (bare-ing a v) = nonfinite-text b (ing-form a) v
-  gerund-text _ (explicit-ing s a v) =
-    ing-actor-text s ++ " " ++ nonfinite-text (ing-concord s) (ing-form a) v
+  gerund-text b (implicit-ing a v) = ing-text b a v
+  gerund-text _ (overt-ing-clause s a v) =
+    ing-actor-text s ++ " " ++ ing-text (ing-concord s) a v
 
   agent-text : PassiveAgent → String
   agent-text implicit-agent = ""
@@ -264,6 +275,8 @@ private
   predicate t a (unary v) f = unary-form t (verb-agr a) f v
   predicate t a (homeward m) f = unary-form t (verb-agr a) f (home-verb m) ++ " home"
   predicate t a (depictive v d) f = predicate t a v f ++ " " ++ secondary-form d
+  predicate t a (purpose-of (home-head m) b v) f =
+    unary-form t (verb-agr a) f (home-verb m) ++ " home to " ++ nonfinite-text a (infinitive b) v
   predicate t a (purpose m b v) f =
     unary-form t (verb-agr a) f (purpose-unary m) ++ " to " ++ nonfinite-text a (infinitive b) v
   predicate t a (purpose-of (svo-head m y) b v) f =
@@ -281,13 +294,13 @@ private
   predicate t a (link-nominal v _ y) f = link-form t (verb-agr a) f v ++ " " ++ np-text accusative y
   predicate t a (copular c) f = adjective-form c
   predicate t a (copular-np y) f = np-text accusative y
-  predicate t a (copular-to (to-clause s b v)) f = to-text s b v
+  predicate t a (copular-to (nominal-infinitive s b v)) f = to-text s b v
   predicate t a (clause-property c) f = clause-adjective-form c
   predicate t a (extrapose-s c) f = delayed-text generic c
   predicate t a (extrapose-o r y c) f =
     let v = extraposer-verb r
     in predication t (verb-agr a) f v y (delayed-text (implicit-actor v a generic) c)
-  predicate t a (equate-clauses (to-clause s b v)) f = to-text s b v
+  predicate t a (equate-clauses (nominal-infinitive s b v)) f = to-text s b v
   predicate t a (equate-ing c) f = gerund-text a c
   predicate t a (compare-to c adj y) f = comparison-form c adj ++ " " ++ np-text accusative y
   predicate t a (compare-clause c adj y u) f =
@@ -310,7 +323,7 @@ private
     transfer-form t (verb-agr a) f v ++ " " ++ np-text accusative z ++ " to " ++ np-text accusative y
   predicate t a (object-predicate v y c) f =
     predication t (verb-agr a) f v y (adjective-form c)
-  predicate t a (object-tough v y c _ s b w) f =
+  predicate t a (object-tough-to v y c _ s b w) f =
     predication t (verb-agr a) f v y
       (tough-form c ++ " " ++ bound-to-text (implicit-actor v a generic) s b w)
   predicate t a (event-object r y b v) f =
@@ -345,25 +358,25 @@ private
     complement-form t (verb-agr a) f c ++ " " ++ adverb-text declarative i b
   predicate t a (how-clause c p _ b) f =
     complement-form t (verb-agr a) f c ++ " " ++ front-degree-form p ++ " " ++ degree-body-text declarative b
-  predicate t a (gerund-clause c b v) f =
-    complement-form t (verb-agr a) f c ++ " " ++ nonfinite-text a (ing-form b) v
-  predicate t a (overt-gerund c _ s b v) f =
-    complement-form t (verb-agr a) f c ++ " " ++ gerund-text a (explicit-ing s b v)
-  predicate t a (raise-s-with r b v) f =
-    raiser-form t (verb-agr a) f r ++ " to " ++ nonfinite-text a (infinitive b) v
+  predicate t a (controlled-ing c b v) f =
+    complement-form t (verb-agr a) f c ++ " " ++ ing-text a b v
+  predicate t a (independent-ing c _ s b v) f =
+    complement-form t (verb-agr a) f c ++ " " ++ gerund-text a (overt-ing-clause s b v)
+  predicate t a (raise-s-to r b v) f =
+    raiser-form t (verb-agr a) f r ++ " " ++ marked-text a b v
   predicate t a (bare-dare b v) f =
     complement-form t (verb-agr a) f dareV ++ " " ++ nonfinite-text a (infinitive b) v
-  predicate t a (control-s-with c b v) f =
-    complement-form t (verb-agr a) f c ++ " to " ++ nonfinite-text a (infinitive b) v
-  predicate t a (raise-o-with r y b v) f =
-    object-raiser-form t (verb-agr a) f r ++ " " ++ np-text accusative y ++ " to " ++
-    nonfinite-text (subject-concord y) (infinitive b) v
-  predicate t a (passive-ecm r y b v) f =
-    object-raiser-form t (verb-agr a) f r ++ agent-text y ++ " to " ++ nonfinite-text a (infinitive b) v
-  predicate t a (control-o-with c y b v) f =
-    object-controller-form t (verb-agr a) f c ++ " " ++ np-text accusative y ++ " to " ++
-    nonfinite-text (subject-concord y) (infinitive b) v
-  predicate t a (tough-with c _ s b v) f = tough-form c ++ " " ++ to-text s b v
+  predicate t a (control-s-to c b v) f =
+    complement-form t (verb-agr a) f c ++ " " ++ marked-text a b v
+  predicate t a (raise-o-to r y b v) f =
+    object-raiser-form t (verb-agr a) f r ++ " " ++ np-text accusative y ++ " " ++
+    marked-text (subject-concord y) b v
+  predicate t a (ecm-passive-to r y b v) f =
+    object-raiser-form t (verb-agr a) f r ++ agent-text y ++ " " ++ marked-text a b v
+  predicate t a (control-o-to c y b v) f =
+    object-controller-form t (verb-agr a) f c ++ " " ++ np-text accusative y ++ " " ++
+    marked-text (subject-concord y) b v
+  predicate t a (tough-to c _ s b v) f = tough-form c ++ " " ++ to-text s b v
   predicate t a (degree-adjective d c) f = degree-form d c
   predicate t a (degree-to d c m) f = degree-form d c ++ " " ++ modifier-text a m
   predicate t a (manner v adv) f = predicate t a v f ++ " " ++ adverb-form adv
@@ -393,7 +406,7 @@ np-text c x@(to-modified _ _ _ m) =
   np-head c x ++ " " ++ modifier-text (subject-concord x) m
 np-text c x@(post-modified _ _ _ p) =
   np-head c x ++ " " ++ participle-text (subject-concord x) p
-np-text c (to-subject (to-clause s a v)) = to-text s a v
+np-text c (to-subject (nominal-infinitive s a v)) = to-text s a v
 np-text c (ing-subject g) = gerund-text generic g
 np-text c x = np-head c x
 
@@ -530,6 +543,8 @@ raw-sentence (adverbial-question b) (ask-adverb i) = capitalize (adverb-text int
 raw-sentence (how-question p _ b) ask-how =
   capitalize (front-degree-form p) ++ " " ++ degree-body-text interrogative b ++ "?"
 raw-sentence (correlative p q) paired = "The " ++ scale-text p ++ ", the " ++ scale-text q ++ "."
+raw-sentence (simple x (purpose-of h a v)) (initial-purpose i) =
+  "To " ++ nonfinite-text (subject-concord x) (infinitive a) v ++ ", " ++ clause-text x i (host-vp h) ++ "."
 raw-sentence (simple x v) (emphatic t _) =
   finite-text (capitalize (np-text nominative x)) (emphatic-layout t (agreement x))
     (predicate t (subject-concord x) v) ++ "."

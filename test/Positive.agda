@@ -6411,3 +6411,150 @@ reject-fronted-particle = refl
 
 reject-missing-object : known-rejection (parse "Mary picked up.") ≡ true
 reject-missing-object = refl
+
+-- Nonfinite negation has its own site, independent of the matrix clause.
+lower-not : ToForm
+lower-not = to-form not-to simple-aspect
+
+try-not : Sentence
+try-not = john does control-s-to tryV lower-not leave
+
+negative-past : Inflection
+negative-past = infl past negative no-modal simple-aspect
+
+lower-negative-text : RoundTrip try-not past-affirmative "John tried not to leave."
+lower-negative-text = refl , refl
+
+upper-negative-text : RoundTrip (john tries-to leave) (statement (clause negative-past))
+  "John did not try to leave."
+upper-negative-text = refl , refl
+
+both-negative-text : RoundTrip try-not (statement (clause negative-past)) "John did not try not to leave."
+both-negative-text = refl , refl
+
+lower-negative-scope : ∀ ρ → interpret ρ try-not past-affirmative ≡
+  clause-meaning declarative past-simple (sc tryV johnE (negated-event (one leaveV johnE)))
+lower-negative-scope ρ = refl
+
+upper-negative-scope : ∀ ρ → interpret ρ (john tries-to leave) (statement (clause negative-past)) ≡
+  clause-meaning declarative negative-past (sc tryV johnE (one leaveV johnE))
+upper-negative-scope ρ = refl
+
+different-negations : ∀ ρ → interpret ρ try-not past-affirmative ≡
+  interpret ρ (john tries-to leave) (statement (clause negative-past)) → ⊥
+different-negations ρ ()
+
+split-negative-text : RoundTrip (john does control-s-to tryV (to-form to-not simple-aspect) leave)
+  past-affirmative "John tried to not leave."
+split-negative-text = refl , refl
+
+same-negative-meaning : ∀ a p → marked-meaning (to-form not-to a) p ≡ marked-meaning (to-form to-not a) p
+same-negative-meaning a p = refl
+
+negative-perfect-text : RoundTrip (john does raise-s-to seemV (to-form not-to perfect) leave)
+  present-affirmative "John seems not to have left."
+negative-perfect-text = refl , refl
+
+negative-perfect-scope : ∀ ρ → meaning ρ (john does raise-s-to seemV (to-form not-to perfect) leave) ≡
+  sr seemV (negated-event (aspectual perfect (one leaveV johnE)))
+negative-perfect-scope ρ = refl
+
+negative-weather : RoundTrip (it does raise-s-to seemV lower-not rain) present-affirmative "It seems not to rain."
+negative-weather = refl , refl
+
+negative-object-control : RoundTrip (john does control-o-to tellV mary lower-not self-exam)
+  past-affirmative "John told Mary not to examine herself."
+negative-object-control = refl , refl
+
+negative-object-roles : ∀ ρ → meaning ρ (john does control-o-to tellV mary lower-not self-exam) ≡
+  oc tellV johnE maryE (negated-event (two examineV maryE maryE))
+negative-object-roles ρ = refl
+
+negative-for : Sentence
+negative-for = anticipatory-it does extrapose-s
+  (delayed-infinitive difficultClause (for-subject mary) lower-not self-exam)
+
+negative-for-text : RoundTrip negative-for present-affirmative "It is difficult for Mary not to examine herself."
+negative-for-text = refl , refl
+
+negative-for-roles : ∀ ρ → meaning ρ negative-for ≡ difficulty difficultA (negated-event (two examineV maryE maryE))
+negative-for-roles ρ = refl
+
+negative-gap : RoundTrip (wh which-book (object-site direct john (control-s-to tryV lower-not read-gap)))
+  (ask past-simple) "Which book did John try not to read?"
+negative-gap = refl , refl
+
+negative-odd : RoundTrip (this-book does raise-s-to seemV lower-not sleep)
+  present-affirmative "This book seems not to sleep."
+negative-odd = refl , refl
+
+negative-odd-impossible : ∀ ρ → Literal ρ (this-book does raise-s-to seemV lower-not sleep) → ⊥
+negative-odd-impossible ρ ()
+
+negative-ing-text : RoundTrip (john does controlled-ing try-ingV (ing-infl negative simple-ing) leave)
+  past-affirmative "John tried not leaving."
+negative-ing-text = refl , refl
+
+negative-genitive : Sentence
+negative-genitive = john does independent-ing mindV mind-overt (genitive heRef) (ing-infl negative simple-ing) leave
+
+negative-genitive-text : RoundTrip negative-genitive present-affirmative "John minds his not leaving."
+negative-genitive-text = refl , refl
+
+negative-genitive-roles : ∀ ρ → meaning ρ negative-genitive ≡
+  activity-in mindV johnE (ing-infl negative simple-ing) (one leaveV (ρ heP))
+negative-genitive-roles ρ = refl
+
+negative-ing-subject : RoundTrip
+  (ing-subject (implicit-ing (ing-infl negative simple-ing) (unary readActivityV)) does clause-property funA)
+  present-affirmative "Not reading is fun."
+negative-ing-subject = refl , refl
+
+missing-negative-to : parse "John tried not leave." ≡
+  rejected (stopped ("John" ∷ "tried" ∷ "not" ∷ []) ("leave" ∷ []) negative-to)
+missing-negative-to = refl
+
+no-finite-negative : known-rejection (parse "John tried not to left.") ≡ true
+no-finite-negative = refl
+
+no-wrong-controller : known-rejection (parse "John told Mary not to examine himself.") ≡ true
+no-wrong-controller = refl
+
+-- The same purpose adjunct can appear in either position. In both,
+-- the actor is the matrix subject, even with an intervening object.
+home-purpose : Sentence
+home-purpose = john does purpose-of (home-head comeHome) simple-aspect (transitive seeV mary)
+
+home-purpose-final : RoundTrip home-purpose past-affirmative "John came home to see Mary."
+home-purpose-final = refl , refl
+
+home-purpose-first : RoundTrip home-purpose (initial-purpose past-simple) "To see Mary, John came home."
+home-purpose-first = refl , refl
+
+home-purpose-roles : ∀ ρ → meaning ρ home-purpose ≡
+  with-purpose (toward-home (one comeV johnE)) (two seeV johnE maryE)
+home-purpose-roles ρ = refl
+
+purpose-placement : ∀ ρ x h a v i →
+  interpret ρ (x does purpose-of h a v) (initial-purpose i) ≡
+  interpret ρ (x does purpose-of h a v) (statement (clause i))
+purpose-placement ρ x h a v i = refl
+
+front-phone : Sentence
+front-phone = mary does purpose-of (phone-head (just john)) simple-aspect self-exam
+
+front-phone-text : RoundTrip front-phone (initial-purpose past-simple) "To examine herself, Mary called John."
+front-phone-text = refl , refl
+
+front-phone-roles : ∀ ρ → meaning ρ front-phone ≡
+  with-purpose (two phoneObjectV maryE johnE) (two examineV maryE maryE)
+front-phone-roles ρ = refl
+
+front-no-object-binder : known-rejection (parse "To examine himself, Mary called John.") ≡ true
+front-no-object-binder = refl
+
+front-no-unfilled-gap : known-rejection (parse "To examine, John came home.") ≡ true
+front-no-unfilled-gap = refl
+
+front-no-unlicensed-host : known-rejection (parse "To see Mary, John slept.") ≡ true
+front-no-unlicensed-host = refl

@@ -73,6 +73,8 @@ data ClauseForm : Sentence → Set where
   frequency-form : ∀ {k} {x : NP k} {v a} → FrequencyPosition → (i : Inflection) →
                    Inflection.polarity i ≡ positive → ClauseForm (frequent a x v)
   it-cleft : ∀ {x i d} → Tense → Polarity → FocusCase x d → CleftMarker x d → ClauseForm (cleft x i d)
+  -- The very same subject controls an initial or final purpose clause.
+  initial-purpose : ∀ {x h a v} → Inflection → ClauseForm (simple x (purpose-of h a v))
   with-participle : ∀ {k} {x : NP k} {v p} → Placement → Inflection →
                     ClauseForm (supplemented x v p)
   utter : ∀ {s} → Mood → Clause s → ClauseForm s

@@ -216,7 +216,7 @@ function np(label, x, c = obj, first = false, owner = "一般の人") {
   if (tag(x) === "to-modified") {
     const modifier = x[6],
       [aspect, vp] = modifier.slice(-2);
-    if (tag(modifier) === "head-subject") {
+    if (tag(modifier) === "subject-modifier") {
       parts.push(nonfinite("形容詞的用法・名詞が主語", aspect, vp, conc(x), name));
     } else {
       parts.push(
@@ -342,6 +342,16 @@ function finite(subject, v, i, invert, first, fill = "", subjectNode = true, bin
   }
   group.push(...predicate(v, b, i[1], f, fill, subject ? npText(subject, sub) : fill, subject, options.frontedPP));
   const vp = node("動詞句 VP", "", group, "phrase");
+  if (tag(v) === "copular-to") {
+    const [, actor, form] = v[1].slice(-4);
+    if (tag(actor) === "implicit-subject") {
+      const marker = tag(form[1]);
+      if (tag(i[2]) === "positive" && marker === "not-to") vp.copularNegation = "不定詞節の否定";
+      if (tag(i[2]) === "negative" && marker === "plain-to") vp.copularNegation = "主節の否定";
+    }
+  }
+  if (tag(v) === "control-s-to" && tag(v[2]) === "tryV")
+    vp.tryNegation = { finite: tag(i[2]) === "negative", lower: tag(v[3][1]) !== "plain-to" };
   if (tag(v) === "situated") {
     const verb = group.find((n) => n.name === "動詞 V");
     if (verb) vp.placeSite = group.at(-1).word + " → " + verb.word;
@@ -502,7 +512,7 @@ function toPhrase(label, actor, aspect, vp, { first = false, fallback = "一般�
 }
 
 function nominalIng(label, clause, who, ref, first = false) {
-  const actor = tag(clause) === "explicit-ing" ? clause[1] : null;
+  const actor = tag(clause) === "overt-ing-clause" ? clause[1] : null;
   return ingClause(label, actor, clause.at(-2), clause.at(-1), who, ref, first);
 }
 
@@ -522,22 +532,45 @@ function nonfinite(
   ref,
   { ing = false, bare = false, gapWord = "", first = false, explicit = null, actor = null, subjectNP = null } = {},
 ) {
-  const nf = [ing ? "ing-form" : "infinitive", aspect],
+  // Selected clauses carry their own marker or polarity. Bare forms,
+  // participles and purpose adjuncts supply just the underlying aspect.
+  const marked = tag(aspect) === "to-form", gerund = tag(aspect) === "ing-infl";
+  const nf = [ing ? "ing-form" : "infinitive", marked || gerund ? aspect[2] : aspect],
     [, aux, form] = L["nonfinite-group"](nf)(head(vp));
-  const parts = explicit
-    ? [np("意味上の主語", explicit), node("不定詞の標識", "to")]
-    : [node("意味上の主語", ref, [], "implicit")];
+  const parts = [explicit ? np("意味上の主語", explicit) : node("意味上の主語", ref, [], "implicit")];
+  let intro = ing || bare ? "" : explicit ? "for" : "to";
+  if (marked && (explicit || tag(aspect[1]) !== "plain-to")) {
+    if (!explicit) intro = "";
+    L["to-words"](aspect[1]).forEach((word, index) =>
+      parts.push(node(word === "not" ? "不定詞節の否定" : "不定詞の標識",
+        cap(word, first && !explicit && index === 0))));
+  }
+  if (gerund && tag(aspect[1]) === "negative") parts.push(node("動名詞節の否定", "not"));
   if (actor) {
     const form = tag(actor) === "genitive" ? "所有格" : tag(actor[1]) === "name-ref" ? "普通格" : "目的格";
     parts[0] = node("意味上の主語・" + form, cap(L["ing-actor-text"](actor), first), [], "noun");
   }
   if (aux.length) {
-    const label = aux.length === 1 && ["have", "having"].includes(aux[0]) ? "完了の助動詞" : "助動詞・be";
+    const label = aux.length === 1 && ["have", "having"].includes(aux[0]) ? "完了の助動詞"
+      : aux.length === 1 && tag(head(vp)) === "linking" ? "動詞 V・be" : "助動詞・be";
     parts.push(node(label, aux.join(" "), [], "verb"));
   }
   parts.push(...predicate(vp, who, ["present"], form, gapWord, ref, subjectNP));
   if (ing && first && !actor) parts[1].word = L.capitalize(parts[1].word);
-  return node(label, ing || bare ? "" : cap(explicit ? "for" : "to", first), parts, "clause");
+  return node(label, cap(intro, first), parts, "clause");
+}
+
+function purposeNode(v, binder, subject, fill, first = false) {
+  const [host, aspect, body] = v.slice(-3);
+  const purpose = nonfinite("副詞的用法・目的", aspect, body, binder, subject, { gapWord: fill, first });
+  if (tag(host) === "home-head") purpose.homeward = true;
+  else {
+    const valency = [tag(host) === "sv-head" ? "subject-only" : "direct-np"];
+    const use = Verbs["host-use"](host[1]);
+    purpose.host = tag(Verbs.VerbFrame.sense(Verbs["use-frame"](valency)(use)));
+    if (purpose.host === "phoneSense") purpose.hasTarget = tag(host) === "svo-head";
+  }
+  return purpose;
 }
 
 function participle(part, x, ref, role) {
@@ -592,7 +625,7 @@ function embeddedClause(label, connective, x, i, vp, fill) {
 function delayedNodes(clause, fill, objectActor = null) {
   const role = objectActor ? "真目的語" : "真主語";
   const complement = objectActor ? "目的格補語 C・形容詞" : "主格補語 C・形容詞";
-  if (tag(clause) === "delayed-to") {
+  if (tag(clause) === "delayed-infinitive") {
     const [adj, actor, aspect, vp] = clause.slice(-4);
     return [
       node(complement, M["clause-adjective-form"](adj)),
@@ -713,16 +746,8 @@ function predicate(v, b, t, f, fill, subject, subjectNP = null, frontedPP = fals
       state.children.unshift(node("意味上の主語", subject, [], "implicit"));
       return [...child(v[2]), state];
     }
-    case "purpose-of": {
-      const host = v.at(-3);
-      const main = tag(host) === "sv-head"
-        ? child(["unary", Lexicon["purpose-unary"](host[1])])
-        : child(["transitive", Lexicon["purpose-binary"](host[1]), host[2]]);
-      const purpose = nonfinite("副詞的用法・目的", v.at(-2), end, b, subject, { gapWord: fill });
-      purpose.host = main[0].sense;
-      if (purpose.host === "phoneSense") purpose.hasTarget = tag(host) === "svo-head";
-      return [...main, purpose];
-    }
+    case "purpose-of":
+      return [...child(Syntax["host-vp"](v.at(-3))), purposeNode(v, b, subject, fill)];
     case "located":
       return [node("場所を表す副詞", M["place-word"](end))];
     case "situated":
@@ -836,8 +861,8 @@ function predicate(v, b, t, f, fill, subject, subjectNP = null, frontedPP = fals
         v[2] && node("動作主", "by", [np("前置詞の目的語", v[2])]),
       ].filter(Boolean);
     case "object-predicate":
-    case "object-tough": {
-      const tough = k === "object-tough";
+    case "object-tough-to": {
+      const tough = k === "object-tough-to";
       const [r, x] = v.slice(tough ? 3 : 1);
       const marker = L["predicator-prefix"](r);
       const label = ["findV", "seeAsV"].includes(tag(r)) ? "動詞 V・判断" : "動詞 V";
@@ -931,14 +956,14 @@ function predicate(v, b, t, f, fill, subject, subjectNP = null, frontedPP = fals
           connective, x, i, vp, polar ? "" : fill),
       ];
     }
-    case "overt-gerund":
+    case "independent-ing":
       return [comp(v[1]), ingClause("目的語 O", v[3], v[4], end, b, subject)];
-    case "gerund-clause":
+    case "controlled-ing":
       return [
         comp(v[2]),
         nonfinite("目的語 O・動名詞節", v[3], end, b, subject, { ing: true, gapWord: fill }),
       ];
-    case "raise-s-with":
+    case "raise-s-to":
       if (["haveToV", "needToV"].includes(tag(v[3])))
         return [
           node("準助動詞・一般動詞", word("raiser", v[3]), [], "verb"),
@@ -953,7 +978,7 @@ function predicate(v, b, t, f, fill, subject, subjectNP = null, frontedPP = fals
         node("一般動詞・dare", word("complement", ["dareV"], true), [], "verb"),
         nonfinite("原形不定詞", v[2], end, b, subject, { gapWord: fill, bare: true }),
       ];
-    case "control-s-with": {
+    case "control-s-to": {
       if (["ableA", "dareV"].includes(tag(v[2])))
         return [
           node(tag(v[2]) === "ableA" ? "形容詞・能力" : "一般動詞・dare", word("complement", v[2], true), [], "verb"),
@@ -965,9 +990,9 @@ function predicate(v, b, t, f, fill, subject, subjectNP = null, frontedPP = fals
           : "主語コントロール";
       return [comp(v[2]), nonfinite(label, v[3], end, b, subject, { gapWord: fill })];
     }
-    case "raise-o-with":
-    case "control-o-with": {
-      const raised = k === "raise-o-with",
+    case "raise-o-to":
+    case "control-o-to": {
+      const raised = k === "raise-o-to",
         x = v.at(-3);
       return [
         verb(word(raised ? "object-raiser" : "object-controller", v.at(-4))),
@@ -977,7 +1002,7 @@ function predicate(v, b, t, f, fill, subject, subjectNP = null, frontedPP = fals
         }),
       ];
     }
-    case "passive-ecm": {
+    case "ecm-passive-to": {
       const [r, agent, aspect, vp] = v.slice(-4);
       return [
         node("受動・ECM", word("object-raiser", r), [], "verb"),
@@ -985,7 +1010,7 @@ function predicate(v, b, t, f, fill, subject, subjectNP = null, frontedPP = fals
         nonfinite("受動の補語・to 不定詞", aspect, vp, b, subject, { gapWord: fill, subjectNP }),
       ];
     }
-    case "tough-with":
+    case "tough-to":
       return [toughNode("主格補語 C", v.slice(-5), subject)];
     case "degree-adjective":
     case "degree-to": {
@@ -996,7 +1021,7 @@ function predicate(v, b, t, f, fill, subject, subjectNP = null, frontedPP = fals
         : [adj, node("程度副詞・形容詞の後", "enough")];
       if (k === "degree-to") {
         const [aspect, vp] = end.slice(-2);
-        parts.push(tag(end) === "head-subject"
+        parts.push(tag(end) === "subject-modifier"
           ? nonfinite("不定詞節・主語を共有", aspect, vp, b, subject, { subjectNP })
           : toPhrase("不定詞節・目的語が空所", end.at(-3), aspect, vp, { gapWord: subject }));
       }
@@ -1178,6 +1203,12 @@ function view(entry) {
       finite(x, v, i, false, true, "", true, null, { frequency, position, main: entry }), "clause");
   }
   if (k === "simple") {
+    if (tag(form) === "initial-purpose") {
+      const [, , x, v] = tree, i = form.at(-1), host = Syntax["host-vp"](v.at(-3));
+      const purpose = purposeNode(v, conc(x), npText(x, sub), "", true);
+      const main = node(clauseLabel("主節", host), inflName(i), finite(x, host, i, false, false), "clause");
+      return node(clauseLabel("平叙文", host), "", [purpose, main], "clause");
+    }
     if (tag(form) === "emphatic") {
       const i = Clause["simple-positive"](form.at(-2));
       return node(clauseLabel("強調の平叙文", tree[3]), inflName(i),
@@ -1404,6 +1435,10 @@ function explain([, consumed, remaining, expectation]) {
       return "文頭の従属節と主節の間にコンマと空白を置きます。";
     case "contracted-d":
       return "’d が had なら過去分詞、would なら動詞の原形を続けます。would have の後ろは過去分詞です。";
+    case "negative-to":
+      return "不定詞を否定するなら not to ＋ 原形です。try の後ろには not ＋ 動名詞を置くこともできます。";
+    case "purpose-main":
+      return "文頭の目的句と結び付く主節を確認してください。この断片では移動・電話・読書を表す一部の動詞に対応しています。";
     case "infinitive-to":
       return "この読みでは to に続く不定詞が必要です。";
     case "event-start":

@@ -67,6 +67,7 @@ data Expectation : Set where
   check-consequent : Placement → Nat → Expectation
   remote-consequent contracted-d conditional-comma negative-inversion : Expectation
   cleft-subject-marker cleft-person emphatic-verb : Expectation
+  purpose-main negative-to : Expectation
   required-object required-gap infinitive-to to-or-for gerund-start participle-start embedded-order clause-end : Expectation
   relative-marker : HeadClass → Expectation
 
@@ -490,10 +491,6 @@ module Search (Result : Set) (note : Note Result) where
   after-to read b k rest next =
     concatMap (λ a → nonfinite read b (infinitive a) k rest (next a)) aspects
 
-  to-vp : Grammar → Concord → (k : SubjectKind) → List String → (Aspect → FinishVP k) → List Result
-  to-vp read b k input next = note infinitive-to input ++
-    consume ("to" ∷ []) input (λ rest → after-to read b k rest next)
-
   medial : String → String
   medial w = w
 
@@ -505,16 +502,28 @@ module Search (Result : Set) (note : Note Result) where
   ... | false = []
   ... | true = next (lower w ∷ ws)
 
+  marked-to : Grammar → Concord → (String → String) → (k : SubjectKind) →
+              List String → (ToForm → FinishVP k) → List Result
+  marked-to read b start k input next = nonfinite-start start input λ ws →
+    concatMap (λ m → consume (to-words m) ws (λ rest →
+      after-to read b k rest (λ a → next (to-form m a)))) (plain-to ∷ not-to ∷ to-not ∷ [])
+
+  to-vp : Grammar → Concord → (k : SubjectKind) → List String → (ToForm → FinishVP k) → List Result
+  to-vp read b k input next = note infinitive-to input ++
+    consume ("not" ∷ []) input (note negative-to) ++ marked-to read b medial k input next
+
   ing-chain : ∀ {k} → Grammar → Concord → List String → (IngAspect → FinishVP k) → List Result
   ing-chain {k} read b input next = concatMap (λ a → nonfinite read b (ing-form a) k
     input (next a)) (simple-ing ∷ perfect-ing ∷ [])
 
   ing-vp : Grammar → (String → String) → Concord → List String →
-           (IngAspect → FinishVP referential) → List Result
-  ing-vp read start b input next = nonfinite-start start input λ rest → ing-chain read b rest next
+           (IngForm → FinishVP referential) → List Result
+  ing-vp read start b input next = nonfinite-start start input λ rest →
+    ing-chain read b rest (λ a → next (ing-infl positive a)) ++
+    consume ("not" ∷ []) rest (λ tail → ing-chain read b tail (λ a → next (ing-infl negative a)))
 
   overt-ing : Grammar → (String → String) → List String →
-             (IngActor → IngAspect → VP referential closed → Next) → List Result
+             (IngActor → IngForm → VP referential closed → Next) → List Result
   overt-ing read start input next =
     choose personal-refs (λ p → start (possessive-form p)) input (λ p → finish (genitive p)) ++
     choose personal-refs (λ p → start (np-form accusative (personal-np p))) input (λ p → finish (objective p))
@@ -524,30 +533,29 @@ module Search (Result : Set) (note : Note Result) where
 
   nominal-ing : Grammar → (String → String) → Concord → List String → (Gerund → Next) → List Result
   nominal-ing read start b input next =
-    ing-vp read start b input (λ a → closed-only (λ v → next (bare-ing a v))) ++
-    overt-ing read start input (λ s a v → next (explicit-ing s a v))
+    ing-vp read start b input (λ a → closed-only (λ v → next (implicit-ing a v))) ++
+    overt-ing read start input (λ s a v → next (overt-ing-clause s a v))
 
-  -- At the start of a statement the first word is To or For. The
+  -- The first word may be To, Not or For. The
   -- subject after for has objective case regardless of the outer role.
   to-phrase : Grammar → Concord → (String → String) → List String →
-              (∀ {k} → InfinitiveSubject k → Aspect → FinishVP k) → List Result
+              (∀ {k} → InfinitiveSubject k → ToForm → FinishVP k) → List Result
   to-phrase read b start input next =
-    consume (start "to" ∷ []) input
-      (λ rest → after-to read b referential rest (next implicit-subject)) ++
+    marked-to read b start referential input (next implicit-subject) ++
     consume (start "for" ∷ []) input (λ rest → note object-np rest ++
       argument read (np-form accusative) rest λ x tail →
         to-vp read (subject-concord x) _ tail (next (for-subject x)))
 
   nominal-to : Grammar → (String → String) → List String → (ToClause → Next) → List Result
   nominal-to read start input next = to-phrase read generic start input
-    (λ s a → closed-only (λ v → next (to-clause s a v)))
+    (λ s a → closed-only (λ v → next (nominal-infinitive s a v)))
 
   modifier-to : Grammar → Concord → List String → (ToModifier → Next) → List Result
   modifier-to read b input next =
-    consume ("to" ∷ []) input (λ rest → after-to read b referential rest
-      (λ a → closed-only (λ v → next (head-subject a v)))) ++
+    marked-to read b medial referential input
+      (λ a → closed-only (λ v → next (subject-modifier a v))) ++
     to-phrase read generic medial input
-      (λ s a → open-only (λ e v → next (head-object e s a v)))
+      (λ s a → open-only (λ e v → next (object-modifier e s a v)))
 
   event-subject : Grammar → (String → String) → List String → (NP eventive → Next) → List Result
   event-subject read start input next =
@@ -1114,7 +1122,7 @@ module Search (Result : Set) (note : Note Result) where
   raised-passive read k t b passive-head f input next =
     choose object-raisers (object-raiser-form t (verb-agr b) f) input
       (λ r rest → read-agent read rest (λ y tail →
-        to-vp read b k tail (λ a v → next (passive-ecm r y a v)))) ++
+        to-vp read b k tail (λ a v → next (ecm-passive-to r y a v)))) ++
     choose event-verbs (event-form t (verb-agr b) f) input passive-complement
     where
     passive-complement : EventVerb → Next
@@ -1158,7 +1166,7 @@ module Search (Result : Set) (note : Note Result) where
   read-delayed read b input next =
     choose clause-adjectives clause-adjective-form input (λ c rest →
       note (infinitival-evaluation c) rest ++
-      to-phrase read b medial rest (λ s a v → next (delayed-to c s a v))) ++
+      to-phrase read b medial rest (λ s a v → next (delayed-infinitive c s a v))) ++
     choose finite-adjectives finite-adjective-form input (λ c rest →
       declarative-complement read rest (λ m y i v → next (delayed-that c m y i v)))
 
@@ -1208,7 +1216,7 @@ module Search (Result : Set) (note : Note Result) where
 
     control : List SubjectController → Next
     control entries input = choose entries (complement-form t a f) input
-      (λ c rest → to-vp read binder referential rest (λ b v → next (control-s-with c b v)))
+      (λ c rest → to-vp read binder referential rest (λ b v → next (control-s-to c b v)))
 
     -- Keep the wh dependency local. A yes/no complement must already
     -- have all its arguments when the outer VP is built.
@@ -1223,7 +1231,7 @@ module Search (Result : Set) (note : Note Result) where
 
     with-actor : (c : ComplementPredicate gerund) → AllowsOvert c → Next
     with-actor c e rest = note gerund-start rest ++
-      overt-ing read medial rest (λ s b v → next (overt-gerund c e s b v))
+      overt-ing read medial rest (λ s b v → next (independent-ing c e s b v))
 
     independent : (c : ComplementPredicate gerund) → Next
     independent enjoyV = with-actor enjoyV enjoy-overt
@@ -1239,7 +1247,7 @@ module Search (Result : Set) (note : Note Result) where
         read-result read r y tail next
 
     tough-complement : Concord → List String →
-      (∀ {k g} → ToughAdjective → NonSubject g → InfinitiveSubject k → Aspect → VP k g → Next) →
+      (∀ {k g} → ToughAdjective → NonSubject g → InfinitiveSubject k → ToForm → VP k g → Next) →
       List Result
     tough-complement b input finish = choose tough-adjectives tough-form input
       (λ c rest → note to-or-for rest ++ to-phrase read b medial rest
@@ -1262,7 +1270,7 @@ module Search (Result : Set) (note : Note Result) where
     object-adjective v rest = object read rest λ y tail →
       missing-marker v tail ++ consume (predicator-prefix v) tail λ ws →
         tough-complement (implicit-actor v binder generic) ws
-          (λ c e s b w → next (object-tough v y c e s b w)) ++
+          (λ c e s b w → next (object-tough-to v y c e s b w)) ++
         choose adjectives adjective-form ws (λ c → next (object-predicate v y c))
       where
       missing-marker : ObjectPredicator adjective-C → Next
@@ -1280,7 +1288,7 @@ module Search (Result : Set) (note : Note Result) where
       choose object-raisers (object-raiser-form t a f) input
         (λ r rest → ecm-pronoun rest ++ note object-np rest ++
           argument read (np-form accusative) rest λ y tail →
-            to-vp read (subject-concord y) _ tail (λ b v → next (raise-o-with r y b v))) ++
+            to-vp read (subject-concord y) _ tail (λ b v → next (raise-o-to r y b v))) ++
       choose that-verbs (complement-form t a f) input (λ c rest →
         declarative-complement read rest (λ m y i v → next (declarative-clause c m y i v))) ++
       consume (object-controller-form t a f tellV ∷ []) input (λ rest →
@@ -1288,13 +1296,13 @@ module Search (Result : Set) (note : Note Result) where
       choose question-verbs (complement-form t a f) input indirect ++
       choose gerund-verbs (complement-form t a f) input
         (λ c rest → independent c rest ++
-          ing-vp read medial binder rest (λ b v → next (gerund-clause c b v))) ++
+          ing-vp read medial binder rest (λ b v → next (controlled-ing c b v))) ++
       control control-verbs input ++
       consume (complement-form t a f dareV ∷ []) input
         (λ rest → after-to read binder referential rest (λ b v → next (bare-dare b v))) ++
       choose object-controllers (object-controller-form t a f) input
         (λ c rest → object read rest λ y tail →
-          to-vp read (subject-concord y) referential tail (λ b v → next (control-o-with c y b v)))
+          to-vp read (subject-concord y) referential tail (λ b v → next (control-o-to c y b v)))
 
     -- Adjuncts are licensed per use. A purpose clause attaches after
     -- saturation. A depictive can also preserve an open object.
@@ -1308,16 +1316,15 @@ module Search (Result : Set) (note : Note Result) where
       descriptions = concatMap (λ m → map (secondary-noun (Agreement.number a) m) (nouns count))
         (plain ∷ map modified adjectives)
 
-    purpose-tail : ∀ {c} → (u : VerbUse c) → (PurposeVerb c → PurposeHead) → Next
-    purpose-tail u host ("to" ∷ rest) with VerbFrame.purpose-use (use-frame u) in ok
-    ... | permitted = after-to read binder referential rest
-        (λ b v → next (purpose-of (host (for-purpose u ok)) b v))
-    ... | _ = []
-    purpose-tail _ _ _ = []
+    purpose-tail : VP referential closed → Next
+    purpose-tail w ("to" ∷ rest) with purpose-host w
+    ... | just h = after-to read binder referential rest (λ b v → next (purpose-of h b v))
+    ... | nothing = []
+    purpose-tail _ _ = []
 
     unary-tail : Unary → Next
     unary-tail v@(lexical-sv u) rest = next (unary v) rest ++
-      purpose-tail u sv-head rest ++ describe (VerbFrame.depictive-use (use-frame u))
+      purpose-tail (unary v) rest ++ describe (VerbFrame.depictive-use (use-frame u))
       where
       describe : Usage → List Result
       describe permitted = description (unary v) rest
@@ -1330,13 +1337,9 @@ module Search (Result : Set) (note : Note Result) where
     ... | _ = next v rest
     binary-tail _ v rest = next v rest
 
-    object-purpose : Binary → NP referential → Next
-    object-purpose (lexical-svo u) y = purpose-tail u (λ m → svo-head m y)
-    object-purpose _ _ = λ _ → []
-
     directional : HomeMotion → Next
     directional m input = consume ("home" ∷ []) input λ rest →
-      next (homeward m) rest ++ description (homeward m) rest
+      next (homeward m) rest ++ purpose-tail (homeward m) rest ++ description (homeward m) rest
 
     -- The two orders converge on a single gap. With no overt object
     -- there is no evidence for two different particle positions.
@@ -1386,7 +1389,7 @@ module Search (Result : Set) (note : Note Result) where
         (λ v rest → binary-tail v (object-gap v) rest ++
           consume (self-form binder ∷ []) rest (next (reflexive v)) ++
           object read rest (λ y tail →
-            binary-tail v (transitive v y) tail ++ object-purpose v y tail ++
+            binary-tail v (transitive v y) tail ++ purpose-tail (transitive v y) tail ++
             recipient-phrase v y tail ++ amount-tail (object-amount v) y tail)) ++
       choose prep-verbs (prep-stem t a f) input prep-tail ++
       choose (object-predicators noun-C) (predicator-form t a f) input
@@ -1394,7 +1397,7 @@ module Search (Result : Set) (note : Note Result) where
           (λ z → next (object-nominal v y z)))) ++
       complements input
     predicate linking input =
-      tough-complement generic input (λ c e s b v → next (tough-with c e s b v)) ++
+      tough-complement generic input (λ c e s b v → next (tough-to c e s b v)) ++
       choose place-words place-word input (λ p → next (located p)) ++
       choose adjectives adjective-form input (λ c → next (copular c)) ++
       object read input (λ y → next (copular-np y)) ++
@@ -1431,7 +1434,7 @@ module Search (Result : Set) (note : Note Result) where
 
   raising : Grammar → ReadVP
   raising read k t a h f input next = choose (entries h) (raiser-form t (verb-agr a) f) input
-    (λ r rest → to-vp read a k rest (λ b v → next (raise-s-with r b v)))
+    (λ r rest → to-vp read a k rest (λ b v → next (raise-s-to r b v)))
     where
     entries : Head → List SubjectRaiser
     entries lexical = raising-verbs
@@ -1584,15 +1587,31 @@ module Sentences (Result : Set) (note : Note Result) (accept : Analysis → List
 
   -- Look ahead for the matrix NP so a fronted reflexive can agree
   -- with its controller. Only record checkpoints once that NP is bound.
-  initial-part : Grammar → Next
-  initial-part read input = find-comma input
+  initial-adjunct : Grammar → Next
+  initial-adjunct read input = find-comma input
     where
+    finish-purpose : NP referential → Inflection → Aspect → VP referential closed → VP referential closed → Next
+    finish-purpose x i a v w rest with purpose-host w
+    ... | just h = finish (simple x (purpose-of h a v)) (initial-purpose i) rest
+    ... | nothing = note purpose-main rest
+
+    -- Require the entire initial clause to end at the very comma
+    -- used to find the controller. No open gap crosses this boundary.
+    initial-to : ∀ {k} → NP k → List String → Next
+    initial-to {referential} x right tail = consume ("To" ∷ []) input λ ws →
+      after-to read (subject-concord x) referential ws λ a → closed-only λ v rest →
+        consume ("," ∷ right) rest λ _ →
+          finite-vp read (verb-layout declarative) (subject-concord x) [] tail λ i →
+            closed-only (finish-purpose x i a v)
+    initial-to _ _ _ = []
+
     find-comma : Next
     find-comma [] = []
     find-comma ("," ∷ right) =
       Search.subject Result ignore (Search.readers Result ignore (length right)) medial right λ x tail →
+        initial-to x right tail ++
         read-supplement read capitalize x input λ p rest →
-          consume ("," ∷ []) rest λ _ →
+          consume ("," ∷ right) rest λ _ →
             finite-vp read (verb-layout declarative) (subject-concord x) [] tail λ i →
               closed-only λ v → finish (supplemented x v p) (with-participle before-main i)
     find-comma (_ ∷ ws) = find-comma ws
@@ -1852,7 +1871,7 @@ module Sentences (Result : Set) (note : Note Result) (accept : Analysis → List
   candidates exclamation-end input =
     note exclamation-start input ++ exclamations (readers (length input)) bang input
   candidates statement-end input =
-    plain-start read input ++ preposed read input ++ initial-part read input ++
+    plain-start read input ++ preposed read input ++ initial-adjunct read input ++
     read-inversion read input ++ read-cleft read input ++ read-pair read input ++
     exclamations read period input ++ read-ever read capitalize input (main-after-ever read)
     where read = readers (length input)
@@ -1946,6 +1965,8 @@ private
   prefer (negative-agreement _) _ = at-least-as-far
   -- A saturated Tough complement explains the missing gap even when
   -- its verb could also begin a longer perception construction.
+  prefer negative-to _ = at-least-as-far
+  prefer purpose-main _ = at-least-as-far
   prefer required-gap _ = at-least-as-far
   prefer apposition-comma _ = at-least-as-far
   prefer relative-comma _ = at-least-as-far

@@ -89,6 +89,68 @@ checkTree("The teacher Mary looks at is happy.", "SVC", [
   ["関係節・SV", "現在"], ["前置詞の目的語 の空所", "← The teacher"],
 ]);
 
+// The location of not is part of the tree. Both placements below try
+// preserve the aspect and voice of the selected infinitive.
+for (const body of ["leave", "be reading", "have left", "have been reading",
+                    "be examined", "be being examined", "have been examined", "have been being examined"]) {
+  for (const marker of ["not to", "to not"]) {
+    const sentence = "John tried " + marker + " " + body + ".";
+    const matrix = view(unique(sentence, "SVO")).children.at(-1);
+    assert.deepEqual(matrix.tryNegation, { finite: false, lower: true }, sentence);
+    const words = matrix.children.at(-1).children.slice(1).map((n) => n.word);
+    assert.equal(words.join(" "), marker + " " + body, sentence);
+  }
+}
+for (const [sentence, finite, lower] of [
+  ["John tried not to leave.", false, true],
+  ["John did not try to leave.", true, false],
+  ["John didn't try not to leave.", true, true],
+]) {
+  const tree = view(unique(sentence, "SVO"));
+  assert.deepEqual(tree.children.at(-1).tryNegation, { finite, lower });
+  assert.equal(labelsOf(tree).some(([label]) => label === "不定詞節の否定"), lower, sentence);
+}
+checkReading("The goal is not to leave.", 0, "SVC", [
+  ["動詞 V・be", "is"], ["不定詞節の否定", "not"], ["不定詞の標識", "to"],
+]);
+checkReading("The goal is not to leave.", 1, "SVC", [
+  ["動詞 V・be", "is not"], ["主格補語 C・名詞的用法", "to"],
+]);
+checkTree("Not to leave is difficult.", "SVC", [["不定詞節の否定", "Not"], ["不定詞の標識", "to"]]);
+checkTree("Not reading is fun.", "SVC", [["動名詞節の否定", "Not"], ["動詞 V", "reading"]]);
+checkTree("John minds his not leaving.", "SVO", [
+  ["意味上の主語・所有格", "his"], ["動名詞節の否定", "not"], ["動詞 V", "leaving"],
+]);
+checkTree("It is difficult for Mary not to examine herself.", "SVC", [
+  ["真主語・不定詞節", "for"], ["意味上の主語", "Mary"], ["不定詞節の否定", "not"], ["再帰目的語 O", "herself ← Mary"],
+]);
+checkTree("Which book did John try not to read?", "SVO", [
+  ["不定詞節の否定", "not"], ["目的語 O の空所", "← which book"],
+]);
+checkTree("I believe him not to be a teacher.", "SVOC", [
+  ["意味上の主語", "him"], ["不定詞節の否定", "not"], ["動詞 V・be", "be"],
+]);
+for (const [initial, final, pattern, actor] of [
+  ["To see Mary, John came home.", "John came home to see Mary.", "SV", "John"],
+  ["To learn, Mary reads it.", "Mary reads it to learn.", "SVO", "Mary"],
+  ["To examine herself, Mary called John.", "Mary called John to examine herself.", "SVO", "Mary"],
+  ["To see Mary, he went home.", "He went home to see Mary.", "SV", "he"],
+]) {
+  const front = unique(initial, pattern), back = unique(final, pattern);
+  assert.deepEqual(front[1], back[1], initial);
+  const [purpose, main] = view(front).children;
+  assert.equal(purpose.name, "副詞的用法・目的");
+  assert.equal(purpose.word, "To");
+  assert.equal(purpose.children[0].word, actor);
+  assert.equal(main.name, "主節・" + pattern);
+  assert.equal(view(back).children.at(-1).children.at(-1).word, "to");
+}
+for (const sentence of [
+  "John told Mary not to examine himself.", "John tried for Mary not to leave.",
+  "John tried not to left.", "John tried not to not leave.", "To examine herself, John came home.",
+  "To examine, John came home.", "To see Mary, it rained.", "To see Mary, John came home to see Mary.",
+]) assert.equal(P.parse(sentence)[0], "rejected", sentence);
+
 // Only the stem inflects. Check the order of siblings as well as the
 // round trip, so the tree cannot silently normalize away either order.
 for (const [stem, particle, noun] of [
@@ -1523,6 +1585,8 @@ for (const [sentence, prefix, kind, tip] of [
   ["How long did John sleep three hours?", "How long did John sleep three hours", "adverb-conflict", "期間"],
   ["How long did Mary examine?", "How long did Mary examine", "required-object", "目的語"],
   ["Mary became.", "Mary became", "link-complement", "名詞句"],
+  ["John tried not leave.", "John tried not", "negative-to", "not to"],
+  ["To see Mary, John slept.", "To see Mary , John slept", "purpose-main", "目的句"],
   ["Mary picked up it.", "Mary picked up", "particle-order", "up の間"],
   ["Mary turned off it.", "Mary turned off", "particle-order", "off の間"],
   ["They picked up her.", "They picked up", "particle-order", "人称代名詞"],

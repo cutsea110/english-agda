@@ -95,7 +95,8 @@ data Proposition : Set where
   informed : Entity → Entity → Inflection → Proposition → Proposition
   reported : ComplementPredicate finite-that → Entity → Inflection → Proposition → Proposition
   inquiry : ComplementPredicate finite-question → Entity → Inflection → Proposition → Proposition
-  activity : ComplementPredicate gerund → Entity → IngAspect → Proposition → Proposition
+  activity-in : ComplementPredicate gerund → Entity → IngForm → Proposition → Proposition
+  negated-event : Proposition → Proposition
   aspectual : Aspect → Proposition → Proposition
   sr : SubjectRaiser → Proposition → Proposition
   sc : SubjectController → Entity → Proposition → Proposition
@@ -106,6 +107,7 @@ data Proposition : Set where
   nominal-restriction : Proposition → Proposition → Proposition
   scaled-nominal : Entity → ArticleDegree Entity → Noun count → Proposition
 
+pattern activity c x a p = activity-in c x (ing-infl positive a) p
 pattern age-distance a x y = difference-of (measure twoNum yearU) (age-scale a) x y
 pattern excessive a x p = measured-for tooDeg a x p
 pattern sufficient a x p = measured-for enoughDeg a x p
@@ -224,7 +226,8 @@ Appropriate raining = ⊤
 Appropriate (classroom p) = Appropriate p
 Appropriate (reported c x i p) = Meets x (complementFrame c) × Appropriate p
 Appropriate (inquiry c x i p) = Meets x (complementFrame c) × Appropriate p
-Appropriate (activity c x a p) = Meets x (complementFrame c) × Appropriate p
+Appropriate (negated-event p) = Appropriate p
+Appropriate (activity-in c x a p) = Meets x (complementFrame c) × Appropriate p
 Appropriate (aspectual a p) = Appropriate p
 Appropriate existing-problem = ⊤
 Appropriate (sr r p) = Appropriate p
@@ -384,6 +387,16 @@ nonfinite-meaning a p = aspectual a p
 infinitive-meaning : Aspect → Proposition → Proposition
 infinitive-meaning = nonfinite-meaning
 
+-- Both positions of not negate the lower event including its aspect.
+marked-meaning : ToForm → Proposition → Proposition
+marked-meaning (to-form plain-to a) p = infinitive-meaning a p
+marked-meaning (to-form not-to a) p = negated-event (infinitive-meaning a p)
+marked-meaning (to-form to-not a) p = negated-event (infinitive-meaning a p)
+
+ing-meaning : IngForm → Proposition → Proposition
+ing-meaning (ing-infl positive a) p = nonfinite-meaning (ing-aspect a) p
+ing-meaning (ing-infl negative a) p = negated-event (nonfinite-meaning (ing-aspect a) p)
+
 event-meaning : ∀ {r} → EventForm r → NPMeaning referential → Proposition → Proposition
 event-meaning {r} whole x p = add-modifiers x (event r (referent x) p)
 event-meaning {r} (ongoing _) x p = add-modifiers x (event r (referent x) (aspectual progressive p))
@@ -508,20 +521,20 @@ module Evaluation (ρ : Context) where
   agent-of implicit-agent = ordinary personE
   agent-of (by-agent y) = denote y
 
-  to-meaning (to-clause s a v) = infinitive-meaning a (read-vp (actor s personE) v tt)
+  to-meaning (nominal-infinitive s a v) = marked-meaning a (read-vp (actor s personE) v tt)
 
-  delayed-meaning x (delayed-to c s a v) z =
-    evaluates c (infinitive-meaning a (read-vp (actor s x) v z))
+  delayed-meaning x (delayed-infinitive c s a v) z =
+    evaluates c (marked-meaning a (read-vp (actor s x) v z))
   delayed-meaning _ (delayed-that c _ y i v) z =
     evaluates-finite c i (read-vp (denote y) v z)
 
-  gerund-meaning x (bare-ing a v) = nonfinite-meaning (ing-aspect a) (read-vp (ordinary x) v tt)
-  gerund-meaning _ (explicit-ing s a v) =
-    nonfinite-meaning (ing-aspect a) (read-vp (ordinary (ing-actor s)) v tt)
+  gerund-meaning x (implicit-ing a v) = ing-meaning a (read-vp (ordinary x) v tt)
+  gerund-meaning _ (overt-ing-clause s a v) =
+    ing-meaning a (read-vp (ordinary (ing-actor s)) v tt)
 
-  modifier-meaning x (head-subject a v) _ = infinitive-meaning a (read-vp x v tt)
-  modifier-meaning x (head-object e s a v) y =
-    infinitive-meaning a (read-vp (actor s y) v (supply e x))
+  modifier-meaning x (subject-modifier a v) _ = marked-meaning a (read-vp x v tt)
+  modifier-meaning x (object-modifier e s a v) y =
+    marked-meaning a (read-vp (actor s y) v (supply e x))
 
   body x (subject-site v) = read-vp x v tt
   body x (object-site e y v) = read-vp (denote y) v (supply e x)
@@ -552,6 +565,7 @@ module Evaluation (ρ : Context) where
   wh-content (pp-site v p w y) = ask-nominal w (λ x → prepositional v (denote y) (path-target p x))
 
   host-event : PurposeHead → Entity → Proposition
+  host-event (home-head m) s = toward-home (one (home-verb m) s)
   host-event (sv-head m) s = one (purpose-unary m) s
   host-event (svo-head m y) s =
     add-modifiers (denote y) (two (purpose-binary m) s (referent (denote y)))
@@ -670,10 +684,10 @@ module Evaluation (ρ : Context) where
   read-vp x (to-dative v z y) _ = dative v x (denote y) (denote z)
   read-vp x (object-predicate v y a) _ =
     add-modifiers x (add-modifiers (denote y) (object-property v (referent x) (referent (denote y)) a))
-  read-vp x (object-tough v y a e s b w) _ =
+  read-vp x (object-tough-to v y a e s b w) _ =
     let target = denote y
         fallback = implicit-actor v (referent x) personE
-        p = difficulty a (infinitive-meaning b (read-vp (actor s fallback) w (supply e target)))
+        p = difficulty a (marked-meaning b (read-vp (actor s fallback) w (supply e target)))
     in add-modifiers x (object-assessment v (referent x) (referent target) p)
   read-vp x (event-object r y a v) z = event-meaning a x (read-vp (denote y) v z)
   read-vp x (passive-event r _ y a v) z = event-meaning a (agent-of y) (read-vp x v z)
@@ -704,19 +718,19 @@ module Evaluation (ρ : Context) where
     add-modifiers x (inquiry c (referent x) i (adverb-content b))
   read-vp x (how-clause c p _ b) _ =
     add-modifiers x (inquiry c (referent x) (degree-inflection b) (degree-inquiry p (degree-content p b)))
-  read-vp x (gerund-clause c a v) z = activity c (referent x) a (read-vp x v z)
-  read-vp x (overt-gerund c _ s a v) _ =
-    add-modifiers x (activity c (referent x) a (read-vp (ordinary (ing-actor s)) v tt))
-  read-vp x (raise-s-with r a v) z = sr r (infinitive-meaning a (read-vp x v z))
+  read-vp x (controlled-ing c a v) z = activity-in c (referent x) a (read-vp x v z)
+  read-vp x (independent-ing c _ s a v) _ =
+    add-modifiers x (activity-in c (referent x) a (read-vp (ordinary (ing-actor s)) v tt))
+  read-vp x (raise-s-to r a v) z = sr r (marked-meaning a (read-vp x v z))
   read-vp x (bare-dare a v) z = sc dareV (referent x) (infinitive-meaning a (read-vp x v z))
-  read-vp x (control-s-with c a v) z = sc c (referent x) (infinitive-meaning a (read-vp x v z))
-  read-vp x (raise-o-with r y a v) z =
-    add-modifiers x (orise r (referent x) (infinitive-meaning a (read-vp (denote y) v z)))
-  read-vp x (passive-ecm r y a v) z =
+  read-vp x (control-s-to c a v) z = sc c (referent x) (marked-meaning a (read-vp x v z))
+  read-vp x (raise-o-to r y a v) z =
+    add-modifiers x (orise r (referent x) (marked-meaning a (read-vp (denote y) v z)))
+  read-vp x (ecm-passive-to r y a v) z =
     let source = agent-of y
-    in add-modifiers source (orise r (referent source) (infinitive-meaning a (read-vp x v z)))
-  read-vp x (control-o-with c y a v) z =
-    add-modifiers x (oc c (referent x) (referent (denote y)) (infinitive-meaning a (read-vp (denote y) v z)))
+    in add-modifiers source (orise r (referent source) (marked-meaning a (read-vp x v z)))
+  read-vp x (control-o-to c y a v) z =
+    add-modifiers x (oc c (referent x) (referent (denote y)) (marked-meaning a (read-vp (denote y) v z)))
   read-vp x (manner v a) z = manner-of a (read-vp x v z)
   read-vp x (degree-manner v a (adverb-standard c (clause-standard y t))) z =
     compared-events c a t (read-vp x v z) (read-vp (denote y) v z)
@@ -725,8 +739,8 @@ module Evaluation (ρ : Context) where
     add-modifiers (denote y) (instrument (referent (denote y)) (read-vp x v z))
   read-vp x (first-place v) z = first-in-order (read-vp x v z)
   read-vp x (in-class v) z = classroom (read-vp x v z)
-  read-vp x (tough-with a e s b v) _ =
-    difficulty a (infinitive-meaning b (read-vp (actor s personE) v (supply e x)))
+  read-vp x (tough-to a e s b v) _ =
+    difficulty a (marked-meaning b (read-vp (actor s personE) v (supply e x)))
   read-vp x (degree-adjective d a) _ = add-modifiers x (measured d a (referent x))
   read-vp x (degree-to d a m) _ = measured-for d a (referent x) (modifier-meaning x m personE)
 
@@ -743,7 +757,7 @@ module Evaluation (ρ : Context) where
     delayed-meaning y c (supply e (denote x)) ≡ delayed-meaning y (fill-delayed e x c) tt
   fill-value : ∀ {k g} (s : NPMeaning k) (e : NonSubject g) x (v : VP k g) →
     read-vp s v (supply e (denote x)) ≡ read-vp s (fill-gap e x v) tt
-  fill-delayed-value y e x (delayed-to c s a v) rewrite fill-value (actor s y) e x v = refl
+  fill-delayed-value y e x (delayed-infinitive c s a v) rewrite fill-value (actor s y) e x v = refl
   fill-delayed-value y e x (delayed-that c m n i v) rewrite fill-value (denote n) e x v = refl
 
   fill-value placeholder e x (extrapose-s c) rewrite fill-delayed-value personE e x c = refl
@@ -761,15 +775,15 @@ module Evaluation (ρ : Context) where
   fill-value s prep x (prep-gap v) = refl
   fill-value s prep x admitted-to-gap = refl
   fill-value s e x (declarative-clause c m y i v) rewrite fill-value (denote y) e x v = refl
-  fill-value s e x (gerund-clause c a v) rewrite fill-value s e x v = refl
-  fill-value s e x (raise-s-with r a v) rewrite fill-value s e x v = refl
+  fill-value s e x (controlled-ing c a v) rewrite fill-value s e x v = refl
+  fill-value s e x (raise-s-to r a v) rewrite fill-value s e x v = refl
   fill-value s e x (bare-dare a v) rewrite fill-value s e x v = refl
-  fill-value s e x (control-s-with c a v) rewrite fill-value s e x v = refl
-  fill-value s e x (raise-o-with r y a v) rewrite fill-value (denote y) e x v = refl
-  fill-value s e x (passive-ecm r y a v) rewrite fill-value s e x v = refl
+  fill-value s e x (control-s-to c a v) rewrite fill-value s e x v = refl
+  fill-value s e x (raise-o-to r y a v) rewrite fill-value (denote y) e x v = refl
+  fill-value s e x (ecm-passive-to r y a v) rewrite fill-value s e x v = refl
   fill-value s e x (event-object r y a v) rewrite fill-value (denote y) e x v = refl
   fill-value s e x (passive-event r ok y a v) rewrite fill-value s e x v = refl
-  fill-value s e x (control-o-with c y a v) rewrite fill-value (denote y) e x v = refl
+  fill-value s e x (control-o-to c y a v) rewrite fill-value (denote y) e x v = refl
   fill-value s e x (manner v a) rewrite fill-value s e x v = refl
   fill-value s e x (degree-manner v a (adverb-standard c (clause-standard y t)))
     rewrite fill-value s e x v | fill-value (denote y) e x v = refl
@@ -887,6 +901,7 @@ module _ (ρ : Context) where
   interpret s (frequency-form _ i _) = clause-meaning declarative i (meaning s)
   interpret s (it-cleft t p _ _) = clause-meaning declarative (cleft-inflection t p) (meaning s)
   interpret (wh-query b) (ask i) = clause-meaning interrogative i (wh-content b)
+  interpret s (initial-purpose i) = clause-meaning declarative i (meaning s)
   interpret s (with-participle _ i) = clause-meaning declarative i (meaning s)
   interpret s (connect i) = clause-meaning declarative i (meaning s)
   interpret s (fronted i) = clause-meaning declarative i (meaning s)

@@ -16,6 +16,7 @@
 | *The book is easy enough for Mary to read.* | [程度表現](#程度表現と冠詞の位置)の *enough* は形容詞の後ろ。Mary が読む人で、主語の本が読む対象 |
 | *I have a book to read.* | [不定詞の形容詞的用法](#不定詞の各用法)。読む人は I、読む対象は a book |
 | *The boy reading a book is John.* | [分詞による名詞修飾](#分詞による名詞修飾)。*reading a book* が *boy* を説明し、主節の動詞は *is* |
+| *John tried not to leave.* | [不定詞の否定](#準動詞の否定と目的句の位置)。*John did not try to leave.* と比べて、何を否定しているかを読む |
 | *Reading books is fun.* | [動名詞節](#動名詞と分詞の見分け方)全体が主語。*books* が複数でも *is* を使う |
 | *Weather permitting, we will go.* | [独立分詞構文](#分詞構文と独立分詞構文)。*permitting* の主語は *weather*、*will go* の主語は *we* |
 | *Tom left his office tired.* | [二次述語](#主語を説明する二次述語)の *tired* が、その場を離れたときの Tom の状態を表す |
@@ -63,7 +64,7 @@ Agda が PATH にあれば、以下のコマンドを直接実行できます。
 | コマンド | 内容 |
 |---|---|
 | `make` または `make build` | `test/Positive.agda` と依存するモジュールを `--safe` で型検査 |
-| `make test` | ビルドと137件の失敗例の検査をまとめて実行 |
+| `make test` | ビルドと140件の失敗例の検査をまとめて実行 |
 | `make viewer` | ブラウザで開ける `_build/tree-demo.html` を生成 |
 | `make test-viewer` | ビューアを生成し、構文木の表示と名詞句の位置を検査 |
 | `make clean` | ビューアの生成物と各バージョンの Agda のキャッシュを含む `_build/` を削除 |
@@ -818,14 +819,50 @@ Raising と Control の不定詞は単純形・進行形・完了形・完了進
 *Tom left his office to see Mary.* では *his office* が離れる場所、Mary に会うのは Tom です。
 目的の不定詞を付ける前に主節の目的語を満たす分析なので、主節の目的語を空所にしたまま目的句を付ける形は未対応です。
 
+### 準動詞の否定と目的句の位置
+
+ビューアの同名の章で、まず *not* がどの動詞と同じ節に入っているかを見てください。
+
+| 英文 | 否定がかかる部分 | 読み方 |
+|---|---|---|
+| *John tried not to leave.* | 不定詞節の *leave* | John は立ち去らないようにした |
+| *John did not try to leave.* | 主節の *try* | John は立ち去ろうとしなかった |
+| *John tried to not leave.* | 不定詞節の *leave* | 1行目と同じ否定の範囲。*to* の後に *not* がある |
+| *John seems not to have left.* | *have left* | John は立ち去っていないようだ |
+| *John minds his not leaving.* | 動名詞節の *leaving* | John は、彼が立ち去らないことを気にしている |
+
+[準動詞の否定](https://dictionary.cambridge.org/us/grammar/british-grammar/negation-in-non-finite-clauses)のうち、
+この断片では *not to* と *to not* を別々の語順として保存し、同じ意味表示にします。強調や文体の違いは扱いません。
+`interpret` で比べると、1行目は *try* の内側に `negated-event` があり、2行目は主節の `Inflection` が `negative` です。
+[検査例](test/Positive.agda)の `different-negations` はこの二つの表示が異なることを証明します。どちらの文からも、実際に John が立ち去ったかは判定しません。
+
+一つの英文に両方の読みが残る例もあります。*The goal is not to leave.* では、ビューアの候補を切り替えてみてください。
+
+- **不定詞節の否定**　*The goal is [not to leave].* 「立ち去らないことが目標だ」
+- **主節の否定**　*The goal is not [to leave].* 「立ち去ることが目標というわけではない」
+
+次は、否定された動作の主語を比べてみてください。
+
+- *John told Mary not to examine herself.* では、*told* の目的語 Mary が *examine* の主語です。
+- *It is difficult for Mary not to examine herself.* では、*for Mary* が主語を明示します。
+- *John minds his not leaving.* では、所有格 *his* が動名詞の主語です。*him* を置く形も扱います。
+
+[目的の不定詞](https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/infinitives)は、前に置いても主節の主語と結び付きます。
+*John came home to see Mary.* と *To see Mary, John came home.* は、どちらも帰宅した人と Mary に会う人が John です。
+同じ `purpose-of` の木に通常の平叙文と `initial-purpose` の二つの語順を指定でき、`purpose-placement` が両方の意味表示の一致を証明します。
+*To learn, Mary reads a book.* の *To learn* は Mary が読む目的を表し、[文末に置いたとき](#読む目的と本を修飾する不定詞)にある名詞修飾の候補は出ません。
+
 ### 組み合わせと限界
 
 - `to-subject` は節全体を主語とし、`clause-property` が *fun / important / possible / easy / difficult / hard / dangerous* を、`equate-clauses` が不定詞節を補語に取ります。
   *To read this book is easy.* は[形式主語](#形式主語と形式目的語)を使って *It is easy to read this book.* とも表せます。
 - *want / try* の不定詞を学習用の五文型では O と表示します。木には主語コントロールの関係を残します。
   *The goal is to ...* の補語には目標の内容を表す読みを与えます。*be to* の予定・義務などの読みは区別していません。
-- 目的を表す `purpose-of` は *come / go / arrive*、自動詞・他動詞の *leave / read* と[電話の *call*](#電話の相手と伝える相手)の後ろに置きます。自動詞には `purpose` という略記もあります。*Who did John come to see?* では、会う人が John、会う相手が *who* です。
-  この分析では目的の不定詞の中から目的語を取り出せます。副詞節一般の取り出しを認める規則にはしていません。目的以外の理由・結果用法や文頭の目的句は未対応です。
+- 目的を表す `purpose-of` は *come / go / arrive*、自動詞・他動詞の *leave / read* と[電話の *call*](#電話の相手と伝える相手)、方向を表す *come / go / run home* に付けられます。自動詞には `purpose` という略記もあります。*Who did John come to see?* では、会う人が John、会う相手が *who* です。
+  文頭の目的句はコンマで区切り、目的語の空所が残らない場合を扱います。目的句の中から目的語を取り出せるのは文末に置いた場合です。
+  目的句は肯定の *to* に限っています。*in order not to* など否定の目的句、理由・結果用法は未対応です。
+- 不定詞の形は `to-form not-to simple-aspect`、動名詞の形は `ing-infl negative simple-ing` のように指定します。
+  従来の `control-s-with` や `gerund-clause` などは肯定形の略記として使えます。原形不定詞の否定は対象外です。
 - 新しい位置でも `aspect-chain` を使います。例えば *to have read* は完了、*to be reading* は進行、*to have been examined* は完了受動です。
   `make test-viewer` は単純・進行・完了・完了進行と能動・受動を9か所で組み合わせ、72件の語形と解析を検査します。
   *to have been being examined* のように使用頻度の低い形を含み、文脈ごとの自然さまでは検査しません。

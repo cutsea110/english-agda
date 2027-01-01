@@ -508,6 +508,7 @@
     }
     function choiceLabel(t) {
       if (t.timeSite) return t.timeSite;
+      if (t.copularNegation) return t.copularNegation;
       if (t.host) return "目的の不定詞";
       if (t.sense === "nameSense") return "命名";
       if (t.sense === "phoneSense") return "電話";
@@ -794,10 +795,28 @@
             ? "call と tell の相手は別々の目的語です。どちらも him のとき、同じ人かどうかは文脈で決まります。"
             : "tell の目的語は、内容を伝える相手です。電話をかけた相手は明示されていません。");
       }
-      if (nodes.some((n) => ["leaveSense", "arriveSense", "comeSense", "goSense"].includes(n.host)))
+      if (nodes.some((n) => n.homeward || ["leaveSense", "arriveSense", "comeSense", "goSense"].includes(n.host)))
         tips.push("何のために移動したのかを表す不定詞です。移動した人が不定詞の意味上の主語になります。");
       if (nodes.some((n) => n.host === "readSense"))
         tips.push("to 以下は読む目的を表します。読む人が不定詞の意味上の主語です。to 以下を外しても同じ文型が残ります。");
+      if (t.children[0]?.name === "副詞的用法・目的")
+        tips.push("文頭の To 以下は主節の動作の目的です。コンマの後ろにある主節の主語が、不定詞の意味上の主語でもあります。");
+      for (const { tryNegation: neg } of nodes.filter((n) => n.tryNegation)) {
+        if (neg.finite && neg.lower)
+          tips.push("否定が二つあります。主節の not は試みることを、不定詞節の not は試みの対象となる動作を否定します。");
+        else if (neg.finite)
+          tips.push("主節の not が try にかかります。did not try to leave は「立ち去ろうとしなかった」という意味です。");
+        else if (neg.lower)
+          tips.push("試みたことは肯定されています。tried not to leave は「立ち去らないようにした」という意味です。");
+      }
+      if (nodes.some((n) => n.copularNegation === "不定詞節の否定"))
+        tips.push("補語は not to 以下の全体です。「〜しないこと」が主語の内容です。");
+      if (nodes.some((n) => n.copularNegation === "主節の否定"))
+        tips.push("主節の be に not が付いています。主語と「〜すること」が等しいという判断を否定します。");
+      if (has("不定詞節の否定"))
+        tips.push("不定詞節の not は、その節の動作や状態を否定します。ここでは not to と to not の両方を扱います。");
+      if (has("動名詞節の否定"))
+        tips.push("動名詞の前の not は「〜しないこと」を表します。意味上の主語が明示される場合は、その後ろに not が来ます。");
       if (has("主語 S・動名詞節"))
         tips.push("動名詞節全体が主語です。節の中に複数形の目的語があっても、節全体は単数として扱います。");
       if (has("主格補語 C・動名詞節"))

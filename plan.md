@@ -205,7 +205,7 @@ Raising・Control の不定詞48件、動名詞6件の計246件で綴りと解�
 
 - **名詞的用法**　*To read this book is fun.* では不定詞節が単数の主語、*The goal is to read this book.* では補語になる。*To live is to learn.* で両者を組み合わせた。*want / try* の目的語になる不定詞は既存の Control の木を使う。
 - **形容詞的用法**　*I have a book to read.* では所有者を読む人とする。*for him* を加えると読む人が変わる。*Mary has a book for John to read.* と *Mary has a book to be read by John.* の意味表示の一致を検査した。名詞が不定詞の主語・動詞の目的語・前置詞の目的語になる場合を分けた。
-- **副詞的用法**　移動動詞の後ろの目的を扱う。*John came to see Mary.* と *Who did John come to see?* で主語の共有と目的語の依存を検査した。文頭の目的句や理由・結果の用法は未対応。
+- **副詞的用法**　移動動詞の後ろの目的を扱う。*John came to see Mary.* と *Who did John come to see?* で主語の共有と目的語の依存を検査した。文頭の目的句は第33段階で追加した。理由・結果の用法は未対応。
 - **Tough・Degree**　*John is difficult for Mary to see.* で *see* の主語が Mary、目的語が John になることを検査した。*for her* の格、前置詞の目的語の空所、繰り上げや *too difficult* との組み合わせも検査した。形式主語を使う *It is difficult for Mary to see John.* は第17段階で加えた。
 - **検査範囲**　[代表例](coverage.md#補文と依存関係)と38件のコンパイル失敗例を両版で検査した。ビューアでは6か所で相4通りと態2通りを組み合わせた48件を確認した。第13段階では名詞が分詞のどの項に対応するかを不定詞の名詞修飾と比較する。
 
@@ -393,7 +393,7 @@ Raising・Control の不定詞48件、動名詞6件の計246件で綴りと解�
 ## 第三期の開発順序
 
 [対応表の未対応項目](coverage.md#未対応の境界)をもとに、複数の構文で使う語彙と、基本文を少し変えたときに残る穴を優先する。
-第27段階からは語彙の登録方法も品詞ごとに見直す。次の表の未完了の行は候補で、実際に試した文と検査結果に応じて順番を見直す。
+第27〜33段階では、語彙の登録方法を品詞ごとに見直しながら、各項目の対比を検査した。
 
 | 段階 | 取り組む項目 | まず比べる例 | 検査の要点 |
 |---|---|---|---|
@@ -403,7 +403,7 @@ Raising・Control の不定詞48件、動名詞6件の計246件で綴りと解�
 | 30（完了） | [所有格と前置詞を伴う疑問句](README.md#所有格と前置詞を伴う疑問句) | *Whose book did Mary read?* / *To whom did Mary talk?* / *Who did Mary talk to?* | wh 句全体の役割と内部の格、前置・残置、*the man whose book Mary read* への応用 |
 | 31（完了） | [動詞の語義と補語の登録](README.md#動詞の語義と補語を登録する) | *I called.* / *I called him.* / *I called him to tell him …* | 語形を共有する複数の結合価と、目的を表す付加詞を分ける。まず既存の *call / leave / read* で移行を検査する |
 | 32（完了） | [句動詞と前置詞を取る動詞](README.md#句動詞と前置詞を取る動詞) | *Mary picked up the book.* / *Mary picked it up.* / *Mary looked at it.* | 名詞句と代名詞での語順、目的語の空所、受動化、前置詞を伴う疑問文と関係節 |
-| 33 | 準動詞の否定と修飾位置 | *John tried not to leave.* / *John did not try to leave.* / *To see Mary, John came home.* | 否定の作用域、目的句の前置、主語を制御する項と明示された主語の区別 |
+| 33（完了） | [準動詞の否定と修飾位置](README.md#準動詞の否定と目的句の位置) | *John tried not to leave.* / *John did not try to leave.* / *To see Mary, John came home.* | 否定の作用域、目的句の前置、主語を制御する項と明示された主語の区別 |
 
 ### 27. 一般形容詞の登録（完了）
 
@@ -448,7 +448,15 @@ Raising・Control の不定詞48件、動名詞6件の計246件で綴りと解�
 - **語順**　[動詞の登録](src/English/Verbs.agda)から *pick up / turn on / turn off* を集約した。*pick up the book* と *pick the book up* は語順だけが違い、意味表示は一致する。人称代名詞は *pick it up*、前置詞の目的語は *look at it* の順で、逆にした場合は異なる診断を返す。
 - **空所と受動態**　*Which book did Mary pick up?* は直接目的語の空所を一つ持つ。*Which book did Mary look at?* は前置詞の目的語を問うので *At which book …?* も許す。同じ対比を関係節で検査し、*look at / talk to* では前置詞の目的語が主語になる受動態も扱った。
 - **検査**　ビューアでは3用法と5語形の組み合わせごとに、名詞句の2語順と人称代名詞の正誤を検査した。誤った代名詞の位置、空所の種類、未登録の組み合わせ、未判断の受動化について型検査の失敗例を4件追加し、合計137件。
-- **今後**　単独の *pick / turn*、不変化詞と前置詞の両方を取る用法、ほかの前置詞の目的語の受動化を残す。第33段階では準動詞の否定と修飾位置を扱う。
+- **今後**　単独の *pick / turn*、不変化詞と前置詞の両方を取る用法、ほかの前置詞の目的語の受動化を残す。第33段階では準動詞の否定と修飾位置を扱った。
+
+### 33. 準動詞の否定と修飾位置（完了）
+
+- **否定の範囲**　*John tried not to leave.* は下位の出来事に否定を付ける。*John did not try to leave.* は主節に否定を持つ。両者の意味表示が異なること、*not to* と *to not* がこの断片で同じ否定を表すことを証明した。語順は `ToForm` に残す。*The goal is not to leave.* はビューアで主節と不定詞節の否定を切り替えて読める。
+- **主語と空所**　*John told Mary not to examine herself.* は目的語コントロール、*It is difficult for Mary not to examine herself.* は明示された主語を持つ。動名詞も `IngForm` で否定を記録し、主語を引き継ぐ場合と所有格・目的格を伴う場合を区別した。否定を加えても空所を引き継ぐ規則と `Literal` の条件を保つ。
+- **目的句の位置**　*To see Mary, John came home.* と *John came home to see Mary.* で構文木を共有し、`ClauseForm` で位置を選ぶ。文頭の目的句は空所を残せず、主節に目的語があっても主語が目的句の動作主になる。
+- **検査**　ビューアで不定詞の8語形に否定の2語順を適用した。天候の虚辞を要求する補文と Control の不一致、動名詞と文頭の目的句の未充足の空所を型検査の失敗例に追加し、合計140件。
+- **今後**　否定の目的句、原形不定詞の否定、不定詞の理由・結果用法を残す。
 
 ## 規模が大きくなったときの判断
 

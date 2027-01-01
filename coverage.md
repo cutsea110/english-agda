@@ -93,6 +93,10 @@
 | 質問と命令・依頼の伝達 | `quote-polar` / `quote-wh` / `quote-command` | `asked-direct` / `asked-wh` / `told-direct-text` / `asked-please` | 間接話法は `asked-indirect` / `asked-if` / `asked-wh-indirect` / `told-indirect` / `requested` | `no-whether-inversion` / `no-indirect-wh-inversion` / `no-tell-question` | `asked-quoted-content` / `asked-content` / `earlier-question` / `told-direct-actor` / `told-indirect-actor` |
 | [電話と目的の不定詞](README.md#電話の相手と伝える相手) | `purpose-of` / `phone-head` / `tell-that` | `called-to-tell` / `called-him-to-tell` / `called-mary-to-tell` | 短縮・展開の往復。命名との曖昧さは `call-water` | `no-subject-case-target` | `phone-implicit` / `phone-explicit` / `different-listeners` / `go-actor` / `no-phone-water` |
 | 平叙の *that* 節 | `that-clause` | `thought-question` | 往復 | `embedded-inversion` | `thought-content` |
+| [不定詞の否定](README.md#準動詞の否定と目的句の位置) | `to-form` / `control-s-to` / `raise-s-to` | `lower-negative-text` / `upper-negative-text` / `split-negative-text` | 完了は `negative-perfect-text`、空所は `negative-gap` | `missing-negative-to` / `no-finite-negative` | `different-negations` / `same-negative-meaning` / `negative-odd-impossible` |
+| 否定不定詞の主語 | `control-o-to` / `delayed-infinitive` | `negative-object-control` / `negative-for-text` | 往復。繰り上げは `negative-weather` | `no-wrong-controller` / [天候の主語要求](test/negative/NegatedControlWeather.agda) | `negative-object-roles` / `negative-for-roles` |
+| 動名詞の否定 | `ing-infl` / `controlled-ing` / `independent-ing` | `negative-ing-text` / `negative-genitive-text` | 往復。主語は `negative-ing-subject` | [名詞的用法の空所](test/negative/NegativeGerundGap.agda) | `negative-genitive-roles` |
+| [目的句の前置](README.md#準動詞の否定と目的句の位置) | `initial-purpose` / `purpose-host` / `home-head` | `home-purpose-final` / `home-purpose-first` | 往復。主節が SVO なら `front-phone-text` | `front-no-object-binder` / `front-no-unfilled-gap` / `front-no-unlicensed-host` | `purpose-placement` / `home-purpose-roles` / `front-phone-roles` |
 | 不定詞・動名詞補文 | `control-s-with` / `gerund-clause` | `perfect-infinitive` / `perfect-gerund` | 往復 | `no-enjoy-infinitive` / `no-bare-gerund` | `perfect-infinitive-meaning` / `enjoy-roles` |
 | [動名詞の主語・補語](README.md#動名詞と分詞の見分け方) | `ing-subject` / `equate-ing` | `gerund-subject-text` / `gerund-complement-text` | 往復。進行形は `reading-progressive`、名詞修飾は `reading-postmodifier` | `gerund-agreement` | `same-ing-roles` / `hobby-roles` / `no-literal-gerund` |
 | 動名詞の意味上の主語 | `explicit-ing` / `overt-gerund` | `named-reader` / `mind-genitive` / `mind-objective` | 往復。曖昧な格は `two-forms-of-her` | `no-nominative-ing` / `no-overt-try` / `no-wrong-ing-reflexive` | `overt-ing-roles` / `mind-roles` |
@@ -171,10 +175,10 @@
 | [複合関係詞と譲歩節](README.md#複合関係詞と譲歩節) | 自由関係節、時・場所・様態・程度、*no matter* との対応 | *whichever* 単独、*whomever*、*whatever* ＋名詞 |
 | 平叙補文 | *think / say / know / believe* と *tell ＋ 人* の後で接続詞 *that* を省略可能 | 名詞・動詞ごとの省略の可否と文体差の一般化 |
 | [話法](README.md#直接話法と間接話法) | 伝達節を先に置く引用、間接話法の時制・疑問・命令・依頼 | 引用を先に置く形、引用の入れ子、否定命令、文脈全体の照応 |
-| [不定詞](README.md#不定詞の各用法) | 主語・補語・選択された補文、名詞修飾、移動・電話・読書の目的 | 主節の目的語の空所と目的句の組み合わせ、文頭の目的句、理由・結果、否定不定詞、文脈から決まる主語 |
+| [不定詞](README.md#不定詞の各用法) | 主語・補語・選択された補文、名詞修飾、*not to / to not*、移動・電話・読書の目的句の前置と後置 | 主節の目的語の空所と目的句の組み合わせ、*in order not to*、理由・結果、文脈から決まる主語 |
 | [分詞の形容詞用法](README.md#分詞による名詞修飾) | 語彙で指定した前置修飾、普通名詞に続く能動・受動・完了の分詞句 | 分詞と他の修飾語の重なり、形容詞化した分詞、非制限用法 |
 | [分詞構文](README.md#分詞構文と独立分詞構文) | 主語の共有と独立、完了・受動・否定、文頭と文末 | *with* を伴う形、文中への挿入、接続詞を残す形 |
-| 準動詞 | 動名詞の主語・目的語・補語、知覚・使役の原形と分詞、ECM の能動と受動 | 進行形の動名詞、*make oneself understood*、知覚・使役動詞の語義の拡充 |
+| 準動詞 | 動名詞の主語・目的語・補語と否定、知覚・使役の原形と分詞、ECM の能動と受動 | 原形不定詞の否定、進行形の動名詞、*make oneself understood*、知覚・使役動詞の語義の拡充 |
 | 二次述語 | 移動時の主語を説明する形容詞と名詞句 | 目的語を説明する付加詞、結果を表す構文 |
 | [短縮形](README.md#短縮形を展開する) | *'m / 're / 's / 've / 'll / 'd* と否定短縮形。構文木ごとに展開 | 所有の *have* の短縮 |
 | [形式主語・形式目的語](README.md#形式主語と形式目的語) | 天候・指示・外置の *it*、不定詞節と定形平叙節の外置 | 疑問節・動名詞節の外置、文脈による読みの選択 |

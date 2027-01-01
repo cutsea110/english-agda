@@ -53,12 +53,24 @@ after-particle _ = true
 -- The host is complete before the purpose adjunct is attached.
 -- An unexpressed phone target is not a dependency.
 data PurposeHead : Set where
+  home-head : HomeMotion → PurposeHead
   sv-head : PurposeVerb subject-only → PurposeHead
   svo-head : PurposeVerb direct-np → NP referential → PurposeHead
 
 phone-head : Maybe (NP referential) → PurposeHead
 phone-head nothing = sv-head (for-purpose (licensed-use callL refl) refl)
 phone-head (just y) = svo-head (for-purpose (licensed-use callL refl) refl) y
+
+-- Nonfinite negation belongs to a selected clause, never to a free
+-- VP. Keep the two placements of not distinct for reconstruction.
+data ToMarker : Set where
+  plain-to not-to to-not : ToMarker
+
+data ToForm : Set where
+  to-form : ToMarker → Aspect → ToForm
+
+data IngForm : Set where
+  ing-infl : Polarity → IngAspect → IngForm
 
 data IngActor : Set where
   genitive : PersonalRef → IngActor
@@ -135,9 +147,9 @@ data VP : SubjectKind → Gap → Set where
   double-object : Transfer alternating → NP referential → NP referential → VP referential closed
   to-dative : ∀ {f} → Transfer f → NP referential → NP referential → VP referential closed
   object-predicate : ObjectPredicator adjective-C → NP referential → Adjective → VP referential closed
-  object-tough : ∀ {k g} → ObjectPredicator adjective-C → NP referential →
+  object-tough-to : ∀ {k g} → ObjectPredicator adjective-C → NP referential →
                  ToughAdjective → NonSubject g → InfinitiveSubject k →
-                 Aspect → VP k g → VP referential closed
+                 ToForm → VP k g → VP referential closed
   object-nominal : ObjectPredicator noun-C → NP referential → NP referential → VP referential closed
   -- The NP satisfies the lower subject requirement, independently
   -- of any lower object gap. Only the matrix passive adds infinitival to.
@@ -170,25 +182,25 @@ data VP : SubjectKind → Gap → Set where
   adverb-clause : ComplementPredicate finite-question → Inflection → AdverbBody → VP referential closed
   how-clause : ComplementPredicate finite-question → (p : FrontDegree) → how-front p ≡ true →
                DegreeBody p → VP referential closed
-  gerund-clause : ∀ {g} → ComplementPredicate gerund → IngAspect →
+  controlled-ing : ∀ {g} → ComplementPredicate gerund → IngForm →
                   VP referential g → VP referential g
 
-  overt-gerund : (c : ComplementPredicate gerund) → AllowsOvert c →
-                 IngActor → IngAspect → VP referential closed → VP referential closed
+  independent-ing : (c : ComplementPredicate gerund) → AllowsOvert c →
+                 IngActor → IngForm → VP referential closed → VP referential closed
 
   -- Infinitives preserve outstanding dependencies. A raiser shares the
   -- subject requirement k. A controller supplies a referential argument.
-  raise-s-with : ∀ {k g} → SubjectRaiser → Aspect → VP k g → VP k g
+  raise-s-to : ∀ {k g} → SubjectRaiser → ToForm → VP k g → VP k g
   -- Lexical dare also permits a bare complement. It still inflects
   -- and assigns a subject role, unlike auxiliary dare.
   bare-dare : ∀ {g} → Aspect → VP referential g → VP referential g
-  control-s-with : ∀ {g} → SubjectController → Aspect → VP referential g → VP referential g
-  raise-o-with : ∀ {k g} → ObjectRaiser → NP k → Aspect → VP k g → VP referential g
-  passive-ecm : ∀ {k g} → ObjectRaiser → PassiveAgent → Aspect → VP k g → VP k g
-  control-o-with : ∀ {g} → ObjectController → NP referential → Aspect →
+  control-s-to : ∀ {g} → SubjectController → ToForm → VP referential g → VP referential g
+  raise-o-to : ∀ {k g} → ObjectRaiser → NP k → ToForm → VP k g → VP referential g
+  ecm-passive-to : ∀ {k g} → ObjectRaiser → PassiveAgent → ToForm → VP k g → VP k g
+  control-o-to : ∀ {g} → ObjectController → NP referential → ToForm →
                    VP referential g → VP referential g
-  tough-with : ∀ {k g} → ToughAdjective → NonSubject g → InfinitiveSubject k →
-               Aspect → VP k g → VP referential closed
+  tough-to : ∀ {k g} → ToughAdjective → NonSubject g → InfinitiveSubject k →
+               ToForm → VP k g → VP referential closed
   degree-adjective : Degree → Gradable → VP referential closed
   degree-to : Degree → Gradable → ToModifier → VP referential closed
   -- Adjuncts preserve the verb's valence, including an outstanding gap.
@@ -240,18 +252,18 @@ head (extent _ _ _) = linking
 head (difference _ _ _) = linking
 head (graded _ _) = linking
 head be-a-problem = linking
-head (raise-s-with likelyA _ _) = linking
-head (control-s-with eagerA _ _) = linking
-head (control-s-with readyA _ _) = linking
-head (control-s-with ableA _ _) = linking
-head (tough-with _ _ _ _ _) = linking
+head (raise-s-to likelyA _ _) = linking
+head (control-s-to eagerA _ _) = linking
+head (control-s-to readyA _ _) = linking
+head (control-s-to ableA _ _) = linking
+head (tough-to _ _ _ _ _) = linking
 head (degree-adjective _ _) = linking
 head (degree-to _ _ _) = linking
 head (passive _) = passive-head
 head (passive-by _ _) = passive-head
 head (passive-prep _ _ _) = passive-head
 head (passive-event _ _ _ _ _) = passive-head
-head (passive-ecm _ _ _ _) = passive-head
+head (ecm-passive-to _ _ _ _) = passive-head
 head (admitted-to _) = passive-head
 head admitted-to-gap = passive-head
 head (depictive v _) = head v
@@ -285,25 +297,25 @@ pre-vp p with pre-source p
 ... | passive-en v = passive v
 
 -- Clauses used as S or C cannot pass on an object dependency.
--- The selected, controlled gerund-clause above can still do so.
+-- The selected, controlled gerund above can still do so.
 data Gerund where
-  bare-ing : IngAspect → VP referential closed → Gerund
-  explicit-ing : IngActor → IngAspect → VP referential closed → Gerund
+  implicit-ing : IngForm → VP referential closed → Gerund
+  overt-ing-clause : IngActor → IngForm → VP referential closed → Gerund
 
 -- Nominal infinitives are saturated. In a noun modifier or a degree
 -- construction the head can fill either a subject or an object slot.
 data ToClause where
-  to-clause : ∀ {k} → InfinitiveSubject k → Aspect → VP k closed → ToClause
+  nominal-infinitive : ∀ {k} → InfinitiveSubject k → ToForm → VP k closed → ToClause
 
 data Extraposition where
-  delayed-to : ∀ {k g} → ClauseAdjective → InfinitiveSubject k →
-               Aspect → VP k g → Extraposition g
+  delayed-infinitive : ∀ {k g} → ClauseAdjective → InfinitiveSubject k →
+               ToForm → VP k g → Extraposition g
   delayed-that : ∀ {k g} → FiniteAdjective → DeclarativeMarker →
                  NP k → Inflection → VP k g → Extraposition g
 
 data ToModifier where
-  head-subject : Aspect → VP referential closed → ToModifier
-  head-object : ∀ {k g} → NonSubject g → InfinitiveSubject k → Aspect → VP k g → ToModifier
+  subject-modifier : ToForm → VP referential closed → ToModifier
+  object-modifier : ∀ {k g} → NonSubject g → InfinitiveSubject k → ToForm → VP k g → ToModifier
 
 -- A content clause is saturated. Its marker never binds a dependency.
 data ContentClause where
@@ -369,6 +381,23 @@ data RelativeClause where
   whose-relative : ∀ {u h} → Number → Modifier → Noun count → Dependency → RelativeClause u h
   adverb-relative : ∀ {u k} → RelativeAdverb → NP k → VP k closed → RelativeClause u nonpersonal
 
+-- Compact forms for unnegated complements.
+pattern raise-s-with r a v = raise-s-to r (to-form plain-to a) v
+pattern control-s-with c a v = control-s-to c (to-form plain-to a) v
+pattern control-o-with c y a v = control-o-to c y (to-form plain-to a) v
+pattern raise-o-with r y a v = raise-o-to r y (to-form plain-to a) v
+pattern passive-ecm r y a v = ecm-passive-to r y (to-form plain-to a) v
+pattern tough-with c e s a v = tough-to c e s (to-form plain-to a) v
+pattern object-tough r y c e s a v = object-tough-to r y c e s (to-form plain-to a) v
+pattern to-clause s a v = nominal-infinitive s (to-form plain-to a) v
+pattern delayed-to c s a v = delayed-infinitive c s (to-form plain-to a) v
+pattern head-subject a v = subject-modifier (to-form plain-to a) v
+pattern head-object e s a v = object-modifier e s (to-form plain-to a) v
+pattern gerund-clause c a v = controlled-ing c (ing-infl positive a) v
+pattern overt-gerund c ok s a v = independent-ing c ok s (ing-infl positive a) v
+pattern bare-ing a v = implicit-ing (ing-infl positive a) v
+pattern explicit-ing s a v = overt-ing-clause s (ing-infl positive a) v
+
 -- Short forms for simple questions, whose subjects and overt that relatives.
 pattern whose-subject n x v = whose-relative n plain x (subject-site v)
 pattern wh-clause c w i d = wh-complement c i (wh-site (simple-wh w) d)
@@ -387,23 +416,41 @@ be-degree {closed} a v = degree-with a (head-subject simple-aspect v)
 be-degree {direct-object} a v = degree-with a (head-object direct implicit-subject simple-aspect v)
 be-degree {prep-object} a v = degree-with a (head-object prep implicit-subject simple-aspect v)
 
+host-vp : PurposeHead → VP referential closed
+host-vp (sv-head m) = unary (purpose-unary m)
+host-vp (svo-head m y) = transitive (purpose-binary m) y
+host-vp (home-head m) = homeward m
+
+-- Both placements consult the same lexical license. A directional
+-- home phrase is a complete motion predicate in this fragment.
+licensed-host : ∀ {c} → (u : VerbUse c) → (PurposeVerb c → PurposeHead) → Maybe PurposeHead
+licensed-host u build with VerbFrame.purpose-use (use-frame u) in ok
+... | permitted = just (build (for-purpose u ok))
+... | _ = nothing
+
+purpose-host : VP referential closed → Maybe PurposeHead
+purpose-host (unary (lexical-sv u)) = licensed-host u sv-head
+purpose-host (transitive (lexical-svo u) y) = licensed-host u (λ m → svo-head m y)
+purpose-host (homeward m) = just (home-head m)
+purpose-host _ = nothing
+
 -- Short forms for simple infinitives.
 raise-s : ∀ {k g} → SubjectRaiser → VP k g → VP k g
-raise-s r = raise-s-with r simple-aspect
+raise-s r v = raise-s-with r simple-aspect v
 
 control-s : ∀ {g} → SubjectController → VP referential g → VP referential g
-control-s c = control-s-with c simple-aspect
+control-s c v = control-s-with c simple-aspect v
 
 raise-o : ∀ {k g} → ObjectRaiser → NP k → VP k g → VP referential g
-raise-o r y = raise-o-with r y simple-aspect
+raise-o r y v = raise-o-with r y simple-aspect v
 
 control-o : ∀ {g} → ObjectController → NP referential → VP referential g → VP referential g
-control-o c y = control-o-with c y simple-aspect
+control-o c y v = control-o-with c y simple-aspect v
 
 -- Saturation for interpretation only. No syntactic movement is simulated.
 fill-delayed : ∀ {g} → NonSubject g → NP referential → Extraposition g → Extraposition closed
 fill-gap : ∀ {k g} → NonSubject g → NP referential → VP k g → VP k closed
-fill-delayed e x (delayed-to c s b v) = delayed-to c s b (fill-gap e x v)
+fill-delayed e x (delayed-infinitive c s b v) = delayed-infinitive c s b (fill-gap e x v)
 fill-delayed e x (delayed-that c m y i v) = delayed-that c m y i (fill-gap e x v)
 
 fill-gap e x (extrapose-s c) = extrapose-s (fill-delayed e x c)
@@ -415,15 +462,15 @@ fill-gap _ x (prep-gap v) = with-prep v x
 fill-gap _ x admitted-to-gap = admitted-to x
 fill-gap e x (tell-that r m y i v) = tell-that r m y i (fill-gap e x v)
 fill-gap e x (declarative-clause c m y i v) = declarative-clause c m y i (fill-gap e x v)
-fill-gap e x (gerund-clause c a v) = gerund-clause c a (fill-gap e x v)
-fill-gap e x (raise-s-with r a v) = raise-s-with r a (fill-gap e x v)
+fill-gap e x (controlled-ing c a v) = controlled-ing c a (fill-gap e x v)
+fill-gap e x (raise-s-to r a v) = raise-s-to r a (fill-gap e x v)
 fill-gap e x (bare-dare a v) = bare-dare a (fill-gap e x v)
-fill-gap e x (control-s-with c a v) = control-s-with c a (fill-gap e x v)
-fill-gap e x (raise-o-with r y a v) = raise-o-with r y a (fill-gap e x v)
-fill-gap e x (passive-ecm r y a v) = passive-ecm r y a (fill-gap e x v)
+fill-gap e x (control-s-to c a v) = control-s-to c a (fill-gap e x v)
+fill-gap e x (raise-o-to r y a v) = raise-o-to r y a (fill-gap e x v)
+fill-gap e x (ecm-passive-to r y a v) = ecm-passive-to r y a (fill-gap e x v)
 fill-gap e x (event-object r y a v) = event-object r y a (fill-gap e x v)
 fill-gap e x (passive-event r ok y a v) = passive-event r ok y a (fill-gap e x v)
-fill-gap e x (control-o-with c y a v) = control-o-with c y a (fill-gap e x v)
+fill-gap e x (control-o-to c y a v) = control-o-to c y a (fill-gap e x v)
 fill-gap e x (depictive v d) = depictive (fill-gap e x v) d
 fill-gap e x (manner v a) = manner (fill-gap e x v) a
 fill-gap e x (degree-manner v a d) = degree-manner (fill-gap e x v) a d
