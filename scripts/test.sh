@@ -44,14 +44,14 @@ for source in test/negative/*.agda; do
   case "$name" in
     ToughPassive|ToughIntransitive|ToughSaturated)
       reject "$name" InstanceNoCandidate 'No instance of type NonSubject closed was found in scope.' ;;
-    ImperativeWeather|SubjectControlExpletive|RaisingMismatch|InstrumentExpletive|NominalExpletive|ParticipleWeather|DepictiveWeather|AbsolutePartMismatch|PerceptionMismatch|TellExpletive|FrontedWeather|NegatedControlWeather|PurposeWeather)
+    ConjunctWeather|ImperativeWeather|SubjectControlExpletive|RaisingMismatch|InstrumentExpletive|NominalExpletive|ParticipleWeather|DepictiveWeather|AbsolutePartMismatch|PerceptionMismatch|TellExpletive|FrontedWeather|NegatedControlWeather|PurposeWeather)
       reject_unequal "$name" weather referential SubjectKind ;;
     PastMust) reject "$name" InstanceNoCandidate 'No instance of type HasForm past mustM was found in scope.' ;;
     ExcludedState|LookNominal|ArrivalObject) reject_unequal "$name" excluded permitted Usage ;;
     UndecidedState|UnassessedNaming|ParticleMismatch|UnassessedPrepPassive) reject_unequal "$name" undecided permitted Usage ;;
     DepictiveManner) reject_unequal "$name" happyA carefulA Adjective ;;
     KeepNominal|FindNominal) reject_unequal "$name" adjective-C noun-C ComplementCategory ;;
-    ObjectControlExpletive) reject_unequal "$name" existential referential SubjectKind ;;
+    ConjunctThere|ObjectControlExpletive) reject_unequal "$name" existential referential SubjectKind ;;
     ObjectRaisingMismatch) reject_unequal "$name" weather existential SubjectKind ;;
     ExtrapositionWeather) reject_unequal "$name" extraposed weather SubjectKind ;;
     ExtrapositionObject) reject_unequal "$name" referential extraposed SubjectKind ;;
@@ -62,7 +62,7 @@ for source in test/negative/*.agda; do
     ParticipleGap|GerundSubjectGap|DepictiveGap|AbsolutePartGap|PassiveEcmGap|ExtrapositionGap|ModalGap|CleftSubjectGap|CorrelativeGap|ExclamationGap|\
     FreeRelativeGap|EverMatrixGap|EverCircumstanceGap|QuoteGap|PhonePurposeGap|MeasureGap|ContentGap|EventRelativeGap|AdverbQuestionGap)
       reject_unequal "$name" direct-object closed Gap ;;
-    GerundComplementSubject) reject_unequal "$name" eventive referential SubjectKind ;;
+    ConjunctEvent|GerundComplementSubject) reject_unequal "$name" eventive referential SubjectKind ;;
     TryOvertGerund) reject_unequal "$name" enjoyV try-ingV '(ComplementPredicate gerund)' ;;
     PastParticipleActive) reject_unequal "$name" lexical passive-head Head ;;
     QuantityObjectFilled|MarkedPurposeGap|RaisedToughSaturated|WhResumptive|WhoseResumptive|WhomSubject|QuestionEscape|ContactClosed|InfinitiveObjectFilled|EnoughFilled|CleftFilled|CorrelativeFilled|ExclamationFilled|FreeRelativeFilled)

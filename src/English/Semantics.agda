@@ -320,6 +320,7 @@ representative (which _ _ n) = noun-entity n
 
 data NPMeaning : SubjectKind → Set where
   ordinary : Entity → NPMeaning referential
+  conjoined : NPMeaning referential → NPMeaning referential → NPMeaning referential
   free-denotation : WhPhrase → Inflection → Proposition → NPMeaning referential
   appositive : Naming → Entity → Proposition → NPMeaning referential
   informed-noun : Entity → Inflection → Proposition → NPMeaning referential
@@ -339,6 +340,7 @@ data NPMeaning : SubjectKind → Set where
 
 referent : NPMeaning referential → Entity
 referent (ordinary x) = x
+referent (conjoined x y) = groupE (referent x) (referent y)
 referent (restricted-noun x _) = x
 referent (scaled x _ _) = x
 referent (free-denotation w _ _) = representative w
@@ -353,6 +355,7 @@ referent (possessing x _) = x
 
 add-modifiers : NPMeaning referential → Proposition → Proposition
 add-modifiers (ordinary _) p = p
+add-modifiers (conjoined x y) p = add-modifiers x (add-modifiers y p)
 add-modifiers (restricted-noun _ condition) p = nominal-restriction condition p
 add-modifiers (scaled x d n) p = nominal-restriction (scaled-nominal x d n) p
 add-modifiers (free-denotation w i condition) p = free-choice w i condition p
@@ -483,6 +486,7 @@ module Evaluation (ρ : Context) where
   scale-value (asArt a y) = asArt a (referent (denote y))
   scale-value (noLessArt y) = noLessArt (referent (denote y))
 
+  denote (and-np x y) = conjoined (denote x) (denote y)
   denote (fixed n) = ordinary (fixed-entity n)
   denote (apposed f _ a) = appositive (apposition-order a) x (description-of x a)
     where x = fixed-entity f
@@ -590,6 +594,8 @@ module Evaluation (ρ : Context) where
       free-choice w i (body (ordinary (representative w)) d) (identified-as x (representative w))
     describe x (with-content d m n (noun-clause _ _ y i v)) =
       noun-content-of x i (read-vp (denote y) v tt) (nominal-property x d m n)
+    describe x y@(and-np _ _) =
+      add-modifiers (denote y) (identified-as x (referent (denote y)))
     describe x y@(apposed _ _ _) =
       add-modifiers (denote y) (identified-as x (referent (denote y)))
     describe x (of-noun d m n y) =

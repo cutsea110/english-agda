@@ -390,6 +390,7 @@ private
   predicate t a (first-place v) f = predicate t a v f ++ " first"
   predicate t a (in-class v) f = predicate t a v f ++ " in this class"
 
+np-text c (and-np x y) = np-text c x ++ " " ++ connector-form (coordinate andC) ++ " " ++ np-text c y
 np-text c (apposed f _ a) = pair (apposition-order a) (fixed-form f) (np-head c (appositive-np a))
   where
   pair : Naming → String → String → String

@@ -535,6 +535,8 @@
         const label = choiceLabel(child);
         if (label) return label;
       }
+      if (t.joined) return "名詞句を接続";
+      if (t.name === "等位接続") return "節を接続";
       return "";
     }
     function showConditions(aside, readings) {
@@ -743,8 +745,9 @@
         tips.push("程度を表す語と形容詞がひとまとまりで冠詞の前に出ています。so old a book の冠詞は、直後の book に合わせます。");
       if (nodes.some((x) => x.name === "前位限定詞"))
         tips.push("all / both / half は the の前に置きます。名詞の単複に注目してください。both は二つを指します。");
-      if (t.name === "相関比較") {
+      if (t.name === "相関比較")
         tips.push("「〜すればするほど…」という関係を表します。各節の先頭で the に続く語句を見つけ、何が増減するか比べてみましょう。");
+      if (t.name === "相関比較" || t.name === "等位接続") {
         for (const part of t.children) {
           const verbs = part.children.find((n) => n.name === "動詞句 VP");
           if (verbs?.children.some((n) => n.word === "read" && n.form === "finite"))
@@ -947,6 +950,21 @@
         tips.push("疑問句全体が主語です。後ろの動詞は how many なら複数、how much なら単数に合わせます。");
       if (has("目的語 O・数量の疑問句"))
         tips.push("how から名詞までをまとめて、矢印の位置に戻してみましょう。動詞の数は別にある主語に合わせます。");
+      for (const n of nodes.filter((n) => n.joined)) {
+        const { role, person, reflexive } = n.joined;
+        if (n.name.startsWith("主語 S")) {
+          const who = { first: "一", second: "二", third: "三" }[person];
+          tips.push("「" + n.word + "」全体で一つの主語です。" + who + "人称複数として扱い、再帰代名詞は " + reflexive + " になります。");
+        } else if (n.name.includes("目的語")) {
+          tips.push("「" + n.word + "」をまとめて一つの目的語として読みます。");
+        }
+        if (n.children.some((part) => part.pronoun))
+          tips.push("and の左右で代名詞の格をそろえます。ここでは " + role + " を使います。");
+      }
+      if (t.name === "等位接続" && t.children[1].word === "and")
+        tips.push(has("共有する主語")
+          ? "二つの動詞句で主語を共有しています。どちらの動詞も同じ主語に合わせます。"
+          : "ここでの and は二つの節を結んでいます。第2節にも主語と動詞があります。");
       if (has("所有格の疑問句"))
         tips.push("whose が尋ねるのは持ち主です。whose と後ろの名詞をまとめて、句全体がどの位置に入るかを見てみましょう。");
       if (has("主語 S・所有格の"))

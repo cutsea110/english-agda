@@ -35,6 +35,7 @@
 | *Never have I seen such a thing.* | [否定語の前置](#倒置強調分裂文)で *have* が主語の前に出る平叙文 |
 | *It was the book that Mary read.* | [分裂文](#倒置強調分裂文)の焦点と、関係節が修飾する名詞句を比べられる |
 | *Which book did Mary read?* | 直接疑問文では *did* が Mary の前に出る |
+| *Mary saw John and Tom read this book.* | [名詞句の等位接続](#名詞句の等位接続)。*and* が二人の名前を結ぶ読みと、二つの節を結ぶ読みで *read* の形が変わる |
 | *How many books did Mary read?* | [個数と量の疑問句](#個数と量の疑問句)。*How much water did Mary drink?* と比べて、名詞の種類と疑問句全体の役割を見る |
 | *Whose book did Mary read?* | [所有格と前置詞を伴う疑問句](#所有格と前置詞を伴う疑問句)。尋ねているのは持ち主で、*read* の目的語は *whose book* 全体 |
 | *Where does John live?* | [疑問副詞と数量の疑問文](#疑問副詞と数量の疑問文)。*I know where John lives.* と比べて、主語と動詞の順を見る |
@@ -67,7 +68,7 @@ Agda が PATH にあれば、以下のコマンドを直接実行できます。
 | コマンド | 内容 |
 |---|---|
 | `make` または `make build` | `test/Positive.agda` と依存するモジュールを `--safe` で型検査 |
-| `make test` | ビルドと150件の失敗例の検査をまとめて実行 |
+| `make test` | ビルドと153件の失敗例の検査をまとめて実行 |
 | `make viewer` | ブラウザで開ける `_build/tree-demo.html` を生成 |
 | `make test-viewer` | ビューアを生成し、構文木の表示と名詞句の位置を検査 |
 | `make clean` | ビューアの生成物と各バージョンの Agda のキャッシュを含む `_build/` を削除 |
@@ -232,7 +233,7 @@ rejected (stopped ("This" ∷ []) ("are" ∷ "a" ∷ "book" ∷ [])
 *She examines him.* の意味は `two examineV maryE johnE` です。*It sleeps.* の `pro itP` は天候の `it` と区別します。
 この文の木は一つですが、`it` が鹿を指せば `Literal` が成立し、本を指せば成立しません。
 
-人称代名詞の *they* を複数として扱い、複数の指示対象も一つの `Entity` で代表させます。
+人称代名詞の *they* を複数として扱い、複数の指示対象も一つの `Entity` で代表させます。[*John and Mary*](#名詞句の等位接続) のように両方が明示されていれば、`groupE johnE maryE` として二人の内訳も残します。
 通常の文脈は同じ代名詞に同じ指示を与えます。[直接引用と目的の不定詞節](#直接話法と間接話法)では、解釈に使う文脈を切り替えられます。[再帰代名詞](#再帰代名詞の束縛)は局所的な主語に従います。
 
 ## 例文を追加する
@@ -404,7 +405,7 @@ reading-literal ρ = refl , refl
 `a-book` は [テスト](test/Positive.agda) で定義した `common aD plain bookN` です。
 *gave Mary a book* では Mary が本を受け取ります。*made Mary a teacher* では Mary 自身が教師になります。
 [English.Patterns](src/English/Patterns.agda) の `main-pattern` は解析結果の木から文型を取り出します。
-複文では主節、等位接続では最初の節を選びます。対象外の構造は `other` です。[各位置に置ける句・節](coverage.md#五文型の各位置)も参照してください。
+複文では主節、節の等位接続では最初の節を選びます。対象外の構造は `other` です。[各位置に置ける句・節](coverage.md#五文型の各位置)も参照してください。
 
 SVC と SVOC の補語には形容詞と名詞句を、SVC では[不定詞節](#不定詞の各用法)や[動名詞節](#動名詞と分詞の見分け方)も使えます。*Mary is happy.* と *John made Mary happy.* のどちらでも、
 *happy* が表す性質は Mary に帰属します。*John made this book happy.* も構築・解析できますが、
@@ -1767,6 +1768,42 @@ both = refl
 [差を表す数量句](#副詞的目的格と数量句)は *one year younger / two years older / two meters taller* など、倍率は *twice*、最上級の明示的な範囲は *in this class / of the three* を実装しました。
 任意の数詞、比較節で動詞句をすべて発音する形、実際の年齢・個数などの大小関係の計算は未対応です。
 
+## 名詞句の等位接続
+
+*Mary saw John and Tom read this book.* をビューアに入力し、二つの候補を切り替えてみてください。
+どこまでが *saw* の目的語かを見ると、*read* の読み方も分かります。
+
+| *and* が結ぶもの | 文の区切り | 意味 |
+|---|---|---|
+| 名詞句 | Mary saw **[John and Tom]** read this book. | メアリーはジョンとトムがこの本を読むのを見た。*read* は知覚動詞に続く原形 /riːd/ |
+| 節 | **[Mary saw John]** and **[Tom read this book]**. | メアリーはジョンを見た。トムはこの本を読んだ。*read* は第2節の過去形 /red/ |
+
+一つ目の木では、`and-np john tom` が動詞の目的語で、二人とも読む側です。二つ目の木では、[節の接続](#節の接続と省略)を表す `linked` が二つの節を結びます。
+解析時には *John* だけで目的語を終える候補も残すため、後続の語がどちらの構造にも合えば両方の木を返します。
+
+### 格と主語の一致
+
+| 役割 | 例文 | 検査すること |
+|---|---|---|
+| 主語 | *John and I are here.* | 左右とも主格で、全体は一人称複数 |
+| 目的語 | *Mary saw John and me.* | 代名詞を目的格にして、二人を一つの目的語にまとめる |
+| 前置詞の目的語 | *Mary talked to John and me.* | *to* が名詞句全体を目的語に取る |
+| 疑問文の主語 | *Do John and Mary sleep?* | 前に出た *do* が複数の主語に一致する |
+| 不定詞の意味上の主語 | *Mary persuaded John and Tom to examine themselves.* | 目的語の二人が *examine* の主語になり、再帰代名詞の形を決める |
+
+この断片は [*and* で二つの名詞句を結んだ主語に複数の動詞形を使う規則](https://owl.purdue.edu/owl/general_writing/grammar/subject_verb_agreement.html)を採用しています。
+人称は左右の順にかかわらず、話し手を含めば一人称、話し手を含まず聞き手を含めば二人称、それ以外は三人称とします。
+*John and I examine ourselves.*、*You and John examine yourselves.*、*John and Mary examine themselves.* を比べてください。
+*you* の単数・複数にはそれぞれ木がありますが、*you and John* 全体はいずれも二人称複数です。
+
+代名詞の格は書き言葉を想定しています。[会話では主語に目的格が現れることもあります](https://dictionary.cambridge.org/grammar/british-grammar/pronouns-personal-i-me-you-he-him-etc)が、ここでは *Me and John are here.* を主格の条件で退けます。
+*Mary saw John and I.* では目的格の *me* を案内します。*Mary saw John and I slept.* まで続けば、*I* は独立した節の主語として解析できます。
+
+[正例と反例](test/Positive.agda) の `joined-object-roles` は *Mary saw John and Tom.* の意味を `two seeV maryE (groupE johnE tomE)` とします。
+`Literal` は各成員について動詞の制限を検査します。*John and this book sleep.* にも木がありますが、本が眠るという字義どおりの読みは成立しません。
+この構文で結べるのは `NP referential` 同士です。[天候の形式主語](test/negative/ConjunctWeather.agda)、[存在文の *there*](test/negative/ConjunctThere.agda)、[出来事を表す主語](test/negative/ConjunctEvent.agda)を結ぶ項は型検査で失敗します。
+名詞句の *or / nor*、コンマを使う列挙、二つを一組の単数とみなす読み、集団全体と各成員に分けた読みの区別は今後の課題です。
+
 ## 節の接続と省略
 
 `linked` は二つの節を結びます。第1節を主節として、`connect` は第2節を後ろに置き、
@@ -1805,7 +1842,7 @@ initial-text = refl
 [異なる VP を省略する項](test/negative/EllipsisMismatch.agda)を作れません。
 *John sleeps and this book does too.* は構文を復元できますが、省略部分でも *sleep* は有生の主語を要求します。
 
-対象は、平叙文の最上位での2節の接続です。主語共有は同じ単純現在・過去の肯定形、
+節の接続の対象は、平叙文の最上位での2節です。[名詞句の等位接続](#名詞句の等位接続)と組み合わせると、*John and Mary read this book and sleep.* のように二人が両方の動詞の主語になる文を作れます。主語共有は同じ単純現在・過去の肯定形、
 VP 省略は時制・法助動詞・相を共有する肯定の *and … too* に限ります。
 
 ### 仮定法と条件文

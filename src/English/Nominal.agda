@@ -181,6 +181,8 @@ data Antecedent (A : Set) : RelativeUse → HeadClass → Set where
 
 data NounPhrase (R : RelativeUse → HeadClass → Set) (I M P G D : Set)
                 (C : ∀ {c} → Noun c → Set) : SubjectKind → Set where
+  and-np : NounPhrase R I M P G D C referential → NounPhrase R I M P G D C referential →
+           NounPhrase R I M P G D C referential
   free-relative : WhPhrase → Inflection → D → NounPhrase R I M P G D C referential
   apposed : (f : Fixed) → fixed-class f ≡ personal → Apposition → NounPhrase R I M P G D C referential
   with-content : ∀ {c n} → Determiner c n → Modifier → (x : Noun c) → C x → NounPhrase R I M P G D C referential
@@ -212,6 +214,7 @@ pattern relativized d m x i r = relative-np restrictive (common-head d m x) i r
 
 -- Canonical mentions used by the original examples.
 ref : ∀ {R I M P G D} {C : ∀ {c} → Noun c → Set} → Entity → NounPhrase R I M P G D C referential
+ref (groupE x y) = and-np (ref x) (ref y)
 ref (unitE u) = common theD plain (unitN u)
 ref johnE = fixed johnName
 ref tomE = fixed tomName

@@ -6902,3 +6902,141 @@ no-amount-inverted = refl
 
 no-amount-resumptive : known-rejection (parse "How much water did Mary drink it?") ≡ true
 no-amount-resumptive = refl
+
+-- Nominal coordination. The entire phrase occupies one argument site.
+open import English.Morphology using (agreement)
+
+john-and-mary john-and-tom john-and-i : NP referential
+john-and-mary = and-np john mary
+john-and-tom = and-np john tom
+john-and-i = and-np john (pro iP)
+
+joined-subject : RoundTrip (john-and-mary does located hereAdv)
+  present-affirmative "John and Mary are here."
+joined-subject = refl , refl
+
+joined-object : RoundTrip (mary does transitive seeV john-and-tom)
+  past-affirmative "Mary saw John and Tom."
+joined-object = refl , refl
+
+joined-object-roles : ∀ ρ → meaning ρ (mary does transitive seeV john-and-tom) ≡
+  two seeV maryE (groupE johnE tomE)
+joined-object-roles ρ = refl
+
+joined-subject-case : RoundTrip (john-and-i does located hereAdv)
+  present-affirmative "John and I are here."
+joined-subject-case = refl , refl
+
+joined-object-case : RoundTrip (mary does transitive seeV john-and-i)
+  past-affirmative "Mary saw John and me."
+joined-object-case = refl , refl
+
+joined-prep-case : RoundTrip (mary does with-prep talkToV john-and-i)
+  past-affirmative "Mary talked to John and me."
+joined-prep-case = refl , refl
+
+joined-pronouns : RoundTrip (and-np (pro heP) (pro sheP) does located hereAdv)
+  present-affirmative "He and she are here."
+joined-pronouns = refl , refl
+
+joined-object-pronouns : RoundTrip (mary does transitive seeV (and-np (pro heP) (pro sheP)))
+  past-affirmative "Mary saw him and her."
+joined-object-pronouns = refl , refl
+
+joined-pronoun-roles : ∀ ρ → meaning ρ (john-and-i does self-exam) ≡
+  two examineV (groupE johnE (ρ iP)) (groupE johnE (ρ iP))
+joined-pronoun-roles ρ = refl
+
+joined-phrase : parse-np "the boy and his brother" ≡
+  and-np (common theD plain boyN) (possessed heRef brotherN) ∷ []
+joined-phrase = refl
+
+joined-possession : ∀ ρ → meaning ρ (and-np john (possessed heRef brotherN) does sleep) ≡
+  possession (ρ heP) brotherE (one sleepV (groupE johnE brotherE))
+joined-possession ρ = refl
+
+-- Resolve person before selecting the plural reflexive. The two
+-- occurrences of you below differ in number but give the same group agreement.
+joined-first : agreement (and-np (pro youSgP) (pro iP)) ≡ agr first plural
+joined-first = refl
+
+joined-second : agreement (and-np john (pro youPlP)) ≡ agr second plural
+joined-second = refl
+
+joined-third : agreement john-and-mary ≡ agr third plural
+joined-third = refl
+
+joined-ourselves : RoundTrip (john-and-i does self-exam)
+  present-affirmative "John and I examine ourselves."
+joined-ourselves = refl , refl
+
+joined-yourselves : TwoReadings "You and John examine yourselves."
+  (analysis (and-np (pro youSgP) john does self-exam) present-affirmative)
+  (analysis (and-np (pro youPlP) john does self-exam) present-affirmative)
+joined-yourselves = refl , (refl , refl)
+
+joined-themselves : RoundTrip (john-and-mary does self-exam)
+  present-affirmative "John and Mary examine themselves."
+joined-themselves = refl , refl
+
+joined-binding : ∀ ρ → scope ρ (john-and-mary does self-exam) present-affirmative ≡
+  readings (tensed present (pred₂ examineV (constant (groupE johnE maryE)) (constant (groupE johnE maryE))) ∷ [])
+joined-binding ρ = refl
+
+joined-control : RoundTrip (mary persuades john-and-tom to self-exam)
+  past-affirmative "Mary persuaded John and Tom to examine themselves."
+joined-control = refl , refl
+
+joined-question : RoundTrip (john-and-mary does sleep)
+  (question (clause present-simple)) "Do John and Mary sleep?"
+joined-question = refl , refl
+
+-- After and, I can start a new clause even though it cannot be a
+-- second accusative conjunct. A coordinated NP can also be shared.
+independent-after-object : RoundTrip
+  (linked mary (transitive seeV john) (coordinate andC) (pro iP) past-simple sleep)
+  (connect past-simple) "Mary saw John and I slept."
+independent-after-object = refl , refl
+
+joined-shared-subject : RoundTrip
+  (linked john-and-mary (read-book this-book) (coordinate andC) john-and-mary present-simple sleep)
+  (share-subject present) "John and Mary read this book and sleep."
+joined-shared-subject = refl , refl
+
+joined-literal : ∀ ρ → Literal ρ (john-and-mary does sleep)
+joined-literal ρ = refl
+
+odd-joined-subject : Sentence
+odd-joined-subject = and-np john this-book does sleep
+
+odd-joined-text : RoundTrip odd-joined-subject present-affirmative "John and this book sleep."
+odd-joined-text = refl , refl
+
+no-literal-joined-book : ∀ ρ → Literal ρ odd-joined-subject → ⊥
+no-literal-joined-book ρ ()
+
+no-singular-joined : known-rejection (parse "John and Mary is here.") ≡ true
+no-singular-joined = refl
+
+no-singular-inversion : known-rejection (parse "Does John and Mary sleep?") ≡ true
+no-singular-inversion = refl
+
+no-singular-reflexive : known-rejection (parse "John and Mary examine himself.") ≡ true
+no-singular-reflexive = refl
+
+no-wrong-group-person : known-rejection (parse "John and I examine themselves.") ≡ true
+no-wrong-group-person = refl
+
+no-left-objective : known-rejection (parse "Me and John are here.") ≡ true
+no-left-objective = refl
+
+no-right-objective : parse "John and me are here." ≡ rejected
+  (stopped ("John" ∷ "and" ∷ []) ("me" ∷ "are" ∷ "here" ∷ []) (conjunct-case nominative))
+no-right-objective = refl
+
+no-left-subjective : known-rejection (parse "Mary saw I and John.") ≡ true
+no-left-subjective = refl
+
+no-right-subjective : parse "Mary saw John and I." ≡ rejected
+  (stopped ("Mary" ∷ "saw" ∷ "John" ∷ "and" ∷ []) ("I" ∷ []) (conjunct-case accusative))
+no-right-subjective = refl

@@ -26,8 +26,8 @@
   *give Mary a book* と *make Mary a teacher* は語順が同じでも、動詞が選ぶ枠によって O₂ と C に分かれます。*look happy* は SVC、*look at John* は SV ＋ 前置詞句です。
 - **形容詞の位置**　`make test-viewer` は一般形容詞全語を *be / become / look* の補語・名詞修飾・自動詞と他動詞の後の二次述語・年齢と長さの数量表現（絶対量と差）の計10か所で検査します。同じ綴りの副詞で成立する場合は構文木の種類を区別します。
 - **数量句の位置**　[副詞的目的格と数量句](README.md#副詞的目的格と数量句)では *walk three miles* は SV、*cost ten dollars* は SVO（`measure-O`）、*be ten meters wide* は SVC です。ビューアで数詞10語と単位6語の全組み合わせについて、単数と複数のどちらを受け付けるか検査します。
-- **位置を変えた検査**　`make test-viewer` は分詞の前置・後置修飾、程度表現、自由関係節を含む[名詞句30種類](viewer/test.mjs)を SV・SVC の S、SVO の O、SVOO の O₁・O₂、SVOC の O、SVC・SVOC の C に入れます。
-  計240件で文型、元の名詞句の復元、再生成した綴りを照合します。意味的に奇妙な組み合わせも含む統語の検査です。
+- **位置を変えた検査**　`make test-viewer` は分詞の前置・後置修飾、程度表現、自由関係節を含む[名詞句34種類](viewer/test.mjs)を SV・SVC の S、SVO の O、SVOO の O₁・O₂、SVOC の O、SVC・SVOC の C に入れます。
+  計272件で文型、元の名詞句の復元、再生成した綴りを照合します。意味的に奇妙な組み合わせも含む統語の検査です。
 - **分類の限界**　[文型の表示](src/English/Patterns.agda)では平叙・疑問・動名詞の補文と *want / try* の不定詞補文を O として表示し、*give a book to Mary* は SVO に受け手の句が続くと分析します。
   目的語繰り上げの ECM は SVOC とします。*talk to* などの `PrepVerb` は前置詞句を前に出した場合も SV とします。主語繰り上げ、目的語 Control、受動などは個別の構造を表示します。*it* と *there* の非指示用法は主語要求が合う位置に限られます。
   名詞を修飾する不定詞、目的を示す不定詞は下の[補文と依存関係](#補文と依存関係)を参照してください。
@@ -44,6 +44,8 @@
 | 前置詞の目的語の受動化 | `passive-prep` | `at-passive` / `to-passive` | 往復。動作主の明示と省略 | [未判断の組み合わせ](test/negative/UnassessedPrepPassive.agda) | `prep-promotion` |
 | [動詞の語義と補語](README.md#動詞の語義と補語を登録する) | `verb-entry` / `VerbUse` / `index-uses` | `called-alone` / `called-someone` / `called-name` | 9語の15用法。活用の共有は `same-paradigm` | `no-arrival-object` / `no-read-name` | `call-senses` / `call-arguments` / `no-phone-water` |
 | 自動詞 *read* | `readActivityV` | `enjoy-reading-activity` / `make-read` / `while-reading-activity` | 往復。外置は `tough-it` | `no-examining` / `no-make-examine-gap` | `activity-it-roles` |
+| [名詞句の等位接続](README.md#名詞句の等位接続) | `and-np` / `groupE` | `joined-subject` / `joined-object` / `joined-prep-case` | `joined-question` / `joined-shared-subject` / `independent-after-object` | `no-left-objective` / `no-right-subjective` / [形式主語](test/negative/ConjunctWeather.agda) | `joined-object-roles` / `joined-possession` / `no-literal-joined-book` |
+| 等位名詞句の人称・数 | `joined-concord` | `joined-first` / `joined-second` / `joined-third` | `joined-ourselves` / `joined-yourselves` / `joined-themselves` / `joined-control` | `no-singular-joined` / `no-wrong-group-person` | `joined-pronoun-roles` / `joined-binding` |
 | 人称・数・格 | `pro` | `she-text` | `she-round-trip` / `ambiguous-you` | `subject-case-mismatch` / `plural-mismatch` | `pronoun-roles` |
 | [程度表現と冠詞](README.md#程度表現と冠詞の位置) | `suchD` / `article-noun` | `such-an` / `so-old-a` / `so-good-an` / `too-difficult-a` | `such-plural` / `such-news` / `as-good-a` | `no-bare-such` / `no-such-news-article` / `no-so-before-article` / `no-wrong-so-article` | `as-good-standard` |
 | 定冠詞の前の数量表現 | `allThe` / `bothThe` / `halfThe` | `all-books` / `both-books` / `both-participle` | `half-book` / `half-books` | `no-both-singular` / `no-all-singular-verb` | 数量の計算は対象外 |
@@ -196,6 +198,7 @@
 | [比較](README.md#副詞と形容詞の比較) | 形容詞・副詞の原級、比較級、最上級、数量、比較節の省略、反復と相関比較 | 任意の差・倍率や比較範囲、動詞句を明示する比較節、法助動詞・完了形による省略 |
 | [感嘆文と程度を尋ねる疑問文](README.md#感嘆文と程度を尋ねる疑問文) | *what / how* の感嘆、句だけの感嘆、直接・間接疑問文 | 倒置を伴う感嘆、埋め込みの感嘆、補語を前置した完了形や法助動詞のある文 |
 | [副詞的目的格と数量句](README.md#副詞的目的格と数量句) | *every day* などの頻度、期間、距離、価格、程度と差 | 数字表記、*an hour* などを使う期間、時点を表す *last week*、長さの *how long*、金額の *how much* |
+| [名詞句の等位接続](README.md#名詞句の等位接続) | *and* と左右の格、複数の一致と再帰代名詞、節を結ぶ読みとの曖昧性 | *or / nor*、コンマによる列挙、一組の単数、集合的・分配的な読み、量化された名詞句の接続と作用域 |
 | [同格と名詞の内容節](README.md#同格と名詞の内容節) | 人名と単数名詞句、文中・文末の補足。*news / fact / idea* の内容節、*fact* の後の接続詞省略 | 複数名詞句・代名詞の同格、補足の入れ子、内容を示す疑問節 |
 | 意味解釈 | 単文の一部で量化と否定・様相の作用域を列挙 | 埋め込み節や関係節における量化子の作用域。現在の `scope` は `outside-fragment` を返す |
 

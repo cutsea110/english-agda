@@ -323,6 +323,66 @@ checkTree("The man whose book Mary read is a teacher.", "SVC", [
 checkTree("John, whose book Mary read, lives here.", "SV", [
   ["所有者", "← John"], ["目的語 O の空所", "← whose book"],
 ]);
+checkTree("Mary saw John and Tom.", "SVO", [
+  ["目的語 O・名詞句の等位接続", "John and Tom"], ["左の名詞句", "John"], ["等位接続詞", "and"], ["右の名詞句", "Tom"],
+]);
+checkTree("John and I examine ourselves.", "SVO", [
+  ["主語 S・名詞句の等位接続", "John and I"], ["右の名詞句・主格・人称代名詞", "I"],
+  ["再帰目的語 O", "ourselves ← John and I"],
+]);
+checkTree("Mary talked to John and me.", "SV", [
+  ["前置詞の目的語・名詞句の等位接続", "John and me"], ["右の名詞句・目的格・人称代名詞", "me"],
+]);
+checkTree("Do John and Mary sleep?", "SV", [
+  ["前置した定形動詞", "Do"], ["主語 S・名詞句の等位接続", "John and Mary"],
+]);
+assert.deepEqual(labelsOf(view(unique("John and Mary are here.", "other"))), [
+  ["平叙文", "現在"], ["主語 S・名詞句の等位接続", "John and Mary"], ["左の名詞句", "John"],
+  ["等位接続詞", "and"], ["右の名詞句", "Mary"], ["動詞句 VP", ""], ["動詞 V・be", "are"], ["場所を表す副詞", "here"],
+]);
+assert.ok(labelsOf(view(unique("Mary persuaded John and Tom to examine themselves.", "other")))
+  .some(([l, w]) => l === "再帰目的語 O" && w === "themselves ← John and Tom"));
+
+// The spelling of read permits both a bare infinitive and a finite
+// past. Check that the two readings have different constituents.
+{
+  const text = "Mary saw John and Tom read this book.";
+  const [tag, choices] = P.parse(text);
+  assert.equal(tag, "analyses");
+  assert.deepEqual(choices.map(mainPattern), ["SVOC", "SVO"]);
+  assert.deepEqual(choices.map(P.reproduce), [text, text]);
+  const [simple, linked] = choices.map(view);
+  assert.equal(simple.children[1].children[1].name, "目的語 O・名詞句の等位接続");
+  assert.equal(simple.children[1].children[1].word, "John and Tom");
+  assert.equal(linked.name, "等位接続");
+  assert.equal(linked.children[2].children[0].word, "Tom");
+  const verb = (tree) => tree.word === "read" ? tree.form : tree.children.map(verb).find(Boolean);
+  assert.deepEqual([verb(simple), verb(linked)], ["bare", "finite"]);
+}
+
+// The order of the conjuncts does not decide the person. Either
+// number of you survives when the entire subject is already plural.
+for (const [a, b, person, self] of [
+  ["I", "you", "first", "ourselves"], ["Mary", "I", "first", "ourselves"],
+  ["you", "John", "second", "yourselves"], ["Mary", "John", "third", "themselves"],
+]) {
+  for (const subject of [a + " and " + b, b + " and " + a]) {
+    const prefix = L.capitalize(subject) + " examine ";
+    const text = prefix + self + ".";
+    const [tag, choices] = P.parse(text);
+    assert.equal(tag, "analyses", text);
+    assert.equal(choices.length, subject.includes("you") ? 2 : 1, text);
+    for (const entry of choices) {
+      assert.equal(P.reproduce(entry), text);
+      const tree = view(entry);
+      assert.deepEqual(tree.children[0].joined, { role: "主格", person, reflexive: self });
+      assert.equal(tree.children[1].children.at(-1).word, self + " ← " + subject);
+    }
+    for (const other of ["ourselves", "yourselves", "themselves"])
+      if (other !== self) assert.equal(P.parse(prefix + other + ".")[0], "rejected", prefix + other);
+  }
+}
+
 checkTree("How many old books has Mary read?", "SVO", [
   ["目的語 O・数量の疑問句", "How many old books"], ["個数を尋ねる表現", "How many"],
   ["形容詞", "old"], ["名詞・複数", "books"], ["前置した定形動詞", "has"],
@@ -1723,6 +1783,10 @@ const forms = [
   ["half the books", "half the books", "are"],
   ["all the books", "all the books", "are"],
   ["no such book", "no such book", "is"],
+  ["John and Mary", "John and Mary", "are"],
+  ["John and I", "John and me", "are"],
+  ["he and she", "him and her", "are"],
+  ["the boy and his brother", "the boy and his brother", "are"],
 ];
 for (const [subject, object, be] of forms) {
   const s = subject[0].toUpperCase() + subject.slice(1);
@@ -1744,6 +1808,13 @@ for (const [subject, object, be] of forms) {
 console.log(`Checked ${forms.length} NP forms in 8 positions.`);
 
 for (const [sentence, prefix, kind, tip] of [
+  ["Me and John are here.", "", "conjunct-case", "主格"],
+  ["John and me are here.", "John and", "conjunct-case", "主格"],
+  ["Mary saw I and John.", "Mary saw", "conjunct-case", "目的格"],
+  ["Mary saw John and I.", "Mary saw John and", "conjunct-case", "目的格"],
+  ["Mary saw John and.", "Mary saw John and", "conjunct-np", "もう一つ"],
+  ["John and Mary is here.", "John and Mary", "finite-verb", "なら are"],
+  ["Does John and Mary sleep?", "Does John and Mary", "inverted-agreement", "三人称複数"],
   ["How many water did Mary drink?", "How many", "amount-head", "可算名詞の複数形"],
   ["How many old book did Mary read?", "How many old", "amount-head", "複数形"],
   ["How much books did Mary read?", "How much", "amount-head", "不可算名詞"],

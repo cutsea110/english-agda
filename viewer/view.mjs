@@ -122,6 +122,18 @@ function amountParts(c, modifier, noun) {
 }
 
 function np(label, x, c = obj, first = false, owner = "一般の人") {
+  if (tag(x) === "and-np") {
+    const role = tag(c) === "nominative" ? "主格" : "目的格";
+    const part = (name, y, initial) => np(tag(y) === "pro" ? name + "・" + role : name, y, c, initial, owner);
+    const result = node((label ? label + "・" : "") + "名詞句の等位接続", cap(npText(x, c), first), [
+      part("左の名詞句", x[1], first),
+      node("等位接続詞", M["connector-form"](["coordinate", ["andC"]])),
+      part("右の名詞句", x[2], false),
+    ], "noun");
+    const [, agreement, reflexive] = conc(x);
+    result.joined = { role, person: tag(agreement[1]), reflexive };
+    return result;
+  }
   if (tag(x) === "relative-np") {
     const a = x[3];
     const base = tag(a) === "name-head" ? ["fixed", a[1]] :
@@ -1398,6 +1410,12 @@ function explain([, consumed, remaining, expectation]) {
       return "文頭の文字を大文字にしてください。";
     case "single-space":
       return "単語の間の半角スペースは1つにしてください。";
+    case "conjunct-case":
+      return tag(detail) === "nominative"
+        ? "この文法では、主語の名詞句を and で結ぶときは両方とも主格にします。John and I のように、片方だけを主語にした形で確認できます。"
+        : "動詞や前置詞の目的語を and で結ぶときは、John and me のように代名詞を目的格にします。and の後に新しい主語を置くなら、動詞も続けます。";
+    case "conjunct-np":
+      return "名詞句を結ぶ読みでは、and の後にもう一つ名詞句が必要です。";
     case "subject-np":
       return "ここから主語になる名詞句を探しました。人称代名詞なら主格を使います。";
     case "object-np":

@@ -87,7 +87,17 @@ antecedent-concord (common-head {n = n} _ _ x) = noun-concord n x
 antecedent-concord (of-head {n = n} _ _ x _) = noun-concord n x
 antecedent-concord (name-head f) = fixed-concord f
 
+-- The speaker takes precedence over the addressee, in either order.
+joined-concord : Person → Person → Concord
+joined-concord first _ = pronoun-concord weP
+joined-concord _ first = pronoun-concord weP
+joined-concord second _ = pronoun-concord youPlP
+joined-concord _ second = pronoun-concord youPlP
+joined-concord third third = pronoun-concord theyP
+
 referential-concord : NP referential → Concord
+referential-concord (and-np x y) = joined-concord
+  (Agreement.person (verb-agr (referential-concord x))) (Agreement.person (verb-agr (referential-concord y)))
 referential-concord (apposed f _ _) = fixed-concord f
 referential-concord (with-content {n = n} _ _ x _) = noun-concord n x
 referential-concord (fixed f) = fixed-concord f
@@ -707,6 +717,7 @@ activity-form hobbyN = "hobby"
 activity-form jobN = "job"
 
 np-head : ∀ {k} → Case → NP k → String
+np-head c (and-np x _) = np-head c x
 np-head _ it = "it"
 np-head _ anticipatory-it = "it"
 np-head _ there = "there"

@@ -55,6 +55,7 @@ data MeasureUnit : Dimension → Set where
 -- A tiny domain, not an exhaustive ontology. personE models the
 -- generic human participant used in the examples.
 data Entity : Set where
+  groupE : Entity → Entity → Entity
   unitE : ∀ {d} → MeasureUnit d → Entity
   houseE roofE eventE : Entity
   friendE brotherE sisterE factE ideaE : Entity
@@ -185,7 +186,17 @@ abstract-profile = profile false false false false false false false
 information-profile : Profile
 information-profile = profile false false false false false true false
 
+private
+  both : Bool → Bool → Bool
+  both true y = y
+  both false _ = false
+
+  shared : Profile → Profile → Profile
+  shared (profile h a s p e i d) (profile h′ a′ s′ p′ e′ i′ d′) =
+    profile (both h h′) (both a a′) (both s s′) (both p p′) (both e e′) (both i i′) (both d d′)
+
 properties : Entity → Profile
+properties (groupE x y) = shared (properties x) (properties y)
 properties (unitE _) = abstract-profile
 properties johnE = human-profile
 properties tomE = human-profile
@@ -235,6 +246,9 @@ properties redE = abstract-profile
 
 satisfies : Entity → Restriction → Bool
 satisfies x any = true
+-- Apply the whole restriction to each member. In particular a mixed
+-- group need not be inanimate just because it is not wholly animate.
+satisfies (groupE x y) r = both (satisfies x r) (satisfies y r)
 satisfies x human = Profile.isHuman (properties x)
 satisfies x animate = Profile.isAnimate (properties x)
 satisfies x inanimate with Profile.isAnimate (properties x)

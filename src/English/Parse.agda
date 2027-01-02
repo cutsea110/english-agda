@@ -50,6 +50,7 @@ data Expectation : Set where
   adverb-order : Expectation
   adverb-agreement : Agreement → Expectation
   adverb-conflict : QuestionAdverb → Expectation
+  conjunct-np conjunct-case : Case → Expectation
   subject-np object-np noun-tail be-complement : Expectation
   quantity-number-error rank-number comparison-degree comparison-case comparison-than comparison-as paired-comparison : Expectation
   comparison-aux : Head → Expectation
@@ -88,6 +89,9 @@ known-rejection (rejected _) = true
 known-rejection _ = false
 
 private
+  medial : String → String
+  medial w = w
+
   infixr 5 _++_
   _++_ : ∀ {A : Set} → List A → List A → List A
   [] ++ ys = ys
@@ -354,11 +358,11 @@ module Search (Result : Set) (note : Note Result) where
     constructor grammar
     field
       vp : ReadVP
-      np : (NP referential → String) → List String → FinishNP → List Result
+      np : Case → (String → String) → List String → FinishNP → List Result
   open Grammar
 
   object : Grammar → List String → FinishNP → List Result
-  object read input next = note object-np input ++ np read (np-form accusative) input next
+  object read input next = note object-np input ++ np read accusative medial input next
 
   closed-only : ∀ {k} → (VP k closed → Next) → FinishVP k
   closed-only next {closed} v = next v
@@ -375,7 +379,7 @@ module Search (Result : Set) (note : Note Result) where
   read-standard : Grammar → Head → List String → (Standard (NP referential) → Next) → List Result
   read-standard read h input finish =
     object read input (λ y rest → finish (nominal-standard y) rest ++ pronoun y rest) ++
-    np read (np-form nominative) input (λ y rest →
+    np read nominative medial input (λ y rest →
       note (comparison-aux h) rest ++ choose (present ∷ past ∷ []) (λ t → standard-aux h t (agreement y))
         rest (λ t → finish (clause-standard y t)))
     where
@@ -472,12 +476,15 @@ module Search (Result : Set) (note : Note Result) where
   attach read next v rest = modifiers read (length rest) next v rest
 
   -- Expletives can occupy subject and raised-object positions.
-  argument : Grammar → (∀ {k} → NP k → String) → List String → (∀ {k} → NP k → Next) → List Result
-  argument read spell input next =
-    np read spell input next ++
+  argument : Grammar → Case → (String → String) → List String → (∀ {k} → NP k → Next) → List Result
+  argument read c start input next =
+    np read c start input next ++
     consume (tokens (spell it)) input (next it) ++
     consume (tokens (spell anticipatory-it)) input (next anticipatory-it) ++
     consume (tokens (spell there)) input (next there)
+    where
+    spell : ∀ {k} → NP k → String
+    spell x = start (np-form c x)
 
   heads : List Head
   heads = lexical ∷ linking ∷ passive-head ∷ []
@@ -493,9 +500,6 @@ module Search (Result : Set) (note : Note Result) where
   after-to : Grammar → Concord → (k : SubjectKind) → List String → (Aspect → FinishVP k) → List Result
   after-to read b k rest next =
     concatMap (λ a → nonfinite read b (infinitive a) k rest (next a)) aspects
-
-  medial : String → String
-  medial w = w
 
   -- At sentence start undo only the capitalization the generator
   -- applied to the first verb. Keep all following tokens intact.
@@ -565,7 +569,7 @@ module Search (Result : Set) (note : Note Result) where
   to-phrase read b start input next =
     marked-to read b start referential input (next implicit-subject) ++
     consume (start "for" ∷ []) input (λ rest → note object-np rest ++
-      argument read (np-form accusative) rest λ x tail →
+      argument read accusative medial rest λ x tail →
         to-vp read (subject-concord x) _ tail (next (for-subject x)))
 
   nominal-to : Grammar → (String → String) → List String → (ToClause → Next) → List Result
@@ -588,7 +592,7 @@ module Search (Result : Set) (note : Note Result) where
 
   subject : Grammar → (String → String) → List String → (∀ {k} → NP k → Next) → List Result
   subject read start input next =
-    argument read (λ x → start (np-form nominative x)) input next ++
+    argument read nominative start input next ++
     event-subject read start input next
 
   -- Separate the finite predicate from the decision to pronounce a subject.
@@ -676,10 +680,10 @@ module Search (Result : Set) (note : Note Result) where
     site (howeverArt _ _) = λ _ _ _ _ → []
 
     ordered : Mood → Next
-    ordered declarative ws = np read (np-form nominative) ws (λ x tail → site p [] x tail next)
+    ordered declarative ws = np read nominative medial ws (λ x tail → site p [] x tail next)
     ordered interrogative [] = []
     ordered interrogative (v ∷ ws) =
-      np read (np-form nominative) ws (λ x tail → site p (v ∷ []) x tail next)
+      np read nominative medial ws (λ x tail → site p (v ∷ []) x tail next)
 
   how-body : Grammar → Mood → (String → String) → List String →
              ((p : FrontDegree) → how-front p ≡ true → DegreeBody p → Next) → List Result
@@ -803,7 +807,7 @@ module Search (Result : Set) (note : Note Result) where
                     (ParticipialClause k → Next) → List Result
   read-supplement read start x input next =
     read-shared read start x input next ++
-    argument read (λ y → start (np-form nominative y)) input (λ y tail →
+    argument read nominative start input (λ y tail →
       signed-part read medial y tail (λ pol p → next (absolute-part y pol p)))
 
   -- A phrase such as "as old a book as this one" pairs the two
@@ -949,7 +953,7 @@ module Search (Result : Set) (note : Note Result) where
   fronted-head read m input stem = ordered m input
     where
     overt : List String → Next
-    overt front ws = np read (np-form nominative) ws λ x tail →
+    overt front ws = np read nominative medial ws λ x tail →
       site-chain m front lexical (agreement x) tail (stem x)
 
     ordered : Mood → Next
@@ -1079,8 +1083,8 @@ module Search (Result : Set) (note : Note Result) where
       (λ r tail → dependency read declarative (antecedent-concord a) tail
         (λ i dep → done i (marked r dep))) ++
     shared-relative read h done ws ++
-    consume ("that" ∷ []) ws (λ tail → np read (np-form nominative) tail (missing-predicate thatC done)) ++
-    argument read (np-form nominative) ws (λ y tail →
+    consume ("that" ∷ []) ws (λ tail → np read nominative medial tail (missing-predicate thatC done)) ++
+    argument read nominative medial ws (λ y tail →
       missing-predicate zeroC done y tail ++
       finite-vp read (body-layout declarative) (subject-concord y) [] tail (contact-site y))
     where
@@ -1095,9 +1099,9 @@ module Search (Result : Set) (note : Note Result) where
 
   -- Pass on the unmodified NP as well. In particular, a following
   -- with-phrase may belong to the VP instead.
-  read-np : Grammar → (NP referential → String) → List String → FinishNP → List Result
-  read-np read spell [] next = []
-  read-np read spell input@(lead ∷ rest) next =
+  single-np : Grammar → (NP referential → String) → List String → FinishNP → List Result
+  single-np read spell [] next = []
+  single-np read spell input@(lead ∷ rest) next =
     concatMap match (nominal-candidates input) ++ concatMap match (pre-nominals input) ++
     read-article read (lower lead) rest match ++ free-np read spell input next
     where
@@ -1143,6 +1147,36 @@ module Search (Result : Set) (note : Note Result) where
     ... | [] = []
     ... | w ∷ ws = consume (w ∷ []) input (tail-np x ws)
 
+  -- Check case only for pronouns whose forms differ.
+  pronoun-case : Case → Case → (String → String) → Next → Next
+  pronoun-case given wanted start warn input =
+    choose atomic-nominals (λ x → start (np-form given x)) input check
+    where
+    check : NP referential → Next
+    check (pro p) tail with primStringEquality (np-form given (pro p)) (np-form wanted (pro p))
+    ... | false = warn tail
+    ... | true = []
+    check _ _ = []
+
+  -- Keep the shorter NP for clause coordination. A nominal and joins
+  -- two phrases in the same case, but only the left can be initial.
+  read-np : Grammar → Case → (String → String) → List String → FinishNP → List Result
+  read-np read c start input next =
+    single-np read (λ x → start (np-form c x)) input finish ++ first-case input
+    where
+    wrong-case : Case → (String → String) → Next
+    wrong-case nominative f = pronoun-case accusative nominative f (note (conjunct-case nominative))
+    wrong-case accusative f = pronoun-case nominative accusative f (note (conjunct-case accusative))
+
+    finish : FinishNP
+    finish x rest = next x rest ++ consume (connector-form (coordinate andC) ∷ []) rest λ tail →
+      note (conjunct-np c) tail ++ wrong-case c medial tail ++
+      np read c medial tail (λ y → next (and-np x y))
+
+    first-case : Next
+    first-case ws@(_ ∷ "and" ∷ _) = wrong-case c start ws
+    first-case _ = []
+
   read-agent : Grammar → List String → (PassiveAgent → Next) → List Result
   read-agent read input next = next implicit-agent input ++
     consume ("by" ∷ []) input (λ tail → object read tail (λ y → next (by-agent y)))
@@ -1177,24 +1211,14 @@ module Search (Result : Set) (note : Note Result) where
           nonfinite read b (event-complement a) k ws (λ v → next (passive-event r eq y a v))
   raised-passive _ _ _ _ _ _ _ _ = []
 
-  -- Check case only for pronouns whose forms differ. A nominative can
-  -- introduce a finite complement of believe unless followed by to.
-  pronoun-case : Case → Case → Next → Next
-  pronoun-case given wanted warn input = choose atomic-nominals (np-form given) input check
-    where
-    check : NP referential → Next
-    check (pro p) tail with primStringEquality (np-form given (pro p)) (np-form wanted (pro p))
-    ... | false = warn tail
-    ... | true = []
-    check _ _ = []
-
+  -- A nominative can introduce a finite complement of believe unless followed by to.
   ecm-pronoun : Next
-  ecm-pronoun = pronoun-case nominative accusative λ where
+  ecm-pronoun = pronoun-case nominative accusative medial λ where
     tail@("to" ∷ _) → note ecm-case tail
     _ → []
 
   finite-pronoun : DeclarativeMarker → Next
-  finite-pronoun thatC = pronoun-case accusative nominative (note finite-case)
+  finite-pronoun thatC = pronoun-case accusative nominative medial (note finite-case)
   finite-pronoun zeroC _ = []
 
   declarative-complement : Grammar → List String → (DeclarativeMarker → FinishClause) → List Result
@@ -1283,7 +1307,7 @@ module Search (Result : Set) (note : Note Result) where
 
     event-complement-of : EventVerb → Next
     event-complement-of r rest = note object-np rest ++
-      argument read (np-form accusative) rest λ y tail →
+      argument read accusative medial rest λ y tail →
         note (event-start r) tail ++
         event-forms r (λ a → nonfinite read (subject-concord y) (event-complement a) _ tail
           (λ v → next (event-object r y a v))) ++
@@ -1330,7 +1354,7 @@ module Search (Result : Set) (note : Note Result) where
     complements input =
       choose object-raisers (object-raiser-form t a f) input
         (λ r rest → ecm-pronoun rest ++ note object-np rest ++
-          argument read (np-form accusative) rest λ y tail →
+          argument read accusative medial rest λ y tail →
             to-vp read (subject-concord y) _ tail (λ b v → next (raise-o-to r y b v))) ++
       choose that-verbs (complement-form t a f) input (λ c rest →
         declarative-complement read rest (λ m y i v → next (declarative-clause c m y i v))) ++
@@ -1498,13 +1522,13 @@ module Search (Result : Set) (note : Note Result) where
   -- A recursive call follows at least one word of the containing predicate
   -- or nominal. Siblings each receive the same remaining depth.
   readers : Nat → Grammar
-  readers zero = grammar (λ _ _ _ _ _ _ _ → []) (λ _ _ _ → [])
+  readers zero = grammar (λ _ _ _ _ _ _ _ → []) (λ _ _ _ _ → [])
   readers (suc n) = grammar (read-vp smaller) (read-np smaller)
     where smaller = readers n
 
 -- A standalone nominative phrase has no initial capitalization or punctuation.
 parse-np : String → List (NP referential)
-parse-np s = Search.Grammar.np (Search.readers (NP referential) ignore (length input)) (np-form nominative) input finish
+parse-np s = Search.Grammar.np (Search.readers (NP referential) ignore (length input)) nominative medial input finish
   where
   input = tokens s
   finish : NP referential → List String → List (NP referential)
@@ -1581,7 +1605,7 @@ module Sentences (Result : Set) (note : Note Result) (accept : Analysis → List
 
   -- VP ellipsis supplies a new subject of the antecedent's required kind.
   subject-of-kind : Grammar → (k : SubjectKind) → List String → (NP k → Next) → List Result
-  subject-of-kind read referential = Grammar.np read (np-form nominative)
+  subject-of-kind read referential = Grammar.np read nominative medial
   subject-of-kind read weather = choose (it ∷ []) (np-form nominative)
   subject-of-kind read extraposed = choose (anticipatory-it ∷ []) (np-form nominative)
   subject-of-kind read existential = choose (there ∷ []) (np-form nominative)
@@ -1818,7 +1842,7 @@ module Sentences (Result : Set) (note : Note Result) (accept : Analysis → List
   scale-clause read input next =
     choose (moreT ∷ lessT ∷ []) trend-form input (finite-scale amount) ++
     choose adverbs adverb-higher input (finite-scale manner-scale) ++
-    choose adjectives comparative-form input (λ a rest → Grammar.np read (np-form nominative) rest λ x ws →
+    choose adjectives comparative-form input (λ a rest → Grammar.np read nominative medial rest λ x ws →
       choose tenses (λ t → be-form t (agreement x) finite) ws (λ t → next (property-change a x t)))
     where
     tenses = present ∷ past ∷ []
@@ -1832,7 +1856,7 @@ module Sentences (Result : Set) (note : Note Result) (accept : Analysis → List
     manner-scale a x t = closed-only (λ v → next (manner-change a x t v))
 
     finite-scale : ∀ {A : Set} → (A → NP referential → Tense → FinishVP referential) → A → Next
-    finite-scale build a rest = Grammar.np read (np-form nominative) rest λ x ws →
+    finite-scale build a rest = Grammar.np read nominative medial rest λ x ws →
       concatMap (λ t → finite-at [] read (body-layout declarative) (subject-concord x) [] ws
         (simple-positive t) (build a x t)) tenses
 
@@ -1916,7 +1940,7 @@ module Sentences (Result : Set) (note : Note Result) (accept : Analysis → List
       (_ ∷ _) → []
 
   direct-report : Grammar → QuoteStyle → Next
-  direct-report read style input = Grammar.np read (λ x → capitalize (np-form nominative x)) input
+  direct-report read style input = Grammar.np read nominative capitalize input
     (λ x rest → concatMap (at-tense x rest) (present ∷ past ∷ []))
     where
     complete-quote : NP referential → Tense → Reporter → Quotation → List Result
@@ -2039,6 +2063,8 @@ private
   ... | false = true
 
   prefer : Expectation → Expectation → List String → List String → Bool
+  prefer (conjunct-np _) _ = at-least-as-far
+  prefer (conjunct-case _) _ = at-least-as-far
   prefer (negative-agreement _) _ = at-least-as-far
   prefer (inverted-agreement _) _ = at-least-as-far
   -- A saturated Tough complement explains the missing gap even when
@@ -2120,6 +2146,7 @@ private
   highlight (w ∷ acc) rest (check-wh-subject a) = stopped (reverse acc []) (w ∷ rest) (finite-verb a)
   -- Count the pronoun before comparing with a possessive + missing
   -- noun ("her"), then point back to the misplaced pronoun.
+  highlight (w ∷ acc) rest e@(conjunct-case _) = stopped (reverse acc []) (w ∷ rest) e
   highlight (w ∷ acc) rest e@(particle-order _) = stopped (reverse acc []) (w ∷ rest) e
   highlight (w ∷ acc) rest comparison-case = stopped (reverse acc []) (w ∷ rest) comparison-case
   highlight (w ∷ acc) rest missing-as = stopped (reverse acc []) (w ∷ rest) missing-as
@@ -2147,7 +2174,7 @@ private
     ... | undecided = at (unassessed-state a) rest ∷ []
   -- Only diagnose V NP P if the NP really is followed by the selected P.
   trace (prep-position v) rest =
-    Search.Grammar.np (Search.readers Checkpoint ignore (length rest)) (np-form accusative) rest
+    Search.Grammar.np (Search.readers Checkpoint ignore (length rest)) accusative medial rest
       (λ _ tail → consume (prep-word v ∷ []) tail (λ _ → at (prep-position v) rest ∷ []))
   trace e rest = at e rest ∷ []
 

@@ -502,6 +502,9 @@ fill-gap e x (in-class v) = in-class (fill-gap e x v)
 -- The marker belongs to the cleft clause. Its site is shared with
 -- relatives and questions, while the focus is an independent NP.
 focus-class : NP referential → HeadClass
+focus-class (and-np x y) with focus-class x | focus-class y
+... | personal | personal = personal
+... | _ | _ = nonpersonal
 focus-class (fixed f) = fixed-class f
 focus-class (apposed _ _ _) = personal
 focus-class (with-content _ _ n _) = head-class n

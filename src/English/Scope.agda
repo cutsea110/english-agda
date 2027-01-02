@@ -45,6 +45,9 @@ private
     unsupported : Operand
 
   operand : Context → NP referential → Operand
+  operand ρ (and-np x y) with operand ρ x | operand ρ y
+  ... | known a | known b = known (groupE a b)
+  ... | _ | _ = unsupported
   operand ρ (common everyD m n) = quantified (every m n)
   operand ρ (common aD m n) = quantified (some m n)
   operand ρ x@(fixed _) = known (entity ρ x)
